@@ -1,92 +1,117 @@
 import { useState } from "react";
-import { ShoppingCart, Menu, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import StoreBanner from "@/components/store/StoreBanner";
 import TrustSeals from "@/components/store/TrustSeals";
-import FeaturedProducts from "@/components/store/FeaturedProducts";
-import ProductGrid from "@/components/store/ProductGrid";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
+import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
+import { CartSidebar } from "@/components/store/CartSidebar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ShoppingCart, Search } from "lucide-react";
+import { toast } from "sonner";
 
 const Store = () => {
-  const [cartCount, setCartCount] = useState(0);
+  const { slug } = useParams();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [cartItems, setCartItems] = useState<any[]>([]);
+
+  const { data: store } = useQuery({
+    queryKey: ["store", slug],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: products } = useQuery({
+    queryKey: ["store-products", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*, product_images(*), product_categories(*)")
+        .eq("store_id", store!.id)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const handleAddToCart = (product: any, quantity: number) => {
+    const existing = cartItems.find((item) => item.product.id === product.id);
+    if (existing) {
+      setCartItems(cartItems.map((item) =>
+        item.product.id === product.id ? { ...item, quantity: item.quantity + quantity } : item
+      ));
+    } else {
+      setCartItems([...cartItems, { product, quantity }]);
+    }
+    toast.success("Produto adicionado ao carrinho!");
+    setSelectedProduct(null);
+  };
+
+  const filteredProducts = products?.filter((p) =>
+    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Admin Banner - only shows for authenticated admin */}
-      <div className="bg-[hsl(var(--admin-banner))] text-white py-3 px-4">
-        <div className="container mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full border-2 border-white flex items-center justify-center">
-              <div className="w-2 h-2 bg-white rounded-full" />
-            </div>
-            <span className="text-sm font-medium">Visualizando como administrador</span>
+      <header className="sticky top-0 z-50 bg-background border-b">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {store?.logo_url && <img src={store.logo_url} alt={store.name} className="h-10 w-auto" />}
+            <h1 className="text-xl font-bold">{store?.name}</h1>
           </div>
-          <Button variant="ghost" size="sm" className="text-white hover:bg-white/20">
-            ← Voltar ao Dashboard
+          <div className="flex-1 max-w-md relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Buscar produtos..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
+          </div>
+          <Button variant="outline" size="icon" className="relative" onClick={() => setIsCartOpen(true)}>
+            <ShoppingCart className="h-5 w-5" />
+            {cartCount > 0 && <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">{cartCount}</span>}
           </Button>
-        </div>
-      </div>
-
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background border-b border-border">
-        <div className="container mx-auto py-4 px-4">
-          <div className="flex items-center justify-between gap-4">
-            <button className="lg:hidden">
-              <Menu className="w-6 h-6" />
-            </button>
-            
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center">
-                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-primary font-bold">
-                  L
-                </div>
-              </div>
-              <div>
-                <h1 className="font-bold text-lg">Loja Modelo</h1>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-secondary" />
-                  Verificada
-                </p>
-              </div>
-            </div>
-
-            <div className="flex-1 max-w-md hidden md:block">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Buscar produtos..."
-                  className="pl-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <Button className="bg-secondary hover:bg-secondary/90 text-secondary-foreground gap-2">
-              <ShoppingCart className="w-4 h-4" />
-              Carrinho
-              {cartCount > 0 && (
-                <span className="bg-white text-secondary rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold">
-                  {cartCount}
-                </span>
-              )}
-            </Button>
-          </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main>
-        <StoreBanner />
-        <TrustSeals />
-        <FeaturedProducts />
-        <ProductGrid searchQuery={searchQuery} />
-      </main>
+      <StoreBanner />
+      <TrustSeals />
+
+      <section className="py-12 bg-background">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {filteredProducts?.map((product) => (
+              <Card key={product.id} className="overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setSelectedProduct(product)}>
+                <div className="aspect-square overflow-hidden">
+                  <img src={product.product_images?.[0]?.image_url || ""} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                </div>
+                <div className="p-4">
+                  <h3 className="font-semibold mb-2 line-clamp-2">{product.name}</h3>
+                  <div className="text-2xl font-bold text-secondary">R$ {product.current_price.toFixed(2)}</div>
+                  <Button className="w-full mt-3" onClick={(e) => { e.stopPropagation(); handleAddToCart(product, 1); }}>Adicionar</Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <WhatsAppButton />
+      <ProductDetailsDialog product={selectedProduct} open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)} onAddToCart={handleAddToCart} />
+      <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} items={cartItems} onUpdateQuantity={(id, q) => setCartItems(cartItems.map(i => i.product.id === id ? {...i, quantity: q} : i))} onRemoveItem={(id) => setCartItems(cartItems.filter(i => i.product.id !== id))} onCheckout={async (data) => { toast.success("Pedido enviado!"); setCartItems([]); setIsCartOpen(false); }} storeWhatsapp={store?.whatsapp} />
     </div>
   );
 };

@@ -1,0 +1,242 @@
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+interface CartItem {
+  product: any;
+  quantity: number;
+}
+
+interface CartSidebarProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  items: CartItem[];
+  onUpdateQuantity: (productId: string, quantity: number) => void;
+  onRemoveItem: (productId: string) => void;
+  onCheckout: (checkoutData: any) => void;
+  storeWhatsapp?: string;
+}
+
+export const CartSidebar = ({
+  open,
+  onOpenChange,
+  items,
+  onUpdateQuantity,
+  onRemoveItem,
+  onCheckout,
+  storeWhatsapp,
+}: CartSidebarProps) => {
+  const [deliveryOption, setDeliveryOption] = useState<"delivery" | "pickup">("delivery");
+  const [customerType, setCustomerType] = useState<"individual" | "business">("individual");
+  const [couponCode, setCouponCode] = useState("");
+
+  const subtotal = items.reduce((sum, item) => sum + item.product.current_price * item.quantity, 0);
+  const shippingFee = deliveryOption === "delivery" ? 15.0 : 0;
+  const discount = 0; // TODO: Apply coupon logic
+  const total = subtotal + shippingFee - discount;
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    const checkoutData = {
+      customer_name: formData.get("customer_name") as string,
+      customer_phone: formData.get("customer_phone") as string,
+      customer_document: formData.get("customer_document") as string,
+      customer_type: customerType,
+      delivery_option: deliveryOption,
+      delivery_address: deliveryOption === "delivery" ? formData.get("delivery_address") as string : null,
+      delivery_zip_code: deliveryOption === "delivery" ? formData.get("delivery_zip_code") as string : null,
+      subtotal,
+      shipping_fee: shippingFee,
+      discount_amount: discount,
+      coupon_code: couponCode || null,
+      total_amount: total,
+      items,
+    };
+
+    onCheckout(checkoutData);
+  };
+
+  if (items.length === 0) {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Carrinho de Compras</SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-col items-center justify-center h-[70vh] gap-4">
+            <ShoppingBag className="h-16 w-16 text-muted-foreground" />
+            <p className="text-muted-foreground">Seu carrinho está vazio</p>
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>Carrinho de Compras</SheetTitle>
+        </SheetHeader>
+
+        <div className="space-y-6 py-6">
+          <div className="space-y-4">
+            {items.map((item) => (
+              <div key={item.product.id} className="flex gap-4">
+                <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                  {item.product.product_images?.[0] ? (
+                    <img
+                      src={item.product.product_images[0].image_url}
+                      alt={item.product.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
+                  <p className="text-sm font-bold mt-1">R$ {item.product.current_price.toFixed(2)}</p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)}
+                    >
+                      <Minus className="h-3 w-3" />
+                    </Button>
+                    <span className="text-sm w-8 text-center">{item.quantity}</span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
+                    >
+                      <Plus className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 ml-auto"
+                      onClick={() => onRemoveItem(item.product.id)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Separator />
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Cupom de Desconto</Label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Código do cupom"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                />
+                <Button type="button" variant="outline">Aplicar</Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Forma de Entrega</Label>
+              <Select value={deliveryOption} onValueChange={(v: any) => setDeliveryOption(v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="delivery">Entrega no endereço</SelectItem>
+                  <SelectItem value="pickup">Retirar na loja</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Tipo de Cliente</Label>
+              <Select value={customerType} onValueChange={(v: any) => setCustomerType(v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="individual">Pessoa Física</SelectItem>
+                  <SelectItem value="business">Pessoa Jurídica</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="customer_name">Nome Completo *</Label>
+              <Input id="customer_name" name="customer_name" required />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="customer_phone">Telefone *</Label>
+              <Input id="customer_phone" name="customer_phone" type="tel" required />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="customer_document">
+                {customerType === "individual" ? "CPF" : "CNPJ"} *
+              </Label>
+              <Input id="customer_document" name="customer_document" required />
+            </div>
+
+            {deliveryOption === "delivery" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="delivery_zip_code">CEP *</Label>
+                  <Input id="delivery_zip_code" name="delivery_zip_code" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="delivery_address">Endereço Completo *</Label>
+                  <Input id="delivery_address" name="delivery_address" required />
+                </div>
+              </>
+            )}
+
+            <Separator />
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Subtotal</span>
+                <span>R$ {subtotal.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>Frete</span>
+                <span>R$ {shippingFee.toFixed(2)}</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-sm text-success">
+                  <span>Desconto</span>
+                  <span>- R$ {discount.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-bold text-lg">
+                <span>Total</span>
+                <span>R$ {total.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <Button type="submit" className="w-full" size="lg">
+              Enviar Pedido
+            </Button>
+          </form>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+};

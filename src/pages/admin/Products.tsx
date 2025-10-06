@@ -1,0 +1,158 @@
+import { useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { ProductCard } from "@/components/admin/ProductCard";
+import { ProductDialog } from "@/components/admin/ProductDialog";
+
+const Products = () => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
+  const { data: store } = useQuery({
+    queryKey: ["store"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      
+      const { data, error } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("user_id", user.id)
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: products, refetch } = useQuery({
+    queryKey: ["products", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*, product_images(*), product_categories(*)")
+        .eq("store_id", store!.id)
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: categories } = useQuery({
+    queryKey: ["categories", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("*")
+        .eq("store_id", store!.id)
+        .order("order_position");
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const filteredProducts = products?.filter((product) => {
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = categoryFilter === "all" || product.category_id === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
+
+  const activeProducts = products?.filter((p) => p.is_active).length || 0;
+  const inactiveProducts = products?.filter((p) => !p.is_active).length || 0;
+  const lowStockProducts = products?.filter((p) => p.stock_quantity !== null && p.stock_quantity < 5).length || 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Produtos</h1>
+          <p className="text-muted-foreground">Gerencie o catálogo da sua loja</p>
+        </div>
+        <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }}>
+          <Plus className="mr-2 h-4 w-4" />
+          Novo Produto
+        </Button>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card className="p-6">
+          <div className="text-sm font-medium text-muted-foreground">Total de Produtos</div>
+          <div className="text-3xl font-bold mt-2">{products?.length || 0}</div>
+        </Card>
+        <Card className="p-6">
+          <div className="text-sm font-medium text-muted-foreground">Produtos Ativos</div>
+          <div className="text-3xl font-bold mt-2 text-success">{activeProducts}</div>
+        </Card>
+        <Card className="p-6">
+          <div className="text-sm font-medium text-muted-foreground">Produtos Inativos</div>
+          <div className="text-3xl font-bold mt-2 text-muted-foreground">{inactiveProducts}</div>
+        </Card>
+        <Card className="p-6">
+          <div className="text-sm font-medium text-muted-foreground">Estoque Baixo</div>
+          <div className="text-3xl font-bold mt-2 text-warning">{lowStockProducts}</div>
+        </Card>
+      </div>
+
+      <div className="flex gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar produtos..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+          <SelectTrigger className="w-[200px]">
+            <SelectValue placeholder="Categoria" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas</SelectItem>
+            {categories?.map((cat) => (
+              <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {filteredProducts?.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            onEdit={() => { setSelectedProductId(product.id); setIsDialogOpen(true); }}
+            onRefetch={refetch}
+          />
+        ))}
+      </div>
+
+      <ProductDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        productId={selectedProductId}
+        storeId={store?.id}
+        onSuccess={refetch}
+      />
+    </div>
+  );
+};
+
+export default Products;

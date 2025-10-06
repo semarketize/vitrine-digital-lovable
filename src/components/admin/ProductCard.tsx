@@ -1,0 +1,98 @@
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Edit, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface ProductCardProps {
+  product: any;
+  onEdit: () => void;
+  onRefetch: () => void;
+}
+
+export const ProductCard = ({ product, onEdit, onRefetch }: ProductCardProps) => {
+  const mainImage = product.product_images?.[0]?.image_url;
+
+  const handleToggleActive = async () => {
+    const { error } = await supabase
+      .from("products")
+      .update({ is_active: !product.is_active })
+      .eq("id", product.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar produto");
+      return;
+    }
+
+    toast.success("Produto atualizado");
+    onRefetch();
+  };
+
+  const handleDelete = async () => {
+    if (!confirm("Deseja realmente excluir este produto?")) return;
+
+    const { error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", product.id);
+
+    if (error) {
+      toast.error("Erro ao excluir produto");
+      return;
+    }
+
+    toast.success("Produto excluído");
+    onRefetch();
+  };
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="aspect-square relative bg-muted">
+        {mainImage ? (
+          <img src={mainImage} alt={product.name} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+            Sem imagem
+          </div>
+        )}
+        {product.is_featured && (
+          <Badge className="absolute top-2 left-2">Destaque</Badge>
+        )}
+      </div>
+      <div className="p-4 space-y-3">
+        <div>
+          <h3 className="font-semibold line-clamp-2">{product.name}</h3>
+          <p className="text-sm text-muted-foreground">
+            {product.product_categories?.name || "Sem categoria"}
+          </p>
+        </div>
+        <div>
+          <div className="text-lg font-bold text-primary">
+            R$ {product.current_price.toFixed(2)}
+          </div>
+          {product.stock_quantity !== null && (
+            <div className="text-sm text-muted-foreground">
+              Estoque: {product.stock_quantity}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Switch checked={product.is_active} onCheckedChange={handleToggleActive} />
+            <span className="text-sm">{product.is_active ? "Ativo" : "Inativo"}</span>
+          </div>
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" onClick={onEdit}>
+              <Edit className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleDelete}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+};
