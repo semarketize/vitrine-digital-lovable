@@ -2,13 +2,66 @@ import { Calendar, Copy, DollarSign, FileText, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const Dashboard = () => {
+  const { data: user } = useQuery({
+    queryKey: ["user"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      return user;
+    },
+  });
+
+  const { data: store } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("user_id", user!.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: orders } = useQuery({
+    queryKey: ["dashboard-orders", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("store_id", store!.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const totalRevenue = orders?.filter(o => o.status === "converted").reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
+  const pendingOrders = orders?.filter(o => o.status === "pending").length || 0;
+  const pendingValue = orders?.filter(o => o.status === "pending").reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
+  const avgTicket = orders?.filter(o => o.status === "converted").length ? totalRevenue / orders.filter(o => o.status === "converted").length : 0;
+
+  const copyStoreLink = () => {
+    if (store?.slug) {
+      const link = `${window.location.origin}/store/${store.slug}`;
+      navigator.clipboard.writeText(link);
+      toast.success("Link copiado!");
+    }
+  };
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Olá, Marco 👋</h1>
+          <h1 className="text-3xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
         </div>
         <div className="flex items-center gap-4">
           <Select defaultValue="30">
@@ -24,7 +77,7 @@ const Dashboard = () => {
               <SelectItem value="90">Últimos 90 dias</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={copyStoreLink}>
             <Copy className="w-4 h-4" />
             Copiar Link
           </Button>
@@ -40,9 +93,9 @@ const Dashboard = () => {
             <DollarSign className="w-4 h-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">R$ 0.00</div>
+            <div className="text-3xl font-bold">R$ {totalRevenue.toFixed(2)}</div>
             <p className="text-sm text-muted-foreground mt-1">
-              0 vendas • 0.0% conversão
+              {orders?.filter(o => o.status === "converted").length || 0} vendas
             </p>
           </CardContent>
         </Card>
@@ -55,9 +108,9 @@ const Dashboard = () => {
             <FileText className="w-4 h-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">1</div>
+            <div className="text-3xl font-bold">{pendingOrders}</div>
             <p className="text-sm text-primary mt-1">
-              Valor total: R$ 5.00
+              Valor total: R$ {pendingValue.toFixed(2)}
             </p>
           </CardContent>
         </Card>
@@ -70,9 +123,9 @@ const Dashboard = () => {
             <TrendingUp className="w-4 h-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">R$ 0.00</div>
+            <div className="text-3xl font-bold">R$ {avgTicket.toFixed(2)}</div>
             <p className="text-sm text-muted-foreground mt-1">
-              0 vendas convertidas
+              {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
             </p>
           </CardContent>
         </Card>
@@ -86,9 +139,30 @@ const Dashboard = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            Nenhum pedido encontrado no período selecionado
-          </div>
+          {orders && orders.length > 0 ? (
+            <div className="space-y-4">
+              {orders.slice(0, 5).map((order) => (
+                <div key={order.id} className="flex items-center justify-between border-b pb-3 last:border-0">
+                  <div>
+                    <div className="font-semibold">{order.order_number}</div>
+                    <div className="text-sm text-muted-foreground">{order.customer_name}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-semibold">R$ {Number(order.total_amount).toFixed(2)}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {order.status === "pending" && "Pendente"}
+                      {order.status === "converted" && "Convertido"}
+                      {order.status === "cancelled" && "Cancelado"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              Nenhum pedido encontrado
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

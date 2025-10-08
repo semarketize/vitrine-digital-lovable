@@ -1,16 +1,63 @@
-import { Outlet, NavLink } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut } from "lucide-react";
+import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const AdminLayout = () => {
+  const navigate = useNavigate();
+  const { data: user } = useQuery({
+    queryKey: ["user"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      return user;
+    },
+  });
+
+  const { data: store } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const navigation = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { name: "Produtos", href: "/admin/products", icon: Package },
     { name: "Vendas", href: "/admin/orders", icon: ShoppingBag },
     { name: "Cupons", href: "/admin/coupons", icon: Tag },
     { name: "Configurações", href: "/admin/settings", icon: Settings },
+    { name: "Perfil", href: "/admin/profile", icon: User },
   ];
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate("/login");
+  };
+
+  const copyStoreLink = () => {
+    if (store?.slug) {
+      const link = `${window.location.origin}/store/${store.slug}`;
+      navigator.clipboard.writeText(link);
+      toast.success("Link copiado!");
+    }
+  };
+
+  const viewStore = () => {
+    if (store?.slug) {
+      window.open(`/store/${store.slug}`, "_blank");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-muted/20">
@@ -50,40 +97,46 @@ const AdminLayout = () => {
             ))}
           </div>
 
-          <div className="mt-8 p-4 bg-muted rounded-lg">
-            <div className="text-sm font-semibold mb-2">SUA VITRINE DIGITAL</div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold">
-                LM
+          {store && (
+            <div className="mt-8 p-4 bg-muted rounded-lg">
+              <div className="text-sm font-semibold mb-2">SUA VITRINE DIGITAL</div>
+              <div className="flex items-center gap-2 mb-3">
+                {store.logo_url ? (
+                  <img src={store.logo_url} alt={store.name} className="w-10 h-10 rounded-lg object-cover" />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold">
+                    {store.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex-1">
+                  <div className="font-semibold text-sm">{store.name}</div>
+                  <div className="text-xs text-muted-foreground">Ativa e funcionando</div>
+                </div>
               </div>
-              <div className="flex-1">
-                <div className="font-semibold text-sm">Loja Modelo</div>
-                <div className="text-xs text-muted-foreground">Ativa e funcionando</div>
-              </div>
+              <Button variant="outline" size="sm" className="w-full gap-2 mb-2" onClick={copyStoreLink}>
+                <Copy className="w-3 h-3" />
+                Copiar Link da sua Vitrine
+              </Button>
+              <Button variant="outline" size="sm" className="w-full gap-2" onClick={viewStore}>
+                <Eye className="w-3 h-3" />
+                Visualizar sua Vitrine
+              </Button>
             </div>
-            <Button variant="outline" size="sm" className="w-full gap-2 mb-2">
-              <Copy className="w-3 h-3" />
-              Copiar Link da sua Vitrine
-            </Button>
-            <Button variant="outline" size="sm" className="w-full gap-2">
-              <Eye className="w-3 h-3" />
-              Visualizar sua Vitrine
-            </Button>
-          </div>
+          )}
         </nav>
 
         <div className="p-4 border-t border-border">
           <div className="flex items-center gap-3">
             <Avatar>
               <AvatarFallback className="bg-primary text-primary-foreground">
-                M
+                {user?.email?.charAt(0).toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
-              <div className="font-semibold text-sm">Marco</div>
-              <div className="text-xs text-muted-foreground">profissional...</div>
+              <div className="font-semibold text-sm">{user?.email?.split("@")[0] || "Usuário"}</div>
+              <div className="text-xs text-muted-foreground truncate">{user?.email || ""}</div>
             </div>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="w-4 h-4" />
             </Button>
           </div>

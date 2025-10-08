@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,10 +7,266 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { BannerDialog } from "@/components/admin/BannerDialog";
+import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
+import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
 
 const Settings = () => {
-  const [primaryColor, setPrimaryColor] = useState("#1e40af");
-  const [secondaryColor, setSecondaryColor] = useState("#10b981");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
+  const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
+  const [isCityFeeDialogOpen, setIsCityFeeDialogOpen] = useState(false);
+
+  const { data: user } = useQuery({
+    queryKey: ["user"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      return user;
+    },
+  });
+
+  const { data: store, refetch: refetchStore } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("user_id", user!.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: banners, refetch: refetchBanners } = useQuery({
+    queryKey: ["banners", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("store_banners")
+        .select("*")
+        .eq("store_id", store!.id)
+        .order("order_position");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: zones, refetch: refetchZones } = useQuery({
+    queryKey: ["zones", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("delivery_zones")
+        .select("*")
+        .eq("store_id", store!.id)
+        .order("km_start");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: cityFees, refetch: refetchCityFees } = useQuery({
+    queryKey: ["cityFees", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("city_delivery_fees")
+        .select("*")
+        .eq("store_id", store!.id)
+        .order("city_name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const handleSaveBasic = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!store) return;
+
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({
+        name: formData.get("name") as string,
+        cnpj: formData.get("cnpj") as string || null,
+        description: formData.get("description") as string || null,
+        slug: formData.get("slug") as string,
+      })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar: " + error.message);
+    } else {
+      toast.success("Configurações salvas!");
+      refetchStore();
+    }
+
+    setIsSaving(false);
+  };
+
+  const handleSaveContact = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!store) return;
+
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({
+        whatsapp: formData.get("whatsapp") as string,
+        address: formData.get("address") as string || null,
+      })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar: " + error.message);
+    } else {
+      toast.success("Contato salvo!");
+      refetchStore();
+    }
+
+    setIsSaving(false);
+  };
+
+  const handleTogglePickup = async (checked: boolean) => {
+    if (!store) return;
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ pickup_enabled: checked })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar");
+    } else {
+      toast.success("Configuração atualizada!");
+      refetchStore();
+    }
+  };
+
+  const handleSaveAppearance = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!store) return;
+
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({
+        primary_color: formData.get("primary_color") as string,
+        secondary_color: formData.get("secondary_color") as string,
+        logo_url: formData.get("logo_url") as string || null,
+      })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar: " + error.message);
+    } else {
+      toast.success("Aparência salva!");
+      refetchStore();
+    }
+
+    setIsSaving(false);
+  };
+
+  const handleToggleGenderFilter = async (checked: boolean) => {
+    if (!store) return;
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ enable_gender_filter: checked })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar");
+    } else {
+      toast.success("Filtro atualizado!");
+      refetchStore();
+    }
+  };
+
+  const handleSaveMarketing = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!store) return;
+
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({
+        google_tag_manager_id: formData.get("gtm_id") as string || null,
+        facebook_pixel_id: formData.get("fb_pixel") as string || null,
+      })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar: " + error.message);
+    } else {
+      toast.success("Marketing salvo!");
+      refetchStore();
+    }
+
+    setIsSaving(false);
+  };
+
+  const handleDeleteBanner = async (id: string) => {
+    if (!confirm("Deseja excluir este banner?")) return;
+
+    const { error } = await supabase
+      .from("store_banners")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Erro ao excluir banner");
+    } else {
+      toast.success("Banner excluído!");
+      refetchBanners();
+    }
+  };
+
+  const handleDeleteZone = async (id: string) => {
+    if (!confirm("Deseja excluir esta zona?")) return;
+
+    const { error } = await supabase
+      .from("delivery_zones")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Erro ao excluir zona");
+    } else {
+      toast.success("Zona excluída!");
+      refetchZones();
+    }
+  };
+
+  const handleDeleteCityFee = async (id: string) => {
+    if (!confirm("Deseja excluir este frete?")) return;
+
+    const { error } = await supabase
+      .from("city_delivery_fees")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Erro ao excluir frete");
+    } else {
+      toast.success("Frete excluído!");
+      refetchCityFees();
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -43,211 +299,260 @@ const Settings = () => {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="basic" className="space-y-6">
-          <Card>
-            <CardContent className="pt-6 space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="store-name">Nome da Loja *</Label>
-                  <Input id="store-name" defaultValue="Loja Modelo" />
+        <TabsContent value="basic">
+          <form onSubmit={handleSaveBasic}>
+            <Card>
+              <CardContent className="pt-6 space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Nome da Loja *</Label>
+                    <Input id="name" name="name" defaultValue={store?.name} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cnpj">CNPJ</Label>
+                    <Input id="cnpj" name="cnpj" defaultValue={store?.cnpj || ""} placeholder="00.000.000/0000-00" />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cnpj">CNPJ</Label>
-                  <Input id="cnpj" placeholder="00.000.000/0000-00" />
-                </div>
-              </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="space-y-2">
                   <Label htmlFor="description">Descrição da Loja</Label>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <Sparkles className="w-3 h-3" />
-                    Gerar com IA
-                  </Button>
+                  <Textarea id="description" name="description" rows={4} defaultValue={store?.description || ""} />
                 </div>
-                <Textarea 
-                  id="description" 
-                  rows={4}
-                  defaultValue="Descubra a Loja Modelo, onde a qualidade se une à variedade! Oferecemos um atendimento personalizado para tornar a sua experiência de compra inesquecível. Venha encontrar produtos que encantam e superam suas expectativas! Nós cuidamos de você!"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Uma boa descrição ajuda os clientes a conhecerem melhor sua loja e produtos
-                </p>
-              </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="url">URL da Loja</Label>
-                  <Button variant="ghost" size="sm">
-                    <Sparkles className="w-3 h-3 mr-2" />
-                  </Button>
+                <div className="space-y-2">
+                  <Label htmlFor="slug">URL da Loja *</Label>
+                  <Input id="slug" name="slug" defaultValue={store?.slug} required />
+                  <p className="text-xs text-muted-foreground">
+                    Sua loja estará em: {window.location.origin}/store/{store?.slug}
+                  </p>
                 </div>
-                <Input id="url" defaultValue="loja-modelo" />
-              </div>
-            </CardContent>
-          </Card>
+
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Salvando..." : "Salvar Alterações"}
+                </Button>
+              </CardContent>
+            </Card>
+          </form>
+        </TabsContent>
+
+        <TabsContent value="contact">
+          <form onSubmit={handleSaveContact}>
+            <Card>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="whatsapp">WhatsApp *</Label>
+                  <Input id="whatsapp" name="whatsapp" defaultValue={store?.whatsapp} required placeholder="(00) 00000-0000" />
+                  <p className="text-xs text-muted-foreground">
+                    Número para receber pedidos via WhatsApp
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="address">Endereço</Label>
+                  <Textarea id="address" name="address" rows={3} defaultValue={store?.address || ""} placeholder="Rua, número, bairro, cidade" />
+                </div>
+
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Salvando..." : "Salvar Alterações"}
+                </Button>
+              </CardContent>
+            </Card>
+          </form>
         </TabsContent>
 
         <TabsContent value="delivery" className="space-y-6">
           <Card>
             <CardContent className="pt-6 space-y-6">
               <div>
-                <h3 className="font-semibold mb-4">Opções de Retirada</h3>
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="pickup">Permitir retirada na loja/local</Label>
-                  <Switch id="pickup" />
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <Label htmlFor="pickup">Permitir retirada na loja/local</Label>
+                    <p className="text-xs text-muted-foreground">Clientes poderão escolher retirar o pedido pessoalmente</p>
+                  </div>
+                  <Switch id="pickup" checked={store?.pickup_enabled || false} onCheckedChange={handleTogglePickup} />
                 </div>
               </div>
 
               <div>
-                <h3 className="font-semibold mb-4 flex items-center gap-2">
-                  <Truck className="w-5 h-5" />
-                  Frete por Raio de Distância
-                </h3>
-                <Button variant="outline" size="sm">
-                  + Adicionar Faixa de Entrega
-                </Button>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold flex items-center gap-2">
+                    <Truck className="w-5 h-5" />
+                    Frete por Raio de Distância
+                  </h3>
+                  <Button variant="outline" size="sm" onClick={() => setIsZoneDialogOpen(true)}>
+                    + Adicionar Faixa
+                  </Button>
+                </div>
+                {zones && zones.length > 0 ? (
+                  <div className="space-y-2">
+                    {zones.map((zone) => (
+                      <div key={zone.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div>
+                          <span className="font-medium">{zone.km_start}km - {zone.km_end}km</span>
+                          <span className="text-muted-foreground ml-2">R$ {Number(zone.price).toFixed(2)}</span>
+                        </div>
+                        <Button variant="ghost" size="sm" onClick={() => handleDeleteZone(zone.id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma zona configurada</p>
+                )}
               </div>
 
               <div>
-                <h3 className="font-semibold mb-4">Frete Fixo por Cidade</h3>
-                <Button variant="outline" size="sm">
-                  + Adicionar Frete por Cidade
-                </Button>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold">Frete Fixo por Cidade</h3>
+                  <Button variant="outline" size="sm" onClick={() => setIsCityFeeDialogOpen(true)}>
+                    + Adicionar Cidade
+                  </Button>
+                </div>
+                {cityFees && cityFees.length > 0 ? (
+                  <div className="space-y-2">
+                    {cityFees.map((fee) => (
+                      <div key={fee.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div>
+                          <span className="font-medium">{fee.city_name}</span>
+                          <span className="text-muted-foreground ml-2">R$ {Number(fee.price).toFixed(2)}</span>
+                        </div>
+                        <Button variant="ghost" size="sm" onClick={() => handleDeleteCityFee(fee.id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma cidade configurada</p>
+                )}
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="appearance" className="space-y-6">
-          <Card>
-            <CardContent className="pt-6 space-y-6">
-              <div>
-                <h3 className="font-semibold mb-4 flex items-center justify-between">
-                  Logo da Loja
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <Sparkles className="w-3 h-3" />
-                    Sugerir Cores
-                  </Button>
-                </h3>
-                <div className="flex items-center gap-4">
-                  <div className="w-24 h-24 rounded-lg bg-primary flex items-center justify-center overflow-hidden">
-                    <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center text-primary text-2xl font-bold">
-                      L
+        <TabsContent value="appearance">
+          <form onSubmit={handleSaveAppearance}>
+            <Card>
+              <CardContent className="pt-6 space-y-6">
+                <div>
+                  <h3 className="font-semibold mb-4">Logo da Loja</h3>
+                  <div className="space-y-2">
+                    <Label htmlFor="logo_url">URL do Logo</Label>
+                    <Input id="logo_url" name="logo_url" defaultValue={store?.logo_url || ""} placeholder="https://..." />
+                    {store?.logo_url && (
+                      <div className="mt-2">
+                        <img src={store.logo_url} alt="Logo" className="h-16 w-auto object-contain" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="primary_color">Cor Primária</Label>
+                    <Input id="primary_color" name="primary_color" type="color" defaultValue={store?.primary_color || "#3b82f6"} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="secondary_color">Cor Secundária</Label>
+                    <Input id="secondary_color" name="secondary_color" type="color" defaultValue={store?.secondary_color || "#10b981"} />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-semibold flex items-center gap-2">
+                      <Palette className="w-5 h-5" />
+                      Banners Promocionais
+                    </h3>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setIsBannerDialogOpen(true)}>
+                      + Adicionar Banner
+                    </Button>
+                  </div>
+                  {banners && banners.length > 0 ? (
+                    <div className="grid gap-4">
+                      {banners.map((banner) => (
+                        <div key={banner.id} className="relative group">
+                          <img src={banner.image_url} alt="Banner" className="w-full h-32 object-cover rounded-lg" />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={() => handleDeleteBanner(banner.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                  <Button variant="outline">Enviar Logo</Button>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Nenhum banner adicionado</p>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Recomendado: imagem quadrada (200x200px ou maior) em formato PNG com fundo transparente
-                </p>
-              </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="primary-color">Cor Primária</Label>
-                  <div className="flex items-center gap-2">
-                    <div 
-                      className="w-12 h-12 rounded-lg border border-border"
-                      style={{ backgroundColor: primaryColor }}
-                    />
-                    <Input 
-                      id="primary-color" 
-                      value={primaryColor}
-                      onChange={(e) => setPrimaryColor(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="secondary-color">Cor Secundária</Label>
-                  <div className="flex items-center gap-2">
-                    <div 
-                      className="w-12 h-12 rounded-lg border border-border"
-                      style={{ backgroundColor: secondaryColor }}
-                    />
-                    <Input 
-                      id="secondary-color" 
-                      value={secondaryColor}
-                      onChange={(e) => setSecondaryColor(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold mb-2">Preview do Tema</h3>
-                <div className="flex gap-2">
-                  <div 
-                    className="w-16 h-16 rounded-lg flex items-center justify-center text-white font-bold"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    1º
-                  </div>
-                  <div 
-                    className="w-16 h-16 rounded-lg flex items-center justify-center text-white font-bold"
-                    style={{ backgroundColor: secondaryColor }}
-                  >
-                    2º
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold mb-4 flex items-center gap-2">
-                  <Palette className="w-5 h-5" />
-                  Banners Promocionais
-                </h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Adicione banners que aparecerão no topo do seu catálogo público
-                </p>
-                <Button variant="outline" size="sm">
-                  + Adicionar Banner
-                </Button>
-                <div className="mt-4 p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-primary">
-                    Dica: Use imagens com proporção 3:1 (ex: 1200x400px) para melhor visualização. Os banners aparecerão no topo do seu catálogo público.
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold mb-4">Funcionalidades Extras</h3>
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label htmlFor="gender-filter">Habilitar filtro por Gênero</Label>
+                    <Label htmlFor="gender_filter">Habilitar filtro por Gênero</Label>
                     <p className="text-xs text-muted-foreground">
-                      Exibe o filtro de gênero (Masculino, Feminino, Unissex) no catálogo.
+                      Exibe o filtro de gênero no catálogo
                     </p>
                   </div>
-                  <Switch id="gender-filter" />
+                  <Switch
+                    id="gender_filter"
+                    checked={store?.enable_gender_filter || false}
+                    onCheckedChange={handleToggleGenderFilter}
+                  />
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Salvando..." : "Salvar Alterações"}
+                </Button>
+              </CardContent>
+            </Card>
+          </form>
         </TabsContent>
 
-        <TabsContent value="marketing" className="space-y-6">
-          <Card>
-            <CardContent className="pt-6 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="gtm-id">Google Tag Manager ID</Label>
-                <Input id="gtm-id" placeholder="GTM-XXXXXXX" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="fb-pixel">Facebook Pixel ID</Label>
-                <Input id="fb-pixel" placeholder="123456789012345" />
-              </div>
-            </CardContent>
-          </Card>
+        <TabsContent value="marketing">
+          <form onSubmit={handleSaveMarketing}>
+            <Card>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="gtm_id">Google Tag Manager ID</Label>
+                  <Input id="gtm_id" name="gtm_id" defaultValue={store?.google_tag_manager_id || ""} placeholder="GTM-XXXXXXX" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="fb_pixel">Facebook Pixel ID</Label>
+                  <Input id="fb_pixel" name="fb_pixel" defaultValue={store?.facebook_pixel_id || ""} placeholder="123456789012345" />
+                </div>
+
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Salvando..." : "Salvar Alterações"}
+                </Button>
+              </CardContent>
+            </Card>
+          </form>
         </TabsContent>
       </Tabs>
 
-      <div className="flex justify-end">
-        <Button size="lg" className="gap-2">
-          <Store className="w-4 h-4" />
-          Salvar Configurações
-        </Button>
-      </div>
+      <BannerDialog
+        open={isBannerDialogOpen}
+        onOpenChange={setIsBannerDialogOpen}
+        storeId={store?.id}
+        onSuccess={refetchBanners}
+      />
+      <DeliveryZoneDialog
+        open={isZoneDialogOpen}
+        onOpenChange={setIsZoneDialogOpen}
+        storeId={store?.id}
+        onSuccess={refetchZones}
+      />
+      <CityFeeDialog
+        open={isCityFeeDialogOpen}
+        onOpenChange={setIsCityFeeDialogOpen}
+        storeId={store?.id}
+        onSuccess={refetchCityFees}
+      />
     </div>
   );
 };
