@@ -62,17 +62,45 @@ Aguardo confirmação! 😊`;
 
     try {
       const phoneNumber = normalizePhoneBR(storeWhatsapp);
-      const message = generateMessage();
-      const status = await openWhatsApp({ phone: phoneNumber, text: message });
+      
+      // Validate phone number
+      if (phoneNumber.length < 12) {
+        toast.error("Número do WhatsApp parece incompleto");
+        return;
+      }
 
-      if (status === "opened" || status === "navigated") {
-        toast.success("Abrindo WhatsApp...");
+      const message = generateMessage();
+      const result = await openWhatsApp({ phone: phoneNumber, text: message });
+
+      if (result.status === "opened" || result.status === "navigated") {
+        const channelName = result.channel === "deep" ? "App" : result.channel === "api" ? "API" : "WhatsApp";
+        toast.success(`Abrindo WhatsApp ${channelName}...`);
         onOpenChange(false);
       } else {
-        toast.error("Não foi possível abrir o WhatsApp. Copie o link manualmente.");
+        toast.error("Não foi possível abrir. Tente 'Abrir no App' ou 'Copiar Link'.");
       }
     } catch (error) {
       toast.error("Erro ao abrir WhatsApp");
+      console.error(error);
+    }
+  };
+
+  const handleWhatsAppApp = async () => {
+    if (!storeWhatsapp) return;
+    
+    try {
+      const phoneNumber = normalizePhoneBR(storeWhatsapp);
+      const message = generateMessage();
+      const result = await openWhatsApp({ phone: phoneNumber, text: message, preferred: "deep" });
+
+      if (result.status === "opened" || result.status === "navigated") {
+        toast.success("Abrindo app do WhatsApp...");
+        onOpenChange(false);
+      } else {
+        toast.error("App não disponível. Tente 'Copiar Link'.");
+      }
+    } catch (error) {
+      toast.error("Erro ao abrir app");
       console.error(error);
     }
   };
@@ -87,7 +115,7 @@ Aguardo confirmação! 😊`;
     if (!storeWhatsapp) return;
     const phoneNumber = normalizePhoneBR(storeWhatsapp);
     const message = generateMessage();
-    const { url } = buildWhatsAppUrl(phoneNumber, message);
+    const url = buildWhatsAppUrl(phoneNumber, message, "api");
     navigator.clipboard.writeText(url);
     toast.success("Link do WhatsApp copiado!");
   };
@@ -118,23 +146,35 @@ Aguardo confirmação! 😊`;
 
           <Button 
             variant="outline"
-            onClick={handleCopyMessage}
-            className="w-full gap-2"
-            disabled={!orderData}
-          >
-            <Copy className="w-4 h-4" />
-            Copiar Mensagem
-          </Button>
-
-          <Button 
-            variant="outline"
-            onClick={handleCopyLink}
+            onClick={handleWhatsAppApp}
             className="w-full gap-2"
             disabled={!storeWhatsapp}
           >
-            <Copy className="w-4 h-4" />
-            Copiar Link
+            <MessageCircle className="w-4 h-4" />
+            Abrir no App do WhatsApp
           </Button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button 
+              variant="outline"
+              onClick={handleCopyMessage}
+              className="gap-2"
+              disabled={!orderData}
+            >
+              <Copy className="w-4 h-4" />
+              Copiar Mensagem
+            </Button>
+
+            <Button 
+              variant="outline"
+              onClick={handleCopyLink}
+              className="gap-2"
+              disabled={!storeWhatsapp}
+            >
+              <Copy className="w-4 h-4" />
+              Copiar Link
+            </Button>
+          </div>
           
           <Button 
             variant="ghost" 

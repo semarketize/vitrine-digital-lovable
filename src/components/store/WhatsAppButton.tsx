@@ -19,11 +19,12 @@ const WhatsAppButton = ({ storeWhatsapp, storeName }: WhatsAppButtonProps) => {
     try {
       const phoneNumber = normalizePhoneBR(storeWhatsapp);
       const message = `Olá ${storeName || 'loja'}! Gostaria de mais informações.`;
-      const status = await openWhatsApp({ phone: phoneNumber, text: message });
-      if (status === 'opened' || status === 'navigated') {
+      const result = await openWhatsApp({ phone: phoneNumber, text: message });
+      
+      if (result.status === 'opened' || result.status === 'navigated') {
         toast.success("Abrindo WhatsApp...");
       } else {
-        toast.error("Não foi possível abrir o WhatsApp");
+        toast.error("Não foi possível abrir. Você pode copiar o link manualmente na página de checkout.");
       }
     } catch (error) {
       toast.error("Erro ao abrir WhatsApp");

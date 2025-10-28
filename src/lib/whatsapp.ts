@@ -1,9 +1,10 @@
-// WhatsApp utility helpers
+// WhatsApp utility helpers with robust fallback strategies
 
-export type WhatsChannel = "mobile-deeplink" | "mobile-web" | "desktop-web";
+export type WhatsChannel = "deep" | "android-intent" | "api" | "web" | "wa";
+export type OpenResult = { status: "opened" | "navigated" | "failed"; channel?: WhatsChannel };
 
-// Basic mobile detection; good enough for routing WhatsApp flows
 const isMobile = () => /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent || "");
+const isAndroid = () => /Android/i.test(navigator.userAgent || "");
 
 // Normalize Brazilian numbers to international format without '+' e.g., 5511999999999
 export function normalizePhoneBR(raw: string): string {
@@ -19,26 +20,30 @@ export function normalizePhoneBR(raw: string): string {
   return cleaned;
 }
 
-export function buildWhatsAppUrl(phone: string, text: string): { url: string; channel: WhatsChannel } {
+// Build WhatsApp URL with specific mode
+export function buildWhatsAppUrl(phone: string, text: string, mode: WhatsChannel = "api"): string {
   const encoded = encodeURIComponent(text || "");
-  if (isMobile()) {
-    // Prefer deep link on mobile
-    return { url: `whatsapp://send?phone=${phone}&text=${encoded}`, channel: "mobile-deeplink" };
+  switch (mode) {
+    case "deep":
+      return `whatsapp://send?phone=${phone}&text=${encoded}`;
+    case "android-intent":
+      return `intent://send/?phone=${phone}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+    case "api":
+      return `https://api.whatsapp.com/send?phone=${phone}&text=${encoded}`;
+    case "web":
+      return `https://web.whatsapp.com/send?phone=${phone}&text=${encoded}`;
+    case "wa":
+      return `https://wa.me/${phone}?text=${encoded}`;
+    default:
+      return `https://api.whatsapp.com/send?phone=${phone}&text=${encoded}`;
   }
-  // Use WhatsApp Web on desktop to avoid api.whatsapp.com blocks
-  return { url: `https://web.whatsapp.com/send?phone=${phone}&text=${encoded}`, channel: "desktop-web" };
 }
 
-export function buildFallbackMobileUrl(phone: string, text: string): string {
-  const encoded = encodeURIComponent(text || "");
-  return `https://wa.me/${phone}?text=${encoded}`;
-}
-
-export async function openWhatsApp({ phone, text }: { phone: string; text: string }): Promise<"opened" | "navigated" | "failed"> {
-  const primary = buildWhatsAppUrl(phone, text);
+// Try to open URL with multiple fallback strategies
+async function openWithFallback(url: string): Promise<"opened" | "navigated" | "failed"> {
+  // Try popup first
   try {
-    console.info("[whatsapp] trying", primary);
-    const win = window.open(primary.url, "_blank", "noopener,noreferrer");
+    const win = window.open(url, "_blank", "noopener,noreferrer");
     if (win) {
       return "opened";
     }
@@ -46,35 +51,74 @@ export async function openWhatsApp({ phone, text }: { phone: string; text: strin
     console.warn("[whatsapp] window.open blocked", e);
   }
 
-  // Fallbacks when popups are blocked or in iframe contexts
+  // If in iframe, try parent navigation
   try {
     if (window.self !== window.top && window.top) {
-      (window.top as Window).location.href = primary.url;
+      (window.top as Window).location.href = url;
       return "navigated";
     }
   } catch (e) {
-    console.warn("[whatsapp] top navigation blocked", e);
+    console.warn("[whatsapp] parent navigation blocked", e);
   }
 
+  // Try direct navigation
   try {
-    window.location.href = primary.url;
+    window.location.href = url;
     return "navigated";
   } catch (e) {
-    console.warn("[whatsapp] self navigation blocked", e);
-  }
-
-  // On mobile, try wa.me as a last resort
-  try {
-    if (isMobile()) {
-      const fallback = buildFallbackMobileUrl(phone, text);
-      const win2 = window.open(fallback, "_blank", "noopener,noreferrer");
-      if (win2) return "opened";
-      window.location.href = fallback;
-      return "navigated";
-    }
-  } catch (e) {
-    console.warn("[whatsapp] mobile wa.me fallback blocked", e);
+    console.warn("[whatsapp] direct navigation blocked", e);
   }
 
   return "failed";
+}
+
+// Open WhatsApp with robust fallback strategy
+export async function openWhatsApp({ 
+  phone, 
+  text, 
+  preferred 
+}: { 
+  phone: string; 
+  text: string; 
+  preferred?: "deep" | "api" 
+}): Promise<OpenResult> {
+  const normalizedPhone = normalizePhoneBR(phone);
+  
+  // Build candidate list based on preferred mode and platform
+  const candidates: WhatsChannel[] = [];
+  
+  if (preferred === "deep") {
+    // User explicitly wants app
+    candidates.push("deep");
+    if (isAndroid()) candidates.push("android-intent");
+    candidates.push("api", "wa");
+  } else if (preferred === "api") {
+    candidates.push("api", "wa");
+  } else {
+    // Auto strategy
+    if (isMobile()) {
+      candidates.push("deep");
+      if (isAndroid()) candidates.push("android-intent");
+      candidates.push("api", "wa");
+    } else {
+      // Desktop: api is less blocked than web
+      candidates.push("api", "web", "wa");
+    }
+  }
+
+  // Try each candidate
+  for (const channel of candidates) {
+    const url = buildWhatsAppUrl(normalizedPhone, text, channel);
+    console.info(`[whatsapp] trying channel: ${channel}`, url);
+    
+    const result = await openWithFallback(url);
+    
+    if (result !== "failed") {
+      console.info(`[whatsapp] success via ${channel}:`, result);
+      return { status: result, channel };
+    }
+  }
+
+  console.warn("[whatsapp] all channels failed");
+  return { status: "failed" };
 }
