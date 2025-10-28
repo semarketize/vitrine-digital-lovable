@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { CheckCircle, MessageCircle, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { openWhatsApp, normalizePhoneBR, buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface OrderConfirmationDialogProps {
   open: boolean;
@@ -19,17 +20,7 @@ export const OrderConfirmationDialog = ({
   storeName 
 }: OrderConfirmationDialogProps) => {
   
-  const formatPhoneNumber = (phone: string) => {
-    // Remove todos os caracteres não numéricos
-    let cleaned = phone.replace(/\D/g, '');
-    
-    // Se não começar com 55 (código do Brasil), adiciona
-    if (!cleaned.startsWith('55')) {
-      cleaned = '55' + cleaned;
-    }
-    
-    return cleaned;
-  };
+  // Phone normalization handled by whatsapp util
 
   const generateMessage = () => {
     if (!orderData) return '';
@@ -63,26 +54,21 @@ ${orderData.discount_amount > 0 ? `Desconto: R$ ${orderData.discount_amount.toFi
 Aguardo confirmação! 😊`;
   };
   
-  const handleWhatsAppConfirm = () => {
+  const handleWhatsAppConfirm = async () => {
     if (!storeWhatsapp) {
       toast.error("Número do WhatsApp não configurado pela loja");
       return;
     }
 
     try {
-      const phoneNumber = formatPhoneNumber(storeWhatsapp);
+      const phoneNumber = normalizePhoneBR(storeWhatsapp);
       const message = generateMessage();
-      const encodedMessage = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
-      
-      // Tenta abrir o WhatsApp
-      const newWindow = window.open(whatsappUrl, '_blank');
-      
-      if (newWindow) {
+      const status = await openWhatsApp({ phone: phoneNumber, text: message });
+
+      if (status === "opened" || status === "navigated") {
         toast.success("Abrindo WhatsApp...");
         onOpenChange(false);
       } else {
-        // Se falhar, oferece copiar o link
         toast.error("Não foi possível abrir o WhatsApp. Copie o link manualmente.");
       }
     } catch (error) {
@@ -95,6 +81,15 @@ Aguardo confirmação! 😊`;
     const message = generateMessage();
     navigator.clipboard.writeText(message);
     toast.success("Mensagem copiada! Cole no WhatsApp.");
+  };
+
+  const handleCopyLink = () => {
+    if (!storeWhatsapp) return;
+    const phoneNumber = normalizePhoneBR(storeWhatsapp);
+    const message = generateMessage();
+    const { url } = buildWhatsAppUrl(phoneNumber, message);
+    navigator.clipboard.writeText(url);
+    toast.success("Link do WhatsApp copiado!");
   };
 
   return (
@@ -129,6 +124,16 @@ Aguardo confirmação! 😊`;
           >
             <Copy className="w-4 h-4" />
             Copiar Mensagem
+          </Button>
+
+          <Button 
+            variant="outline"
+            onClick={handleCopyLink}
+            className="w-full gap-2"
+            disabled={!storeWhatsapp}
+          >
+            <Copy className="w-4 h-4" />
+            Copiar Link
           </Button>
           
           <Button 

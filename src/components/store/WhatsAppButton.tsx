@@ -1,36 +1,28 @@
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-
+import { openWhatsApp, normalizePhoneBR } from "@/lib/whatsapp";
 interface WhatsAppButtonProps {
   storeWhatsapp?: string;
   storeName?: string;
 }
 
 const WhatsAppButton = ({ storeWhatsapp, storeName }: WhatsAppButtonProps) => {
-  const formatPhoneNumber = (phone: string) => {
-    let cleaned = phone.replace(/\D/g, '');
-    if (!cleaned.startsWith('55')) {
-      cleaned = '55' + cleaned;
-    }
-    return cleaned;
-  };
+  // Phone normalization handled by whatsapp util
 
-  const handleClick = () => {
+  const handleClick = async () => {
     if (!storeWhatsapp) {
       toast.error("WhatsApp não disponível");
       return;
     }
 
     try {
-      const phoneNumber = formatPhoneNumber(storeWhatsapp);
+      const phoneNumber = normalizePhoneBR(storeWhatsapp);
       const message = `Olá ${storeName || 'loja'}! Gostaria de mais informações.`;
-      const encodedMessage = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
-      
-      const newWindow = window.open(whatsappUrl, '_blank');
-      
-      if (!newWindow) {
+      const status = await openWhatsApp({ phone: phoneNumber, text: message });
+      if (status === 'opened' || status === 'navigated') {
+        toast.success("Abrindo WhatsApp...");
+      } else {
         toast.error("Não foi possível abrir o WhatsApp");
       }
     } catch (error) {
