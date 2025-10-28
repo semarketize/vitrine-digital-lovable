@@ -112,7 +112,7 @@ const Store = () => {
         </div>
       </section>
 
-      <WhatsAppButton />
+      <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
       <ProductDetailsDialog product={selectedProduct} open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)} onAddToCart={handleAddToCart} />
       <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} items={cartItems} onUpdateQuantity={(id, q) => setCartItems(cartItems.map(i => i.product.id === id ? {...i, quantity: q} : i))} onRemoveItem={(id) => setCartItems(cartItems.filter(i => i.product.id !== id))} onCheckout={async (data) => { setOrderData(data); setCartItems([]); setIsCartOpen(false); setIsOrderConfirmOpen(true); }} storeWhatsapp={store?.whatsapp} />
       <OrderConfirmationDialog open={isOrderConfirmOpen} onOpenChange={setIsOrderConfirmOpen} orderData={orderData} storeWhatsapp={store?.whatsapp} storeName={store?.name} />

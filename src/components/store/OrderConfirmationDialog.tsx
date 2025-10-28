@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, MessageCircle } from "lucide-react";
+import { CheckCircle, MessageCircle, Copy } from "lucide-react";
+import { toast } from "sonner";
 
 interface OrderConfirmationDialogProps {
   open: boolean;
@@ -18,10 +19,20 @@ export const OrderConfirmationDialog = ({
   storeName 
 }: OrderConfirmationDialogProps) => {
   
-  const handleWhatsAppConfirm = () => {
-    if (!storeWhatsapp) return;
+  const formatPhoneNumber = (phone: string) => {
+    // Remove todos os caracteres não numéricos
+    let cleaned = phone.replace(/\D/g, '');
     
-    const phoneNumber = storeWhatsapp.replace(/\D/g, '');
+    // Se não começar com 55 (código do Brasil), adiciona
+    if (!cleaned.startsWith('55')) {
+      cleaned = '55' + cleaned;
+    }
+    
+    return cleaned;
+  };
+
+  const generateMessage = () => {
+    if (!orderData) return '';
     
     const itemsList = orderData.items
       .map((item: any, index: number) => 
@@ -29,7 +40,7 @@ export const OrderConfirmationDialog = ({
       )
       .join('\n');
     
-    const message = `🛍️ *Novo Pedido - ${storeName || 'Loja'}*
+    return `🛍️ *Novo Pedido - ${storeName || 'Loja'}*
 
 👤 *Dados do Cliente:*
 Nome: ${orderData.customer_name}
@@ -50,12 +61,40 @@ Frete: R$ ${orderData.shipping_fee.toFixed(2)}
 ${orderData.discount_amount > 0 ? `Desconto: R$ ${orderData.discount_amount.toFixed(2)}\n` : ''}*Total: R$ ${orderData.total_amount.toFixed(2)}*
 
 Aguardo confirmação! 😊`;
+  };
+  
+  const handleWhatsAppConfirm = () => {
+    if (!storeWhatsapp) {
+      toast.error("Número do WhatsApp não configurado pela loja");
+      return;
+    }
 
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
-    
-    window.open(whatsappUrl, '_blank');
-    onOpenChange(false);
+    try {
+      const phoneNumber = formatPhoneNumber(storeWhatsapp);
+      const message = generateMessage();
+      const encodedMessage = encodeURIComponent(message);
+      const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+      
+      // Tenta abrir o WhatsApp
+      const newWindow = window.open(whatsappUrl, '_blank');
+      
+      if (newWindow) {
+        toast.success("Abrindo WhatsApp...");
+        onOpenChange(false);
+      } else {
+        // Se falhar, oferece copiar o link
+        toast.error("Não foi possível abrir o WhatsApp. Copie o link manualmente.");
+      }
+    } catch (error) {
+      toast.error("Erro ao abrir WhatsApp");
+      console.error(error);
+    }
+  };
+
+  const handleCopyMessage = () => {
+    const message = generateMessage();
+    navigator.clipboard.writeText(message);
+    toast.success("Mensagem copiada! Cole no WhatsApp.");
   };
 
   return (
@@ -76,9 +115,20 @@ Aguardo confirmação! 😊`;
             onClick={handleWhatsAppConfirm}
             className="w-full gap-2 h-12 text-base"
             size="lg"
+            disabled={!storeWhatsapp}
           >
             <MessageCircle className="w-5 h-5" />
             Confirmar Pedido no WhatsApp
+          </Button>
+
+          <Button 
+            variant="outline"
+            onClick={handleCopyMessage}
+            className="w-full gap-2"
+            disabled={!orderData}
+          >
+            <Copy className="w-4 h-4" />
+            Copiar Mensagem
           </Button>
           
           <Button 
