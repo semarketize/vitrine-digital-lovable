@@ -7,6 +7,7 @@ import TrustSeals from "@/components/store/TrustSeals";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
 import { CartSidebar } from "@/components/store/CartSidebar";
+import { OrderConfirmationDialog } from "@/components/store/OrderConfirmationDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -20,6 +21,8 @@ const Store = () => {
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<any[]>([]);
+  const [isOrderConfirmOpen, setIsOrderConfirmOpen] = useState(false);
+  const [orderData, setOrderData] = useState<any>(null);
 
   const { data: store } = useQuery({
     queryKey: ["store", slug],
@@ -111,7 +114,8 @@ const Store = () => {
 
       <WhatsAppButton />
       <ProductDetailsDialog product={selectedProduct} open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)} onAddToCart={handleAddToCart} />
-      <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} items={cartItems} onUpdateQuantity={(id, q) => setCartItems(cartItems.map(i => i.product.id === id ? {...i, quantity: q} : i))} onRemoveItem={(id) => setCartItems(cartItems.filter(i => i.product.id !== id))} onCheckout={async (data) => { toast.success("Pedido enviado!"); setCartItems([]); setIsCartOpen(false); }} storeWhatsapp={store?.whatsapp} />
+      <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} items={cartItems} onUpdateQuantity={(id, q) => setCartItems(cartItems.map(i => i.product.id === id ? {...i, quantity: q} : i))} onRemoveItem={(id) => setCartItems(cartItems.filter(i => i.product.id !== id))} onCheckout={async (data) => { setOrderData(data); setCartItems([]); setIsCartOpen(false); setIsOrderConfirmOpen(true); }} storeWhatsapp={store?.whatsapp} />
+      <OrderConfirmationDialog open={isOrderConfirmOpen} onOpenChange={setIsOrderConfirmOpen} orderData={orderData} storeWhatsapp={store?.whatsapp} storeName={store?.name} />
     </div>
   );
 };
