@@ -5,12 +5,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useState } from "react";
-import StorePreviewDialog from "@/components/admin/StorePreviewDialog";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
-  const [previewOpen, setPreviewOpen] = useState(false);
   const { data: user } = useQuery({
     queryKey: ["user"],
     queryFn: async () => {
@@ -57,9 +54,7 @@ const AdminLayout = () => {
   };
 
   const viewStore = () => {
-    if (store?.slug) {
-      setPreviewOpen(true);
-    }
+    navigate("/admin/preview");
   };
 
   return (
@@ -161,14 +156,6 @@ const AdminLayout = () => {
           <div className="absolute -top-1 -right-1 w-3 h-3 bg-destructive rounded-full" />
         </div>
       </Button>
-
-      {store && (
-        <StorePreviewDialog
-          open={previewOpen}
-          onOpenChange={setPreviewOpen}
-          storeSlug={store.slug}
-        />
-      )}
     </div>
   );
 };

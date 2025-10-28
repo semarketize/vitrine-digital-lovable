@@ -14,6 +14,7 @@ import Products from "./pages/admin/Products";
 import Orders from "./pages/admin/Orders";
 import Coupons from "./pages/admin/Coupons";
 import Profile from "./pages/admin/Profile";
+import StorePreview from "./pages/admin/StorePreview";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="settings" element={<Settings />} />
             <Route path="profile" element={<Profile />} />
           </Route>
+          <Route path="/admin/preview" element={<ProtectedRoute><StorePreview /></ProtectedRoute>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
