@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
+import { X, Upload, ChevronUp, ChevronDown, Star } from "lucide-react";
 
 interface ProductDialogProps {
   open: boolean;
@@ -20,6 +21,10 @@ interface ProductDialogProps {
 
 export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSuccess }: ProductDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [existingImages, setExistingImages] = useState<any[]>([]);
+  const [trackStock, setTrackStock] = useState(true);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -27,8 +32,22 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*")
+        .select("*, product_images(*)")
         .eq("id", productId!)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: store } = useQuery({
+    queryKey: ["store", storeId],
+    enabled: !!storeId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("enable_gender_filter")
+        .eq("id", storeId!)
         .single();
       if (error) throw error;
       return data;
@@ -49,42 +68,151 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     },
   });
 
+  useEffect(() => {
+    if (product?.product_images) {
+      setExistingImages(product.product_images.sort((a: any, b: any) => a.order_position - b.order_position));
+    }
+    if (product?.stock_quantity !== null && product?.stock_quantity !== undefined) {
+      setTrackStock(true);
+    } else {
+      setTrackStock(false);
+    }
+  }, [product]);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    setImageFiles((prev) => [...prev, ...files]);
+    
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreviews((prev) => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeNewImage = (index: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeExistingImage = async (imageId: string) => {
+    const { error } = await supabase.from("product_images").delete().eq("id", imageId);
+    if (error) {
+      toast.error("Erro ao remover imagem");
+    } else {
+      setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
+      toast.success("Imagem removida");
+    }
+  };
+
+  const moveNewImage = (index: number, direction: "up" | "down") => {
+    const newIndex = direction === "up" ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= imageFiles.length) return;
+
+    const newFiles = [...imageFiles];
+    const newPreviews = [...imagePreviews];
+    
+    [newFiles[index], newFiles[newIndex]] = [newFiles[newIndex], newFiles[index]];
+    [newPreviews[index], newPreviews[newIndex]] = [newPreviews[newIndex], newPreviews[index]];
+    
+    setImageFiles(newFiles);
+    setImagePreviews(newPreviews);
+  };
+
+  const moveExistingImage = async (index: number, direction: "up" | "down") => {
+    const newIndex = direction === "up" ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= existingImages.length) return;
+
+    const newImages = [...existingImages];
+    [newImages[index], newImages[newIndex]] = [newImages[newIndex], newImages[index]];
+    
+    // Update order_position in database
+    const updates = newImages.map((img, idx) => 
+      supabase.from("product_images").update({ order_position: idx }).eq("id", img.id)
+    );
+    
+    await Promise.all(updates);
+    setExistingImages(newImages);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const formData = new FormData(e.currentTarget);
-    const categoryId = formData.get("category_id") as string;
-    const productData = {
-      store_id: storeId!,
-      name: formData.get("name") as string,
-      description: formData.get("description") as string,
-      current_price: parseFloat(formData.get("current_price") as string),
-      original_price: formData.get("original_price") ? parseFloat(formData.get("original_price") as string) : null,
-      stock_quantity: formData.get("stock_quantity") ? parseInt(formData.get("stock_quantity") as string) : null,
-      category_id: categoryId || null,
-      gender: formData.get("gender") as "unisex" | "male" | "female",
-      payment_conditions: formData.get("payment_conditions") as string,
-      is_active: formData.get("is_active") === "on",
-      is_featured: formData.get("is_featured") === "on",
-    };
+    try {
+      const formData = new FormData(e.currentTarget);
+      const categoryId = formData.get("category_id") as string;
+      const productData = {
+        store_id: storeId!,
+        name: formData.get("name") as string,
+        description: formData.get("description") as string,
+        current_price: parseFloat(formData.get("current_price") as string),
+        original_price: formData.get("original_price") ? parseFloat(formData.get("original_price") as string) : null,
+        stock_quantity: trackStock && formData.get("stock_quantity") ? parseInt(formData.get("stock_quantity") as string) : null,
+        category_id: categoryId || null,
+        gender: store?.enable_gender_filter ? (formData.get("gender") as "unisex" | "male" | "female") : "unisex",
+        payment_conditions: formData.get("payment_conditions") as string,
+        is_active: formData.get("is_active") === "on",
+        is_featured: formData.get("is_featured") === "on",
+      };
 
-    let result;
-    if (productId) {
-      result = await supabase.from("products").update(productData).eq("id", productId);
-    } else {
-      result = await supabase.from("products").insert([productData]);
-    }
+      let savedProductId = productId;
+      
+      if (productId) {
+        const { error } = await supabase.from("products").update(productData).eq("id", productId);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("products").insert([productData]).select().single();
+        if (error) throw error;
+        savedProductId = data.id;
+      }
 
-    if (result.error) {
-      toast.error("Erro ao salvar produto");
-    } else {
+      // Upload new images
+      if (imageFiles.length > 0 && savedProductId) {
+        const startPosition = existingImages.length;
+        
+        for (let i = 0; i < imageFiles.length; i++) {
+          const file = imageFiles[i];
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${savedProductId}/${Date.now()}-${i}.${fileExt}`;
+          
+          const { error: uploadError, data: uploadData } = await supabase.storage
+            .from('product-images')
+            .upload(fileName, file);
+
+          if (uploadError) throw uploadError;
+
+          const { data: { publicUrl } } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+
+          const { error: insertError } = await supabase
+            .from('product_images')
+            .insert({
+              product_id: savedProductId,
+              image_url: publicUrl,
+              order_position: startPosition + i
+            });
+
+          if (insertError) throw insertError;
+        }
+      }
+
       toast.success(productId ? "Produto atualizado" : "Produto criado");
       onSuccess();
       onOpenChange(false);
+      setImageFiles([]);
+      setImagePreviews([]);
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao salvar produto");
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   return (
@@ -128,44 +256,58 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="stock_quantity">Estoque</Label>
-              <Input
-                id="stock_quantity"
-                name="stock_quantity"
-                type="number"
-                defaultValue={product?.stock_quantity || ""}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Switch 
+                id="track_stock" 
+                checked={trackStock} 
+                onCheckedChange={setTrackStock}
               />
+              <Label htmlFor="track_stock">Controlar estoque</Label>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="category_id">Categoria</Label>
-              <Select name="category_id" defaultValue={product?.category_id || ""}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories?.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            
+            {trackStock && (
+              <div className="space-y-2">
+                <Label htmlFor="stock_quantity">Quantidade em Estoque</Label>
+                <Input
+                  id="stock_quantity"
+                  name="stock_quantity"
+                  type="number"
+                  defaultValue={product?.stock_quantity || ""}
+                />
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="gender">Gênero</Label>
-            <Select name="gender" defaultValue={product?.gender || "unisex"}>
+            <Label htmlFor="category_id">Categoria</Label>
+            <Select name="category_id" defaultValue={product?.category_id || ""}>
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Selecione" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="unisex">Unissex</SelectItem>
-                <SelectItem value="male">Masculino</SelectItem>
-                <SelectItem value="female">Feminino</SelectItem>
+                {categories?.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
+
+          {store?.enable_gender_filter && (
+            <div className="space-y-2">
+              <Label htmlFor="gender">Gênero</Label>
+              <Select name="gender" defaultValue={product?.gender || "unisex"}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unisex">Unissex</SelectItem>
+                  <SelectItem value="male">Masculino</SelectItem>
+                  <SelectItem value="female">Feminino</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="payment_conditions">Condições de Pagamento</Label>
@@ -175,6 +317,125 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               defaultValue={product?.payment_conditions || ""}
               placeholder="Ex: 3x sem juros"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Imagens do Produto</Label>
+            <p className="text-xs text-muted-foreground">Recomendado: 800x800px ou 1000x1000px</p>
+            
+            {existingImages.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 mb-2">
+                {existingImages.map((img, index) => (
+                  <div key={img.id} className="relative group">
+                    <img src={img.image_url} alt="" className="w-full h-24 object-cover rounded border" />
+                    {index === 0 && (
+                      <div className="absolute top-1 left-1 bg-yellow-500 text-white p-1 rounded text-xs flex items-center gap-1">
+                        <Star className="h-3 w-3" /> Principal
+                      </div>
+                    )}
+                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {index > 0 && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-6 w-6"
+                          onClick={() => moveExistingImage(index, "up")}
+                        >
+                          <ChevronUp className="h-3 w-3" />
+                        </Button>
+                      )}
+                      {index < existingImages.length - 1 && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-6 w-6"
+                          onClick={() => moveExistingImage(index, "down")}
+                        >
+                          <ChevronDown className="h-3 w-3" />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="destructive"
+                        className="h-6 w-6"
+                        onClick={() => removeExistingImage(img.id)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {imagePreviews.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 mb-2">
+                {imagePreviews.map((preview, index) => (
+                  <div key={index} className="relative group">
+                    <img src={preview} alt="" className="w-full h-24 object-cover rounded border" />
+                    {existingImages.length === 0 && index === 0 && (
+                      <div className="absolute top-1 left-1 bg-yellow-500 text-white p-1 rounded text-xs flex items-center gap-1">
+                        <Star className="h-3 w-3" /> Principal
+                      </div>
+                    )}
+                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {index > 0 && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-6 w-6"
+                          onClick={() => moveNewImage(index, "up")}
+                        >
+                          <ChevronUp className="h-3 w-3" />
+                        </Button>
+                      )}
+                      {index < imagePreviews.length - 1 && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-6 w-6"
+                          onClick={() => moveNewImage(index, "down")}
+                        >
+                          <ChevronDown className="h-3 w-3" />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="destructive"
+                        className="h-6 w-6"
+                        onClick={() => removeNewImage(index)}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <Input
+                id="product_images"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageChange}
+                className="hidden"
+              />
+              <Label
+                htmlFor="product_images"
+                className="flex items-center gap-2 cursor-pointer border border-dashed rounded p-4 w-full justify-center hover:bg-muted/50 transition-colors"
+              >
+                <Upload className="h-4 w-4" />
+                Adicionar Imagens
+              </Label>
+            </div>
           </div>
 
           <div className="flex items-center gap-4">
