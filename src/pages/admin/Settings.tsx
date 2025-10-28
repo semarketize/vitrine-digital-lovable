@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2 } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -153,6 +153,44 @@ const Settings = () => {
     }
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!store || !e.target.files || e.target.files.length === 0) return;
+
+    const file = e.target.files[0];
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${store.id}-${Date.now()}.${fileExt}`;
+
+    setIsSaving(true);
+
+    const { error: uploadError, data } = await supabase.storage
+      .from('store-logos')
+      .upload(fileName, file, { upsert: true });
+
+    if (uploadError) {
+      toast.error("Erro ao fazer upload: " + uploadError.message);
+      setIsSaving(false);
+      return;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('store-logos')
+      .getPublicUrl(fileName);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ logo_url: publicUrl })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar logo: " + error.message);
+    } else {
+      toast.success("Logo atualizado!");
+      refetchStore();
+    }
+
+    setIsSaving(false);
+  };
+
   const handleSaveAppearance = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!store) return;
@@ -165,7 +203,6 @@ const Settings = () => {
       .update({
         primary_color: formData.get("primary_color") as string,
         secondary_color: formData.get("secondary_color") as string,
-        logo_url: formData.get("logo_url") as string || null,
       })
       .eq("id", store.id);
 
@@ -232,6 +269,33 @@ const Settings = () => {
       toast.error("Erro ao excluir banner");
     } else {
       toast.success("Banner excluído!");
+      refetchBanners();
+    }
+  };
+
+  const handleReorderBanner = async (bannerId: string, direction: 'up' | 'down') => {
+    if (!banners) return;
+    
+    const currentIndex = banners.findIndex(b => b.id === bannerId);
+    if (currentIndex === -1) return;
+    
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= banners.length) return;
+
+    const currentBanner = banners[currentIndex];
+    const targetBanner = banners[targetIndex];
+
+    const updates = [
+      supabase.from("store_banners").update({ order_position: targetBanner.order_position }).eq("id", currentBanner.id),
+      supabase.from("store_banners").update({ order_position: currentBanner.order_position }).eq("id", targetBanner.id)
+    ];
+
+    const results = await Promise.all(updates);
+    
+    if (results.some(r => r.error)) {
+      toast.error("Erro ao reordenar banners");
+    } else {
+      toast.success("Ordem atualizada!");
       refetchBanners();
     }
   };
@@ -438,8 +502,17 @@ const Settings = () => {
                 <div>
                   <h3 className="font-semibold mb-4">Logo da Loja</h3>
                   <div className="space-y-2">
-                    <Label htmlFor="logo_url">URL do Logo</Label>
-                    <Input id="logo_url" name="logo_url" defaultValue={store?.logo_url || ""} placeholder="https://..." />
+                    <Label htmlFor="logo_upload">Fazer Upload do Logo</Label>
+                    <Input 
+                      id="logo_upload" 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleLogoUpload}
+                      disabled={isSaving}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Dimensões recomendadas: 200x200px ou 400x400px (formato quadrado)
+                    </p>
                     {store?.logo_url && (
                       <div className="mt-2">
                         <img src={store.logo_url} alt="Logo" className="h-16 w-auto object-contain" />
@@ -470,19 +543,51 @@ const Settings = () => {
                     </Button>
                   </div>
                   {banners && banners.length > 0 ? (
-                    <div className="grid gap-4">
-                      {banners.map((banner) => (
-                        <div key={banner.id} className="relative group">
-                          <img src={banner.image_url} alt="Banner" className="w-full h-32 object-cover rounded-lg" />
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => handleDeleteBanner(banner.id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                    <div className="space-y-3">
+                      <p className="text-xs text-muted-foreground">
+                        Dimensões recomendadas: 1200x400px (proporção 3:1) - O primeiro banner será o principal
+                      </p>
+                      {banners.map((banner, index) => (
+                        <div key={banner.id} className="relative group border rounded-lg overflow-hidden">
+                          <div className="flex items-center gap-3">
+                            <img src={banner.image_url} alt="Banner" className="w-32 h-24 object-cover" />
+                            <div className="flex-1">
+                              <p className="text-sm font-medium">
+                                {index === 0 ? "Banner Principal" : `Banner ${index + 1}`}
+                              </p>
+                              {banner.link_url && (
+                                <p className="text-xs text-muted-foreground truncate">{banner.link_url}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 pr-3">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={index === 0}
+                                onClick={() => handleReorderBanner(banner.id, 'up')}
+                              >
+                                <ArrowUp className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={index === banners.length - 1}
+                                onClick={() => handleReorderBanner(banner.id, 'down')}
+                              >
+                                <ArrowDown className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteBanner(banner.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
                         </div>
                       ))}
                     </div>

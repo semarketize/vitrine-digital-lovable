@@ -19,21 +19,59 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!storeId) return;
-    
+
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
+    const file = formData.get("banner_image") as File;
 
-    const { error } = await supabase.from("store_banners").insert({
-      store_id: storeId,
-      image_url: formData.get("image_url") as string,
-      link_url: formData.get("link_url") as string || null,
-      order_position: 0,
-    });
+    if (!file || file.size === 0) {
+      toast.error("Por favor, selecione uma imagem");
+      setIsLoading(false);
+      return;
+    }
+
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${storeId}-${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('store-banners')
+      .upload(fileName, file);
+
+    if (uploadError) {
+      toast.error("Erro ao fazer upload: " + uploadError.message);
+      setIsLoading(false);
+      return;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('store-banners')
+      .getPublicUrl(fileName);
+
+    // Get the highest order_position
+    const { data: existingBanners } = await supabase
+      .from("store_banners")
+      .select("order_position")
+      .eq("store_id", storeId)
+      .order("order_position", { ascending: false })
+      .limit(1);
+
+    const nextPosition = existingBanners && existingBanners.length > 0 
+      ? (existingBanners[0].order_position || 0) + 1 
+      : 0;
+
+    const { error } = await supabase
+      .from("store_banners")
+      .insert({
+        store_id: storeId,
+        image_url: publicUrl,
+        link_url: formData.get("link_url") as string || null,
+        order_position: nextPosition,
+      });
 
     if (error) {
       toast.error("Erro ao adicionar banner");
     } else {
-      toast.success("Banner adicionado com sucesso");
+      toast.success("Banner adicionado!");
       onSuccess();
       onOpenChange(false);
     }
@@ -49,12 +87,20 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="image_url">URL da Imagem *</Label>
-            <Input id="image_url" name="image_url" required placeholder="https://..." />
-            <p className="text-xs text-muted-foreground">Proporção recomendada: 3:1 (ex: 1200x400px)</p>
+            <Label htmlFor="banner_image">Imagem do Banner *</Label>
+            <Input 
+              id="banner_image" 
+              name="banner_image" 
+              type="file" 
+              accept="image/*" 
+              required 
+            />
+            <p className="text-xs text-muted-foreground">
+              Dimensões recomendadas: 1200x400px (proporção 3:1)
+            </p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="link_url">Link (opcional)</Label>
+            <Label htmlFor="link_url">URL de Destino (opcional)</Label>
             <Input id="link_url" name="link_url" placeholder="https://..." />
           </div>
           <div className="flex justify-end gap-2">
