@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 interface CartItem {
   product: any;
@@ -41,18 +42,64 @@ export const CartSidebar = ({
   const discount = 0; // TODO: Apply coupon logic
   const total = subtotal + shippingFee - discount;
 
+  const checkoutSchema = z.object({
+    customer_name: z.string()
+      .trim()
+      .min(3, "Nome deve ter no mínimo 3 caracteres")
+      .max(100, "Nome muito longo")
+      .regex(/^[a-zA-ZÀ-ÿ\s]+$/, "Nome deve conter apenas letras"),
+    
+    customer_phone: z.string()
+      .trim()
+      .regex(/^[\d\s\(\)\-]+$/, "Telefone inválido")
+      .transform(s => s.replace(/\D/g, ''))
+      .refine(s => s.length === 10 || s.length === 11, "Telefone deve ter 10 ou 11 dígitos"),
+    
+    customer_document: z.string()
+      .trim()
+      .transform(s => s.replace(/\D/g, ''))
+      .refine(s => s.length === 11 || s.length === 14, "CPF deve ter 11 dígitos, CNPJ 14 dígitos"),
+    
+    delivery_address: z.string()
+      .trim()
+      .min(10, "Endereço muito curto")
+      .max(200, "Endereço muito longo")
+      .optional(),
+    
+    delivery_zip_code: z.string()
+      .trim()
+      .regex(/^\d{5}-?\d{3}$/, "CEP inválido")
+      .optional()
+  });
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
-    const checkoutData = {
+    const rawData = {
       customer_name: formData.get("customer_name") as string,
       customer_phone: formData.get("customer_phone") as string,
       customer_document: formData.get("customer_document") as string,
+      delivery_address: deliveryOption === "delivery" ? formData.get("delivery_address") as string : undefined,
+      delivery_zip_code: deliveryOption === "delivery" ? formData.get("delivery_zip_code") as string : undefined,
+    };
+
+    // Validate input
+    const result = checkoutSchema.safeParse(rawData);
+    
+    if (!result.success) {
+      const firstError = result.error.issues[0].message;
+      toast.error(firstError);
+      return;
+    }
+    
+    // Use validated data
+    const checkoutData = {
+      ...result.data,
       customer_type: customerType,
       delivery_option: deliveryOption,
-      delivery_address: deliveryOption === "delivery" ? formData.get("delivery_address") as string : null,
-      delivery_zip_code: deliveryOption === "delivery" ? formData.get("delivery_zip_code") as string : null,
+      delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
+      delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
       subtotal,
       shipping_fee: shippingFee,
       discount_amount: discount,

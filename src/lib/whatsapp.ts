@@ -41,6 +41,8 @@ export function buildWhatsAppUrl(phone: string, text: string, mode: WhatsChannel
 
 // Try to open URL with multiple fallback strategies
 async function openWithFallback(url: string): Promise<"opened" | "navigated" | "failed"> {
+  const DEBUG = import.meta.env.DEV;
+  
   // Try popup first
   try {
     const win = window.open(url, "_blank", "noopener,noreferrer");
@@ -48,7 +50,7 @@ async function openWithFallback(url: string): Promise<"opened" | "navigated" | "
       return "opened";
     }
   } catch (e) {
-    console.warn("[whatsapp] window.open blocked", e);
+    if (DEBUG) console.warn("[whatsapp] window.open blocked", e);
   }
 
   // If in iframe, try parent navigation
@@ -58,7 +60,7 @@ async function openWithFallback(url: string): Promise<"opened" | "navigated" | "
       return "navigated";
     }
   } catch (e) {
-    console.warn("[whatsapp] parent navigation blocked", e);
+    if (DEBUG) console.warn("[whatsapp] parent navigation blocked", e);
   }
 
   // Try direct navigation
@@ -66,7 +68,7 @@ async function openWithFallback(url: string): Promise<"opened" | "navigated" | "
     window.location.href = url;
     return "navigated";
   } catch (e) {
-    console.warn("[whatsapp] direct navigation blocked", e);
+    if (DEBUG) console.warn("[whatsapp] direct navigation blocked", e);
   }
 
   return "failed";
@@ -107,18 +109,20 @@ export async function openWhatsApp({
   }
 
   // Try each candidate
+  const DEBUG = import.meta.env.DEV;
+  
   for (const channel of candidates) {
     const url = buildWhatsAppUrl(normalizedPhone, text, channel);
-    console.info(`[whatsapp] trying channel: ${channel}`, url);
+    if (DEBUG) console.info(`[whatsapp] trying channel: ${channel}`);
     
     const result = await openWithFallback(url);
     
     if (result !== "failed") {
-      console.info(`[whatsapp] success via ${channel}:`, result);
+      if (DEBUG) console.info(`[whatsapp] success via ${channel}:`, result);
       return { status: result, channel };
     }
   }
 
-  console.warn("[whatsapp] all channels failed");
+  if (DEBUG) console.warn("[whatsapp] all channels failed");
   return { status: "failed" };
 }
