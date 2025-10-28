@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, FolderPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -14,11 +14,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard } from "@/components/admin/ProductCard";
 import { ProductDialog } from "@/components/admin/ProductDialog";
+import { CategoryDialog } from "@/components/admin/CategoryDialog";
 
 const Products = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   const { data: store } = useQuery({
@@ -53,7 +55,7 @@ const Products = () => {
     },
   });
 
-  const { data: categories } = useQuery({
+  const { data: categories, refetch: refetchCategories } = useQuery({
     queryKey: ["categories", store?.id],
     enabled: !!store?.id,
     queryFn: async () => {
@@ -85,10 +87,16 @@ const Products = () => {
           <h1 className="text-3xl font-bold">Produtos</h1>
           <p className="text-muted-foreground">Gerencie o catálogo da sua loja</p>
         </div>
-        <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }}>
-          <Plus className="mr-2 h-4 w-4" />
-          Novo Produto
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setIsCategoryDialogOpen(true)}>
+            <FolderPlus className="mr-2 h-4 w-4" />
+            Nova Categoria
+          </Button>
+          <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }}>
+            <Plus className="mr-2 h-4 w-4" />
+            Novo Produto
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -150,6 +158,13 @@ const Products = () => {
         productId={selectedProductId}
         storeId={store?.id}
         onSuccess={refetch}
+      />
+
+      <CategoryDialog
+        open={isCategoryDialogOpen}
+        onOpenChange={setIsCategoryDialogOpen}
+        storeId={store?.id}
+        onSuccess={refetchCategories}
       />
     </div>
   );
