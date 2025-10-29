@@ -30,14 +30,33 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       return;
     }
 
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast.error("Imagem muito grande. Tamanho máximo: 5MB");
+      setIsLoading(false);
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Formato inválido. Use JPG, PNG ou WEBP");
+      setIsLoading(false);
+      return;
+    }
+
     const fileExt = file.name.split('.').pop();
     const fileName = `${storeId}-${Date.now()}.${fileExt}`;
+
+    toast.loading("Fazendo upload do banner...");
 
     const { error: uploadError } = await supabase.storage
       .from('store-banners')
       .upload(fileName, file);
 
     if (uploadError) {
+      toast.dismiss();
       toast.error("Erro ao fazer upload: " + uploadError.message);
       setIsLoading(false);
       return;
@@ -68,10 +87,12 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
         order_position: nextPosition,
       });
 
+    toast.dismiss();
+
     if (error) {
       toast.error("Erro ao adicionar banner");
     } else {
-      toast.success("Banner adicionado!");
+      toast.success("Banner adicionado com sucesso!");
       onSuccess();
       onOpenChange(false);
     }
@@ -92,11 +113,12 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               id="banner_image" 
               name="banner_image" 
               type="file" 
-              accept="image/*" 
+              accept="image/jpeg,image/jpg,image/png,image/webp" 
               required 
             />
             <p className="text-xs text-muted-foreground">
-              Dimensões recomendadas: 1200x400px (proporção 3:1)
+              Dimensões recomendadas: 1200x400px (proporção 3:1)<br />
+              Tamanho máximo: 5MB | Formatos: JPG, PNG, WEBP
             </p>
           </div>
           <div className="space-y-2">

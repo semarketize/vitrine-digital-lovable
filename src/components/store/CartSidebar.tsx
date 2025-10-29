@@ -8,6 +8,7 @@ import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 
 interface CartItem {
   product: any;
@@ -36,11 +37,12 @@ export const CartSidebar = ({
   const [deliveryOption, setDeliveryOption] = useState<"delivery" | "pickup">("delivery");
   const [customerType, setCustomerType] = useState<"individual" | "business">("individual");
   const [couponCode, setCouponCode] = useState("");
+  const [appliedDiscount, setAppliedDiscount] = useState(0);
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | undefined>();
 
   const subtotal = items.reduce((sum, item) => sum + item.product.current_price * item.quantity, 0);
   const shippingFee = deliveryOption === "delivery" ? 15.0 : 0;
-  const discount = 0; // TODO: Apply coupon logic
-  const total = subtotal + shippingFee - discount;
+  const total = subtotal + shippingFee - appliedDiscount;
 
   const checkoutSchema = z.object({
     customer_name: z.string()
@@ -72,6 +74,37 @@ export const CartSidebar = ({
       .optional()
   });
 
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast.error("Digite um código de cupom");
+      return;
+    }
+
+    const { data: coupon, error } = await supabase
+      .from("discount_coupons")
+      .select("*")
+      .eq("code", couponCode.toUpperCase())
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (error || !coupon) {
+      toast.error("Cupom inválido ou expirado");
+      return;
+    }
+
+    // Calculate discount
+    let discount = 0;
+    if (coupon.discount_type === "fixed") {
+      discount = Number(coupon.discount_value);
+    } else if (coupon.discount_type === "percentage") {
+      discount = (subtotal * Number(coupon.discount_value)) / 100;
+    }
+
+    setAppliedDiscount(discount);
+    setAppliedCouponCode(coupon.code);
+    toast.success(`Cupom aplicado! Desconto: R$ ${discount.toFixed(2)}`);
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -102,8 +135,8 @@ export const CartSidebar = ({
       delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
       subtotal,
       shipping_fee: shippingFee,
-      discount_amount: discount,
-      coupon_code: couponCode || null,
+      discount_amount: appliedDiscount,
+      coupon_code: appliedCouponCode || null,
       total_amount: total,
       items,
     };
@@ -195,7 +228,9 @@ export const CartSidebar = ({
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                 />
-                <Button type="button" variant="outline">Aplicar</Button>
+                <Button type="button" variant="outline" onClick={handleApplyCoupon}>
+                  Aplicar
+                </Button>
               </div>
             </div>
 
@@ -266,10 +301,10 @@ export const CartSidebar = ({
                 <span>Frete</span>
                 <span>R$ {shippingFee.toFixed(2)}</span>
               </div>
-              {discount > 0 && (
+              {appliedDiscount > 0 && (
                 <div className="flex justify-between text-sm text-success">
                   <span>Desconto</span>
-                  <span>- R$ {discount.toFixed(2)}</span>
+                  <span>- R$ {appliedDiscount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-lg">

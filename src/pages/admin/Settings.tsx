@@ -157,16 +157,35 @@ const Settings = () => {
     if (!store || !e.target.files || e.target.files.length === 0) return;
 
     const file = e.target.files[0];
+    
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast.error("Imagem muito grande. Tamanho máximo: 5MB");
+      e.target.value = "";
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Formato inválido. Use JPG, PNG ou WEBP");
+      e.target.value = "";
+      return;
+    }
+
     const fileExt = file.name.split('.').pop();
     const fileName = `${store.id}-${Date.now()}.${fileExt}`;
 
     setIsSaving(true);
+    toast.loading("Fazendo upload do logo...");
 
-    const { error: uploadError, data } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from('store-logos')
       .upload(fileName, file, { upsert: true });
 
     if (uploadError) {
+      toast.dismiss();
       toast.error("Erro ao fazer upload: " + uploadError.message);
       setIsSaving(false);
       return;
@@ -181,14 +200,17 @@ const Settings = () => {
       .update({ logo_url: publicUrl })
       .eq("id", store.id);
 
+    toast.dismiss();
+    
     if (error) {
       toast.error("Erro ao atualizar logo: " + error.message);
     } else {
-      toast.success("Logo atualizado!");
+      toast.success("Logo atualizado com sucesso!");
       refetchStore();
     }
 
     setIsSaving(false);
+    e.target.value = "";
   };
 
   const handleSaveAppearance = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -499,19 +521,20 @@ const Settings = () => {
           <form onSubmit={handleSaveAppearance}>
             <Card>
               <CardContent className="pt-6 space-y-6">
-                <div>
+                  <div>
                   <h3 className="font-semibold mb-4">Logo da Loja</h3>
                   <div className="space-y-2">
                     <Label htmlFor="logo_upload">Fazer Upload do Logo</Label>
                     <Input 
                       id="logo_upload" 
                       type="file" 
-                      accept="image/*" 
+                      accept="image/jpeg,image/jpg,image/png,image/webp" 
                       onChange={handleLogoUpload}
                       disabled={isSaving}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Dimensões recomendadas: 200x200px ou 400x400px (formato quadrado)
+                      Dimensões recomendadas: 200x200px ou 400x400px (formato quadrado)<br />
+                      Tamanho máximo: 5MB | Formatos: JPG, PNG, WEBP
                     </p>
                     {store?.logo_url && (
                       <div className="mt-2">

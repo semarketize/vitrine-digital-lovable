@@ -83,15 +83,43 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    setImageFiles((prev) => [...prev, ...files]);
+    // Validate file size and type
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
     
+    const validFiles: File[] = [];
+    const errors: string[] = [];
+
     files.forEach((file) => {
+      if (file.size > maxSize) {
+        errors.push(`${file.name}: Tamanho máximo 5MB`);
+      } else if (!allowedTypes.includes(file.type)) {
+        errors.push(`${file.name}: Formato inválido (use JPG, PNG ou WEBP)`);
+      } else {
+        validFiles.push(file);
+      }
+    });
+
+    if (errors.length > 0) {
+      toast.error(errors.join("\n"), { duration: 5000 });
+    }
+
+    if (validFiles.length === 0) {
+      e.target.value = "";
+      return;
+    }
+
+    setImageFiles((prev) => [...prev, ...validFiles]);
+    
+    validFiles.forEach((file) => {
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreviews((prev) => [...prev, reader.result as string]);
       };
       reader.readAsDataURL(file);
     });
+
+    e.target.value = "";
   };
 
   const removeNewImage = (index: number) => {
@@ -423,7 +451,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               <Input
                 id="product_images"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
                 multiple
                 onChange={handleImageChange}
                 className="hidden"
@@ -436,6 +464,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 Adicionar Imagens
               </Label>
             </div>
+            <p className="text-xs text-muted-foreground">
+              Tamanho máximo: 5MB por imagem | Formatos: JPG, PNG, WEBP
+            </p>
           </div>
 
           <div className="flex items-center gap-4">

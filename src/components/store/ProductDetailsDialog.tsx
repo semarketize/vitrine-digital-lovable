@@ -84,10 +84,9 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
             {product.description && (
               <div>
                 <h3 className="font-semibold mb-2">Descrição</h3>
-                <div
-                  className="text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: product.description }}
-                />
+                <p className="text-muted-foreground whitespace-pre-wrap">
+                  {product.description}
+                </p>
               </div>
             )}
 
