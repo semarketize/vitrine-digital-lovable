@@ -42,8 +42,9 @@ export function buildWhatsAppUrl(phone: string, text: string, mode: WhatsChannel
 // Try to open URL with multiple fallback strategies
 async function openWithFallback(url: string): Promise<"opened" | "navigated" | "failed"> {
   const DEBUG = import.meta.env.DEV;
+  const isInIframe = window.self !== window.top;
   
-  // Try popup first
+  // Try popup first (works in all environments)
   try {
     const win = window.open(url, "_blank", "noopener,noreferrer");
     if (win) {
@@ -53,9 +54,13 @@ async function openWithFallback(url: string): Promise<"opened" | "navigated" | "
     if (DEBUG) console.warn("[whatsapp] window.open blocked", e);
   }
 
-  // Removed parent navigation to avoid sandbox violations in embedded previews
+  // If in iframe (preview mode), don't try direct navigation
+  if (isInIframe) {
+    if (DEBUG) console.warn("[whatsapp] In iframe, skipping direct navigation");
+    return "failed";
+  }
 
-  // Try direct navigation
+  // Try direct navigation (only outside iframe)
   try {
     window.location.href = url;
     return "navigated";

@@ -24,7 +24,18 @@ const WhatsAppButton = ({ storeWhatsapp, storeName }: WhatsAppButtonProps) => {
       if (result.status === 'opened' || result.status === 'navigated') {
         toast.success("Abrindo WhatsApp...");
       } else {
-        toast.error("Não foi possível abrir. Você pode copiar o link manualmente na página de checkout.");
+        // Se falhou, copiar link automaticamente
+        const waLink = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+        try {
+          await navigator.clipboard.writeText(waLink);
+          toast.info("Link do WhatsApp copiado! Cole no navegador para abrir.", {
+            duration: 5000,
+          });
+        } catch (clipboardError) {
+          toast.error(`Não foi possível abrir automaticamente. Link: ${waLink}`, {
+            duration: 8000,
+          });
+        }
       }
     } catch (error) {
       toast.error("Erro ao abrir WhatsApp");
