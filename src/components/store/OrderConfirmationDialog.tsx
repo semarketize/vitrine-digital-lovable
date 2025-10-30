@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { CheckCircle, MessageCircle, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { openWhatsApp, normalizePhoneBR, buildWhatsAppUrl } from "@/lib/whatsapp";
+import { normalizePhoneBR } from "@/lib/whatsapp";
 
 interface OrderConfirmationDialogProps {
   open: boolean;
@@ -20,8 +20,6 @@ export const OrderConfirmationDialog = ({
   storeName 
 }: OrderConfirmationDialogProps) => {
   
-  // Phone normalization handled by whatsapp util
-
   const generateMessage = () => {
     if (!orderData) return '';
     
@@ -53,57 +51,6 @@ ${orderData.discount_amount > 0 ? `Desconto: R$ ${orderData.discount_amount.toFi
 
 Aguardo confirmação! 😊`;
   };
-  
-  const handleWhatsAppConfirm = async () => {
-    if (!storeWhatsapp) {
-      toast.error("Número do WhatsApp não configurado pela loja");
-      return;
-    }
-
-    try {
-      const phoneNumber = normalizePhoneBR(storeWhatsapp);
-      
-      // Validate phone number
-      if (phoneNumber.length < 12) {
-        toast.error("Número do WhatsApp parece incompleto");
-        return;
-      }
-
-      const message = generateMessage();
-      const result = await openWhatsApp({ phone: phoneNumber, text: message });
-
-      if (result.status === "opened" || result.status === "navigated") {
-        const channelName = result.channel === "deep" ? "App" : result.channel === "api" ? "API" : "WhatsApp";
-        toast.success(`Abrindo WhatsApp ${channelName}...`);
-        onOpenChange(false);
-      } else {
-        toast.error("Não foi possível abrir. Tente 'Abrir no App' ou 'Copiar Link'.");
-      }
-    } catch (error) {
-      toast.error("Erro ao abrir WhatsApp");
-      console.error(error);
-    }
-  };
-
-  const handleWhatsAppApp = async () => {
-    if (!storeWhatsapp) return;
-    
-    try {
-      const phoneNumber = normalizePhoneBR(storeWhatsapp);
-      const message = generateMessage();
-      const result = await openWhatsApp({ phone: phoneNumber, text: message, preferred: "deep" });
-
-      if (result.status === "opened" || result.status === "navigated") {
-        toast.success("Abrindo app do WhatsApp...");
-        onOpenChange(false);
-      } else {
-        toast.error("App não disponível. Tente 'Copiar Link'.");
-      }
-    } catch (error) {
-      toast.error("Erro ao abrir app");
-      console.error(error);
-    }
-  };
 
   const handleCopyMessage = () => {
     const message = generateMessage();
@@ -115,10 +62,16 @@ Aguardo confirmação! 😊`;
     if (!storeWhatsapp) return;
     const phoneNumber = normalizePhoneBR(storeWhatsapp);
     const message = generateMessage();
-    const url = buildWhatsAppUrl(phoneNumber, message, "api");
+    const url = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
     navigator.clipboard.writeText(url);
     toast.success("Link do WhatsApp copiado!");
   };
+
+  if (!storeWhatsapp) return null;
+
+  const phoneNumber = normalizePhoneBR(storeWhatsapp);
+  const message = generateMessage();
+  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -134,25 +87,21 @@ Aguardo confirmação! 😊`;
         </DialogHeader>
         
         <div className="space-y-3 py-4">
-          <Button 
-            onClick={handleWhatsAppConfirm}
-            className="w-full gap-2 h-12 text-base"
-            size="lg"
-            disabled={!storeWhatsapp}
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full"
+            onClick={() => onOpenChange(false)}
           >
-            <MessageCircle className="w-5 h-5" />
-            Confirmar Pedido no WhatsApp
-          </Button>
-
-          <Button 
-            variant="outline"
-            onClick={handleWhatsAppApp}
-            className="w-full gap-2"
-            disabled={!storeWhatsapp}
-          >
-            <MessageCircle className="w-4 h-4" />
-            Abrir no App do WhatsApp
-          </Button>
+            <Button 
+              className="w-full gap-2 h-12 text-base"
+              size="lg"
+            >
+              <MessageCircle className="w-5 h-5" />
+              Confirmar Pedido no WhatsApp
+            </Button>
+          </a>
 
           <div className="grid grid-cols-2 gap-2">
             <Button 
@@ -169,7 +118,6 @@ Aguardo confirmação! 😊`;
               variant="outline"
               onClick={handleCopyLink}
               className="gap-2"
-              disabled={!storeWhatsapp}
             >
               <Copy className="w-4 h-4" />
               Copiar Link

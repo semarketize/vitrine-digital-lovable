@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Plus, Search, FolderPlus } from "lucide-react";
+import { Plus, Search, FolderPlus, Package } from "lucide-react";
+import { SEOHead } from "@/components/SEOHead";
+import { LoadingCard } from "@/components/ui/loading-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -40,7 +43,7 @@ const Products = () => {
     },
   });
 
-  const { data: products, refetch } = useQuery({
+  const { data: products, refetch, isLoading: isLoadingProducts } = useQuery({
     queryKey: ["products", store?.id],
     enabled: !!store?.id,
     queryFn: async () => {
@@ -82,6 +85,11 @@ const Products = () => {
 
   return (
     <div className="space-y-6">
+      <SEOHead
+        title="Produtos - Admin"
+        description="Gerencie o catálogo da sua loja"
+        noindex={true}
+      />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Produtos</h1>
@@ -141,16 +149,36 @@ const Products = () => {
         </Select>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filteredProducts?.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            onEdit={() => { setSelectedProductId(product.id); setIsDialogOpen(true); }}
-            onRefetch={refetch}
-          />
-        ))}
-      </div>
+      {isLoadingProducts ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <LoadingCard key={i} />
+          ))}
+        </div>
+      ) : filteredProducts && filteredProducts.length > 0 ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filteredProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onEdit={() => { setSelectedProductId(product.id); setIsDialogOpen(true); }}
+              onRefetch={refetch}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={Package}
+          title="Nenhum produto cadastrado"
+          description="Adicione seu primeiro produto para começar a vender."
+          action={
+            <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }}>
+              <Plus className="mr-2 h-4 w-4" />
+              Adicionar Primeiro Produto
+            </Button>
+          }
+        />
+      )}
 
       <ProductDialog
         open={isDialogOpen}

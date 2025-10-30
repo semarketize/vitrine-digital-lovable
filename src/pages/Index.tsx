@@ -1,10 +1,16 @@
 import { Link } from "react-router-dom";
 import { Store, ShoppingBag, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SEOHead } from "@/components/SEOHead";
 
 const Index = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-[hsl(var(--primary))] flex items-center justify-center p-4">
+      <SEOHead
+        title="Vitrine Digital - Sua Loja Online Completa"
+        description="Crie sua loja online em minutos. Gerencie produtos, vendas e clientes em uma plataforma moderna e intuitiva. Comece grátis agora!"
+        type="website"
+      />
       <div className="max-w-4xl w-full text-center space-y-8">
         <div className="space-y-4">
           <div className="inline-flex items-center gap-3 mb-6">

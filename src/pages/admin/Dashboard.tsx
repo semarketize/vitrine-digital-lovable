@@ -1,4 +1,6 @@
 import { Calendar, Copy, DollarSign, FileText, TrendingUp } from "lucide-react";
+import { SEOHead } from "@/components/SEOHead";
+import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,7 +32,7 @@ const Dashboard = () => {
     },
   });
 
-  const { data: orders } = useQuery({
+  const { data: orders, isLoading: isLoadingOrders } = useQuery({
     queryKey: ["dashboard-orders", store?.id],
     enabled: !!store?.id,
     queryFn: async () => {
@@ -59,6 +61,11 @@ const Dashboard = () => {
   };
   return (
     <div className="space-y-6">
+      <SEOHead
+        title="Dashboard - Admin"
+        description="Visão geral das suas vendas e métricas"
+        noindex={true}
+      />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
@@ -84,8 +91,15 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card>
+      {isLoadingOrders ? (
+        <div className="grid gap-6 md:grid-cols-3">
+          <LoadingCard />
+          <LoadingCard />
+          <LoadingCard />
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               FATURAMENTO TOTAL
@@ -129,7 +143,8 @@ const Dashboard = () => {
             </p>
           </CardContent>
         </Card>
-      </div>
+        </div>
+      )}
 
       <Card>
         <CardHeader>

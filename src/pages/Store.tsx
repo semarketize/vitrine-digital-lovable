@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { SEOHead } from "@/components/SEOHead";
+import { LoadingProductCard } from "@/components/ui/loading-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Package } from "lucide-react";
 import StoreBanner from "@/components/store/StoreBanner";
 import TrustSeals from "@/components/store/TrustSeals";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
@@ -24,7 +28,7 @@ const Store = () => {
   const [isOrderConfirmOpen, setIsOrderConfirmOpen] = useState(false);
   const [orderData, setOrderData] = useState<any>(null);
 
-  const { data: store } = useQuery({
+  const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -37,7 +41,7 @@ const Store = () => {
     },
   });
 
-  const { data: products } = useQuery({
+  const { data: products, isLoading: isLoadingProducts } = useQuery({
     queryKey: ["store-products", store?.id],
     enabled: !!store?.id,
     queryFn: async () => {
@@ -73,6 +77,12 @@ const Store = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title={store?.name || "Loja"}
+        description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
+        image={store?.logo_url}
+        type="website"
+      />
       <header className="sticky top-0 z-50 bg-background border-b">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -95,11 +105,23 @@ const Store = () => {
 
       <section className="py-12 bg-background">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filteredProducts?.map((product) => (
+          {isLoadingProducts ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <LoadingProductCard key={i} />
+              ))}
+            </div>
+          ) : filteredProducts && filteredProducts.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {filteredProducts.map((product) => (
               <Card key={product.id} className="overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setSelectedProduct(product)}>
                 <div className="aspect-square overflow-hidden">
-                  <img src={product.product_images?.[0]?.image_url || ""} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                   <img 
+                    src={product.product_images?.[0]?.image_url || ""} 
+                    alt={product.name} 
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform" 
+                  />
                 </div>
                 <div className="p-4">
                   <h3 className="font-semibold mb-2 line-clamp-2">{product.name}</h3>
@@ -107,8 +129,15 @@ const Store = () => {
                   <Button className="w-full mt-3" onClick={(e) => { e.stopPropagation(); handleAddToCart(product, 1); }}>Adicionar</Button>
                 </div>
               </Card>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={Package}
+              title="Nenhum produto encontrado"
+              description={searchQuery ? "Tente ajustar sua busca ou navegar pelas categorias." : "Esta loja ainda não possui produtos cadastrados."}
+            />
+          )}
         </div>
       </section>
 

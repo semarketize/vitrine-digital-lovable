@@ -3,49 +3,66 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { lazy, Suspense } from "react";
+import { LoadingCard } from "@/components/ui/loading-skeleton";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Store from "./pages/Store";
 import AdminLayout from "./pages/admin/AdminLayout";
-import Dashboard from "./pages/admin/Dashboard";
-import Settings from "./pages/admin/Settings";
-import Products from "./pages/admin/Products";
-import Orders from "./pages/admin/Orders";
-import Coupons from "./pages/admin/Coupons";
-import Profile from "./pages/admin/Profile";
-import StorePreview from "./pages/admin/StorePreview";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
+// Lazy load admin pages for better performance
+const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
+const Settings = lazy(() => import("./pages/admin/Settings"));
+const Products = lazy(() => import("./pages/admin/Products"));
+const Orders = lazy(() => import("./pages/admin/Orders"));
+const Coupons = lazy(() => import("./pages/admin/Coupons"));
+const Profile = lazy(() => import("./pages/admin/Profile"));
+const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
+
 const queryClient = new QueryClient();
 
+const LoadingFallback = () => (
+  <div className="min-h-screen flex items-center justify-center p-8">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl">
+      <LoadingCard />
+      <LoadingCard />
+      <LoadingCard />
+    </div>
+  </div>
+);
+
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/store/:slug" element={<Store />} />
-          <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
-            <Route index element={<Dashboard />} />
-            <Route path="products" element={<Products />} />
-            <Route path="orders" element={<Orders />} />
-            <Route path="coupons" element={<Coupons />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="profile" element={<Profile />} />
-          </Route>
-          <Route path="/admin/preview" element={<ProtectedRoute><StorePreview /></ProtectedRoute>} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner position="top-right" />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/store/:slug" element={<Store />} />
+            <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+              <Route index element={<Suspense fallback={<LoadingFallback />}><Dashboard /></Suspense>} />
+              <Route path="products" element={<Suspense fallback={<LoadingFallback />}><Products /></Suspense>} />
+              <Route path="orders" element={<Suspense fallback={<LoadingFallback />}><Orders /></Suspense>} />
+              <Route path="coupons" element={<Suspense fallback={<LoadingFallback />}><Coupons /></Suspense>} />
+              <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><Settings /></Suspense>} />
+              <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
+            </Route>
+            <Route path="/admin/preview" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><StorePreview /></Suspense></ProtectedRoute>} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;

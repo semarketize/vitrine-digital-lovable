@@ -18,7 +18,7 @@ function cspPlugin(): Plugin {
             "img-src 'self' data: https: blob:",
             "font-src 'self' data:",
             "connect-src 'self' https://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me",
-            "frame-src 'self' https://wa.me",
+            "frame-src 'self'",
             "media-src 'self' blob:",
             "object-src 'none'",
             "base-uri 'self'",
