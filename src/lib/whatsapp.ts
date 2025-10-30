@@ -53,15 +53,7 @@ async function openWithFallback(url: string): Promise<"opened" | "navigated" | "
     if (DEBUG) console.warn("[whatsapp] window.open blocked", e);
   }
 
-  // If in iframe, try parent navigation
-  try {
-    if (window.self !== window.top && window.top) {
-      (window.top as Window).location.href = url;
-      return "navigated";
-    }
-  } catch (e) {
-    if (DEBUG) console.warn("[whatsapp] parent navigation blocked", e);
-  }
+  // Removed parent navigation to avoid sandbox violations in embedded previews
 
   // Try direct navigation
   try {
@@ -98,14 +90,14 @@ export async function openWhatsApp({
     candidates.push("api", "wa");
   } else {
     // Auto strategy
-    if (isMobile()) {
-      candidates.push("deep");
-      if (isAndroid()) candidates.push("android-intent");
-      candidates.push("api", "wa");
-    } else {
-      // Desktop: api is less blocked than web
-      candidates.push("api", "web", "wa");
-    }
+  if (isMobile()) {
+    candidates.push("deep");
+    if (isAndroid()) candidates.push("android-intent");
+    candidates.push("wa", "api"); // prefer wa.me on mobile to avoid iframe/XFO issues
+  } else {
+    // Desktop: prefer wa.me first, then fall back to api and web
+    candidates.push("wa", "api", "web");
+  }
   }
 
   // Try each candidate
