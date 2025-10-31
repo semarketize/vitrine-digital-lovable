@@ -15,12 +15,22 @@ const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [storeName, setStoreName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [description, setDescription] = useState("");
 
   const signupSchema = z.object({
     storeName: z.string()
       .trim()
       .min(3, "Nome da loja deve ter no mínimo 3 caracteres")
       .max(50, "Nome da loja deve ter no máximo 50 caracteres"),
+    whatsapp: z.string()
+      .trim()
+      .min(10, "WhatsApp deve ter no mínimo 10 caracteres")
+      .regex(/^[0-9]+$/, "WhatsApp deve conter apenas números"),
+    description: z.string()
+      .trim()
+      .max(200, "Descrição deve ter no máximo 200 caracteres")
+      .optional(),
     email: z.string()
       .email("Email inválido"),
     password: z.string()
@@ -37,6 +47,8 @@ const Signup = () => {
     // Validar dados
     const result = signupSchema.safeParse({
       storeName,
+      whatsapp,
+      description: description || undefined,
       email,
       password
     });
@@ -72,8 +84,9 @@ const Signup = () => {
           user_id: authData.user.id,
           name: result.data.storeName,
           slug: slug,
-          whatsapp: "",
-          primary_color: "#2253dd", // Cor padrão do novo design
+          whatsapp: result.data.whatsapp,
+          description: result.data.description || null,
+          primary_color: "#2253dd",
           secondary_color: "#10b981"
         });
 
@@ -107,6 +120,29 @@ const Signup = () => {
               onChange={(e) => setStoreName(e.target.value)}
               placeholder="Minha Loja"
               required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="whatsapp" className="text-sm font-semibold">WhatsApp</Label>
+            <Input
+              id="whatsapp"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
+              placeholder="11999999999"
+              required
+            />
+            <p className="text-[10px] text-muted-foreground">Apenas números, incluindo DDD</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="description" className="text-sm font-semibold">Descrição (opcional)</Label>
+            <Input
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Breve descrição da sua loja"
+              maxLength={200}
             />
           </div>
 

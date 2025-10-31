@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Eye } from "lucide-react";
+import { Search, Eye, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrderDetailsDialog } from "@/components/admin/OrderDetailsDialog";
+import { toast } from "sonner";
 
 const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -73,11 +74,50 @@ const Orders = () => {
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
+  const exportToCSV = () => {
+    if (!orders || orders.length === 0) {
+      toast.error("Não há pedidos para exportar");
+      return;
+    }
+
+    const csvContent = [
+      ["Número", "Cliente", "Telefone", "Data", "Total", "Status", "Endereço", "Opção de Entrega"].join(","),
+      ...orders.map(order => [
+        order.order_number,
+        order.customer_name,
+        order.customer_phone,
+        format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }),
+        order.total_amount.toFixed(2),
+        order.status === "pending" ? "Pendente" : order.status === "converted" ? "Convertido" : "Cancelado",
+        order.delivery_address || "N/A",
+        order.delivery_option === "delivery" ? "Entrega" : "Retirada"
+      ].join(","))
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `pedidos_${format(new Date(), "dd-MM-yyyy")}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast.success("Pedidos exportados com sucesso!");
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Vendas</h1>
-        <p className="text-muted-foreground">Gerencie todos os pedidos da sua loja</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Vendas</h1>
+          <p className="text-muted-foreground">Gerencie todos os pedidos da sua loja</p>
+        </div>
+        <Button variant="outline" size="sm" className="gap-2" onClick={exportToCSV}>
+          <Download className="w-4 h-4" />
+          Exportar CSV
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

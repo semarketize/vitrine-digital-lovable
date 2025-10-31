@@ -1,73 +1,190 @@
-# Welcome to your Lovable project
+# Vitrine Digital 🛍️
 
-## Project info
+Sistema completo de loja virtual (e-commerce) desenvolvido com React, TypeScript, Tailwind CSS e Supabase.
 
-**URL**: https://lovable.dev/projects/46eb318c-b534-4257-8085-cbb88ea7eb4f
+## 📋 Sobre o Projeto
 
-## How can I edit this code?
+Vitrine Digital é uma plataforma que permite criar e gerenciar lojas virtuais de forma simples e profissional. Com interface moderna e intuitiva, oferece todas as funcionalidades necessárias para vender produtos online.
 
-There are several ways of editing your application.
+## ✨ Funcionalidades Principais
 
-**Use Lovable**
+### Para Administradores
+- **Dashboard Completo**: Métricas em tempo real, gráficos de vendas, taxa de conversão e top produtos
+- **Gerenciamento de Produtos**: CRUD completo com suporte a múltiplas imagens, categorias e variações
+- **Controle de Pedidos**: Visualização, atualização de status e exportação para CSV
+- **Configurações da Loja**: Personalização de cores, logo, banners e informações de contato
+- **Sistema de Entrega**: Configuração de zonas de entrega e taxas por cidade
+- **Cupons de Desconto**: Criação e gerenciamento de cupons promocionais
+- **Notificações em Tempo Real**: Alertas instantâneos para novos pedidos
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/46eb318c-b534-4257-8085-cbb88ea7eb4f) and start prompting.
+### Para Clientes
+- **Vitrine Moderna**: Interface responsiva e atrativa com carrossel de banners
+- **Busca e Filtros**: Pesquisa por nome e filtros por categoria e gênero
+- **Carrinho de Compras**: Sistema completo com cálculo automático de frete e descontos
+- **Checkout Simplificado**: Processo de compra integrado com WhatsApp
+- **Produtos em Destaque**: Seção especial para produtos destacados
+- **Trust Seals**: Elementos de confiança para aumentar a conversão
 
-Changes made via Lovable will be committed automatically to this repo.
+## 🚀 Tecnologias Utilizadas
 
-**Use your preferred IDE**
+- **React 18**: Biblioteca JavaScript para interfaces
+- **TypeScript**: Tipagem estática para maior segurança
+- **Vite**: Build tool moderno e rápido
+- **Tailwind CSS**: Framework CSS utility-first
+- **Supabase**: Backend completo (database, auth, storage, realtime)
+- **React Query**: Gerenciamento de estado e cache
+- **Recharts**: Gráficos e visualização de dados
+- **Zod**: Validação de formulários
+- **Shadcn/ui**: Componentes UI modernos
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## 📦 Instalação e Setup
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### Pré-requisitos
+- Node.js 18+ e npm
+- Conta no Supabase (opcional, já configurado via Lovable Cloud)
 
-Follow these steps:
+### Instalação Local
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+```bash
+# Clone o repositório
+git clone https://github.com/seu-usuario/vitrine-digital.git
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# Entre no diretório
+cd vitrine-digital
 
-# Step 3: Install the necessary dependencies.
-npm i
+# Instale as dependências
+npm install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Configure as variáveis de ambiente
+# O projeto já vem configurado com Lovable Cloud
+
+# Inicie o servidor de desenvolvimento
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+O projeto estará disponível em `http://localhost:5173`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 📁 Estrutura do Projeto
 
-**Use GitHub Codespaces**
+```
+src/
+├── components/
+│   ├── admin/          # Componentes do painel administrativo
+│   ├── store/          # Componentes da vitrine
+│   └── ui/             # Componentes UI reutilizáveis
+├── pages/
+│   ├── admin/          # Páginas do admin
+│   ├── Index.tsx       # Landing page
+│   ├── Store.tsx       # Vitrine da loja
+│   ├── Login.tsx       # Autenticação
+│   └── Signup.tsx      # Cadastro
+├── integrations/
+│   └── supabase/       # Cliente e tipos Supabase
+├── lib/                # Utilitários e helpers
+└── hooks/              # Hooks customizados
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## 🎨 Personalização
 
-## What technologies are used for this project?
+### Cores do Tema
+As cores podem ser personalizadas no arquivo `src/index.css`:
 
-This project is built with:
+```css
+:root {
+  --primary: [sua cor];
+  --secondary: [sua cor];
+  /* ... */
+}
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+### Logo e Identidade Visual
+- Logo: Configurável pelo painel admin em Configurações > Aparência
+- Banners: Upload de imagens promocionais em Configurações > Aparência
+- Cores primárias/secundárias: Ajustáveis no admin
 
-## How can I deploy this project?
+## 🔐 Autenticação e Segurança
 
-Simply open [Lovable](https://lovable.dev/projects/46eb318c-b534-4257-8085-cbb88ea7eb4f) and click on Share -> Publish.
+- **Row Level Security (RLS)**: Todas as tabelas protegidas
+- **Validação de Inputs**: Zod para validação client-side
+- **Senha Forte**: Exige maiúsculas, minúsculas e números
+- **Session Management**: Gerenciamento automático via Supabase
 
-## Can I connect a custom domain to my Lovable project?
+## 📊 Database Schema
 
-Yes, you can!
+Principais tabelas:
+- `stores`: Dados das lojas
+- `products`: Catálogo de produtos
+- `product_categories`: Categorias de produtos
+- `orders`: Pedidos realizados
+- `order_items`: Itens dos pedidos
+- `discount_coupons`: Cupons de desconto
+- `delivery_zones`: Zonas de entrega
+- `city_delivery_fees`: Taxas por cidade
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## 🚀 Deploy
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Via Lovable (Recomendado)
+1. Clique em "Publish" no canto superior direito
+2. Sua aplicação estará online em segundos
+
+### Via Vercel/Netlify
+```bash
+# Build do projeto
+npm run build
+
+# A pasta dist/ contém os arquivos estáticos
+```
+
+## 📱 Recursos Mobile
+
+- Design 100% responsivo
+- Touch-friendly
+- Performance otimizada
+- PWA-ready (service worker configurado)
+
+## 🛠️ Scripts Disponíveis
+
+```bash
+npm run dev          # Servidor de desenvolvimento
+npm run build        # Build para produção
+npm run preview      # Preview do build
+npm run typecheck    # Verificação de tipos TypeScript
+```
+
+## 🎯 Roadmap e Melhorias Futuras
+
+- [ ] Integração com gateway de pagamento (Stripe, Mercado Pago)
+- [ ] Sistema de reviews e avaliações
+- [ ] Chat ao vivo com clientes
+- [ ] Programa de fidelidade
+- [ ] Multi-idioma
+- [ ] App mobile nativo
+
+## 📄 Licença
+
+Este projeto está sob a licença MIT. Veja o arquivo LICENSE para mais detalhes.
+
+## 🤝 Contribuindo
+
+Contribuições são bem-vindas! Para contribuir:
+
+1. Fork o projeto
+2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
+3. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
+4. Push para a branch (`git push origin feature/MinhaFeature`)
+5. Abra um Pull Request
+
+## 📞 Suporte
+
+Para suporte e dúvidas:
+- Abra uma issue no GitHub
+- Consulte a [documentação do Lovable](https://docs.lovable.dev)
+- Entre em contato pelo Discord da comunidade Lovable
+
+## 👨‍💻 Autor
+
+Desenvolvido com ❤️ usando [Lovable](https://lovable.dev)
+
+---
+
+**Loja Demo**: Acesse `/store/loja-modelo` para ver uma loja completa com produtos de exemplo.

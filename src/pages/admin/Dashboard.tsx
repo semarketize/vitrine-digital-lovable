@@ -1,4 +1,4 @@
-import { Calendar, Copy, DollarSign, FileText, TrendingUp } from "lucide-react";
+import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package } from "lucide-react";
 import { SEOHead } from "@/components/SEOHead";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { Button } from "@/components/ui/button";
@@ -7,8 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useEffect, useState } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 
 const Dashboard = () => {
+  const [newOrdersCount, setNewOrdersCount] = useState(0);
+  const [dateRange, setDateRange] = useState("30");
+
   const { data: user } = useQuery({
     queryKey: ["user"],
     queryFn: async () => {
@@ -33,24 +38,96 @@ const Dashboard = () => {
   });
 
   const { data: orders, isLoading: isLoadingOrders } = useQuery({
-    queryKey: ["dashboard-orders", store?.id],
+    queryKey: ["dashboard-orders", store?.id, dateRange],
     enabled: !!store?.id,
     queryFn: async () => {
+      const now = new Date();
+      const daysAgo = parseInt(dateRange);
+      const startDate = new Date(now.setDate(now.getDate() - daysAgo));
+      
       const { data, error } = await supabase
         .from("orders")
-        .select("*")
+        .select("*, order_items(product_name, quantity, unit_price)")
         .eq("store_id", store!.id)
-        .order("created_at", { ascending: false })
-        .limit(10);
+        .gte("created_at", startDate.toISOString())
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
 
+  // Realtime notifications for new orders
+  useEffect(() => {
+    if (!store?.id) return;
+
+    const channel = supabase
+      .channel("orders-changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "orders",
+          filter: `store_id=eq.${store.id}`,
+        },
+        (payload) => {
+          setNewOrdersCount((prev) => prev + 1);
+          toast.success("🎉 Novo pedido recebido!", {
+            description: `Pedido ${payload.new.order_number}`,
+            duration: 5000,
+          });
+          // Play notification sound
+          const audio = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTcIGWi77eefTRAMUKfj8LZjHAY4ktfyy3ksBSR3x/DdkEAKFF606+uoVRQKRp/g8r5sIQUrgs7y2Ik3CBlou+3nn00QDFCn4/C2YxwGOJLX8st5LAUkd8fw3ZBAC=");
+          audio.play().catch(() => {});
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [store?.id]);
+
   const totalRevenue = orders?.filter(o => o.status === "converted").reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
   const pendingOrders = orders?.filter(o => o.status === "pending").length || 0;
   const pendingValue = orders?.filter(o => o.status === "pending").reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
   const avgTicket = orders?.filter(o => o.status === "converted").length ? totalRevenue / orders.filter(o => o.status === "converted").length : 0;
+  const conversionRate = orders?.length ? (orders.filter(o => o.status === "converted").length / orders.length) * 100 : 0;
+
+  // Sales chart data
+  const salesChartData = orders
+    ?.filter(o => o.status === "converted")
+    .reduce((acc: any[], order) => {
+      const date = new Date(order.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      const existing = acc.find(item => item.date === date);
+      if (existing) {
+        existing.value += Number(order.total_amount);
+      } else {
+        acc.push({ date, value: Number(order.total_amount) });
+      }
+      return acc;
+    }, [])
+    .slice(-7) || [];
+
+  // Top products data
+  const topProducts = orders
+    ?.flatMap(o => o.order_items || [])
+    .reduce((acc: any[], item) => {
+      const existing = acc.find(p => p.name === item.product_name);
+      if (existing) {
+        existing.quantity += item.quantity;
+        existing.revenue += Number(item.unit_price) * item.quantity;
+      } else {
+        acc.push({
+          name: item.product_name,
+          quantity: item.quantity,
+          revenue: Number(item.unit_price) * item.quantity,
+        });
+      }
+      return acc;
+    }, [])
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5) || [];
 
   const copyStoreLink = () => {
     if (store?.slug) {
@@ -72,14 +149,18 @@ const Dashboard = () => {
           <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <Select defaultValue="30">
+          {newOrdersCount > 0 && (
+            <Button variant="default" size="sm" className="gap-2 animate-pulse" onClick={() => setNewOrdersCount(0)}>
+              <Bell className="w-3.5 h-3.5" />
+              {newOrdersCount} {newOrdersCount === 1 ? "novo pedido" : "novos pedidos"}
+            </Button>
+          )}
+          <Select value={dateRange} onValueChange={setDateRange}>
             <SelectTrigger className="w-44">
               <Calendar className="w-3.5 h-3.5 mr-2" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="today">Hoje</SelectItem>
-              <SelectItem value="yesterday">Ontem</SelectItem>
               <SelectItem value="7">Últimos 7 dias</SelectItem>
               <SelectItem value="30">Últimos 30 dias</SelectItem>
               <SelectItem value="90">Últimos 90 dias</SelectItem>
@@ -93,13 +174,14 @@ const Dashboard = () => {
       </div>
 
       {isLoadingOrders ? (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
+          <LoadingCard />
           <LoadingCard />
           <LoadingCard />
           <LoadingCard />
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
           <Card className="border-border">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
@@ -142,6 +224,65 @@ const Dashboard = () => {
               <p className="text-xs text-muted-foreground mt-1">
                 {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
               </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                TAXA DE CONVERSÃO
+              </CardTitle>
+              <Package className="w-3.5 h-3.5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{conversionRate.toFixed(1)}%</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {orders?.filter(o => o.status === "converted").length || 0} de {orders?.length || 0} pedidos
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {!isLoadingOrders && salesChartData.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <TrendingUp className="w-4 h-4" />
+                Vendas dos Últimos 7 Dias
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={salesChartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" />
+                  <YAxis />
+                  <Tooltip formatter={(value: number) => `R$ ${value.toFixed(2)}`} />
+                  <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Package className="w-4 h-4" />
+                Top 5 Produtos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={topProducts}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                  <YAxis />
+                  <Tooltip formatter={(value: number) => `R$ ${value.toFixed(2)}`} />
+                  <Bar dataKey="revenue" fill="hsl(var(--primary))" />
+                </BarChart>
+              </ResponsiveContainer>
             </CardContent>
           </Card>
         </div>
