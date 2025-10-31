@@ -1,0 +1,127 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import useEmblaCarousel from "embla-carousel-react";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+interface BannerCarouselProps {
+  storeId: string;
+}
+
+export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const { data: banners } = useQuery({
+    queryKey: ["store-banners", storeId],
+    enabled: !!storeId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("store_banners")
+        .select("*")
+        .eq("store_id", storeId)
+        .order("order_position", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const scrollPrev = useCallback(() => {
+    if (emblaApi) emblaApi.scrollPrev();
+  }, [emblaApi]);
+
+  const scrollNext = useCallback(() => {
+    if (emblaApi) emblaApi.scrollNext();
+  }, [emblaApi]);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("reInit", onSelect);
+  }, [emblaApi, onSelect]);
+
+  if (!banners || banners.length === 0) return null;
+
+  const BannerImage = ({ banner }: { banner: any }) => {
+    const content = (
+      <div className="aspect-[2/1] md:aspect-[3/1] w-full overflow-hidden rounded-lg">
+        <img
+          src={banner.image_url}
+          alt="Banner promocional"
+          className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    );
+
+    return banner.link_url ? (
+      <a
+        href={banner.link_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block"
+      >
+        {content}
+      </a>
+    ) : (
+      content
+    );
+  };
+
+  if (banners.length === 1) {
+    return (
+      <section className="mb-6 sm:mb-8">
+        <BannerImage banner={banners[0]} />
+      </section>
+    );
+  }
+
+  return (
+    <section className="mb-6 sm:mb-8 relative">
+      <div className="overflow-hidden rounded-lg" ref={emblaRef}>
+        <div className="flex">
+          {banners.map((banner) => (
+            <div key={banner.id} className="flex-[0_0_100%] min-w-0">
+              <BannerImage banner={banner} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Navigation buttons */}
+      {banners.length > 1 && (
+        <>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={scrollPrev}
+            disabled={!canScrollPrev}
+            className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={scrollNext}
+            disabled={!canScrollNext}
+            className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </Button>
+        </>
+      )}
+    </section>
+  );
+};

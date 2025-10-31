@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Menu, Search, ShoppingBag, BadgeCheck, X } from "lucide-react";
+
+interface StoreHeaderProps {
+  store: any;
+  cartCount: number;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  onMenuClick: () => void;
+  onCartClick: () => void;
+  onSearchClick: () => void;
+}
+
+export const StoreHeader = ({
+  store,
+  cartCount,
+  searchQuery,
+  onSearchChange,
+  onMenuClick,
+  onCartClick,
+  onSearchClick,
+}: StoreHeaderProps) => {
+  const [showClearButton, setShowClearButton] = useState(false);
+
+  const handleSearchChange = (value: string) => {
+    onSearchChange(value);
+    setShowClearButton(value.length > 0);
+  };
+
+  const handleClearSearch = () => {
+    onSearchChange("");
+    setShowClearButton(false);
+  };
+
+  return (
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100/60 shadow-sm">
+      <div className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 h-16 sm:h-18 lg:h-20">
+          {/* Left side - Menu, Logo, Store Name */}
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0 min-w-0">
+            {/* Hamburger menu - always visible */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onMenuClick}
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg hover:bg-slate-50 transition-all duration-200"
+            >
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6 text-slate-700" />
+            </Button>
+
+            {/* Store Logo */}
+            <div className="relative flex-shrink-0">
+              {store?.logo_url ? (
+                <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden bg-white ring-1 ring-slate-100">
+                  <img
+                    src={store.logo_url}
+                    alt={store?.name || "Logo"}
+                    className="w-full h-full object-cover object-center"
+                    loading="eager"
+                  />
+                </div>
+              ) : (
+                <div
+                  className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base lg:text-lg"
+                  style={{
+                    backgroundColor: store?.primary_color || "#1e40af",
+                  }}
+                >
+                  {store?.name?.[0]?.toUpperCase() || "L"}
+                </div>
+              )}
+            </div>
+
+            {/* Store Name and Badge */}
+            <div className="flex flex-col justify-center min-w-0 flex-1">
+              <h1 className="text-base sm:text-lg lg:text-xl font-bold leading-tight truncate text-slate-900">
+                {store?.name || "Loja"}
+              </h1>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <BadgeCheck className="w-3 h-3 text-blue-500 flex-shrink-0" />
+                <span className="text-xs font-medium text-slate-500 tracking-wide">
+                  Verificada
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right side - Search and Cart */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {/* Mobile: Search icon button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onSearchClick}
+              className="sm:hidden h-10 w-10 rounded-full hover:bg-slate-50 transition-all duration-200"
+            >
+              <Search className="w-5 h-5 text-slate-600" />
+            </Button>
+
+            {/* Desktop: Search field */}
+            <div className="hidden sm:block w-full max-w-md">
+              <div className="relative w-full rounded-full border border-slate-200 bg-slate-50 hover:bg-white focus-within:bg-white transition-colors duration-200">
+                <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
+                <Input
+                  placeholder="Buscar produtos..."
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="pl-9 sm:pl-12 pr-10 bg-transparent border-0 text-sm sm:text-base h-10 sm:h-12 placeholder:text-slate-400 focus:ring-0 focus-visible:ring-0 focus:border-0 font-medium rounded-full"
+                />
+                {showClearButton && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClearSearch}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 sm:h-8 sm:w-8 rounded-full hover:bg-slate-100 p-0"
+                  >
+                    <X className="w-3 h-3 sm:w-4 sm:h-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Cart button */}
+            <Button
+              onClick={onCartClick}
+              className="relative flex items-center gap-2 h-10 sm:h-12 px-3 sm:px-4 rounded-full font-bold text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-sm transition-colors duration-200 flex-shrink-0"
+            >
+              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline font-bold tracking-wide">
+                Carrinho
+              </span>
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 sm:h-6 sm:w-6 flex items-center justify-center ring-2 ring-white">
+                  {cartCount}
+                </span>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};

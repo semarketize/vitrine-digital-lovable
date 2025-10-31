@@ -1,65 +1,91 @@
-import { Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ProductCard } from "./ProductCard";
 
 interface FeaturedProductsProps {
   products: any[];
+  store: any;
   onProductClick: (product: any) => void;
   onAddToCart: (product: any, quantity: number) => void;
 }
 
-const FeaturedProducts = ({ products, onProductClick, onAddToCart }: FeaturedProductsProps) => {
+const FeaturedProducts = ({
+  products,
+  store,
+  onProductClick,
+  onAddToCart,
+}: FeaturedProductsProps) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -300, behavior: "smooth" });
+    }
+  };
+
+  const scrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 300, behavior: "smooth" });
+    }
+  };
+
   if (!products || products.length === 0) return null;
 
   return (
-    <section className="py-12 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-2">Melhores Ofertas</h2>
-          <p className="text-muted-foreground">
-            Produtos selecionados com condições imperdíveis para você!
-          </p>
+    <section className="mb-8 sm:mb-12">
+      <div className="mb-6 sm:mb-8">
+        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">
+          Melhores Ofertas
+        </h2>
+        <p className="text-sm sm:text-base text-slate-600 mt-1">
+          Produtos selecionados com condições imperdíveis para você!
+        </p>
+      </div>
+
+      <div className="relative">
+        {/* Navigation buttons (desktop only) */}
+        <div className="hidden md:block">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={scrollLeft}
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white transition-all duration-300 -translate-x-1/2 border-slate-200 shadow-md"
+          >
+            <ChevronLeft className="w-4 h-4 text-slate-600" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={scrollRight}
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white transition-all duration-300 translate-x-1/2 border-slate-200 shadow-md"
+          >
+            <ChevronRight className="w-4 h-4 text-slate-600" />
+          </Button>
         </div>
 
-        <div className="relative">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <Card key={product.id} className="overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow" onClick={() => onProductClick(product)}>
-                <div className="relative">
-                  <div className="absolute top-2 left-2 z-10 bg-warning text-warning-foreground px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
-                    <Star className="w-3 h-3 fill-current" />
-                    Destaque
-                  </div>
-                  <div className="aspect-square overflow-hidden rounded-t-lg">
-                    <img
-                      src={product.product_images?.[0]?.image_url || ""}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                </div>
-                <div className="p-4">
-                  <h3 className="font-semibold mb-2 line-clamp-2">{product.name}</h3>
-                  <div className="mb-3">
-                    <div className="text-2xl font-bold text-secondary">
-                      R$ {product.current_price.toFixed(2)}
-                    </div>
-                    {product.payment_conditions && <div className="text-sm text-secondary">{product.payment_conditions}</div>}
-                  </div>
-                  <Button className="w-full bg-primary hover:bg-primary/90" onClick={(e) => { e.stopPropagation(); onAddToCart(product, 1); }}>
-                    Adicionar
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-
-          <button className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-muted transition-colors">
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-muted transition-colors">
-            <ChevronRight className="w-5 h-5" />
-          </button>
+        {/* Scrollable container */}
+        <div
+          ref={scrollRef}
+          className="flex gap-3 sm:gap-4 overflow-x-auto pt-2 scroll-smooth snap-x snap-mandatory -mx-4 px-4 scrollbar-hide"
+        >
+          {products.map((product) => (
+            <div
+              key={product.id}
+              className="flex-none w-[70%] sm:w-[45%] md:w-[32%] lg:w-[24%] snap-start"
+            >
+              <div className="h-full">
+                <ProductCard
+                  product={product}
+                  store={store}
+                  featured={true}
+                  onProductClick={onProductClick}
+                  onAddToCart={onAddToCart}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>

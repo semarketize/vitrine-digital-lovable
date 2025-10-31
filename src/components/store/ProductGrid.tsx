@@ -1,49 +1,46 @@
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { ProductCard } from "./ProductCard";
 
 interface ProductGridProps {
   products: any[];
-  searchQuery: string;
+  store: any;
+  showTitle?: boolean;
   onProductClick: (product: any) => void;
   onAddToCart: (product: any, quantity: number) => void;
 }
 
-const ProductGrid = ({ products, searchQuery, onProductClick, onAddToCart }: ProductGridProps) => {
+const ProductGrid = ({
+  products,
+  store,
+  showTitle = false,
+  onProductClick,
+  onAddToCart,
+}: ProductGridProps) => {
+  if (!products || products.length === 0) return null;
 
   return (
-    <section className="py-12 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {products.map((product) => (
-            <Card key={product.id} className="overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow">
-              <div className="relative">
-                {product.badge && (
-                  <div className="absolute top-2 left-2 z-10 bg-warning text-warning-foreground px-3 py-1 rounded-full text-xs font-bold">
-                    {product.badge}
-                  </div>
-                )}
-                <div className="aspect-square overflow-hidden rounded-t-lg" onClick={() => onProductClick(product)}>
-                  <img
-                    src={product.product_images?.[0]?.image_url || ""}
-                    alt={product.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold mb-2 line-clamp-2">{product.name}</h3>
-                <div className="mb-3">
-                  <div className="text-2xl font-bold text-secondary">
-                    R$ {product.current_price.toFixed(2)}
-                  </div>
-                </div>
-                <Button className="w-full bg-foreground hover:bg-foreground/90 text-background" onClick={(e) => { e.stopPropagation(); onAddToCart(product, 1); }}>
-                  Adicionar
-                </Button>
-              </div>
-            </Card>
-          ))}
+    <section>
+      {showTitle && (
+        <div className="mb-4 sm:mb-6 lg:mb-8">
+          <h2 className="text-lg sm:text-xl lg:text-3xl font-bold text-slate-900">
+            Veja nossos outros Produtos
+          </h2>
+          <p className="text-xs sm:text-sm lg:text-base text-slate-600 mt-1">
+            Explore toda nossa coleção
+          </p>
         </div>
+      )}
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+        {products.map((product) => (
+          <div key={product.id} className="h-full">
+            <ProductCard
+              product={product}
+              store={store}
+              onProductClick={onProductClick}
+              onAddToCart={onAddToCart}
+            />
+          </div>
+        ))}
       </div>
     </section>
   );

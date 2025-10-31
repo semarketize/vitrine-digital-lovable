@@ -1,0 +1,91 @@
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Search, X } from "lucide-react";
+
+interface SearchModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+}
+
+export const SearchModal = ({
+  isOpen,
+  onClose,
+  searchQuery,
+  onSearchChange,
+}: SearchModalProps) => {
+  const handleClear = () => {
+    onSearchChange("");
+  };
+
+  const handleSearch = () => {
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md p-0 gap-0 bg-transparent border-0 shadow-none">
+        <div className="w-full bg-white rounded-2xl p-4 shadow-2xl">
+          <div className="flex items-center gap-3 mb-4">
+            {/* Search input */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 pointer-events-none" />
+              <Input
+                placeholder="O que você está procurando?"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                className="pl-10 pr-4 bg-slate-50 border-slate-200 focus-visible:ring-blue-400 h-12 text-base rounded-xl"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    handleSearch();
+                  }
+                }}
+              />
+            </div>
+
+            {/* Close button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="h-10 w-10 rounded-xl hover:bg-slate-100 flex-shrink-0"
+            >
+              <X className="w-5 h-5 text-slate-500" />
+            </Button>
+          </div>
+
+          {/* If there's a search term */}
+          {searchQuery && (
+            <div className="space-y-2">
+              <p className="text-sm text-slate-500 px-2">
+                Buscando por "{searchQuery}"...
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleClear}
+                className="w-full justify-start"
+              >
+                <X className="w-4 h-4 mr-2" />
+                Limpar busca
+              </Button>
+            </div>
+          )}
+
+          {/* Search button */}
+          <div className="mt-4 pt-4 border-t border-slate-100">
+            <Button
+              onClick={handleSearch}
+              className="w-full bg-blue-600 hover:bg-blue-700 h-12 rounded-xl"
+            >
+              Buscar Produtos
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
