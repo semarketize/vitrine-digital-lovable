@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Package } from "lucide-react";
@@ -19,11 +20,13 @@ export const ProductCard = ({
   onAddToCart,
 }: ProductCardProps) => {
   const [isAdding, setIsAdding] = useState(false);
+  const navigate = useNavigate();
+  const { slug } = useParams();
   const primaryColor = store?.primary_color || "#2563eb";
 
   const handleViewDetails = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onProductClick(product);
+    navigate(`/store/${slug}/product/${product.id}`);
   };
 
   const handleAddToCart = async (e: React.MouseEvent) => {
