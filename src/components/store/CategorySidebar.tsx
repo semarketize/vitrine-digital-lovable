@@ -58,7 +58,7 @@ export const CategorySidebar = ({
                 <h3 className="font-bold text-slate-900 text-lg">
                   {store?.name || "Loja"}
                 </h3>
-                <p className="text-sm text-slate-500">Navegue pelas categorias</p>
+                <p className="text-sm text-slate-700 font-medium">Navegue pelas categorias</p>
               </div>
             </div>
           </SheetTitle>
