@@ -164,8 +164,12 @@ const Store = () => {
     } else {
       setCartItems([...cartItems, { product, quantity }]);
     }
-    toast.success("Produto adicionado ao carrinho!");
+    toast.success("Produto adicionado ao carrinho!", {
+      position: "bottom-left",
+      duration: 2000,
+    });
     setSelectedProduct(null);
+    setIsCartOpen(true);
   };
 
   const handleToggleGender = (gender: string) => {
