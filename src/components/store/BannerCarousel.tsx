@@ -111,11 +111,11 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
             size="icon"
             onClick={scrollPrev}
             disabled={!canScrollPrev}
-            className={`absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md transition-opacity duration-300 hidden md:flex ${
+            className={`absolute left-4 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-slate-900/80 backdrop-blur-sm hover:bg-slate-900 border-2 border-white/30 disabled:opacity-50 shadow-xl transition-all duration-300 hidden md:flex ${
               isHovered ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-5 h-5 text-white" />
           </Button>
 
           <Button
@@ -123,11 +123,11 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
             size="icon"
             onClick={scrollNext}
             disabled={!canScrollNext}
-            className={`absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md transition-opacity duration-300 hidden md:flex ${
+            className={`absolute right-4 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-slate-900/80 backdrop-blur-sm hover:bg-slate-900 border-2 border-white/30 disabled:opacity-50 shadow-xl transition-all duration-300 hidden md:flex ${
               isHovered ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-5 h-5 text-white" />
           </Button>
         </>
       )}
