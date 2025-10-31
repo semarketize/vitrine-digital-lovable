@@ -1,17 +1,16 @@
-import { Headset, ShieldCheck, Truck, CreditCard } from "lucide-react";
-import { motion } from "framer-motion";
+import { ShieldCheck, Truck, CreditCard, Percent } from "lucide-react";
 
 interface TrustSealsProps {
   store?: any;
 }
 
 const TrustSeals = ({ store }: TrustSealsProps) => {
-  const primaryColor = store?.primary_color || "#2563eb";
+  const primaryColor = store?.primary_color || "#f97316";
   const seals = [
-    { icon: Headset, title: "Atendimento Humanizado" },
-    { icon: ShieldCheck, title: "Loja Segura e Verificada" },
-    { icon: Truck, title: "Frete Rápido" },
-    { icon: CreditCard, title: "Pagamento Facilitado" },
+    { icon: CreditCard, title: "PAGUE COM CARTÃO", subtitle: "em até 5x s/ juros" },
+    { icon: Percent, title: "DESCONTO", subtitle: "em pagamento à vista" },
+    { icon: Truck, title: "FRETE GRÁTIS", subtitle: "compras acima de R$ 400" },
+    { icon: ShieldCheck, title: "SITE SEGURO", subtitle: "Protegemos seus dados" },
   ];
 
   return (
@@ -20,35 +19,28 @@ const TrustSeals = ({ store }: TrustSealsProps) => {
         <div className="flex animate-scroll">
           {[...seals, ...seals, ...seals, ...seals].map((seal, index) => (
             <div key={index} className="flex-shrink-0 w-1/2 px-2">
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-white shadow-sm border border-slate-100">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${primaryColor}15` }}>
-                  <seal.icon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
+              <div className="flex items-center gap-3 p-3 bg-white">
+                <seal.icon className="w-10 h-10 flex-shrink-0" style={{ color: primaryColor, strokeWidth: 1.5 }} />
+                <div className="text-left">
+                  <p className="font-bold text-slate-800 text-xs leading-tight">{seal.title}</p>
+                  <p className="text-slate-600 text-xs leading-tight">{seal.subtitle}</p>
                 </div>
-                <p className="font-bold text-slate-800 text-sm">{seal.title}</p>
               </div>
             </div>
           ))}
         </div>
-        <div className="absolute top-0 left-0 bottom-0 w-8 bg-gradient-to-r from-slate-50 to-transparent pointer-events-none" />
-        <div className="absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-slate-50 to-transparent pointer-events-none" />
+        <div className="absolute top-0 left-0 bottom-0 w-8 bg-gradient-to-r from-white to-transparent pointer-events-none" />
+        <div className="absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none" />
       </div>
-      <div className="hidden md:flex flex-wrap items-center justify-center gap-6 py-8 px-4 bg-gradient-to-r from-slate-50 via-blue-50/30 to-slate-50 rounded-2xl border-2 border-slate-100 shadow-sm">
+      <div className="hidden md:flex items-center justify-center gap-8 lg:gap-12 py-6 px-4 bg-white">
         {seals.map((seal, index) => (
-          <motion.div 
-            key={index} 
-            initial={{ opacity: 0, y: 20 }} 
-            animate={{ opacity: 1, y: 0 }} 
-            transition={{ delay: index * 0.1 }} 
-            className="flex items-center gap-3 px-4 py-2 bg-white rounded-full shadow-md border border-slate-200 hover:shadow-lg transition-shadow duration-200"
-          >
-            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: `${primaryColor}15` }}>
-              <seal.icon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
-            </div>
+          <div key={index} className="flex items-center gap-3">
+            <seal.icon className="w-12 h-12 flex-shrink-0" style={{ color: primaryColor, strokeWidth: 1.5 }} />
             <div className="text-left">
-              <div className="text-xs text-slate-500 font-medium">Garantia de</div>
-              <div className="text-sm font-bold text-slate-700">{seal.title}</div>
+              <p className="font-bold text-slate-800 text-sm leading-tight">{seal.title}</p>
+              <p className="text-slate-600 text-sm leading-tight">{seal.subtitle}</p>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
