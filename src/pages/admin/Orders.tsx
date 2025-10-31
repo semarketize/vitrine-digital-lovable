@@ -5,6 +5,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -72,6 +79,23 @@ const Orders = () => {
     };
     const config = variants[status] || variants.pending;
     return <Badge variant={config.variant}>{config.label}</Badge>;
+  };
+
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: newStatus as "pending" | "converted" | "cancelled" })
+        .eq("id", orderId);
+
+      if (error) throw error;
+
+      toast.success("Status atualizado com sucesso!");
+      refetch();
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast.error("Erro ao atualizar status");
+    }
   };
 
   const exportToCSV = () => {
@@ -170,7 +194,35 @@ const Orders = () => {
                   {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                 </TableCell>
                 <TableCell>R$ {order.total_amount.toFixed(2)}</TableCell>
-                <TableCell>{getStatusBadge(order.status)}</TableCell>
+                <TableCell>
+                  <Select
+                    value={order.status}
+                    onValueChange={(value) => handleStatusChange(order.id, value)}
+                  >
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue>
+                        {getStatusBadge(order.status)}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary">Pendente</Badge>
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="converted">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default">Convertido</Badge>
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="cancelled">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="destructive">Cancelado</Badge>
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
                 <TableCell>
                   <Button
                     variant="ghost"
