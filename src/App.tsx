@@ -10,6 +10,7 @@ import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Store from "./pages/Store";
+import AboutStore from "./pages/AboutStore";
 import AdminLayout from "./pages/admin/AdminLayout";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/store/:slug" element={<Store />} />
+            <Route path="/store/:slug/about" element={<AboutStore />} />
             <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
               <Route index element={<Suspense fallback={<LoadingFallback />}><Dashboard /></Suspense>} />
               <Route path="products" element={<Suspense fallback={<LoadingFallback />}><Products /></Suspense>} />

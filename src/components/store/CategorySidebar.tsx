@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Package, Info } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { useNavigate, useParams } from "react-router-dom";
 
 interface CategorySidebarProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const CategorySidebar = ({
   genderFilters,
   onToggleGender,
 }: CategorySidebarProps) => {
+  const navigate = useNavigate();
+  const { slug } = useParams();
   const primaryColor = store?.primary_color || "#1e40af";
 
   return (
@@ -155,8 +158,8 @@ export const CategorySidebar = ({
               variant="outline"
               className="w-full justify-start text-left h-12 px-4 rounded-lg border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all duration-200"
               onClick={() => {
-                // Future: Open about dialog
-                console.log("About us clicked");
+                navigate(`/store/${slug}/about`);
+                onClose();
               }}
             >
               <Info className="w-5 h-5 mr-3 flex-shrink-0 text-slate-600" />
