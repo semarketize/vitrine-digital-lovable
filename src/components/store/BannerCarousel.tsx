@@ -81,7 +81,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
 
   if (banners.length === 1) {
     return (
-      <section className="w-full mb-6 sm:mb-8">
+      <section className="w-full mb-6 sm:mb-8 max-w-7xl mx-auto">
         <BannerImage banner={banners[0]} />
       </section>
     );
@@ -89,7 +89,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
 
   return (
     <section 
-      className="w-full mb-6 sm:mb-8 relative group"
+      className="w-full mb-6 sm:mb-8 relative group max-w-7xl mx-auto"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >

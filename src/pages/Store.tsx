@@ -181,9 +181,14 @@ const Store = () => {
         onSearchChange={setSearchQuery}
       />
 
-      <main className="container-mobile max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
-        {store?.id && <BannerCarousel storeId={store.id} />}
+      {/* Banner em largura total */}
+      {store?.id && (
+        <div className="w-full px-3 sm:px-4 lg:px-8 pt-4 sm:pt-6 lg:pt-8">
+          <BannerCarousel storeId={store.id} />
+        </div>
+      )}
 
+      <main className="container-mobile max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
         <TrustSeals store={store} />
 
         {isLoadingProducts ? (
