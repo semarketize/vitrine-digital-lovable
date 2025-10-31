@@ -26,24 +26,24 @@ export const OrderSuccessModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg bg-white/90 backdrop-blur-xl border-slate-200/50 rounded-2xl shadow-2xl">
-        <DialogHeader>
-          <div className="flex flex-col items-center text-center space-y-4">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white border-slate-200 rounded-xl">
+        <DialogHeader className="space-y-2">
+          <div className="flex flex-col items-center text-center space-y-2">
             {/* Success icon */}
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: "spring", duration: 0.5 }}
-              className="w-20 h-20 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center shadow-lg"
+              className="w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center shadow-lg"
             >
-              <CheckCircle className="w-12 h-12 text-white" />
+              <CheckCircle className="w-9 h-9 text-white" />
             </motion.div>
 
-            <DialogTitle className="text-2xl md:text-3xl font-bold text-slate-900">
+            <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">
               Pedido Enviado!
             </DialogTitle>
 
-            <DialogDescription className="text-slate-600 text-base">
+            <DialogDescription className="text-slate-600 text-sm">
               Seu pedido #{orderData.order_number} foi enviado para o WhatsApp da
               loja
             </DialogDescription>
@@ -51,15 +51,15 @@ export const OrderSuccessModal = ({
         </DialogHeader>
 
         {/* Order summary */}
-        <div className="space-y-4 py-4">
+        <div className="space-y-3 py-2">
           <Separator />
 
-          <div className="space-y-3">
-            <h4 className="font-semibold text-slate-900">Resumo do Pedido</h4>
+          <div className="space-y-2">
+            <h4 className="font-semibold text-slate-900 text-sm">Resumo do Pedido</h4>
 
-            <div className="bg-slate-50 rounded-lg p-4 space-y-2">
+            <div className="bg-slate-50 rounded-lg p-3 space-y-2">
               {orderData.items?.map((item: any) => (
-                <div key={item.product_id} className="flex justify-between text-sm">
+                <div key={item.product_id} className="flex justify-between text-xs">
                   <span className="text-slate-600">
                     {item.quantity}x {item.product_name}
                   </span>
@@ -71,7 +71,7 @@ export const OrderSuccessModal = ({
 
               <Separator />
 
-              <div className="flex justify-between text-base font-bold">
+              <div className="flex justify-between text-sm font-bold">
                 <span>Total</span>
                 <span className="text-green-600">
                   R$ {Number(orderData?.total_amount ?? 0).toFixed(2)}
@@ -83,22 +83,22 @@ export const OrderSuccessModal = ({
           <Separator />
 
           <div className="space-y-2">
-            <h4 className="font-semibold text-slate-900">Próximos Passos</h4>
-            <ul className="space-y-2 text-sm text-slate-600">
+            <h4 className="font-semibold text-slate-900 text-sm">Próximos Passos</h4>
+            <ul className="space-y-1.5 text-xs text-slate-600">
               <li className="flex items-start gap-2">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                   <span className="text-blue-600 text-xs font-bold">1</span>
                 </div>
                 <span>Aguarde o contato da loja via WhatsApp</span>
               </li>
               <li className="flex items-start gap-2">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                   <span className="text-blue-600 text-xs font-bold">2</span>
                 </div>
                 <span>Combine os detalhes de pagamento e entrega</span>
               </li>
               <li className="flex items-start gap-2">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                   <span className="text-blue-600 text-xs font-bold">3</span>
                 </div>
                 <span>Finalize sua compra</span>
@@ -107,22 +107,22 @@ export const OrderSuccessModal = ({
           </div>
         </div>
 
-        <DialogFooter className="flex flex-col sm:flex-row gap-2">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-3 border-t mt-2">
           <Button
             variant="outline"
             onClick={onClose}
-            className="w-full sm:w-auto"
+            className="w-full sm:flex-1"
           >
             Voltar ao Catálogo
           </Button>
 
           <Button
             asChild
-            className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
+            className="w-full sm:flex-1 bg-green-600 hover:bg-green-700"
           >
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
               <svg
-                className="w-5 h-5 mr-2"
+                className="w-4 h-4 mr-2"
                 fill="currentColor"
                 viewBox="0 0 24 24"
               >
