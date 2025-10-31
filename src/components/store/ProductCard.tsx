@@ -179,7 +179,7 @@ export const ProductCard = ({
           ) : product.stock_quantity === 0 ? (
             "Esgotado"
           ) : (
-            "Ver produto"
+            "Adicionar ao carrinho"
           )}
         </Button>
       </div>
