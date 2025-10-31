@@ -14,6 +14,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
   const { data: banners } = useQuery({
     queryKey: ["store-banners", storeId],
@@ -41,6 +42,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     if (!emblaApi) return;
     setCanScrollPrev(emblaApi.canScrollPrev());
     setCanScrollNext(emblaApi.canScrollNext());
+    setSelectedIndex(emblaApi.selectedScrollSnap());
   }, [emblaApi]);
 
   useEffect(() => {
@@ -102,6 +104,24 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
           ))}
         </div>
       </div>
+
+      {/* Pagination dots - visible only on mobile */}
+      {banners.length > 1 && (
+        <div className="flex justify-center gap-2 mt-4 md:hidden">
+          {banners.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => emblaApi?.scrollTo(index)}
+              className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                index === selectedIndex 
+                  ? 'bg-primary w-6' 
+                  : 'bg-slate-300'
+              }`}
+              aria-label={`Ir para banner ${index + 1}`}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Navigation buttons - visible on hover (desktop) or hidden (mobile) */}
       {banners.length > 1 && (
