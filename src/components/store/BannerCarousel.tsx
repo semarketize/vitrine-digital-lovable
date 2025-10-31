@@ -107,15 +107,15 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
 
       {/* Pagination dots - visible only on mobile */}
       {banners.length > 1 && (
-        <div className="flex justify-center gap-2 mt-4 md:hidden">
+        <div className="flex justify-center gap-1.5 mt-3 md:hidden">
           {banners.map((_, index) => (
             <button
               key={index}
               onClick={() => emblaApi?.scrollTo(index)}
-              className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+              className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === selectedIndex 
-                  ? 'bg-primary w-6' 
-                  : 'bg-slate-300'
+                  ? 'bg-slate-400 w-4' 
+                  : 'bg-slate-300 w-1.5'
               }`}
               aria-label={`Ir para banner ${index + 1}`}
             />
