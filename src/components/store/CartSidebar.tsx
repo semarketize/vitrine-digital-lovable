@@ -158,22 +158,23 @@ export const CartSidebar = ({
       // Inserir pedido
       const { data: order, error: orderError } = await supabase
         .from("orders")
-        .insert([{
-          store_id: storeId,
-          customer_type: customerType,
-          customer_name: result.data.customer_name,
-          customer_phone: result.data.customer_phone,
-          customer_document: result.data.customer_document,
-          delivery_option: deliveryOption,
-          delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
-          delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
-          subtotal: subtotal,
-          shipping_fee: shippingFee,
-          discount_amount: appliedDiscount,
-          coupon_code: appliedCouponCode || null,
-          total_amount: total,
-          order_number: "",
-        }])
+        .insert([
+          {
+            store_id: storeId,
+            customer_type: customerType,
+            customer_name: result.data.customer_name,
+            customer_phone: result.data.customer_phone,
+            customer_document: result.data.customer_document,
+            delivery_option: deliveryOption,
+            delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
+            delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
+            subtotal: subtotal,
+            shipping_fee: shippingFee,
+            discount_amount: appliedDiscount,
+            coupon_code: appliedCouponCode || null,
+            total_amount: total,
+          } as any
+        ])
         .select()
         .single();
 
