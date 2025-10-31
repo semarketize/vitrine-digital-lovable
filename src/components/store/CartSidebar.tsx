@@ -136,77 +136,37 @@ export const CartSidebar = ({
       return;
     }
 
-    // Verificar estoque antes de criar pedido
-    for (const item of items) {
-      if (item.product.stock_quantity !== null && item.product.stock_quantity !== undefined) {
-        const { data: product } = await supabase
-          .from("products")
-          .select("stock_quantity")
-          .eq("id", item.product.id)
-          .single();
-        
-        if (product && product.stock_quantity < item.quantity) {
-          toast.error(`Estoque insuficiente para ${item.product.name}`);
-          return;
-        }
-      }
-    }
-
     toast.loading("Processando pedido...");
 
     try {
-      // Inserir pedido
-      const { data: order, error: orderError } = await supabase
-        .from("orders")
-        .insert([
-          {
-            store_id: storeId,
-            customer_type: customerType,
-            customer_name: result.data.customer_name,
-            customer_phone: result.data.customer_phone,
-            customer_document: result.data.customer_document,
-            delivery_option: deliveryOption,
-            delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
-            delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
-            subtotal: subtotal,
-            shipping_fee: shippingFee,
-            discount_amount: appliedDiscount,
-            coupon_code: appliedCouponCode || null,
-            total_amount: total,
-          } as any
-        ])
-        .select()
-        .single();
-
-      if (orderError) throw orderError;
-
-      // Inserir itens do pedido
-      const orderItems = items.map(item => ({
-        order_id: order.id,
+      // Preparar itens para a RPC
+      const itemsPayload = items.map(item => ({
         product_id: item.product.id,
         product_name: item.product.name,
         quantity: item.quantity,
         unit_price: item.product.current_price,
-        total_price: item.product.current_price * item.quantity
+        total_price: item.product.current_price * item.quantity,
       }));
 
-      const { error: itemsError } = await supabase
-        .from("order_items")
-        .insert(orderItems);
+      // Chamar função RPC para criar pedido (transacional e seguro)
+      const { data, error } = await supabase.rpc('create_order', {
+        p_store_id: storeId,
+        p_customer_type: customerType,
+        p_delivery_option: deliveryOption,
+        p_customer_name: result.data.customer_name,
+        p_customer_phone: result.data.customer_phone,
+        p_customer_document: result.data.customer_document,
+        p_delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
+        p_delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
+        p_subtotal: subtotal,
+        p_shipping_fee: shippingFee,
+        p_discount_amount: appliedDiscount,
+        p_coupon_code: appliedCouponCode || null,
+        p_total_amount: total,
+        p_items: itemsPayload
+      });
 
-      if (itemsError) throw itemsError;
-
-      // Atualizar estoque
-      for (const item of items) {
-        if (item.product.stock_quantity !== null && item.product.stock_quantity !== undefined) {
-          await supabase
-            .from("products")
-            .update({ 
-              stock_quantity: item.product.stock_quantity - item.quantity 
-            })
-            .eq("id", item.product.id);
-        }
-      }
+      if (error) throw error;
 
       toast.dismiss();
       toast.success("Pedido criado com sucesso!");
@@ -223,17 +183,23 @@ export const CartSidebar = ({
         discount_amount: appliedDiscount,
         coupon_code: appliedCouponCode || null,
         total_amount: total,
-        items,
-        order_number: order.order_number,
-        order_id: order.id
+        items: itemsPayload,
+        order_number: data[0].order_number,
+        order_id: data[0].id
       };
 
       onCheckout(checkoutData);
 
-    } catch (error) {
+    } catch (error: any) {
       toast.dismiss();
       console.error("Erro ao processar pedido:", error);
-      toast.error("Erro ao processar pedido. Tente novamente.");
+      
+      // Mostrar mensagem específica se for erro de estoque
+      if (error.message?.includes('Estoque insuficiente')) {
+        toast.error(error.message);
+      } else {
+        toast.error("Erro ao processar pedido. Tente novamente.");
+      }
     }
   };
 

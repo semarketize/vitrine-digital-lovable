@@ -558,6 +558,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_order: {
+        Args: {
+          p_coupon_code: string
+          p_customer_document: string
+          p_customer_name: string
+          p_customer_phone: string
+          p_customer_type: Database["public"]["Enums"]["customer_type"]
+          p_delivery_address: string
+          p_delivery_option: Database["public"]["Enums"]["delivery_option"]
+          p_delivery_zip_code: string
+          p_discount_amount: number
+          p_items: Json
+          p_shipping_fee: number
+          p_store_id: string
+          p_subtotal: number
+          p_total_amount: number
+        }
+        Returns: {
+          id: string
+          order_number: string
+        }[]
+      }
       generate_order_number: { Args: never; Returns: string }
       has_role: {
         Args: {

@@ -64,7 +64,7 @@ export const OrderSuccessModal = ({
                     {item.quantity}x {item.product_name}
                   </span>
                   <span className="font-medium text-slate-900">
-                    R$ {item.total_price.toFixed(2)}
+                    R$ {Number(item?.total_price ?? (item?.unit_price ?? 0) * (item?.quantity ?? 0)).toFixed(2)}
                   </span>
                 </div>
               ))}
@@ -74,7 +74,7 @@ export const OrderSuccessModal = ({
               <div className="flex justify-between text-base font-bold">
                 <span>Total</span>
                 <span className="text-green-600">
-                  R$ {orderData.total_amount.toFixed(2)}
+                  R$ {Number(orderData?.total_amount ?? 0).toFixed(2)}
                 </span>
               </div>
             </div>
