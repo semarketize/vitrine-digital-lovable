@@ -31,14 +31,14 @@ export const CategorySidebar = ({
     <Sheet open={isOpen} onOpenChange={onClose}>
       <SheetContent
         side="left"
-        className="w-80 sm:w-96 bg-white/95 backdrop-blur-xl border-r border-slate-200/50 flex flex-col overflow-hidden"
+        className="w-80 sm:w-96 bg-white border-r border-slate-200 flex flex-col overflow-hidden"
       >
-        <SheetHeader className="border-b border-slate-200/50 pb-4 mb-6 flex-shrink-0">
+        <SheetHeader className="border-b border-slate-100 pb-6 mb-4 flex-shrink-0">
           <SheetTitle className="text-left">
-            <div className="flex flex-col items-start gap-2">
+            <div className="flex items-center gap-3">
               {/* Logo */}
               {store?.logo_url ? (
-                <div className="w-12 h-12 rounded-full overflow-hidden bg-white ring-1 ring-slate-200">
+                <div className="w-14 h-14 rounded-lg overflow-hidden bg-white ring-1 ring-slate-200 flex-shrink-0">
                   <img
                     src={store.logo_url}
                     alt={store?.name}
@@ -47,18 +47,18 @@ export const CategorySidebar = ({
                 </div>
               ) : (
                 <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg"
+                  className="w-14 h-14 rounded-lg flex items-center justify-center text-white font-bold text-xl flex-shrink-0"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {store?.name?.[0]?.toUpperCase() || "L"}
                 </div>
               )}
 
-              <div>
-                <h3 className="font-bold text-slate-900 text-lg">
+              <div className="min-w-0">
+                <h3 className="font-bold text-slate-900 text-base truncate">
                   {store?.name || "Loja"}
                 </h3>
-                <p className="text-sm text-slate-700 font-medium">Navegue pelas categorias</p>
+                <p className="text-xs text-slate-600 mt-0.5">Categorias</p>
               </div>
             </div>
           </SheetTitle>
@@ -68,19 +68,15 @@ export const CategorySidebar = ({
         <div className="flex-1 overflow-y-auto space-y-6 pr-2">
           {/* Categories section */}
           <div>
-            <h4 className="font-semibold text-slate-900 mb-3 text-sm uppercase tracking-wide">
-              Categorias
-            </h4>
-
-            <div className="space-y-2">
+            <div className="space-y-1">
               {/* All categories button */}
               <Button
                 variant={selectedCategory === null ? "default" : "ghost"}
                 onClick={() => onSelectCategory(null)}
-                className={`w-full justify-start text-left h-11 px-4 rounded-xl transition-all duration-200 ${
+                className={`w-full justify-start text-left h-12 px-4 rounded-lg font-medium transition-all duration-200 ${
                   selectedCategory === null
-                    ? "text-white hover:opacity-90"
-                    : "hover:bg-slate-50 text-slate-700"
+                    ? "text-white hover:opacity-90 shadow-sm"
+                    : "hover:bg-slate-100 text-slate-800 hover:text-slate-900"
                 }`}
                 style={
                   selectedCategory === null
@@ -98,10 +94,10 @@ export const CategorySidebar = ({
                   key={category.id}
                   variant={selectedCategory === category.id ? "default" : "ghost"}
                   onClick={() => onSelectCategory(category.id)}
-                  className={`w-full justify-start text-left h-11 px-4 rounded-xl transition-all duration-200 ${
+                  className={`w-full justify-start text-left h-12 px-4 rounded-lg font-medium transition-all duration-200 ${
                     selectedCategory === category.id
-                      ? "text-white hover:opacity-90"
-                      : "hover:bg-slate-50 text-slate-700"
+                      ? "text-white hover:opacity-90 shadow-sm"
+                      : "hover:bg-slate-100 text-slate-800 hover:text-slate-900"
                   }`}
                   style={
                     selectedCategory === category.id
@@ -109,7 +105,12 @@ export const CategorySidebar = ({
                       : {}
                   }
                 >
-                  <div className="w-2 h-2 bg-blue-500 rounded-full mr-3 flex-shrink-0" />
+                  <div 
+                    className="w-2 h-2 rounded-full mr-3 flex-shrink-0"
+                    style={{ 
+                      backgroundColor: selectedCategory === category.id ? 'white' : primaryColor 
+                    }}
+                  />
                   <span className="truncate">{category.name}</span>
                 </Button>
               ))}
@@ -118,16 +119,16 @@ export const CategorySidebar = ({
 
           {/* Gender filter section (conditional) */}
           {store?.enable_gender_filter && (
-            <div className="pt-4 border-t border-slate-200/50">
-              <h4 className="font-semibold text-slate-900 mb-3 text-sm uppercase tracking-wide">
-                Gênero
+            <div className="pt-4 border-t border-slate-100">
+              <h4 className="font-semibold text-slate-900 mb-3 text-xs uppercase tracking-wider px-1">
+                Filtrar por Gênero
               </h4>
 
-              <div className="space-y-2">
+              <div className="space-y-1">
                 {["Masculino", "Feminino", "Unissex"].map((gender) => (
                   <div
                     key={gender}
-                    className="flex items-center px-4 h-11 rounded-xl hover:bg-slate-50 transition-all duration-200 cursor-pointer"
+                    className="flex items-center px-4 h-11 rounded-lg hover:bg-slate-100 transition-all duration-200 cursor-pointer"
                     onClick={() => onToggleGender(gender)}
                   >
                     <Checkbox
@@ -138,7 +139,7 @@ export const CategorySidebar = ({
                     />
                     <Label
                       htmlFor={`gender-${gender}`}
-                      className="ml-3 text-sm text-slate-700 cursor-pointer flex-1"
+                      className="ml-3 text-sm text-slate-800 font-medium cursor-pointer flex-1"
                     >
                       {gender}
                     </Label>
@@ -149,10 +150,10 @@ export const CategorySidebar = ({
           )}
 
           {/* About us button */}
-          <div className="pt-4 border-t border-slate-200/50">
+          <div className="pt-4 border-t border-slate-100">
             <Button
               variant="outline"
-              className="w-full justify-start text-left h-12 px-4 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 transition-all duration-200"
+              className="w-full justify-start text-left h-12 px-4 rounded-lg border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all duration-200"
               onClick={() => {
                 // Future: Open about dialog
                 console.log("About us clicked");
