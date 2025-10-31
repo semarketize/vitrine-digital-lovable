@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
@@ -63,9 +64,12 @@ const AdminLayout = () => {
       {/* Sidebar */}
       <aside className="fixed left-0 top-0 h-screen w-56 bg-background border-r border-border flex flex-col">
         <div className="p-4">
-          <div className="flex items-center gap-2">
-            <Store className="w-6 h-6 text-primary" />
-            <div className="text-base font-bold text-primary">Vitrine Digital</div>
+          <div className="flex items-center justify-center">
+            <img 
+              src={vitrineLogo} 
+              alt="Vitrine Digital" 
+              className="h-10 w-auto"
+            />
           </div>
         </div>
 

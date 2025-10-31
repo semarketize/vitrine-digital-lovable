@@ -8,6 +8,7 @@ import { Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
+import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -104,9 +105,12 @@ const Signup = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#2253dd] via-[#3264e8] to-[#4275f4] flex items-center justify-center p-4">
       <Card className="w-full max-w-sm p-6">
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <Store className="w-8 h-8 text-primary" />
-          <div className="text-xl font-bold text-primary">Vitrine Digital</div>
+        <div className="flex items-center justify-center mb-6">
+          <img 
+            src={vitrineLogo} 
+            alt="Vitrine Digital" 
+            className="h-12 w-auto"
+          />
         </div>
 
         <h1 className="text-xl font-bold text-center mb-5">Criar Conta</h1>
