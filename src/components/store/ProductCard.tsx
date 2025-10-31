@@ -53,48 +53,52 @@ export const ProductCard = ({
   return (
     <Card
       onClick={handleViewDetails}
-      className={`group bg-white rounded-xl border border-slate-100 hover:border-slate-200 hover:shadow-lg h-full flex flex-col relative cursor-pointer transition-all duration-200 ${
-        featured ? "ring-1 ring-slate-200" : ""
+      className={`group bg-white rounded-2xl border-2 border-slate-100 hover:border-blue-200 hover:shadow-2xl h-full flex flex-col relative cursor-pointer transition-all duration-300 hover:-translate-y-1 ${
+        featured ? "ring-2 ring-blue-200 shadow-lg" : ""
       }`}
     >
       {/* Image container */}
-      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 flex-shrink-0 rounded-t-xl">
+      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50/20 to-slate-100 flex-shrink-0 rounded-t-2xl">
         {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
-            decoding="async"
-          />
+          <>
+            <img
+              src={imageUrl}
+              alt={product.name}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+              loading="lazy"
+              decoding="async"
+            />
+            {/* Overlay gradiente no hover */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <Package className="w-12 h-12 sm:w-16 sm:h-16 text-slate-300" />
           </div>
         )}
 
-        {/* Hover overlay */}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
-
         {/* Badges container (top-left) */}
         <div className="absolute top-3 left-3 flex flex-col items-start gap-2 z-10">
           {/* Featured badge */}
           {featured && (
             <div
-              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-xl border border-white/30 transition-all duration-300 hover:scale-105 overflow-hidden animate-shimmer"
+              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-xl border-2 border-white/50 transition-all duration-300 hover:scale-110"
               style={{
-                background: `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
+                background: `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}cc 100%)`,
                 color: "#ffffff",
+                boxShadow: `0 4px 12px ${primaryColor}40`
               }}
             >
-              <span className="relative z-10 tracking-wide">DESTAQUE</span>
+              <span className="relative z-10 tracking-wide flex items-center gap-1">
+                ⭐ DESTAQUE
+              </span>
             </div>
           )}
 
           {/* Discount badge */}
           {discountPercent > 0 && (
-            <div className="bg-gradient-to-r from-red-500 to-pink-600 text-white px-2 py-1 rounded-full text-xs font-bold shadow-md">
-              -{discountPercent}%
+            <div className="bg-gradient-to-r from-red-500 via-red-600 to-pink-600 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg border-2 border-white/30 animate-bounce-slow">
+              🔥 -{discountPercent}%
             </div>
           )}
         </div>
@@ -104,7 +108,7 @@ export const ProductCard = ({
           variant="secondary"
           size="sm"
           onClick={handleViewDetails}
-          className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 backdrop-blur-sm bg-white/90 hover:bg-white text-slate-700"
+          className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 backdrop-blur-md bg-white/95 hover:bg-white text-slate-700 shadow-xl hover:scale-110 rounded-full"
         >
           <Eye className="w-4 h-4" />
         </Button>
@@ -134,13 +138,14 @@ export const ProductCard = ({
         {/* Prices */}
         <div className="space-y-1 flex-1">
           <div className="flex items-baseline gap-2">
-            <span className="text-green-600 text-lg sm:text-xl font-bold">
-              R$ {product.current_price.toFixed(2)}
+            <span className="text-green-600 text-lg sm:text-xl font-bold flex items-center gap-1">
+              <span className="text-sm">R$</span>
+              {product.current_price.toFixed(2)}
             </span>
 
             {product.original_price &&
               product.original_price > product.current_price && (
-                <span className="text-red-400 text-xs line-through">
+                <span className="text-slate-400 text-xs line-through font-medium">
                   R$ {product.original_price.toFixed(2)}
                 </span>
               )}
@@ -180,17 +185,20 @@ export const ProductCard = ({
         <Button
           onClick={handleAddToCart}
           disabled={product.stock_quantity === 0 || isAdding}
-          className={`w-full font-semibold transition-colors duration-200 mt-auto text-white ${
+          className={`w-full font-bold transition-all duration-300 mt-auto text-white shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 rounded-xl ${
             product.stock_quantity === 0
               ? "bg-slate-400 hover:bg-slate-400 cursor-not-allowed"
               : "hover:opacity-90"
           }`}
           style={
             product.stock_quantity !== 0
-              ? { backgroundColor: primaryColor }
+              ? { 
+                  backgroundColor: primaryColor,
+                  boxShadow: `0 4px 14px 0 ${primaryColor}40`
+                }
               : {}
           }
-          size="sm"
+          size="default"
         >
           {isAdding ? (
             <div className="flex items-center gap-2">
@@ -198,11 +206,11 @@ export const ProductCard = ({
               <span>Adicionando...</span>
             </div>
           ) : product.stock_quantity === 0 ? (
-            "Esgotado"
+            "😢 Esgotado"
           ) : (
             <div className="flex items-center justify-center gap-2">
               <ShoppingCart className="w-4 h-4" />
-              <span>Adicionar</span>
+              <span>Adicionar ao Carrinho</span>
             </div>
           )}
         </Button>

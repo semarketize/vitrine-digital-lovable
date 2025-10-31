@@ -77,12 +77,14 @@ Aguardo confirmação! 😊`;
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-secondary/10 rounded-full flex items-center justify-center">
-            <CheckCircle className="w-10 h-10 text-secondary" />
+          <div className="mx-auto w-20 h-20 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center shadow-2xl animate-bounce-slow">
+            <CheckCircle className="w-12 h-12 text-white" />
           </div>
-          <DialogTitle className="text-2xl">Pedido Enviado!</DialogTitle>
-          <DialogDescription className="text-base">
-            Seu pedido foi registrado com sucesso. Agora você precisa confirmar os detalhes diretamente com a loja pelo WhatsApp.
+          <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+            🎉 Pedido Enviado com Sucesso!
+          </DialogTitle>
+          <DialogDescription className="text-base text-slate-600 leading-relaxed">
+            Obrigado pela sua compra! Agora você precisa confirmar os detalhes diretamente com a loja pelo WhatsApp para finalizar seu pedido.
           </DialogDescription>
         </DialogHeader>
         
@@ -95,10 +97,10 @@ Aguardo confirmação! 😊`;
             onClick={() => onOpenChange(false)}
           >
             <Button 
-              className="w-full gap-2 h-12 text-base"
+              className="w-full gap-3 h-16 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-xl hover:shadow-2xl transition-all duration-300 rounded-xl"
               size="lg"
             >
-              <MessageCircle className="w-5 h-5" />
+              <MessageCircle className="w-6 h-6" />
               Confirmar Pedido no WhatsApp
             </Button>
           </a>

@@ -42,7 +42,8 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto border-2">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
         <div className="grid md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div className="aspect-square rounded-lg overflow-hidden bg-muted">
@@ -62,22 +63,25 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
 
           <div className="space-y-6">
             <div>
-              <h2 className="text-2xl font-bold mb-2">{product.name}</h2>
-              <div className="flex items-center gap-4">
-                <div className="text-3xl font-bold text-secondary">
-                  R$ {product.current_price.toFixed(2)}
+              <h2 className="text-2xl font-bold mb-4 text-slate-900">{product.name}</h2>
+              <div className="flex items-center gap-4 flex-wrap">
+                <div className="text-4xl font-bold text-green-600 flex items-center gap-1">
+                  <span className="text-xl">R$</span>
+                  {product.current_price.toFixed(2)}
                 </div>
                 {product.original_price && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg text-muted-foreground line-through">
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="text-lg text-slate-400 line-through font-medium">
                       R$ {product.original_price.toFixed(2)}
                     </span>
-                    <Badge variant="secondary">{discount}% OFF</Badge>
+                    <Badge className="bg-red-500 text-white border-0 shadow-md">
+                      🔥 {discount}% OFF
+                    </Badge>
                   </div>
                 )}
               </div>
               {product.payment_conditions && (
-                <p className="text-sm text-success mt-2">{product.payment_conditions}</p>
+                <p className="text-sm text-green-600 mt-3 font-semibold">{product.payment_conditions}</p>
               )}
             </div>
 
@@ -92,16 +96,16 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
 
             {product.colors && product.colors.length > 0 && (
               <div>
-                <h3 className="font-semibold mb-2">Cores Disponíveis</h3>
-                <div className="flex gap-2">
+                <h3 className="font-bold mb-3 text-slate-700">Cores Disponíveis</h3>
+                <div className="flex gap-2 flex-wrap">
                   {product.colors.map((color: string) => (
                     <button
                       key={color}
                       onClick={() => setSelectedColor(color)}
-                      className={`px-4 py-2 rounded-md border ${
+                      className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 ${
                         selectedColor === color
-                          ? "border-primary bg-primary/10"
-                          : "border-border hover:border-primary/50"
+                          ? "border-blue-500 bg-blue-50 text-blue-700 shadow-md scale-105"
+                          : "border-slate-200 hover:border-blue-300 hover:bg-slate-50"
                       }`}
                     >
                       {color}
@@ -112,48 +116,59 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
             )}
 
             <div>
-              <h3 className="font-semibold mb-2">Quantidade</h3>
-              <div className="flex items-center gap-2">
+              <h3 className="font-bold mb-3 text-slate-700">Quantidade</h3>
+              <div className="flex items-center gap-3 bg-slate-50 rounded-lg p-1 w-fit border-2 border-slate-200">
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="icon"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  className="rounded-md hover:bg-white"
                 >
                   <Minus className="h-4 w-4" />
                 </Button>
-                <span className="w-12 text-center font-semibold">{quantity}</span>
+                <span className="w-12 text-center font-bold text-lg">{quantity}</span>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="icon"
                   onClick={() => setQuantity(quantity + 1)}
+                  className="rounded-md hover:bg-white"
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button className="flex-1" size="lg" onClick={handleAddToCart}>
-                <ShoppingCart className="mr-2 h-5 w-5" />
+            <div className="flex gap-3">
+              <Button 
+                className="flex-1 h-14 text-lg font-bold shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-0.5" 
+                size="lg" 
+                onClick={handleAddToCart}
+              >
+                <ShoppingCart className="mr-2 h-6 w-6" />
                 Adicionar ao Carrinho
               </Button>
-              <Button variant="outline" size="lg" onClick={handleShare}>
+              <Button 
+                variant="outline" 
+                size="lg" 
+                onClick={handleShare}
+                className="h-14 px-5 border-2 hover:bg-slate-50"
+              >
                 <Share2 className="h-5 w-5" />
               </Button>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t">
-              <div className="text-center">
-                <div className="text-2xl mb-1">🚚</div>
-                <div className="text-xs font-medium">Entrega Rápida</div>
+            <div className="grid grid-cols-3 gap-4 pt-6 border-t-2 border-slate-100">
+              <div className="text-center p-3 rounded-lg bg-green-50 border border-green-100">
+                <div className="text-3xl mb-2">🚚</div>
+                <div className="text-xs font-bold text-green-700">Entrega Rápida</div>
               </div>
-              <div className="text-center">
-                <div className="text-2xl mb-1">✓</div>
-                <div className="text-xs font-medium">Garantia de Qualidade</div>
+              <div className="text-center p-3 rounded-lg bg-blue-50 border border-blue-100">
+                <div className="text-3xl mb-2">✅</div>
+                <div className="text-xs font-bold text-blue-700">Garantia de Qualidade</div>
               </div>
-              <div className="text-center">
-                <div className="text-2xl mb-1">💬</div>
-                <div className="text-xs font-medium">Atendimento Especializado</div>
+              <div className="text-center p-3 rounded-lg bg-purple-50 border border-purple-100">
+                <div className="text-3xl mb-2">💬</div>
+                <div className="text-xs font-bold text-purple-700">Atendimento Especializado</div>
               </div>
             </div>
           </div>

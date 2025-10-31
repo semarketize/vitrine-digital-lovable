@@ -255,14 +255,15 @@ export const CartSidebar = ({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500" />
         <SheetHeader>
-          <SheetTitle>Carrinho de Compras</SheetTitle>
+          <SheetTitle className="text-xl">Carrinho de Compras</SheetTitle>
         </SheetHeader>
 
         <div className="space-y-6 py-6">
           <div className="space-y-4">
             {items.map((item) => (
-              <div key={item.product.id} className="flex gap-4">
+              <div key={item.product.id} className="flex gap-4 p-4 bg-white rounded-lg border-2 border-slate-100 hover:border-slate-200 transition-colors">
                 <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
                   {item.product.product_images?.[0] ? (
                     <img
@@ -384,29 +385,34 @@ export const CartSidebar = ({
 
             <Separator />
 
-            <div className="space-y-2">
+            <div className="space-y-3 border-t-2 border-slate-200 pt-4">
               <div className="flex justify-between text-sm">
-                <span>Subtotal</span>
-                <span>R$ {subtotal.toFixed(2)}</span>
+                <span className="text-slate-600">Subtotal</span>
+                <span className="font-semibold">R$ {subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span>Frete</span>
-                <span>R$ {shippingFee.toFixed(2)}</span>
+                <span className="text-slate-600">Frete</span>
+                <span className="font-semibold text-green-600">R$ {shippingFee.toFixed(2)}</span>
               </div>
               {appliedDiscount > 0 && (
-                <div className="flex justify-between text-sm text-success">
-                  <span>Desconto</span>
-                  <span>- R$ {appliedDiscount.toFixed(2)}</span>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Desconto</span>
+                  <span className="font-semibold text-red-500">- R$ {appliedDiscount.toFixed(2)}</span>
                 </div>
               )}
-              <div className="flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span>R$ {total.toFixed(2)}</span>
+              <div className="flex justify-between text-lg pt-2 border-t-2 border-slate-200">
+                <span className="font-bold text-slate-900">Total</span>
+                <span className="font-bold text-green-600 text-2xl">R$ {total.toFixed(2)}</span>
               </div>
             </div>
 
-            <Button type="submit" className="w-full" size="lg">
-              Enviar Pedido
+            <Button 
+              type="submit" 
+              className="w-full h-14 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+              size="lg"
+            >
+              <ShoppingBag className="mr-2 h-6 w-6" />
+              Finalizar Compra
             </Button>
           </form>
         </div>

@@ -53,7 +53,7 @@ export const StoreHeader = ({
             {/* Store Logo */}
             <div className="relative flex-shrink-0">
               {store?.logo_url ? (
-                <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden bg-white ring-1 ring-slate-100">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden bg-white ring-2 ring-slate-200 shadow-md">
                   <img
                     src={store.logo_url}
                     alt={store?.name || "Logo"}
@@ -63,7 +63,7 @@ export const StoreHeader = ({
                 </div>
               ) : (
                 <div
-                  className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base lg:text-lg"
+                  className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base lg:text-lg shadow-md"
                   style={{
                     backgroundColor: store?.primary_color || "#1e40af",
                   }}
@@ -78,9 +78,9 @@ export const StoreHeader = ({
               <h1 className="text-base sm:text-lg lg:text-xl font-bold leading-tight truncate text-slate-900">
                 {store?.name || "Loja"}
               </h1>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <BadgeCheck className="w-3 h-3 text-blue-500 flex-shrink-0" />
-                <span className="text-xs font-medium text-slate-500 tracking-wide">
+              <div className="flex items-center gap-1.5 mt-0.5 px-2 py-0.5 bg-blue-50 rounded-full w-fit">
+                <BadgeCheck className="w-3 h-3 text-blue-600 flex-shrink-0" />
+                <span className="text-xs font-semibold text-blue-600 tracking-wide">
                   Verificada
                 </span>
               </div>
@@ -101,7 +101,7 @@ export const StoreHeader = ({
 
             {/* Desktop: Search field */}
             <div className="hidden sm:block w-full max-w-md">
-              <div className="relative w-full rounded-full border border-slate-200 bg-slate-50 hover:bg-white focus-within:bg-white transition-colors duration-200">
+              <div className="relative w-full rounded-full border-2 border-slate-200 bg-white hover:border-blue-300 focus-within:border-blue-400 focus-within:shadow-lg transition-all duration-300">
                 <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
                 <Input
                   placeholder="Buscar produtos..."
@@ -125,14 +125,17 @@ export const StoreHeader = ({
             {/* Cart button */}
             <Button
               onClick={onCartClick}
-              className="relative flex items-center gap-2 h-10 sm:h-12 px-3 sm:px-4 rounded-full font-bold text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-sm transition-colors duration-200 flex-shrink-0"
+              className="relative flex items-center gap-2 h-10 sm:h-12 px-3 sm:px-4 rounded-full font-bold text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-sm transition-all duration-200 flex-shrink-0 shadow-lg hover:shadow-xl hover:-translate-y-0.5"
             >
-              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline font-bold tracking-wide">
+              {cartCount > 0 && (
+                <div className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-20 pointer-events-none" />
+              )}
+              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 relative z-10" />
+              <span className="hidden sm:inline font-bold tracking-wide relative z-10">
                 Carrinho
               </span>
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 sm:h-6 sm:w-6 flex items-center justify-center ring-2 ring-white">
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 sm:h-6 sm:w-6 flex items-center justify-center ring-2 ring-white animate-pulse z-20">
                   {cartCount}
                 </span>
               )}
