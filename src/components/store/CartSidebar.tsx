@@ -9,6 +9,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 
 interface CartItem {
   product: any;
@@ -44,9 +45,37 @@ export const CartSidebar = ({
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | undefined>();
 
+  // Check if store has delivery configurations
+  const { data: hasDeliveryConfig } = useQuery({
+    queryKey: ['delivery-config', storeId],
+    enabled: !!storeId,
+    queryFn: async () => {
+      // Check for delivery zones
+      const { data: zones } = await supabase
+        .from('delivery_zones')
+        .select('id')
+        .eq('store_id', storeId!)
+        .limit(1);
+      
+      // Check for city fees
+      const { data: cities } = await supabase
+        .from('city_delivery_fees')
+        .select('id')
+        .eq('store_id', storeId!)
+        .limit(1);
+      
+      return (zones && zones.length > 0) || (cities && cities.length > 0);
+    },
+  });
+
   const subtotal = items.reduce((sum, item) => sum + item.product.current_price * item.quantity, 0);
-  const shippingFee = deliveryOption === "delivery" ? 15.0 : 0;
-  const total = subtotal + shippingFee - appliedDiscount;
+  
+  // Only calculate shipping if there are delivery configurations
+  const shippingFee = deliveryOption === "delivery" 
+    ? (hasDeliveryConfig ? 15.0 : null) // null means "A combinar"
+    : 0;
+  
+  const total = subtotal + (shippingFee || 0) - appliedDiscount;
 
   const checkoutSchema = z.object({
     customer_name: z.string()
@@ -159,7 +188,7 @@ export const CartSidebar = ({
         p_delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
         p_delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
         p_subtotal: subtotal,
-        p_shipping_fee: shippingFee,
+        p_shipping_fee: shippingFee || 0, // 0 quando "A combinar"
         p_discount_amount: appliedDiscount,
         p_coupon_code: appliedCouponCode || null,
         p_total_amount: total,
@@ -359,8 +388,17 @@ export const CartSidebar = ({
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Frete</span>
-                <span className="font-semibold text-green-600">R$ {shippingFee.toFixed(2)}</span>
+                {shippingFee === null ? (
+                  <span className="font-semibold text-orange-600">A combinar</span>
+                ) : (
+                  <span className="font-semibold text-green-600">R$ {shippingFee.toFixed(2)}</span>
+                )}
               </div>
+              {shippingFee === null && deliveryOption === "delivery" && (
+                <div className="text-xs text-orange-600 bg-orange-50 border border-orange-200 rounded p-2">
+                  ℹ️ O valor do frete será combinado após a confirmação do pedido
+                </div>
+              )}
               {appliedDiscount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Desconto</span>
@@ -369,7 +407,11 @@ export const CartSidebar = ({
               )}
               <div className="flex justify-between text-lg pt-2 border-t-2 border-slate-200">
                 <span className="font-bold text-slate-900">Total</span>
-                <span className="font-bold text-green-600 text-2xl">R$ {total.toFixed(2)}</span>
+                {shippingFee === null ? (
+                  <span className="font-bold text-orange-600 text-xl">A combinar</span>
+                ) : (
+                  <span className="font-bold text-green-600 text-2xl">R$ {total.toFixed(2)}</span>
+                )}
               </div>
             </div>
 
