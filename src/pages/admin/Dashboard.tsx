@@ -59,8 +59,9 @@ const Dashboard = () => {
       toast.success("Link copiado!");
     }
   };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SEOHead
         title="Dashboard - Admin"
         description="Visão geral das suas vendas e métricas"
@@ -68,12 +69,12 @@ const Dashboard = () => {
       />
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
+          <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"}</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Select defaultValue="30">
-            <SelectTrigger className="w-48">
-              <Calendar className="w-4 h-4 mr-2" />
+            <SelectTrigger className="w-44">
+              <Calendar className="w-3.5 h-3.5 mr-2" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -85,86 +86,86 @@ const Dashboard = () => {
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" className="gap-2" onClick={copyStoreLink}>
-            <Copy className="w-4 h-4" />
+            <Copy className="w-3.5 h-3.5" />
             Copiar Link
           </Button>
         </div>
       </div>
 
       {isLoadingOrders ? (
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           <LoadingCard />
           <LoadingCard />
           <LoadingCard />
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-3">
-          <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              FATURAMENTO TOTAL
-            </CardTitle>
-            <DollarSign className="w-4 h-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">R$ {totalRevenue.toFixed(2)}</div>
-            <p className="text-sm text-muted-foreground mt-1">
-              {orders?.filter(o => o.status === "converted").length || 0} vendas
-            </p>
-          </CardContent>
-        </Card>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="border-border">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                FATURAMENTO TOTAL
+              </CardTitle>
+              <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">R$ {totalRevenue.toFixed(2)}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {orders?.filter(o => o.status === "converted").length || 0} vendas
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card className="border-primary">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              OPORTUNIDADES
-            </CardTitle>
-            <FileText className="w-4 h-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{pendingOrders}</div>
-            <p className="text-sm text-primary mt-1">
-              Valor total: R$ {pendingValue.toFixed(2)}
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="border-primary/50 bg-primary/5">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                OPORTUNIDADES
+              </CardTitle>
+              <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{pendingOrders}</div>
+              <p className="text-xs text-primary mt-1 font-medium">
+                Valor total: R$ {pendingValue.toFixed(2)}
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              TICKET MÉDIO
-            </CardTitle>
-            <TrendingUp className="w-4 h-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">R$ {avgTicket.toFixed(2)}</div>
-            <p className="text-sm text-muted-foreground mt-1">
-              {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="border-border">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                TICKET MÉDIO
+              </CardTitle>
+              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">R$ {avgTicket.toFixed(2)}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
+              </p>
+            </CardContent>
+          </Card>
         </div>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" />
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FileText className="w-4 h-4" />
             Últimos Pedidos
           </CardTitle>
         </CardHeader>
         <CardContent>
           {orders && orders.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {orders.slice(0, 5).map((order) => (
-                <div key={order.id} className="flex items-center justify-between border-b pb-3 last:border-0">
+                <div key={order.id} className="flex items-center justify-between border-b pb-2.5 last:border-0">
                   <div>
-                    <div className="font-semibold">{order.order_number}</div>
-                    <div className="text-sm text-muted-foreground">{order.customer_name}</div>
+                    <div className="font-semibold text-sm">{order.order_number}</div>
+                    <div className="text-xs text-muted-foreground">{order.customer_name}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-semibold">R$ {Number(order.total_amount).toFixed(2)}</div>
-                    <div className="text-sm text-muted-foreground">
+                    <div className="font-semibold text-sm">R$ {Number(order.total_amount).toFixed(2)}</div>
+                    <div className="text-xs text-muted-foreground">
                       {order.status === "pending" && "Pendente"}
                       {order.status === "converted" && "Convertido"}
                       {order.status === "cancelled" && "Cancelado"}
@@ -174,7 +175,7 @@ const Dashboard = () => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
+            <div className="text-center py-6 text-sm text-muted-foreground">
               Nenhum pedido encontrado
             </div>
           )}

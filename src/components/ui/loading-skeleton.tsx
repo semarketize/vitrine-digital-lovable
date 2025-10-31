@@ -2,9 +2,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 
 export const LoadingCard = () => (
-  <Card className="p-6">
-    <Skeleton className="h-8 w-32 mb-2" />
-    <Skeleton className="h-12 w-24" />
+  <Card className="p-4">
+    <Skeleton className="h-6 w-28 mb-2" />
+    <Skeleton className="h-10 w-20" />
   </Card>
 );
 

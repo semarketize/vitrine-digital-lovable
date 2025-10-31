@@ -31,7 +31,6 @@ const Signup = () => {
     }
 
     if (authData.user) {
-      // Criar loja
       const slug = storeName.toLowerCase().replace(/\s+/g, "-");
       const { error: storeError } = await supabase
         .from("stores")
@@ -54,21 +53,18 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary via-primary to-[hsl(var(--primary))] flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8">
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <Store className="w-10 h-10 text-primary" />
-          <div>
-            <div className="text-2xl font-bold text-primary">Vitrine</div>
-            <div className="text-2xl font-bold text-primary">Digital</div>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-[#2253dd] via-[#3264e8] to-[#4275f4] flex items-center justify-center p-4">
+      <Card className="w-full max-w-sm p-6">
+        <div className="flex items-center justify-center gap-2 mb-6">
+          <Store className="w-8 h-8 text-primary" />
+          <div className="text-xl font-bold text-primary">Vitrine Digital</div>
         </div>
 
-        <h1 className="text-2xl font-bold text-center mb-6">Criar Conta</h1>
+        <h1 className="text-xl font-bold text-center mb-5">Criar Conta</h1>
 
-        <form onSubmit={handleSignup} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="storeName">Nome da Loja</Label>
+        <form onSubmit={handleSignup} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="storeName" className="text-sm font-semibold">Nome da Loja</Label>
             <Input
               id="storeName"
               value={storeName}
@@ -78,8 +74,8 @@ const Signup = () => {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className="text-sm font-semibold">Email</Label>
             <Input
               id="email"
               type="email"
@@ -90,8 +86,8 @@ const Signup = () => {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Senha</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="password" className="text-sm font-semibold">Senha</Label>
             <Input
               id="password"
               type="password"
@@ -101,7 +97,7 @@ const Signup = () => {
               required
               minLength={6}
             />
-            <p className="text-xs text-muted-foreground">Mínimo 6 caracteres</p>
+            <p className="text-[10px] text-muted-foreground">Mínimo 6 caracteres</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={isLoading}>
@@ -109,7 +105,7 @@ const Signup = () => {
           </Button>
         </form>
 
-        <div className="mt-6 text-center text-sm">
+        <div className="mt-5 text-center text-sm">
           <span className="text-muted-foreground">Já tem uma conta? </span>
           <Link to="/login" className="text-primary font-semibold hover:underline">
             Entre aqui
