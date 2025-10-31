@@ -264,13 +264,6 @@ export type Database = {
             foreignKeyName: "order_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "low_stock_products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_items_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -402,13 +395,6 @@ export type Database = {
           product_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "product_images_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "low_stock_products"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "product_images_product_id_fkey"
             columns: ["product_id"]
@@ -753,83 +739,7 @@ export type Database = {
       }
     }
     Views: {
-      coupon_status: {
-        Row: {
-          code: string | null
-          discount_type: Database["public"]["Enums"]["discount_type"] | null
-          discount_value: number | null
-          id: string | null
-          is_active: boolean | null
-          max_discount_amount: number | null
-          min_purchase_amount: number | null
-          status: string | null
-          store_id: string | null
-          usage_count: number | null
-          usage_limit: number | null
-          valid_from: string | null
-          valid_until: string | null
-        }
-        Insert: {
-          code?: string | null
-          discount_type?: Database["public"]["Enums"]["discount_type"] | null
-          discount_value?: number | null
-          id?: string | null
-          is_active?: boolean | null
-          max_discount_amount?: number | null
-          min_purchase_amount?: number | null
-          status?: never
-          store_id?: string | null
-          usage_count?: number | null
-          usage_limit?: number | null
-          valid_from?: string | null
-          valid_until?: string | null
-        }
-        Update: {
-          code?: string | null
-          discount_type?: Database["public"]["Enums"]["discount_type"] | null
-          discount_value?: number | null
-          id?: string | null
-          is_active?: boolean | null
-          max_discount_amount?: number | null
-          min_purchase_amount?: number | null
-          status?: never
-          store_id?: string | null
-          usage_count?: number | null
-          usage_limit?: number | null
-          valid_from?: string | null
-          valid_until?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "discount_coupons_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      low_stock_products: {
-        Row: {
-          current_price: number | null
-          id: string | null
-          low_stock_threshold: number | null
-          name: string | null
-          stock_quantity: number | null
-          stock_status: string | null
-          store_id: string | null
-          store_name: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "products_store_id_fkey"
-            columns: ["store_id"]
-            isOneToOne: false
-            referencedRelation: "stores"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
       create_order: {
