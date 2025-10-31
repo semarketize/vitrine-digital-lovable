@@ -45,16 +45,6 @@ export const SearchModal = ({
                 }}
               />
             </div>
-
-            {/* Close button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="h-10 w-10 rounded-xl hover:bg-slate-100 flex-shrink-0"
-            >
-              <X className="w-5 h-5 text-slate-500" />
-            </Button>
           </div>
 
           {/* If there's a search term */}
