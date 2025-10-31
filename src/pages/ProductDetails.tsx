@@ -6,6 +6,9 @@ import { SEOHead } from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Minus, Plus, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { StoreHeader } from "@/components/store/StoreHeader";
+import TrustSeals from "@/components/store/TrustSeals";
+import WhatsAppButton from "@/components/store/WhatsAppButton";
 
 const ProductDetails = () => {
   const { slug, productId } = useParams();
@@ -130,6 +133,12 @@ const ProductDetails = () => {
   const images = product.product_images || [];
   const currentImage = images[selectedImageIndex]?.image_url || "";
 
+  // Get cart count from localStorage
+  const cartCount = JSON.parse(localStorage.getItem("cart") || "[]").reduce(
+    (sum: number, item: any) => sum + item.quantity,
+    0
+  );
+
   return (
     <>
       <SEOHead
@@ -137,34 +146,42 @@ const ProductDetails = () => {
         description={product.description || ""}
       />
 
-      <div className="min-h-screen bg-slate-50">
-        {/* Header */}
-        <header className="bg-white border-b sticky top-0 z-10">
-          <div className="container mx-auto px-4 py-4">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate(`/store/${slug}`)}
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div className="flex-1">
-                <h1 className="font-bold text-lg">{store?.name}</h1>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleShare}
-              >
-                <Share2 className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
-        </header>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+        <StoreHeader
+          store={store}
+          cartCount={cartCount}
+          searchQuery=""
+          onSearchChange={() => {}}
+          onMenuClick={() => navigate(`/store/${slug}`)}
+          onCartClick={() => navigate(`/store/${slug}`)}
+          onSearchClick={() => navigate(`/store/${slug}`)}
+        />
 
-        {/* Main Content */}
-        <div className="container mx-auto px-4 py-6">
+        <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
+          <TrustSeals store={store} />
+
+          {/* Back and Share buttons */}
+          <div className="flex items-center justify-between mb-6">
+            <Button
+              variant="ghost"
+              onClick={() => navigate(`/store/${slug}`)}
+              className="flex items-center gap-2 text-slate-600 hover:text-slate-900"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Voltar para a loja</span>
+              <span className="sm:hidden">Voltar</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleShare}
+              className="text-slate-600 hover:text-slate-900"
+            >
+              <Share2 className="h-5 w-5" />
+            </Button>
+          </div>
+
+          {/* Product Details */}
           <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {/* Product Images */}
             <div className="space-y-4">
@@ -348,7 +365,9 @@ const ProductDetails = () => {
               </div>
             </div>
           </div>
-        </div>
+        </main>
+
+        <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
       </div>
     </>
   );
