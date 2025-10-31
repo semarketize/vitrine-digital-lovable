@@ -107,9 +107,9 @@ export const ProductCard = ({
       </div>
 
       {/* Card content */}
-      <div className="p-4 space-y-2 flex-1 flex flex-col">
+      <div className="p-3 space-y-1.5 flex-1 flex flex-col">
         {/* Product name */}
-        <h3 className="font-semibold text-slate-800 leading-snug line-clamp-2 text-sm min-h-[2.5rem]">
+        <h3 className="font-bold text-slate-900 leading-tight line-clamp-2 text-base">
           {product.name}
         </h3>
 
@@ -132,52 +132,32 @@ export const ProductCard = ({
           </div>
         )}
 
-        {/* Link "Ver detalhes" */}
-        <button 
-          onClick={handleViewDetails}
-          className="text-left text-sm font-medium hover:underline self-start"
-          style={{ color: primaryColor }}
-        >
-          Clique e veja!
-        </button>
-
         {/* Price section */}
-        <div className="space-y-0.5 mt-auto pt-2">
-          <p className="text-[10px] text-slate-500">A partir de</p>
+        <div className="space-y-0.5 mt-auto pt-1">
+          <p className="text-[10px] text-slate-500">Por apenas</p>
           
           <div className="flex items-baseline gap-2">
             <span 
-              className="text-2xl sm:text-3xl font-bold"
+              className="text-2xl sm:text-3xl font-bold leading-none"
               style={{ color: primaryColor }}
             >
               R$ {product.current_price.toFixed(2).replace('.', ',')}
             </span>
           </div>
 
-          {/* Original price and payment info */}
-          <div className="flex flex-col gap-0.5">
-            {product.original_price && product.original_price > product.current_price && (
-              <span className="text-[11px] text-slate-500">
-                R$ {product.original_price.toFixed(2).replace('.', ',')} à vista com desconto Pix ou {Math.ceil(product.original_price / product.current_price)}x de{' '}
-                <span className="font-semibold" style={{ color: primaryColor }}>
-                  R$ {(product.current_price / Math.ceil(product.original_price / product.current_price)).toFixed(2).replace('.', ',')}
-                </span>{' '}
-                Sem juros Cartão Visa
-              </span>
-            )}
-            {product.payment_conditions && (
-              <p className="text-[11px] text-slate-500 line-clamp-1">
-                {product.payment_conditions}
-              </p>
-            )}
-          </div>
+          {/* Payment conditions - only show if specified */}
+          {product.payment_conditions && (
+            <p className="text-[10px] text-slate-600 line-clamp-2 leading-tight">
+              {product.payment_conditions}
+            </p>
+          )}
         </div>
 
         {/* Add to cart button */}
         <Button
           onClick={handleAddToCart}
           disabled={product.stock_quantity === 0 || isAdding}
-          className={`w-full font-semibold transition-all duration-200 text-white rounded-md text-sm h-11 ${
+          className={`w-full font-semibold transition-all duration-200 text-white rounded-md text-sm h-10 mt-2 ${
             product.stock_quantity === 0
               ? "bg-slate-400 hover:bg-slate-400 cursor-not-allowed"
               : "hover:opacity-90"
