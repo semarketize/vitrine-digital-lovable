@@ -29,14 +29,14 @@ const TrustSeals = ({ store }: TrustSealsProps) => {
     <div className="mb-8 sm:mb-12 w-full">
       {/* Mobile - Scrolling version */}
       <div className="md:hidden w-full overflow-x-auto">
-        <div className="flex gap-8 px-4 py-6 justify-center min-w-max">
+        <div className="flex gap-6 px-4 py-6 justify-start min-w-max">
           {seals.map((seal, index) => (
-            <div key={index} className="flex flex-col items-center gap-2 text-center min-w-[140px]">
+            <div key={index} className="flex items-center gap-3">
               <seal.icon 
-                className="w-12 h-12 flex-shrink-0" 
+                className="w-10 h-10 flex-shrink-0" 
                 style={{ color: primaryColor, strokeWidth: 1.5 }} 
               />
-              <div className="text-xs font-semibold text-slate-900 uppercase tracking-wide leading-tight">
+              <div className="text-xs font-semibold text-slate-900 uppercase tracking-wide leading-tight max-w-[120px]">
                 {seal.title}
               </div>
             </div>
@@ -45,14 +45,14 @@ const TrustSeals = ({ store }: TrustSealsProps) => {
       </div>
 
       {/* Desktop - All visible */}
-      <div className="hidden md:flex items-start justify-center gap-16 py-8 px-4 max-w-6xl mx-auto">
+      <div className="hidden md:flex items-center justify-center gap-8 py-8 px-4 max-w-5xl mx-auto">
         {seals.map((seal, index) => (
-          <div key={index} className="flex flex-col items-center gap-3 text-center flex-1 max-w-[200px]">
+          <div key={index} className="flex items-center gap-3">
             <seal.icon 
-              className="w-12 h-12 flex-shrink-0" 
+              className="w-10 h-10 flex-shrink-0" 
               style={{ color: primaryColor, strokeWidth: 1.5 }} 
             />
-            <div className="text-sm font-semibold text-slate-900 uppercase tracking-wide leading-tight">
+            <div className="text-sm font-semibold text-slate-900 uppercase tracking-wide leading-tight max-w-[140px]">
               {seal.title}
             </div>
           </div>
