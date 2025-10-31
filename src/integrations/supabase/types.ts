@@ -115,36 +115,105 @@ export type Database = {
         Row: {
           code: string
           created_at: string | null
+          description: string | null
           discount_type: Database["public"]["Enums"]["discount_type"]
           discount_value: number
           id: string
           is_active: boolean | null
+          max_discount_amount: number | null
+          min_purchase_amount: number | null
           store_id: string
           updated_at: string | null
+          usage_count: number | null
+          usage_limit: number | null
+          valid_from: string | null
+          valid_until: string | null
         }
         Insert: {
           code: string
           created_at?: string | null
+          description?: string | null
           discount_type: Database["public"]["Enums"]["discount_type"]
           discount_value: number
           id?: string
           is_active?: boolean | null
+          max_discount_amount?: number | null
+          min_purchase_amount?: number | null
           store_id: string
           updated_at?: string | null
+          usage_count?: number | null
+          usage_limit?: number | null
+          valid_from?: string | null
+          valid_until?: string | null
         }
         Update: {
           code?: string
           created_at?: string | null
+          description?: string | null
           discount_type?: Database["public"]["Enums"]["discount_type"]
           discount_value?: number
           id?: string
           is_active?: boolean | null
+          max_discount_amount?: number | null
+          min_purchase_amount?: number | null
           store_id?: string
           updated_at?: string | null
+          usage_count?: number | null
+          usage_limit?: number | null
+          valid_from?: string | null
+          valid_until?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "discount_coupons_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_logs: {
+        Row: {
+          email_type: string
+          error_message: string | null
+          id: string
+          order_id: string | null
+          recipient_email: string
+          sent_at: string | null
+          status: string | null
+          store_id: string | null
+        }
+        Insert: {
+          email_type: string
+          error_message?: string | null
+          id?: string
+          order_id?: string | null
+          recipient_email: string
+          sent_at?: string | null
+          status?: string | null
+          store_id?: string | null
+        }
+        Update: {
+          email_type?: string
+          error_message?: string | null
+          id?: string
+          order_id?: string | null
+          recipient_email?: string
+          sent_at?: string | null
+          status?: string | null
+          store_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_logs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_logs_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
@@ -189,6 +258,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "low_stock_products"
             referencedColumns: ["id"]
           },
           {
@@ -330,6 +406,13 @@ export type Database = {
             foreignKeyName: "product_images_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
+            referencedRelation: "low_stock_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -346,9 +429,11 @@ export type Database = {
           id: string
           is_active: boolean | null
           is_featured: boolean | null
+          low_stock_threshold: number | null
           name: string
           original_price: number | null
           payment_conditions: string | null
+          search_vector: unknown
           stock_quantity: number | null
           store_id: string
           updated_at: string | null
@@ -363,9 +448,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
+          low_stock_threshold?: number | null
           name: string
           original_price?: number | null
           payment_conditions?: string | null
+          search_vector?: unknown
           stock_quantity?: number | null
           store_id: string
           updated_at?: string | null
@@ -380,9 +467,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
+          low_stock_threshold?: number | null
           name?: string
           original_price?: number | null
           payment_conditions?: string | null
+          search_vector?: unknown
           stock_quantity?: number | null
           store_id?: string
           updated_at?: string | null
@@ -437,6 +526,47 @@ export type Database = {
         }
         Relationships: []
       }
+      store_analytics: {
+        Row: {
+          created_at: string | null
+          event_data: Json | null
+          event_type: string
+          id: string
+          ip_address: unknown
+          session_id: string | null
+          store_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          ip_address?: unknown
+          session_id?: string | null
+          store_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          ip_address?: unknown
+          session_id?: string | null
+          store_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_analytics_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_banners: {
         Row: {
           created_at: string | null
@@ -472,59 +602,127 @@ export type Database = {
           },
         ]
       }
+      store_users: {
+        Row: {
+          created_at: string | null
+          id: string
+          invited_by: string | null
+          role: string
+          store_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          invited_by?: string | null
+          role?: string
+          store_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          invited_by?: string | null
+          role?: string
+          store_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_users_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores: {
         Row: {
+          about_mission: string | null
+          about_values: string | null
+          about_vision: string | null
           address: string | null
+          business_hours: Json | null
           cnpj: string | null
+          contact_email: string | null
           created_at: string | null
+          default_shipping_fee: number | null
           description: string | null
           enable_gender_filter: boolean | null
           facebook_pixel_id: string | null
+          free_shipping_threshold: number | null
           google_tag_manager_id: string | null
           id: string
           logo_url: string | null
           name: string
           pickup_enabled: boolean | null
           primary_color: string | null
+          privacy_policy: string | null
+          return_policy: string | null
           secondary_color: string | null
+          shipping_calculation_method: string | null
+          shipping_policy: string | null
           slug: string
           updated_at: string | null
           user_id: string
           whatsapp: string
         }
         Insert: {
+          about_mission?: string | null
+          about_values?: string | null
+          about_vision?: string | null
           address?: string | null
+          business_hours?: Json | null
           cnpj?: string | null
+          contact_email?: string | null
           created_at?: string | null
+          default_shipping_fee?: number | null
           description?: string | null
           enable_gender_filter?: boolean | null
           facebook_pixel_id?: string | null
+          free_shipping_threshold?: number | null
           google_tag_manager_id?: string | null
           id?: string
           logo_url?: string | null
           name: string
           pickup_enabled?: boolean | null
           primary_color?: string | null
+          privacy_policy?: string | null
+          return_policy?: string | null
           secondary_color?: string | null
+          shipping_calculation_method?: string | null
+          shipping_policy?: string | null
           slug: string
           updated_at?: string | null
           user_id: string
           whatsapp: string
         }
         Update: {
+          about_mission?: string | null
+          about_values?: string | null
+          about_vision?: string | null
           address?: string | null
+          business_hours?: Json | null
           cnpj?: string | null
+          contact_email?: string | null
           created_at?: string | null
+          default_shipping_fee?: number | null
           description?: string | null
           enable_gender_filter?: boolean | null
           facebook_pixel_id?: string | null
+          free_shipping_threshold?: number | null
           google_tag_manager_id?: string | null
           id?: string
           logo_url?: string | null
           name?: string
           pickup_enabled?: boolean | null
           primary_color?: string | null
+          privacy_policy?: string | null
+          return_policy?: string | null
           secondary_color?: string | null
+          shipping_calculation_method?: string | null
+          shipping_policy?: string | null
           slug?: string
           updated_at?: string | null
           user_id?: string
@@ -555,7 +753,83 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      coupon_status: {
+        Row: {
+          code: string | null
+          discount_type: Database["public"]["Enums"]["discount_type"] | null
+          discount_value: number | null
+          id: string | null
+          is_active: boolean | null
+          max_discount_amount: number | null
+          min_purchase_amount: number | null
+          status: string | null
+          store_id: string | null
+          usage_count: number | null
+          usage_limit: number | null
+          valid_from: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          code?: string | null
+          discount_type?: Database["public"]["Enums"]["discount_type"] | null
+          discount_value?: number | null
+          id?: string | null
+          is_active?: boolean | null
+          max_discount_amount?: number | null
+          min_purchase_amount?: number | null
+          status?: never
+          store_id?: string | null
+          usage_count?: number | null
+          usage_limit?: number | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          code?: string | null
+          discount_type?: Database["public"]["Enums"]["discount_type"] | null
+          discount_value?: number | null
+          id?: string | null
+          is_active?: boolean | null
+          max_discount_amount?: number | null
+          min_purchase_amount?: number | null
+          status?: never
+          store_id?: string | null
+          usage_count?: number | null
+          usage_limit?: number | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discount_coupons_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      low_stock_products: {
+        Row: {
+          current_price: number | null
+          id: string | null
+          low_stock_threshold: number | null
+          name: string | null
+          stock_quantity: number | null
+          stock_status: string | null
+          store_id: string | null
+          store_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       create_order: {
