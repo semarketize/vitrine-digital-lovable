@@ -13,6 +13,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   const { data: banners } = useQuery({
     queryKey: ["store-banners", storeId],
@@ -80,14 +81,18 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
 
   if (banners.length === 1) {
     return (
-      <section className="mb-6 sm:mb-8">
+      <section className="w-full mb-6 sm:mb-8">
         <BannerImage banner={banners[0]} />
       </section>
     );
   }
 
   return (
-    <section className="mb-6 sm:mb-8 relative">
+    <section 
+      className="w-full mb-6 sm:mb-8 relative group"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="overflow-hidden rounded-lg" ref={emblaRef}>
         <div className="flex">
           {banners.map((banner) => (
@@ -98,7 +103,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
         </div>
       </div>
 
-      {/* Navigation buttons */}
+      {/* Navigation buttons - visible on hover (desktop) or hidden (mobile) */}
       {banners.length > 1 && (
         <>
           <Button
@@ -106,7 +111,9 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
             size="icon"
             onClick={scrollPrev}
             disabled={!canScrollPrev}
-            className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md"
+            className={`absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md transition-opacity duration-300 hidden md:flex ${
+              isHovered ? 'opacity-100' : 'opacity-0'
+            }`}
           >
             <ChevronLeft className="w-5 h-5" />
           </Button>
@@ -116,7 +123,9 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
             size="icon"
             onClick={scrollNext}
             disabled={!canScrollNext}
-            className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md"
+            className={`absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white disabled:opacity-50 shadow-md transition-opacity duration-300 hidden md:flex ${
+              isHovered ? 'opacity-100' : 'opacity-0'
+            }`}
           >
             <ChevronRight className="w-5 h-5" />
           </Button>
