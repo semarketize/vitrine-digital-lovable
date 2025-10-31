@@ -141,6 +141,18 @@ All colors MUST be HSL.
   animation: scroll 15s linear infinite;
 }
 
+/* Infinite scroll animation for carousels */
+@keyframes scroll-infinite {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-scroll-infinite {
+  animation: scroll-infinite 20s linear infinite;
+}
+.animate-scroll-infinite:hover {
+  animation-play-state: paused;
+}
+
 /* Bounce slow animation */
 @keyframes bounce-slow {
   0%, 100% {
