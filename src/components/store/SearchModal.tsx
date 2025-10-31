@@ -26,11 +26,22 @@ export const SearchModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 gap-0 bg-transparent border-0 shadow-none">
-        <div className="w-full bg-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-3 mb-4">
+      <DialogContent className="sm:max-w-md p-0 gap-0 bg-transparent border-0 shadow-none [&>button]:hidden">
+        <div className="w-full bg-white rounded-2xl p-6 shadow-2xl relative">
+          {/* Close button - positioned with better spacing */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="absolute top-4 right-4 h-9 w-9 rounded-full hover:bg-slate-100"
+          >
+            <X className="w-5 h-5 text-slate-500" />
+          </Button>
+
+          {/* Content with padding to avoid overlap with close button */}
+          <div className="pr-12 mb-4">
             {/* Search input */}
-            <div className="relative flex-1">
+            <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 pointer-events-none" />
               <Input
                 placeholder="O que você está procurando?"
