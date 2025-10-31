@@ -26,7 +26,7 @@ export const OrderSuccessModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white border-slate-200 rounded-xl">
+      <DialogContent className="max-w-[90%] sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white border-slate-200 rounded-xl">
         <DialogHeader className="space-y-2">
           <div className="flex flex-col items-center text-center space-y-2">
             {/* Success icon */}
@@ -80,31 +80,6 @@ export const OrderSuccessModal = ({
             </div>
           </div>
 
-          <Separator />
-
-          <div className="space-y-2">
-            <h4 className="font-semibold text-slate-900 text-sm">Próximos Passos</h4>
-            <ul className="space-y-1.5 text-xs text-slate-600">
-              <li className="flex items-start gap-2">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <span className="text-blue-600 text-xs font-bold">1</span>
-                </div>
-                <span>Aguarde o contato da loja via WhatsApp</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <span className="text-blue-600 text-xs font-bold">2</span>
-                </div>
-                <span>Combine os detalhes de pagamento e entrega</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <span className="text-blue-600 text-xs font-bold">3</span>
-                </div>
-                <span>Finalize sua compra</span>
-              </li>
-            </ul>
-          </div>
         </div>
 
         <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-3 border-t mt-2">
