@@ -19,6 +19,8 @@ interface CartSidebarProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: CartItem[];
+  storeId?: string;
+  storeSlug?: string;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onRemoveItem: (productId: string) => void;
   onCheckout: (checkoutData: any) => void;
@@ -29,6 +31,8 @@ export const CartSidebar = ({
   open,
   onOpenChange,
   items,
+  storeId,
+  storeSlug,
   onUpdateQuantity,
   onRemoveItem,
   onCheckout,
@@ -105,8 +109,14 @@ export const CartSidebar = ({
     toast.success(`Cupom aplicado! Desconto: R$ ${discount.toFixed(2)}`);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    
+    if (!storeId) {
+      toast.error("Erro: loja não identificada");
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
     
     const rawData = {
@@ -125,23 +135,105 @@ export const CartSidebar = ({
       toast.error(firstError);
       return;
     }
-    
-    // Use validated data
-    const checkoutData = {
-      ...result.data,
-      customer_type: customerType,
-      delivery_option: deliveryOption,
-      delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
-      delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
-      subtotal,
-      shipping_fee: shippingFee,
-      discount_amount: appliedDiscount,
-      coupon_code: appliedCouponCode || null,
-      total_amount: total,
-      items,
-    };
 
-    onCheckout(checkoutData);
+    // Verificar estoque antes de criar pedido
+    for (const item of items) {
+      if (item.product.stock_quantity !== null && item.product.stock_quantity !== undefined) {
+        const { data: product } = await supabase
+          .from("products")
+          .select("stock_quantity")
+          .eq("id", item.product.id)
+          .single();
+        
+        if (product && product.stock_quantity < item.quantity) {
+          toast.error(`Estoque insuficiente para ${item.product.name}`);
+          return;
+        }
+      }
+    }
+
+    toast.loading("Processando pedido...");
+
+    try {
+      // Inserir pedido
+      const { data: order, error: orderError } = await supabase
+        .from("orders")
+        .insert([{
+          store_id: storeId,
+          customer_type: customerType,
+          customer_name: result.data.customer_name,
+          customer_phone: result.data.customer_phone,
+          customer_document: result.data.customer_document,
+          delivery_option: deliveryOption,
+          delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
+          delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
+          subtotal: subtotal,
+          shipping_fee: shippingFee,
+          discount_amount: appliedDiscount,
+          coupon_code: appliedCouponCode || null,
+          total_amount: total,
+          order_number: "",
+        }])
+        .select()
+        .single();
+
+      if (orderError) throw orderError;
+
+      // Inserir itens do pedido
+      const orderItems = items.map(item => ({
+        order_id: order.id,
+        product_id: item.product.id,
+        product_name: item.product.name,
+        quantity: item.quantity,
+        unit_price: item.product.current_price,
+        total_price: item.product.current_price * item.quantity
+      }));
+
+      const { error: itemsError } = await supabase
+        .from("order_items")
+        .insert(orderItems);
+
+      if (itemsError) throw itemsError;
+
+      // Atualizar estoque
+      for (const item of items) {
+        if (item.product.stock_quantity !== null && item.product.stock_quantity !== undefined) {
+          await supabase
+            .from("products")
+            .update({ 
+              stock_quantity: item.product.stock_quantity - item.quantity 
+            })
+            .eq("id", item.product.id);
+        }
+      }
+
+      toast.dismiss();
+      toast.success("Pedido criado com sucesso!");
+
+      // Preparar dados para o callback
+      const checkoutData = {
+        ...result.data,
+        customer_type: customerType,
+        delivery_option: deliveryOption,
+        delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
+        delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
+        subtotal,
+        shipping_fee: shippingFee,
+        discount_amount: appliedDiscount,
+        coupon_code: appliedCouponCode || null,
+        total_amount: total,
+        items,
+        order_number: order.order_number,
+        order_id: order.id
+      };
+
+      onCheckout(checkoutData);
+
+    } catch (error) {
+      toast.dismiss();
+      console.error("Erro ao processar pedido:", error);
+      toast.error("Erro ao processar pedido. Tente novamente.");
+    }
   };
 
   if (items.length === 0) {

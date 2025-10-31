@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { z } from "zod";
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -15,13 +16,40 @@ const Signup = () => {
   const [password, setPassword] = useState("");
   const [storeName, setStoreName] = useState("");
 
+  const signupSchema = z.object({
+    storeName: z.string()
+      .trim()
+      .min(3, "Nome da loja deve ter no mínimo 3 caracteres")
+      .max(50, "Nome da loja deve ter no máximo 50 caracteres"),
+    email: z.string()
+      .email("Email inválido"),
+    password: z.string()
+      .min(8, "Senha deve ter no mínimo 8 caracteres")
+      .regex(/[A-Z]/, "Senha deve conter ao menos uma letra maiúscula")
+      .regex(/[a-z]/, "Senha deve conter ao menos uma letra minúscula")
+      .regex(/[0-9]/, "Senha deve conter ao menos um número")
+  });
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const { data: authData, error: authError } = await supabase.auth.signUp({
+    // Validar dados
+    const result = signupSchema.safeParse({
+      storeName,
       email,
-      password,
+      password
+    });
+
+    if (!result.success) {
+      toast.error(result.error.issues[0].message);
+      setIsLoading(false);
+      return;
+    }
+
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: result.data.email,
+      password: result.data.password,
     });
 
     if (authError) {
@@ -31,14 +59,22 @@ const Signup = () => {
     }
 
     if (authData.user) {
-      const slug = storeName.toLowerCase().replace(/\s+/g, "-");
+      const slug = result.data.storeName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+        .replace(/[^a-z0-9]+/g, '-') // Substitui não alfanuméricos por -
+        .replace(/^-+|-+$/g, ''); // Remove - do início/fim
+
       const { error: storeError } = await supabase
         .from("stores")
         .insert({
           user_id: authData.user.id,
-          name: storeName,
+          name: result.data.storeName,
           slug: slug,
           whatsapp: "",
+          primary_color: "#2253dd", // Cor padrão do novo design
+          secondary_color: "#10b981"
         });
 
       if (storeError) {
@@ -95,9 +131,9 @@ const Signup = () => {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              minLength={6}
+              minLength={8}
             />
-            <p className="text-[10px] text-muted-foreground">Mínimo 6 caracteres</p>
+            <p className="text-[10px] text-muted-foreground">Mínimo 8 caracteres, 1 maiúscula, 1 minúscula e 1 número</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={isLoading}>

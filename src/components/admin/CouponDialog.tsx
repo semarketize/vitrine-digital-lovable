@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 
 interface CouponDialogProps {
   open: boolean;
@@ -33,16 +34,53 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
     },
   });
 
+  const couponSchema = z.object({
+    code: z.string()
+      .trim()
+      .min(3, "Código deve ter no mínimo 3 caracteres")
+      .max(20, "Código deve ter no máximo 20 caracteres")
+      .regex(/^[A-Z0-9]+$/, "Código deve conter apenas letras e números (sem espaços)"),
+    discount_type: z.enum(["fixed", "percentage"], {
+      errorMap: () => ({ message: "Tipo de desconto inválido" })
+    }),
+    discount_value: z.number()
+      .min(0, "Valor deve ser maior ou igual a 0")
+      .refine((val) => val > 0, "Valor deve ser maior que 0")
+  }).refine((data) => {
+    if (data.discount_type === "percentage" && data.discount_value > 100) {
+      return false;
+    }
+    return true;
+  }, {
+    message: "Porcentagem não pode ser maior que 100%",
+    path: ["discount_value"]
+  });
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
     const formData = new FormData(e.currentTarget);
+    const rawData = {
+      code: (formData.get("code") as string).toUpperCase(),
+      discount_type: formData.get("discount_type") as "fixed" | "percentage",
+      discount_value: parseFloat(formData.get("discount_value") as string)
+    };
+
+    // Validar dados
+    const validationResult = couponSchema.safeParse(rawData);
+    
+    if (!validationResult.success) {
+      toast.error(validationResult.error.issues[0].message);
+      setIsLoading(false);
+      return;
+    }
+
     const couponData = {
       store_id: storeId,
-      code: (formData.get("code") as string).toUpperCase(),
-      discount_type: formData.get("discount_type") as any,
-      discount_value: parseFloat(formData.get("discount_value") as string),
+      code: validationResult.data.code,
+      discount_type: validationResult.data.discount_type,
+      discount_value: validationResult.data.discount_value,
       is_active: true,
     };
 

@@ -240,6 +240,8 @@ const Store = () => {
         open={isCartOpen}
         onOpenChange={setIsCartOpen}
         items={cartItems}
+        storeId={store?.id}
+        storeSlug={slug}
         onUpdateQuantity={(id, q) =>
           setCartItems(cartItems.map((i) => (i.product.id === id ? { ...i, quantity: q } : i)))
         }

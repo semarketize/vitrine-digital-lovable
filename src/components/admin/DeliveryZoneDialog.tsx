@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { z } from "zod";
 
 interface DeliveryZoneDialogProps {
   open: boolean;
@@ -16,6 +17,21 @@ interface DeliveryZoneDialogProps {
 export const DeliveryZoneDialog = ({ open, onOpenChange, storeId, onSuccess }: DeliveryZoneDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
 
+  const deliveryZoneSchema = z.object({
+    km_start: z.number()
+      .min(0, "KM inicial deve ser maior ou igual a 0")
+      .max(9999, "KM inicial muito alto"),
+    km_end: z.number()
+      .min(0, "KM final deve ser maior ou igual a 0")
+      .max(9999, "KM final muito alto"),
+    price: z.number()
+      .min(0, "Preço deve ser maior ou igual a 0")
+      .max(9999.99, "Preço muito alto")
+  }).refine(data => data.km_end > data.km_start, {
+    message: "KM final deve ser maior que KM inicial",
+    path: ["km_end"]
+  });
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!storeId) return;
@@ -23,11 +39,26 @@ export const DeliveryZoneDialog = ({ open, onOpenChange, storeId, onSuccess }: D
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
 
-    const { error } = await supabase.from("delivery_zones").insert({
-      store_id: storeId,
+    const rawData = {
       km_start: parseFloat(formData.get("km_start") as string),
       km_end: parseFloat(formData.get("km_end") as string),
-      price: parseFloat(formData.get("price") as string),
+      price: parseFloat(formData.get("price") as string)
+    };
+
+    // Validar dados
+    const result = deliveryZoneSchema.safeParse(rawData);
+    
+    if (!result.success) {
+      toast.error(result.error.issues[0].message);
+      setIsLoading(false);
+      return;
+    }
+
+    const { error } = await supabase.from("delivery_zones").insert({
+      store_id: storeId,
+      km_start: result.data.km_start,
+      km_end: result.data.km_end,
+      price: result.data.price,
     });
 
     if (error) {

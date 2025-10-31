@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { z } from "zod";
 
 interface CityFeeDialogProps {
   open: boolean;
@@ -16,6 +17,17 @@ interface CityFeeDialogProps {
 export const CityFeeDialog = ({ open, onOpenChange, storeId, onSuccess }: CityFeeDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
 
+  const cityFeeSchema = z.object({
+    city_name: z.string()
+      .trim()
+      .min(2, "Nome da cidade deve ter no mínimo 2 caracteres")
+      .max(100, "Nome da cidade muito longo")
+      .regex(/^[a-zA-ZÀ-ÿ\s]+$/, "Nome deve conter apenas letras"),
+    price: z.number()
+      .min(0, "Preço deve ser maior ou igual a 0")
+      .max(9999.99, "Preço muito alto")
+  });
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!storeId) return;
@@ -23,10 +35,24 @@ export const CityFeeDialog = ({ open, onOpenChange, storeId, onSuccess }: CityFe
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
 
+    const rawData = {
+      city_name: formData.get("city_name") as string,
+      price: parseFloat(formData.get("price") as string)
+    };
+
+    // Validar dados
+    const result = cityFeeSchema.safeParse(rawData);
+    
+    if (!result.success) {
+      toast.error(result.error.issues[0].message);
+      setIsLoading(false);
+      return;
+    }
+
     const { error } = await supabase.from("city_delivery_fees").insert({
       store_id: storeId,
-      city_name: formData.get("city_name") as string,
-      price: parseFloat(formData.get("price") as string),
+      city_name: result.data.city_name,
+      price: result.data.price,
     });
 
     if (error) {

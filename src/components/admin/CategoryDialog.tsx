@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { z } from "zod";
 
 interface CategoryDialogProps {
   open: boolean;
@@ -16,13 +17,31 @@ interface CategoryDialogProps {
 export const CategoryDialog = ({ open, onOpenChange, storeId, onSuccess }: CategoryDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
 
+  const categorySchema = z.object({
+    name: z.string()
+      .trim()
+      .min(2, "Nome deve ter no mínimo 2 caracteres")
+      .max(50, "Nome deve ter no máximo 50 caracteres")
+  });
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
       const formData = new FormData(e.currentTarget);
-      const name = formData.get("name") as string;
+      const rawData = {
+        name: formData.get("name") as string
+      };
+
+      // Validar dados
+      const result = categorySchema.safeParse(rawData);
+      
+      if (!result.success) {
+        toast.error(result.error.issues[0].message);
+        setIsLoading(false);
+        return;
+      }
 
       // Get the highest order_position
       const { data: existingCategories } = await supabase
@@ -36,7 +55,7 @@ export const CategoryDialog = ({ open, onOpenChange, storeId, onSuccess }: Categ
 
       const { error } = await supabase.from("product_categories").insert({
         store_id: storeId!,
-        name,
+        name: result.data.name,
         order_position: nextPosition,
       });
 
