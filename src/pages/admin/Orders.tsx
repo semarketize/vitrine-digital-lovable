@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Eye, Download } from "lucide-react";
+import { Search, Eye, Download, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrderDetailsDialog } from "@/components/admin/OrderDetailsDialog";
+import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
 import { toast } from "sonner";
 
 const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const { data: store } = useQuery({
     queryKey: ["store"],
@@ -138,10 +140,16 @@ const Orders = () => {
           <h1 className="text-3xl font-bold">Vendas</h1>
           <p className="text-muted-foreground">Gerencie todos os pedidos da sua loja</p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={exportToCSV}>
-          <Download className="w-4 h-4" />
-          Exportar CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setCreateDialogOpen(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Lançar Pedido
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={exportToCSV}>
+            <Download className="w-4 h-4" />
+            Exportar CSV
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -243,6 +251,13 @@ const Orders = () => {
         open={!!selectedOrderId}
         onOpenChange={(open) => !open && setSelectedOrderId(null)}
         onRefetch={refetch}
+      />
+
+      <CreateOrderDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        storeId={store?.id}
+        onSuccess={refetch}
       />
     </div>
   );

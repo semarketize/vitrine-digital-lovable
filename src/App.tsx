@@ -23,6 +23,7 @@ const Products = lazy(() => import("./pages/admin/Products"));
 const Orders = lazy(() => import("./pages/admin/Orders"));
 const Coupons = lazy(() => import("./pages/admin/Coupons"));
 const Profile = lazy(() => import("./pages/admin/Profile"));
+const Reports = lazy(() => import("./pages/admin/Reports"));
 const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
 
 const queryClient = new QueryClient();
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="products" element={<Suspense fallback={<LoadingFallback />}><Products /></Suspense>} />
               <Route path="orders" element={<Suspense fallback={<LoadingFallback />}><Orders /></Suspense>} />
               <Route path="coupons" element={<Suspense fallback={<LoadingFallback />}><Coupons /></Suspense>} />
+              <Route path="reports" element={<Suspense fallback={<LoadingFallback />}><Reports /></Suspense>} />
               <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><Settings /></Suspense>} />
               <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
             </Route>

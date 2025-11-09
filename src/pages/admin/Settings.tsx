@@ -461,6 +461,32 @@ const Settings = () => {
 
               <div>
                 <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <Label htmlFor="minimum_order">Habilitar Pedido Mínimo</Label>
+                    <p className="text-xs text-muted-foreground">Permite configurar quantidade mínima por produto</p>
+                  </div>
+                  <Switch 
+                    id="minimum_order" 
+                    checked={(store as any)?.minimum_order_enabled || false} 
+                    onCheckedChange={async (checked) => {
+                      if (!store) return;
+                      const { error } = await supabase
+                        .from("stores")
+                        .update({ minimum_order_enabled: checked } as any)
+                        .eq("id", store.id);
+                      if (error) {
+                        toast.error("Erro ao atualizar");
+                      } else {
+                        toast.success(checked ? "Pedido mínimo habilitado! Configure nos produtos." : "Pedido mínimo desabilitado");
+                        refetchStore();
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold flex items-center gap-2">
                     <Truck className="w-5 h-5" />
                     Frete por Raio de Distância

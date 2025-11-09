@@ -146,6 +146,19 @@ export const CartSidebar = ({
       return;
     }
 
+    // Validar pedido mínimo
+    const invalidItems = items.filter(item => {
+      const minQty = item.product.minimum_order_quantity || 1;
+      return item.quantity < minQty;
+    });
+
+    if (invalidItems.length > 0) {
+      toast.error(
+        `Alguns produtos não atingem o pedido mínimo: ${invalidItems.map(i => `${i.product.name} (mín: ${i.product.minimum_order_quantity})`).join(", ")}`
+      );
+      return;
+    }
+
     const formData = new FormData(e.currentTarget);
     
     const rawData = {

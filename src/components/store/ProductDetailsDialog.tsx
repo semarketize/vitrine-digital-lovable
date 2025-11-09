@@ -13,7 +13,8 @@ interface ProductDetailsDialogProps {
 }
 
 export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart }: ProductDetailsDialogProps) => {
-  const [quantity, setQuantity] = useState(1);
+  const minimumQty = product?.minimum_order_quantity || 1;
+  const [quantity, setQuantity] = useState(minimumQty);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
 
   if (!product) return null;
@@ -121,7 +122,8 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  onClick={() => setQuantity(Math.max(minimumQty, quantity - 1))}
+                  disabled={quantity <= minimumQty}
                   className="rounded-md hover:bg-white"
                 >
                   <Minus className="h-4 w-4" />
@@ -136,6 +138,11 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
+              {minimumQty > 1 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  Pedido mínimo: {minimumQty} unidades
+                </p>
+              )}
             </div>
 
             <div className="flex gap-3">

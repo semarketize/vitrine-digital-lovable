@@ -1,4 +1,5 @@
-import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package } from "lucide-react";
+import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package, BarChart3 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { SEOHead } from "@/components/SEOHead";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [newOrdersCount, setNewOrdersCount] = useState(0);
   const [dateRange, setDateRange] = useState("30");
 
@@ -288,40 +290,62 @@ const Dashboard = () => {
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="w-4 h-4" />
-            Últimos Pedidos
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {orders && orders.length > 0 ? (
-            <div className="space-y-3">
-              {orders.slice(0, 5).map((order) => (
-                <div key={order.id} className="flex items-center justify-between border-b pb-2.5 last:border-0">
-                  <div>
-                    <div className="font-semibold text-sm">{order.order_number}</div>
-                    <div className="text-xs text-muted-foreground">{order.customer_name}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-semibold text-sm">R$ {Number(order.total_amount).toFixed(2)}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {order.status === "pending" && "Pendente"}
-                      {order.status === "converted" && "Convertido"}
-                      {order.status === "cancelled" && "Cancelado"}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="w-4 h-4" />
+              Últimos Pedidos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {orders && orders.length > 0 ? (
+              <div className="space-y-3">
+                {orders.slice(0, 5).map((order) => (
+                  <div key={order.id} className="flex items-center justify-between border-b pb-2.5 last:border-0">
+                    <div>
+                      <div className="font-semibold text-sm">{order.order_number}</div>
+                      <div className="text-xs text-muted-foreground">{order.customer_name}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-semibold text-sm">R$ {Number(order.total_amount).toFixed(2)}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {order.status === "pending" && "Pendente"}
+                        {order.status === "converted" && "Convertido"}
+                        {order.status === "cancelled" && "Cancelado"}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-6 text-sm text-muted-foreground">
+                Nenhum pedido encontrado
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card 
+          className="cursor-pointer hover:shadow-lg transition-shadow border-primary/50 bg-gradient-to-br from-primary/5 to-primary/10"
+          onClick={() => navigate("/admin/reports")}
+        >
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <BarChart3 className="w-4 h-4" />
+              Relatórios Financeiros
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-sm text-muted-foreground mb-4">
+              Análise detalhada de custos, lucros e produtos mais rentáveis
             </div>
-          ) : (
-            <div className="text-center py-6 text-sm text-muted-foreground">
-              Nenhum pedido encontrado
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <Button variant="outline" className="w-full">
+              Ver Relatório Completo
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

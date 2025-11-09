@@ -25,6 +25,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [existingImages, setExistingImages] = useState<any[]>([]);
   const [trackStock, setTrackStock] = useState(true);
+  const [discountActive, setDiscountActive] = useState(false);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -46,7 +47,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
-        .select("enable_gender_filter")
+        .select("enable_gender_filter, minimum_order_enabled")
         .eq("id", storeId!)
         .single();
       if (error) throw error;
@@ -76,6 +77,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setTrackStock(true);
     } else {
       setTrackStock(false);
+    }
+    if ((product as any)?.discount_active !== undefined) {
+      setDiscountActive((product as any).discount_active);
     }
   }, [product]);
 
@@ -179,10 +183,13 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         name: formData.get("name") as string,
         description: formData.get("description") as string,
         current_price: parseFloat(formData.get("current_price") as string),
-        original_price: formData.get("original_price") ? parseFloat(formData.get("original_price") as string) : null,
+        original_price: discountActive && formData.get("original_price") ? parseFloat(formData.get("original_price") as string) : null,
         stock_quantity: trackStock && formData.get("stock_quantity") ? parseInt(formData.get("stock_quantity") as string) : null,
+        cost_price: formData.get("cost_price") ? parseFloat(formData.get("cost_price") as string) : null,
+        minimum_order_quantity: (store as any)?.minimum_order_enabled && formData.get("minimum_order_quantity") ? parseInt(formData.get("minimum_order_quantity") as string) : 1,
+        discount_active: discountActive,
         category_id: categoryId || null,
-        gender: store?.enable_gender_filter ? (formData.get("gender") as "unisex" | "male" | "female") : "unisex",
+        gender: (store as any)?.enable_gender_filter ? (formData.get("gender") as "unisex" | "male" | "female") : "unisex",
         payment_conditions: formData.get("payment_conditions") as string,
         is_active: formData.get("is_active") === "on",
         is_featured: formData.get("is_featured") === "on",
@@ -260,28 +267,74 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             <Textarea id="description" name="description" defaultValue={product?.description || ""} rows={4} />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="current_price">Preço Atual *</Label>
-              <Input
-                id="current_price"
-                name="current_price"
-                type="number"
-                step="0.01"
-                defaultValue={product?.current_price}
-                required
+          <div className="space-y-4 border rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="discount_active">Produto em Promoção</Label>
+                <p className="text-xs text-muted-foreground">
+                  Ative para exibir desconto na vitrine
+                </p>
+              </div>
+              <Switch 
+                id="discount_active" 
+                checked={discountActive} 
+                onCheckedChange={setDiscountActive}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="original_price">Preço Original</Label>
-              <Input
-                id="original_price"
-                name="original_price"
-                type="number"
-                step="0.01"
-                defaultValue={product?.original_price || ""}
-              />
-            </div>
+            
+            {discountActive ? (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="original_price">Preço Original *</Label>
+                  <Input
+                    id="original_price"
+                    name="original_price"
+                    type="number"
+                    step="0.01"
+                    defaultValue={product?.original_price || ""}
+                    required={discountActive}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="current_price">Preço com Desconto *</Label>
+                  <Input
+                    id="current_price"
+                    name="current_price"
+                    type="number"
+                    step="0.01"
+                    defaultValue={product?.current_price}
+                    required
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="current_price">Preço *</Label>
+                <Input
+                  id="current_price"
+                  name="current_price"
+                  type="number"
+                  step="0.01"
+                  defaultValue={product?.current_price}
+                  required
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="cost_price">Preço de Custo (Opcional)</Label>
+            <Input
+              id="cost_price"
+              name="cost_price"
+              type="number"
+              step="0.01"
+              defaultValue={(product as any)?.cost_price || ""}
+              placeholder="Ex: 50.00"
+            />
+            <p className="text-xs text-muted-foreground">
+              Usado para calcular margem de lucro nos relatórios
+            </p>
           </div>
 
           <div className="space-y-4">
@@ -307,6 +360,22 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             )}
           </div>
 
+          {(store as any)?.minimum_order_enabled && (
+            <div className="space-y-2">
+              <Label htmlFor="minimum_order_quantity">Pedido Mínimo</Label>
+              <Input
+                id="minimum_order_quantity"
+                name="minimum_order_quantity"
+                type="number"
+                min="1"
+                defaultValue={(product as any)?.minimum_order_quantity || 1}
+              />
+              <p className="text-xs text-muted-foreground">
+                Quantidade mínima que pode ser pedida
+              </p>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="category_id">Categoria</Label>
             <Select name="category_id" defaultValue={product?.category_id || ""}>
@@ -321,7 +390,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             </Select>
           </div>
 
-          {store?.enable_gender_filter && (
+          {(store as any)?.enable_gender_filter && (
             <div className="space-y-2">
               <Label htmlFor="gender">Gênero</Label>
               <Select name="gender" defaultValue={product?.gender || "unisex"}>
