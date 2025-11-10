@@ -153,6 +153,35 @@ const Settings = () => {
     }
   };
 
+  const handleSaveMinimumOrder = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSaving(true);
+    
+    try {
+      const formData = new FormData(e.currentTarget);
+      const enabled = formData.get("minimum_order_enabled") === "on";
+      const value = formData.get("minimum_order_value");
+      
+      const { error } = await supabase
+        .from("stores")
+        .update({ 
+          minimum_order_enabled: enabled,
+          minimum_order_value: enabled && value ? parseFloat(value as string) : null
+        } as any)
+        .eq("id", store?.id);
+
+      if (error) throw error;
+      
+      toast.success("Configurações de pedido mínimo salvas");
+      refetchStore();
+    } catch (error) {
+      console.error("Error saving minimum order:", error);
+      toast.error("Erro ao salvar configurações");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!store || !e.target.files || e.target.files.length === 0) return;
 
@@ -460,29 +489,41 @@ const Settings = () => {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <Label htmlFor="minimum_order">Habilitar Pedido Mínimo</Label>
-                    <p className="text-xs text-muted-foreground">Permite configurar quantidade mínima por produto</p>
+                <form onSubmit={handleSaveMinimumOrder}>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="minimum_order_enabled">Habilitar Pedido Mínimo</Label>
+                        <p className="text-xs text-muted-foreground">Definir valor mínimo de compra para pedidos</p>
+                      </div>
+                      <Switch
+                        id="minimum_order_enabled"
+                        name="minimum_order_enabled"
+                        defaultChecked={(store as any)?.minimum_order_enabled || false}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="minimum_order_value">Valor Mínimo (R$)</Label>
+                      <Input
+                        id="minimum_order_value"
+                        name="minimum_order_value"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="Ex: 50.00"
+                        defaultValue={(store as any)?.minimum_order_value || ""}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Valor mínimo que os clientes devem atingir para finalizar a compra
+                      </p>
+                    </div>
+
+                    <Button type="submit" disabled={isSaving}>
+                      {isSaving ? "Salvando..." : "Salvar Configurações"}
+                    </Button>
                   </div>
-                  <Switch 
-                    id="minimum_order" 
-                    checked={(store as any)?.minimum_order_enabled || false} 
-                    onCheckedChange={async (checked) => {
-                      if (!store) return;
-                      const { error } = await supabase
-                        .from("stores")
-                        .update({ minimum_order_enabled: checked } as any)
-                        .eq("id", store.id);
-                      if (error) {
-                        toast.error("Erro ao atualizar");
-                      } else {
-                        toast.success(checked ? "Pedido mínimo habilitado! Configure nos produtos." : "Pedido mínimo desabilitado");
-                        refetchStore();
-                      }
-                    }}
-                  />
-                </div>
+                </form>
               </div>
 
               <div>

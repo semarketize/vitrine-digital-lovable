@@ -186,7 +186,6 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         original_price: discountActive && formData.get("original_price") ? parseFloat(formData.get("original_price") as string) : null,
         stock_quantity: trackStock && formData.get("stock_quantity") ? parseInt(formData.get("stock_quantity") as string) : null,
         cost_price: formData.get("cost_price") ? parseFloat(formData.get("cost_price") as string) : null,
-        minimum_order_quantity: (store as any)?.minimum_order_enabled && formData.get("minimum_order_quantity") ? parseInt(formData.get("minimum_order_quantity") as string) : 1,
         discount_active: discountActive,
         category_id: categoryId || null,
         gender: (store as any)?.enable_gender_filter ? (formData.get("gender") as "unisex" | "male" | "female") : "unisex",
@@ -359,22 +358,6 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               </div>
             )}
           </div>
-
-          {(store as any)?.minimum_order_enabled && (
-            <div className="space-y-2">
-              <Label htmlFor="minimum_order_quantity">Pedido Mínimo</Label>
-              <Input
-                id="minimum_order_quantity"
-                name="minimum_order_quantity"
-                type="number"
-                min="1"
-                defaultValue={(product as any)?.minimum_order_quantity || 1}
-              />
-              <p className="text-xs text-muted-foreground">
-                Quantidade mínima que pode ser pedida
-              </p>
-            </div>
-          )}
 
           <div className="space-y-2">
             <Label htmlFor="category_id">Categoria</Label>

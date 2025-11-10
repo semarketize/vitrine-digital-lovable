@@ -654,6 +654,7 @@ export type Database = {
           id: string
           logo_url: string | null
           minimum_order_enabled: boolean | null
+          minimum_order_value: number | null
           name: string
           pickup_enabled: boolean | null
           primary_color: string | null
@@ -685,6 +686,7 @@ export type Database = {
           id?: string
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
+          minimum_order_value?: number | null
           name: string
           pickup_enabled?: boolean | null
           primary_color?: string | null
@@ -716,6 +718,7 @@ export type Database = {
           id?: string
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
+          minimum_order_value?: number | null
           name?: string
           pickup_enabled?: boolean | null
           primary_color?: string | null

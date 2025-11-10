@@ -45,6 +45,20 @@ export const CartSidebar = ({
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | undefined>();
 
+  // Fetch store settings for minimum order
+  const { data: store } = useQuery({
+    queryKey: ['store-settings', storeId],
+    enabled: !!storeId,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('stores')
+        .select('minimum_order_enabled, minimum_order_value')
+        .eq('id', storeId!)
+        .single();
+      return data;
+    },
+  });
+
   // Check if store has delivery configurations
   const { data: hasDeliveryConfig } = useQuery({
     queryKey: ['delivery-config', storeId],
@@ -146,17 +160,15 @@ export const CartSidebar = ({
       return;
     }
 
-    // Validar pedido mínimo
-    const invalidItems = items.filter(item => {
-      const minQty = item.product.minimum_order_quantity || 1;
-      return item.quantity < minQty;
-    });
-
-    if (invalidItems.length > 0) {
-      toast.error(
-        `Alguns produtos não atingem o pedido mínimo: ${invalidItems.map(i => `${i.product.name} (mín: ${i.product.minimum_order_quantity})`).join(", ")}`
-      );
-      return;
+    // Validar pedido mínimo (valor total)
+    if ((store as any)?.minimum_order_enabled && (store as any)?.minimum_order_value) {
+      const minValue = (store as any).minimum_order_value;
+      if (subtotal < minValue) {
+        toast.error(
+          `Valor mínimo de compra: R$ ${minValue.toFixed(2)}. Adicione mais R$ ${(minValue - subtotal).toFixed(2)} ao carrinho.`
+        );
+        return;
+      }
     }
 
     const formData = new FormData(e.currentTarget);
@@ -428,7 +440,19 @@ export const CartSidebar = ({
               </div>
             </div>
 
-            <Button 
+            {store?.minimum_order_enabled && store?.minimum_order_value && (
+              <div className="w-full text-sm text-center py-2">
+                {subtotal >= store.minimum_order_value ? (
+                  <p className="text-green-600 font-medium">✓ Pedido mínimo atingido</p>
+                ) : (
+                  <p className="text-orange-600 font-medium bg-orange-50 border border-orange-200 rounded p-2">
+                    Faltam R$ {(store.minimum_order_value - subtotal).toFixed(2)} para atingir o pedido mínimo de R$ {store.minimum_order_value.toFixed(2)}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <Button
               type="submit" 
               className="w-full h-14 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
               size="lg"
