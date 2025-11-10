@@ -223,6 +223,7 @@ export type Database = {
       }
       order_items: {
         Row: {
+          cost_price: number | null
           created_at: string | null
           id: string
           order_id: string
@@ -233,6 +234,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          cost_price?: number | null
           created_at?: string | null
           id?: string
           order_id: string
@@ -243,6 +245,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          cost_price?: number | null
           created_at?: string | null
           id?: string
           order_id?: string
@@ -408,14 +411,17 @@ export type Database = {
         Row: {
           category_id: string | null
           colors: string[] | null
+          cost_price: number | null
           created_at: string | null
           current_price: number
           description: string | null
+          discount_active: boolean | null
           gender: Database["public"]["Enums"]["gender"] | null
           id: string
           is_active: boolean | null
           is_featured: boolean | null
           low_stock_threshold: number | null
+          minimum_order_quantity: number | null
           name: string
           original_price: number | null
           payment_conditions: string | null
@@ -427,14 +433,17 @@ export type Database = {
         Insert: {
           category_id?: string | null
           colors?: string[] | null
+          cost_price?: number | null
           created_at?: string | null
           current_price: number
           description?: string | null
+          discount_active?: boolean | null
           gender?: Database["public"]["Enums"]["gender"] | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
           low_stock_threshold?: number | null
+          minimum_order_quantity?: number | null
           name: string
           original_price?: number | null
           payment_conditions?: string | null
@@ -446,14 +455,17 @@ export type Database = {
         Update: {
           category_id?: string | null
           colors?: string[] | null
+          cost_price?: number | null
           created_at?: string | null
           current_price?: number
           description?: string | null
+          discount_active?: boolean | null
           gender?: Database["public"]["Enums"]["gender"] | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
           low_stock_threshold?: number | null
+          minimum_order_quantity?: number | null
           name?: string
           original_price?: number | null
           payment_conditions?: string | null
@@ -641,6 +653,7 @@ export type Database = {
           google_tag_manager_id: string | null
           id: string
           logo_url: string | null
+          minimum_order_enabled: boolean | null
           name: string
           pickup_enabled: boolean | null
           primary_color: string | null
@@ -671,6 +684,7 @@ export type Database = {
           google_tag_manager_id?: string | null
           id?: string
           logo_url?: string | null
+          minimum_order_enabled?: boolean | null
           name: string
           pickup_enabled?: boolean | null
           primary_color?: string | null
@@ -701,6 +715,7 @@ export type Database = {
           google_tag_manager_id?: string | null
           id?: string
           logo_url?: string | null
+          minimum_order_enabled?: boolean | null
           name?: string
           pickup_enabled?: boolean | null
           primary_color?: string | null
