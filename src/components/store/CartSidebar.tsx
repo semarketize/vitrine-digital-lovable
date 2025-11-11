@@ -160,6 +160,24 @@ export const CartSidebar = ({
       return;
     }
 
+    // Validar quantidade mínima por produto
+    const itemsWithInsufficientQty = items.filter(item => {
+      const minQty = item.product.minimum_order_quantity || 1;
+      return item.quantity < minQty;
+    });
+
+    if (itemsWithInsufficientQty.length > 0) {
+      const productNames = itemsWithInsufficientQty.map(item => {
+        const minQty = item.product.minimum_order_quantity || 1;
+        return `${item.product.name} (mín: ${minQty} unidades)`;
+      }).join(", ");
+      
+      toast.error(
+        `Quantidade mínima não atingida para: ${productNames}`
+      );
+      return;
+    }
+
     // Validar pedido mínimo (valor total)
     if ((store as any)?.minimum_order_enabled && (store as any)?.minimum_order_value) {
       const minValue = (store as any).minimum_order_value;
@@ -283,52 +301,64 @@ export const CartSidebar = ({
 
         <div className="space-y-6 py-6">
           <div className="space-y-4">
-            {items.map((item) => (
-              <div key={item.product.id} className="flex gap-4 p-4 bg-white rounded-lg border-2 border-slate-100 hover:border-slate-200 transition-colors">
-                <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                  {item.product.product_images?.[0] ? (
-                    <img
-                      src={item.product.product_images[0].image_url}
-                      alt={item.product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
-                  <p className="text-sm font-bold mt-1">R$ {item.product.current_price.toFixed(2)}</p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)}
-                    >
-                      <Minus className="h-3 w-3" />
-                    </Button>
-                    <span className="text-sm w-8 text-center">{item.quantity}</span>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
-                    >
-                      <Plus className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 ml-auto"
-                      onClick={() => onRemoveItem(item.product.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
+            {items.map((item) => {
+              const minQty = item.product.minimum_order_quantity || 1;
+              const hasInsufficientQty = item.quantity < minQty;
+              
+              return (
+                <div key={item.product.id} className={`flex gap-4 p-4 bg-white rounded-lg border-2 transition-colors ${hasInsufficientQty ? 'border-orange-400 bg-orange-50/30' : 'border-slate-100 hover:border-slate-200'}`}>
+                  <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                    {item.product.product_images?.[0] ? (
+                      <img
+                        src={item.product.product_images[0].image_url}
+                        alt={item.product.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
+                    <p className="text-sm font-bold mt-1">R$ {item.product.current_price.toFixed(2)}</p>
+                    
+                    {hasInsufficientQty && (
+                      <p className="text-xs text-orange-600 font-medium mt-1">
+                        ⚠️ Mín: {minQty} {minQty === 1 ? 'unidade' : 'unidades'}
+                      </p>
+                    )}
+                    
+                    <div className="flex items-center gap-2 mt-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)}
+                      >
+                        <Minus className="h-3 w-3" />
+                      </Button>
+                      <span className="text-sm w-8 text-center">{item.quantity}</span>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
+                      >
+                        <Plus className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 ml-auto"
+                        onClick={() => onRemoveItem(item.product.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <Separator />

@@ -192,9 +192,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         payment_conditions: formData.get("payment_conditions") as string,
         is_active: formData.get("is_active") === "on",
         is_featured: formData.get("is_featured") === "on",
-        minimum_order_quantity: (store as any)?.minimum_order_enabled 
-          ? parseInt(formData.get("minimum_order_quantity") as string) || 1
-          : 1,
+        minimum_order_quantity: parseInt(formData.get("minimum_order_quantity") as string) || 1,
       };
 
       let savedProductId = productId;
@@ -362,24 +360,22 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             )}
           </div>
 
-          {(store as any)?.minimum_order_enabled && (
-            <div className="space-y-2 border rounded-lg p-4 bg-blue-50/50">
-              <Label htmlFor="minimum_order_quantity">
-                Quantidade Mínima por Pedido
-              </Label>
-              <Input
-                id="minimum_order_quantity"
-                name="minimum_order_quantity"
-                type="number"
-                min="1"
-                defaultValue={(product as any)?.minimum_order_quantity || 1}
-                placeholder="1"
-              />
-              <p className="text-xs text-muted-foreground">
-                Quantidade mínima que pode ser pedida deste produto (ativa quando pedido mínimo está habilitado na loja)
-              </p>
-            </div>
-          )}
+          <div className="space-y-2 border rounded-lg p-4 bg-blue-50/50">
+            <Label htmlFor="minimum_order_quantity">
+              Quantidade Mínima por Pedido
+            </Label>
+            <Input
+              id="minimum_order_quantity"
+              name="minimum_order_quantity"
+              type="number"
+              min="1"
+              defaultValue={(product as any)?.minimum_order_quantity || 1}
+              placeholder="1"
+            />
+            <p className="text-xs text-muted-foreground">
+              Defina a quantidade mínima que pode ser pedida deste produto (padrão: 1 unidade)
+            </p>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="category_id">Categoria</Label>
