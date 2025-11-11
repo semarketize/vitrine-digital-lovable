@@ -160,7 +160,7 @@ export const ProductCard = ({
         <Button
           onClick={handleAddToCart}
           disabled={product.stock_quantity === 0 || isAdding}
-          className={`w-full font-semibold transition-all duration-200 text-white rounded-md text-sm h-10 mt-2 ${
+          className={`w-full font-semibold transition-all duration-200 text-white rounded-md text-xs sm:text-sm h-10 mt-2 ${
             product.stock_quantity === 0
               ? "bg-slate-400 hover:bg-slate-400 cursor-not-allowed"
               : "hover:opacity-90"
