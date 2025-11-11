@@ -137,6 +137,13 @@ export const ProductCard = ({
 
         {/* Price section */}
         <div className="space-y-0.5 mt-auto pt-1">
+          {/* Show original price struck out if in promotion */}
+          {product.discount_active && product.original_price && product.original_price > product.current_price && (
+            <p className="text-xs text-slate-400 line-through">
+              De R$ {product.original_price.toFixed(2).replace('.', ',')}
+            </p>
+          )}
+          
           <p className="text-[10px] text-slate-500">Por apenas</p>
           
           <div className="flex items-baseline gap-2">

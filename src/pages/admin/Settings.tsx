@@ -19,6 +19,7 @@ const Settings = () => {
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
   const [isCityFeeDialogOpen, setIsCityFeeDialogOpen] = useState(false);
+  const [minimumOrderEnabled, setMinimumOrderEnabled] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -39,6 +40,12 @@ const Settings = () => {
         .eq("user_id", user!.id)
         .single();
       if (error) throw error;
+      
+      // Initialize minimumOrderEnabled state
+      if (data) {
+        setMinimumOrderEnabled(data.minimum_order_enabled || false);
+      }
+      
       return data;
     },
   });
@@ -153,33 +160,49 @@ const Settings = () => {
     }
   };
 
-  const handleSaveMinimumOrder = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSaving(true);
+  const handleToggleMinimumOrder = async (checked: boolean) => {
+    if (!store) return;
     
-    try {
-      const formData = new FormData(e.currentTarget);
-      const enabled = formData.get("minimum_order_enabled") === "on";
-      const value = formData.get("minimum_order_value");
-      
-      const { error } = await supabase
-        .from("stores")
-        .update({ 
-          minimum_order_enabled: enabled,
-          minimum_order_value: enabled && value ? parseFloat(value as string) : null
-        } as any)
-        .eq("id", store?.id);
+    setMinimumOrderEnabled(checked);
+    
+    const { error } = await supabase
+      .from("stores")
+      .update({ 
+        minimum_order_enabled: checked,
+        minimum_order_value: checked ? store.minimum_order_value : null
+      })
+      .eq("id", store.id);
 
-      if (error) throw error;
-      
-      toast.success("Configurações de pedido mínimo salvas");
+    if (error) {
+      toast.error("Erro ao atualizar");
+      setMinimumOrderEnabled(!checked);
+    } else {
+      toast.success(checked ? "Pedido mínimo ativado" : "Pedido mínimo desativado");
       refetchStore();
-    } catch (error) {
-      console.error("Error saving minimum order:", error);
-      toast.error("Erro ao salvar configurações");
-    } finally {
-      setIsSaving(false);
     }
+  };
+
+  const handleSaveMinimumValue = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!store) return;
+    
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+    const value = formData.get("minimum_order_value");
+    
+    const { error } = await supabase
+      .from("stores")
+      .update({ minimum_order_value: value ? parseFloat(value as string) : null })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar");
+    } else {
+      toast.success("Valor mínimo salvo!");
+      refetchStore();
+    }
+    
+    setIsSaving(false);
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -488,31 +511,33 @@ const Settings = () => {
                 </div>
               </div>
 
-              <div>
-                <form onSubmit={handleSaveMinimumOrder}>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label htmlFor="minimum_order_enabled">Habilitar Pedido Mínimo</Label>
-                        <p className="text-xs text-muted-foreground">Definir valor mínimo de compra para pedidos</p>
-                      </div>
-                      <Switch
-                        id="minimum_order_enabled"
-                        name="minimum_order_enabled"
-                        defaultChecked={(store as any)?.minimum_order_enabled || false}
-                      />
-                    </div>
+              <div className="space-y-4 border rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Habilitar Pedido Mínimo</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Definir valor mínimo de compra para pedidos
+                    </p>
+                  </div>
+                  <Switch
+                    checked={minimumOrderEnabled}
+                    onCheckedChange={handleToggleMinimumOrder}
+                  />
+                </div>
 
+                {minimumOrderEnabled && (
+                  <form onSubmit={handleSaveMinimumValue} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="minimum_order_value">Valor Mínimo (R$)</Label>
+                      <Label htmlFor="minimum_order_value">Valor Mínimo (R$) *</Label>
                       <Input
                         id="minimum_order_value"
                         name="minimum_order_value"
                         type="number"
                         step="0.01"
-                        min="0"
+                        min="0.01"
                         placeholder="Ex: 50.00"
-                        defaultValue={(store as any)?.minimum_order_value || ""}
+                        defaultValue={store?.minimum_order_value || ""}
+                        required
                       />
                       <p className="text-xs text-muted-foreground">
                         Valor mínimo que os clientes devem atingir para finalizar a compra
@@ -520,10 +545,10 @@ const Settings = () => {
                     </div>
 
                     <Button type="submit" disabled={isSaving}>
-                      {isSaving ? "Salvando..." : "Salvar Configurações"}
+                      {isSaving ? "Salvando..." : "Salvar Valor Mínimo"}
                     </Button>
-                  </div>
-                </form>
+                  </form>
+                )}
               </div>
 
               <div>
