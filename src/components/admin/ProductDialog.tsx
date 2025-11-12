@@ -26,6 +26,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [existingImages, setExistingImages] = useState<any[]>([]);
   const [trackStock, setTrackStock] = useState(true);
   const [discountActive, setDiscountActive] = useState(false);
+  const [minimumQuantityEnabled, setMinimumQuantityEnabled] = useState(false);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -80,6 +81,11 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     }
     if ((product as any)?.discount_active !== undefined) {
       setDiscountActive((product as any).discount_active);
+    }
+    if ((product as any)?.minimum_order_quantity && (product as any).minimum_order_quantity > 1) {
+      setMinimumQuantityEnabled(true);
+    } else {
+      setMinimumQuantityEnabled(false);
     }
   }, [product]);
 
@@ -192,7 +198,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         payment_conditions: formData.get("payment_conditions") as string,
         is_active: formData.get("is_active") === "on",
         is_featured: formData.get("is_featured") === "on",
-        minimum_order_quantity: parseInt(formData.get("minimum_order_quantity") as string) || 1,
+        minimum_order_quantity: minimumQuantityEnabled && formData.get("minimum_order_quantity") ? parseInt(formData.get("minimum_order_quantity") as string) : 1,
       };
 
       let savedProductId = productId;
@@ -360,21 +366,32 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             )}
           </div>
 
-          <div className="space-y-2 border rounded-lg p-4 bg-blue-50/50">
-            <Label htmlFor="minimum_order_quantity">
-              Quantidade Mínima por Pedido
-            </Label>
-            <Input
-              id="minimum_order_quantity"
-              name="minimum_order_quantity"
-              type="number"
-              min="1"
-              defaultValue={(product as any)?.minimum_order_quantity || 1}
-              placeholder="1"
-            />
-            <p className="text-xs text-muted-foreground">
-              Defina a quantidade mínima que pode ser pedida deste produto (padrão: 1 unidade)
-            </p>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Switch 
+                id="minimum_quantity_enabled" 
+                checked={minimumQuantityEnabled} 
+                onCheckedChange={setMinimumQuantityEnabled}
+              />
+              <Label htmlFor="minimum_quantity_enabled">Definir quantidade mínima por pedido</Label>
+            </div>
+            
+            {minimumQuantityEnabled && (
+              <div className="space-y-2">
+                <Label htmlFor="minimum_order_quantity">Quantidade Mínima</Label>
+                <Input
+                  id="minimum_order_quantity"
+                  name="minimum_order_quantity"
+                  type="number"
+                  min="1"
+                  defaultValue={(product as any)?.minimum_order_quantity || 1}
+                  placeholder="1"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Defina a quantidade mínima que pode ser pedida deste produto
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
