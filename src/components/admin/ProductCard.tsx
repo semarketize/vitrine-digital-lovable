@@ -2,9 +2,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Edit, Trash2 } from "lucide-react";
+import { Edit, Trash2, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 
 interface ProductCardProps {
   product: any;
@@ -14,6 +15,20 @@ interface ProductCardProps {
 
 export const ProductCard = ({ product, onEdit, onRefetch }: ProductCardProps) => {
   const mainImage = product.product_images?.[0]?.image_url;
+
+  const { data: variantsCount } = useQuery({
+    queryKey: ["product-variants-count", product.id],
+    queryFn: async () => {
+      if (!product.has_variants) return 0;
+      const { count } = await supabase
+        .from("product_variants")
+        .select("*", { count: "exact", head: true })
+        .eq("product_id", product.id)
+        .eq("is_active", true);
+      return count || 0;
+    },
+    enabled: product.has_variants,
+  });
 
   const handleToggleActive = async () => {
     const { error } = await supabase
@@ -67,6 +82,14 @@ export const ProductCard = ({ product, onEdit, onRefetch }: ProductCardProps) =>
           <p className="text-sm text-muted-foreground">
             {product.product_categories?.name || "Sem categoria"}
           </p>
+          {product.has_variants && variantsCount && variantsCount > 0 && (
+            <div className="flex items-center gap-1 mt-1">
+              <Package className="h-3 w-3 text-primary" />
+              <span className="text-xs text-primary font-medium">
+                {variantsCount} variações
+              </span>
+            </div>
+          )}
         </div>
         <div>
           <div className="text-lg font-bold text-primary">

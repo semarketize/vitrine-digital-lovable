@@ -232,6 +232,9 @@ export type Database = {
           quantity: number
           total_price: number
           unit_price: number
+          variant_id: string | null
+          variant_name: string | null
+          variant_sku: string | null
         }
         Insert: {
           cost_price?: number | null
@@ -243,6 +246,9 @@ export type Database = {
           quantity: number
           total_price: number
           unit_price: number
+          variant_id?: string | null
+          variant_name?: string | null
+          variant_sku?: string | null
         }
         Update: {
           cost_price?: number | null
@@ -254,6 +260,9 @@ export type Database = {
           quantity?: number
           total_price?: number
           unit_price?: number
+          variant_id?: string | null
+          variant_name?: string | null
+          variant_sku?: string | null
         }
         Relationships: [
           {
@@ -268,6 +277,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
             referencedColumns: ["id"]
           },
         ]
@@ -407,6 +423,62 @@ export type Database = {
           },
         ]
       }
+      product_variants: {
+        Row: {
+          attributes: Json
+          created_at: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          low_stock_threshold: number | null
+          order_position: number | null
+          price_adjustment: number | null
+          product_id: string
+          sku: string | null
+          stock_quantity: number | null
+          updated_at: string | null
+          variant_name: string
+        }
+        Insert: {
+          attributes?: Json
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          low_stock_threshold?: number | null
+          order_position?: number | null
+          price_adjustment?: number | null
+          product_id: string
+          sku?: string | null
+          stock_quantity?: number | null
+          updated_at?: string | null
+          variant_name: string
+        }
+        Update: {
+          attributes?: Json
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          low_stock_threshold?: number | null
+          order_position?: number | null
+          price_adjustment?: number | null
+          product_id?: string
+          sku?: string | null
+          stock_quantity?: number | null
+          updated_at?: string | null
+          variant_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category_id: string | null
@@ -417,6 +489,7 @@ export type Database = {
           description: string | null
           discount_active: boolean | null
           gender: Database["public"]["Enums"]["gender"] | null
+          has_variants: boolean | null
           id: string
           is_active: boolean | null
           is_featured: boolean | null
@@ -429,6 +502,7 @@ export type Database = {
           stock_quantity: number | null
           store_id: string
           updated_at: string | null
+          variant_attribute_types: Json | null
         }
         Insert: {
           category_id?: string | null
@@ -439,6 +513,7 @@ export type Database = {
           description?: string | null
           discount_active?: boolean | null
           gender?: Database["public"]["Enums"]["gender"] | null
+          has_variants?: boolean | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
@@ -451,6 +526,7 @@ export type Database = {
           stock_quantity?: number | null
           store_id: string
           updated_at?: string | null
+          variant_attribute_types?: Json | null
         }
         Update: {
           category_id?: string | null
@@ -461,6 +537,7 @@ export type Database = {
           description?: string | null
           discount_active?: boolean | null
           gender?: Database["public"]["Enums"]["gender"] | null
+          has_variants?: boolean | null
           id?: string
           is_active?: boolean | null
           is_featured?: boolean | null
@@ -473,6 +550,7 @@ export type Database = {
           stock_quantity?: number | null
           store_id?: string
           updated_at?: string | null
+          variant_attribute_types?: Json | null
         }
         Relationships: [
           {

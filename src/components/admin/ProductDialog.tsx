@@ -6,10 +6,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { X, Upload, ChevronUp, ChevronDown, Star } from "lucide-react";
+import { ProductVariantsManager } from "./ProductVariantsManager";
+import { AttributeType } from "./VariantAttributeTypeDialog";
 
 interface ProductDialogProps {
   open: boolean;
@@ -27,6 +30,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [trackStock, setTrackStock] = useState(true);
   const [discountActive, setDiscountActive] = useState(false);
   const [minimumQuantityEnabled, setMinimumQuantityEnabled] = useState(false);
+  const [hasVariants, setHasVariants] = useState(false);
+  const [attributeTypes, setAttributeTypes] = useState<AttributeType[]>([]);
+  const [variants, setVariants] = useState<any[]>([]);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -86,6 +92,10 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setMinimumQuantityEnabled(true);
     } else {
       setMinimumQuantityEnabled(false);
+    }
+    if ((product as any)?.has_variants) {
+      setHasVariants(true);
+      setAttributeTypes((product as any).variant_attribute_types || []);
     }
   }, [product]);
 
@@ -199,6 +209,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         is_active: formData.get("is_active") === "on",
         is_featured: formData.get("is_featured") === "on",
         minimum_order_quantity: minimumQuantityEnabled && formData.get("minimum_order_quantity") ? parseInt(formData.get("minimum_order_quantity") as string) : 1,
+        has_variants: hasVariants,
+        variant_attribute_types: hasVariants ? attributeTypes as any : [],
       };
 
       let savedProductId = productId;
@@ -258,11 +270,19 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>{productId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
+          <Tabs defaultValue="basic" className="flex-1 flex flex-col">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="basic">Informações Básicas</TabsTrigger>
+              <TabsTrigger value="variants">Variações</TabsTrigger>
+              <TabsTrigger value="images">Imagens</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="basic" className="flex-1 overflow-y-auto space-y-4 mt-4 px-1">
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Produto *</Label>
             <Input id="name" name="name" defaultValue={product?.name} required />
@@ -434,6 +454,31 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             />
           </div>
 
+          <div className="flex items-center gap-4 pt-4 border-t">
+            <div className="flex items-center gap-2">
+              <Switch id="is_active" name="is_active" defaultChecked={product?.is_active ?? true} />
+              <Label htmlFor="is_active">Produto Ativo</Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch id="is_featured" name="is_featured" defaultChecked={product?.is_featured ?? false} />
+              <Label htmlFor="is_featured">Produto em Destaque</Label>
+            </div>
+          </div>
+            </TabsContent>
+
+            <TabsContent value="variants" className="flex-1 overflow-y-auto mt-4 px-1">
+              <ProductVariantsManager
+                enabled={hasVariants}
+                onEnabledChange={setHasVariants}
+                attributeTypes={attributeTypes}
+                onAttributeTypesChange={setAttributeTypes}
+                variants={variants}
+                onVariantsChange={setVariants}
+                trackStock={trackStock}
+              />
+            </TabsContent>
+
+            <TabsContent value="images" className="flex-1 overflow-y-auto space-y-4 mt-4 px-1">
           <div className="space-y-2">
             <Label>Imagens do Produto</Label>
             <p className="text-xs text-muted-foreground">Recomendado: 800x800px ou 1000x1000px</p>
@@ -555,19 +600,10 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               Tamanho máximo: 5MB por imagem | Formatos: JPG, PNG, WEBP
             </p>
           </div>
+            </TabsContent>
+          </Tabs>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch id="is_active" name="is_active" defaultChecked={product?.is_active ?? true} />
-              <Label htmlFor="is_active">Ativo</Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch id="is_featured" name="is_featured" defaultChecked={product?.is_featured ?? false} />
-              <Label htmlFor="is_featured">Destaque</Label>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-4 border-t mt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
