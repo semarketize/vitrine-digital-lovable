@@ -1,9 +1,12 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Share2, Minus, Plus, ShoppingCart } from "lucide-react";
-import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Share2, Minus, Plus, ShoppingCart, Package, AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ProductDetailsDialogProps {
   product: any;
@@ -16,12 +19,91 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  const [selectedVariant, setSelectedVariant] = useState<any>(null);
+
+  // Fetch variants if product has variants
+  const { data: variants } = useQuery({
+    queryKey: ["product-variants", product?.id],
+    queryFn: async () => {
+      if (!product?.has_variants) return [];
+      
+      const { data, error } = await supabase
+        .from("product_variants")
+        .select("*")
+        .eq("product_id", product.id)
+        .eq("is_active", true)
+        .order("order_position");
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!product?.id && product?.has_variants,
+  });
+
+  const attributeTypes = product?.variant_attribute_types || [];
+
+  // Reset selections when product changes
+  useEffect(() => {
+    if (product) {
+      setQuantity(minimumQty);
+      setSelectedColor(product.colors?.[0] || null);
+      setSelectedAttributes({});
+      setSelectedVariant(null);
+    }
+  }, [product, minimumQty]);
+
+  // Find matching variant when attributes change
+  useEffect(() => {
+    if (!product?.has_variants || !variants || variants.length === 0) {
+      setSelectedVariant(null);
+      return;
+    }
+
+    // Check if all required attributes are selected
+    const allAttributesSelected = attributeTypes.every(
+      (type: any) => selectedAttributes[type.name.toLowerCase()]
+    );
+
+    if (!allAttributesSelected) {
+      setSelectedVariant(null);
+      return;
+    }
+
+    // Find matching variant
+    const matchingVariant = variants.find((variant: any) => {
+      const variantAttrs = variant.attributes as Record<string, string>;
+      return attributeTypes.every(
+        (type: any) => variantAttrs[type.name.toLowerCase()] === selectedAttributes[type.name.toLowerCase()]
+      );
+    });
+
+    setSelectedVariant(matchingVariant || null);
+  }, [selectedAttributes, variants, attributeTypes, product]);
 
   if (!product) return null;
 
   const discount = product.original_price
     ? Math.round(((product.original_price - product.current_price) / product.original_price) * 100)
     : 0;
+
+  // Calculate final price with variant adjustment
+  const finalPrice = product.current_price + (selectedVariant?.price_adjustment || 0);
+  const finalOriginalPrice = product.original_price 
+    ? product.original_price + (selectedVariant?.price_adjustment || 0)
+    : null;
+
+  // Check stock availability
+  const availableStock = product.has_variants && selectedVariant
+    ? selectedVariant.stock_quantity
+    : product.stock_quantity;
+
+  const isOutOfStock = availableStock !== null && availableStock <= 0;
+  const isLowStock = availableStock !== null && availableStock > 0 && availableStock <= (product.low_stock_threshold || 5);
+
+  const canAddToCart = product.has_variants 
+    ? selectedVariant && !isOutOfStock 
+    : !isOutOfStock;
 
   const handleShare = () => {
     if (navigator.share) {
@@ -37,8 +119,37 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
   };
 
   const handleAddToCart = () => {
-    onAddToCart(product, quantity);
-    setQuantity(1);
+    if (product.has_variants && !selectedVariant) {
+      toast.error("Por favor, selecione todas as opções do produto");
+      return;
+    }
+
+    if (isOutOfStock) {
+      toast.error("Produto sem estoque");
+      return;
+    }
+
+    if (availableStock !== null && quantity > availableStock) {
+      toast.error(`Apenas ${availableStock} unidades disponíveis`);
+      return;
+    }
+
+    const productToAdd = {
+      ...product,
+      variant: selectedVariant,
+      selectedAttributes: selectedAttributes,
+      finalPrice: finalPrice,
+    };
+
+    onAddToCart(productToAdd, quantity);
+    setQuantity(minimumQty);
+  };
+
+  const handleAttributeChange = (attributeName: string, value: string) => {
+    setSelectedAttributes(prev => ({
+      ...prev,
+      [attributeName.toLowerCase()]: value,
+    }));
   };
 
   return (
@@ -68,12 +179,12 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="text-4xl font-bold text-green-600 flex items-center gap-1">
                   <span className="text-xl">R$</span>
-                  {product.current_price.toFixed(2)}
+                  {finalPrice.toFixed(2)}
                 </div>
-                {product.original_price && (
+                {finalOriginalPrice && (
                   <div className="flex flex-col items-start gap-1">
                     <span className="text-lg text-slate-400 line-through font-medium">
-                      R$ {product.original_price.toFixed(2)}
+                      R$ {finalOriginalPrice.toFixed(2)}
                     </span>
                     <Badge className="bg-red-500 text-white border-0 shadow-md">
                       🔥 {discount}% OFF
@@ -95,7 +206,53 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
               </div>
             )}
 
-            {product.colors && product.colors.length > 0 && (
+            {/* Variant Attribute Selectors */}
+            {product.has_variants && attributeTypes.length > 0 && (
+              <div className="space-y-4">
+                {attributeTypes.map((type: any) => {
+                  const attributeKey = type.name.toLowerCase();
+                  const availableValues = type.values || [];
+
+                  return (
+                    <div key={type.name}>
+                      <h3 className="font-bold mb-3 text-slate-700">{type.name} *</h3>
+                      <div className="flex gap-2 flex-wrap">
+                        {availableValues.map((value: string) => {
+                          const isSelected = selectedAttributes[attributeKey] === value;
+                          
+                          // Check if this value is available in any variant
+                          const isAvailable = variants?.some((v: any) => {
+                            const attrs = v.attributes as Record<string, string>;
+                            return attrs[attributeKey] === value && v.is_active;
+                          });
+
+                          return (
+                            <button
+                              key={value}
+                              onClick={() => handleAttributeChange(type.name, value)}
+                              disabled={!isAvailable}
+                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 ${
+                                isSelected
+                                  ? "border-blue-500 bg-blue-50 text-blue-700 shadow-md scale-105"
+                                  : isAvailable
+                                  ? "border-slate-200 hover:border-blue-300 hover:bg-slate-50"
+                                  : "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
+                              }`}
+                            >
+                              {value}
+                              {!isAvailable && " (Indisponível)"}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Legacy colors support for products without variants */}
+            {!product.has_variants && product.colors && product.colors.length > 0 && (
               <div>
                 <h3 className="font-bold mb-3 text-slate-700">Cores Disponíveis</h3>
                 <div className="flex gap-2 flex-wrap">
@@ -114,6 +271,32 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
                   ))}
                 </div>
               </div>
+            )}
+
+            {/* Stock Status Alert */}
+            {product.has_variants && selectedVariant && (
+              <Alert className={isOutOfStock ? "border-red-200 bg-red-50" : isLowStock ? "border-yellow-200 bg-yellow-50" : "border-green-200 bg-green-50"}>
+                <Package className="h-4 w-4" />
+                <AlertDescription>
+                  {isOutOfStock ? (
+                    <span className="text-red-700 font-semibold">Produto esgotado</span>
+                  ) : isLowStock ? (
+                    <span className="text-yellow-700 font-semibold">Últimas {availableStock} unidades!</span>
+                  ) : (
+                    <span className="text-green-700 font-semibold">{availableStock} unidades disponíveis</span>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Warning if not all attributes selected */}
+            {product.has_variants && !selectedVariant && Object.keys(selectedAttributes).length > 0 && (
+              <Alert className="border-orange-200 bg-orange-50">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-orange-700">
+                  Selecione todas as opções para continuar
+                </AlertDescription>
+              </Alert>
             )}
 
             <div>
@@ -150,9 +333,10 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
                 className="flex-1 h-14 text-lg font-bold shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-0.5" 
                 size="lg" 
                 onClick={handleAddToCart}
+                disabled={!canAddToCart}
               >
                 <ShoppingCart className="mr-2 h-6 w-6" />
-                Adicionar ao Carrinho
+                {isOutOfStock ? "Produto Esgotado" : "Adicionar ao Carrinho"}
               </Button>
               <Button 
                 variant="outline" 
