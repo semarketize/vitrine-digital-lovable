@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -270,19 +271,21 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{productId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
-          <Tabs defaultValue="basic" className="flex-1 flex flex-col">
-            <TabsList className="grid w-full grid-cols-3">
+          <Tabs defaultValue="basic" className="flex-1 flex flex-col min-h-0">
+            <TabsList className="grid w-full grid-cols-3 shrink-0">
               <TabsTrigger value="basic">Informações Básicas</TabsTrigger>
               <TabsTrigger value="variants">Variações</TabsTrigger>
               <TabsTrigger value="images">Imagens</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="basic" className="flex-1 overflow-y-auto space-y-4 mt-4 px-1">
+            <TabsContent value="basic" className="flex-1 mt-4 min-h-0">
+              <ScrollArea className="h-full pr-4">
+                <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Produto *</Label>
             <Input id="name" name="name" defaultValue={product?.name} required />
@@ -464,10 +467,13 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               <Label htmlFor="is_featured">Produto em Destaque</Label>
             </div>
           </div>
+                </div>
+              </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="variants" className="flex-1 overflow-y-auto mt-4 px-1">
-              <ProductVariantsManager
+            <TabsContent value="variants" className="flex-1 mt-4 min-h-0">
+              <ScrollArea className="h-full pr-4">
+                <ProductVariantsManager
                 enabled={hasVariants}
                 onEnabledChange={setHasVariants}
                 attributeTypes={attributeTypes}
@@ -476,9 +482,12 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 onVariantsChange={setVariants}
                 trackStock={trackStock}
               />
+              </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="images" className="flex-1 overflow-y-auto space-y-4 mt-4 px-1">
+            <TabsContent value="images" className="flex-1 mt-4 min-h-0">
+              <ScrollArea className="h-full pr-4">
+                <div className="space-y-4">
           <div className="space-y-2">
             <Label>Imagens do Produto</Label>
             <p className="text-xs text-muted-foreground">Recomendado: 800x800px ou 1000x1000px</p>
