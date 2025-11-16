@@ -271,7 +271,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{productId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
         </DialogHeader>
@@ -283,8 +283,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               <TabsTrigger value="images">Imagens</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="basic" className="flex-1 mt-4 min-h-0">
-              <ScrollArea className="h-full pr-4">
+            <TabsContent value="basic" className="flex-1 mt-4 min-h-0 overflow-hidden">
+              <ScrollArea className="h-full max-h-full pr-4">
                 <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Produto *</Label>
@@ -471,8 +471,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="variants" className="flex-1 mt-4 min-h-0">
-              <ScrollArea className="h-full pr-4">
+            <TabsContent value="variants" className="flex-1 mt-4 min-h-0 overflow-hidden">
+              <ScrollArea className="h-full max-h-full pr-4">
                 <ProductVariantsManager
                 enabled={hasVariants}
                 onEnabledChange={setHasVariants}
@@ -485,8 +485,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="images" className="flex-1 mt-4 min-h-0">
-              <ScrollArea className="h-full pr-4">
+            <TabsContent value="images" className="flex-1 mt-4 min-h-0 overflow-hidden">
+              <ScrollArea className="h-full max-h-full pr-4">
                 <div className="space-y-4">
           <div className="space-y-2">
             <Label>Imagens do Produto</Label>
