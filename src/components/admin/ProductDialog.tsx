@@ -609,6 +609,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               Tamanho máximo: 5MB por imagem | Formatos: JPG, PNG, WEBP
             </p>
           </div>
+                </div>
+              </ScrollArea>
             </TabsContent>
           </Tabs>
 
