@@ -1,15 +1,25 @@
+import { useState, Fragment } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Package, Info } from "lucide-react";
+import { Package, Info, ChevronRight, ChevronDown } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useNavigate, useParams } from "react-router-dom";
+
+interface CategoryNode {
+  id: string;
+  name: string;
+  order_position: number;
+  parent_category_id?: string | null;
+  level: number;
+  subcategories?: CategoryNode[];
+}
 
 interface CategorySidebarProps {
   isOpen: boolean;
   onClose: () => void;
   store: any;
-  categories: any[];
+  categories: CategoryNode[];
   selectedCategory: string | null;
   onSelectCategory: (categoryId: string | null) => void;
   genderFilters: string[];
@@ -29,6 +39,119 @@ export const CategorySidebar = ({
   const navigate = useNavigate();
   const { slug } = useParams();
   const primaryColor = store?.primary_color || "#1e40af";
+  
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const [breadcrumb, setBreadcrumb] = useState<Array<{id: string, name: string}>>([]);
+
+  const handleToggleExpand = (categoryId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedCategories(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(categoryId)) {
+        newSet.delete(categoryId);
+      } else {
+        newSet.add(categoryId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleSelectCategory = (category: CategoryNode | null) => {
+    if (category === null) {
+      onSelectCategory(null);
+      setBreadcrumb([]);
+    } else {
+      onSelectCategory(category.id);
+      
+      // Build breadcrumb
+      const buildBreadcrumb = (cat: CategoryNode): Array<{id: string, name: string}> => {
+        const crumbs: Array<{id: string, name: string}> = [{ id: cat.id, name: cat.name }];
+        
+        // Find parent recursively
+        const findParent = (categories: CategoryNode[], targetId: string): CategoryNode | null => {
+          for (const c of categories) {
+            if (c.id === targetId) return c;
+            if (c.subcategories) {
+              const found = findParent(c.subcategories, targetId);
+              if (found) return found;
+            }
+          }
+          return null;
+        };
+
+        if (cat.parent_category_id) {
+          const parent = findParent(categories, cat.parent_category_id);
+          if (parent) {
+            crumbs.unshift(...buildBreadcrumb(parent));
+          }
+        }
+        
+        return crumbs;
+      };
+      
+      setBreadcrumb(buildBreadcrumb(category));
+      
+      // Auto-expand parent categories
+      if (category.parent_category_id) {
+        setExpandedCategories(prev => new Set([...prev, category.parent_category_id!]));
+      }
+    }
+  };
+
+  const renderCategory = (category: CategoryNode, level = 0): JSX.Element => {
+    const hasSubcategories = category.subcategories && category.subcategories.length > 0;
+    const isExpanded = expandedCategories.has(category.id);
+    const isSelected = selectedCategory === category.id;
+
+    return (
+      <div key={category.id} className={level > 0 ? "ml-4" : ""}>
+        <Button
+          variant={isSelected ? "default" : "ghost"}
+          onClick={() => handleSelectCategory(category)}
+          className={`w-full justify-start text-left h-12 px-4 rounded-lg font-medium transition-all duration-200 ${
+            isSelected
+              ? "text-white hover:opacity-90 shadow-sm"
+              : "hover:bg-slate-100 text-slate-800 hover:text-slate-900"
+          }`}
+          style={
+            isSelected
+              ? { backgroundColor: primaryColor }
+              : {}
+          }
+        >
+          {level > 0 && (
+            <span className="text-slate-400 mr-2 flex-shrink-0">└</span>
+          )}
+          <div 
+            className="w-2 h-2 rounded-full mr-3 flex-shrink-0"
+            style={{ 
+              backgroundColor: isSelected ? 'white' : primaryColor 
+            }}
+          />
+          <span className="truncate flex-1">{category.name}</span>
+          {hasSubcategories && (
+            <button
+              onClick={(e) => handleToggleExpand(category.id, e)}
+              className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+            >
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </button>
+          )}
+        </Button>
+        
+        {/* Subcategories */}
+        {hasSubcategories && isExpanded && (
+          <div className="mt-1 space-y-1">
+            {category.subcategories!.map(sub => renderCategory(sub, level + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
@@ -69,13 +192,58 @@ export const CategorySidebar = ({
 
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto space-y-6 pr-2">
+          {/* Breadcrumb navigation */}
+          {breadcrumb.length > 0 && (
+            <div className="flex items-center gap-2 text-sm flex-wrap px-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleSelectCategory(null)}
+                className="h-8 px-2 text-xs hover:bg-slate-100"
+              >
+                Todas
+              </Button>
+              {breadcrumb.map((crumb, index) => (
+                <Fragment key={crumb.id}>
+                  <ChevronRight className="w-3 h-3 text-slate-400" />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      // Find and select this category
+                      const findCat = (cats: CategoryNode[]): CategoryNode | null => {
+                        for (const c of cats) {
+                          if (c.id === crumb.id) return c;
+                          if (c.subcategories) {
+                            const found = findCat(c.subcategories);
+                            if (found) return found;
+                          }
+                        }
+                        return null;
+                      };
+                      const cat = findCat(categories);
+                      if (cat) handleSelectCategory(cat);
+                    }}
+                    className={`h-8 px-2 text-xs ${
+                      index === breadcrumb.length - 1 
+                        ? "font-semibold" 
+                        : "hover:bg-slate-100"
+                    }`}
+                  >
+                    {crumb.name}
+                  </Button>
+                </Fragment>
+              ))}
+            </div>
+          )}
+
           {/* Categories section */}
           <div>
             <div className="space-y-1">
               {/* All categories button */}
               <Button
                 variant={selectedCategory === null ? "default" : "ghost"}
-                onClick={() => onSelectCategory(null)}
+                onClick={() => handleSelectCategory(null)}
                 className={`w-full justify-start text-left h-12 px-4 rounded-lg font-medium transition-all duration-200 ${
                   selectedCategory === null
                     ? "text-white hover:opacity-90 shadow-sm"
@@ -91,32 +259,8 @@ export const CategorySidebar = ({
                 <span>Todas as Categorias</span>
               </Button>
 
-              {/* Category list */}
-              {categories.map((category) => (
-                <Button
-                  key={category.id}
-                  variant={selectedCategory === category.id ? "default" : "ghost"}
-                  onClick={() => onSelectCategory(category.id)}
-                  className={`w-full justify-start text-left h-12 px-4 rounded-lg font-medium transition-all duration-200 ${
-                    selectedCategory === category.id
-                      ? "text-white hover:opacity-90 shadow-sm"
-                      : "hover:bg-slate-100 text-slate-800 hover:text-slate-900"
-                  }`}
-                  style={
-                    selectedCategory === category.id
-                      ? { backgroundColor: primaryColor }
-                      : {}
-                  }
-                >
-                  <div 
-                    className="w-2 h-2 rounded-full mr-3 flex-shrink-0"
-                    style={{ 
-                      backgroundColor: selectedCategory === category.id ? 'white' : primaryColor 
-                    }}
-                  />
-                  <span className="truncate">{category.name}</span>
-                </Button>
-              ))}
+              {/* Category tree */}
+              {categories.map((category) => renderCategory(category))}
             </div>
           </div>
 
