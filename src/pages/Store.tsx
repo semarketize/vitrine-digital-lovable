@@ -104,20 +104,52 @@ const Store = () => {
     },
   });
 
-  // Fetch categories
+  // Fetch categories with hierarchy
   const { data: categories } = useQuery({
     queryKey: ["store-categories", store?.id],
     enabled: !!store?.id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_categories")
-        .select("*")
+        .select("id, name, order_position, parent_category_id, level")
         .eq("store_id", store!.id)
+        .order("level")
         .order("order_position", { ascending: true });
+      
       if (error) throw error;
-      return data || [];
+      
+      // Build hierarchy tree
+      const categoryMap = new Map();
+      const rootCategories: any[] = [];
+      
+      data?.forEach(cat => {
+        categoryMap.set(cat.id, { ...cat, subcategories: [] });
+      });
+      
+      data?.forEach(cat => {
+        if (cat.parent_category_id) {
+          const parent = categoryMap.get(cat.parent_category_id);
+          if (parent) {
+            parent.subcategories.push(categoryMap.get(cat.id));
+          }
+        } else {
+          rootCategories.push(categoryMap.get(cat.id));
+        }
+      });
+      
+      return { flat: data || [], tree: rootCategories, map: categoryMap };
     },
   });
+
+  // Helper function to check if a category is a subcategory of another
+  const isSubcategoryOf = (categoryId: string, parentId: string, map: Map<string, any>): boolean => {
+    let current = map.get(categoryId);
+    while (current?.parent_category_id) {
+      if (current.parent_category_id === parentId) return true;
+      current = map.get(current.parent_category_id);
+    }
+    return false;
+  };
 
   // Filter products
   const filteredProducts = useMemo(() => {
@@ -130,11 +162,13 @@ const Store = () => {
       );
     }
 
-    // Category filter
-    if (selectedCategory) {
+    // Category filter (includes subcategories)
+    if (selectedCategory && categories?.map) {
       filtered = filtered.filter((p) => {
-        if (!p.product_categories || !Array.isArray(p.product_categories)) return false;
-        return p.product_categories.some((pc: any) => pc.id === selectedCategory || pc.category_id === selectedCategory);
+        if (!p.category_id) return false;
+        // Check if product's category is the selected category OR a subcategory of it
+        return p.category_id === selectedCategory || 
+               isSubcategoryOf(p.category_id, selectedCategory, categories.map);
       });
     }
 
@@ -144,7 +178,7 @@ const Store = () => {
     }
 
     return filtered;
-  }, [products, searchQuery, selectedCategory, genderFilters, store?.enable_gender_filter]);
+  }, [products, searchQuery, selectedCategory, genderFilters, store?.enable_gender_filter, categories]);
 
   // Separate featured and regular products
   const featuredProducts = filteredProducts.filter((p) => p.is_featured);
@@ -207,7 +241,7 @@ const Store = () => {
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
         store={store}
-        categories={categories || []}
+        categories={categories?.tree || []}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         genderFilters={genderFilters}

@@ -3,9 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 
 interface CategoryDialogProps {
   open: boolean;
@@ -16,6 +18,23 @@ interface CategoryDialogProps {
 
 export const CategoryDialog = ({ open, onOpenChange, storeId, onSuccess }: CategoryDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [parentCategoryId, setParentCategoryId] = useState<string | null>(null);
+
+  // Fetch parent categories (only level 0)
+  const { data: parentCategories } = useQuery({
+    queryKey: ["parent-categories", storeId],
+    enabled: !!storeId && open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("id, name")
+        .eq("store_id", storeId!)
+        .eq("level", 0)
+        .order("order_position");
+      if (error) throw error;
+      return data || [];
+    }
+  });
 
   const categorySchema = z.object({
     name: z.string()
@@ -56,6 +75,8 @@ export const CategoryDialog = ({ open, onOpenChange, storeId, onSuccess }: Categ
       const { error } = await supabase.from("product_categories").insert({
         store_id: storeId!,
         name: result.data.name,
+        parent_category_id: parentCategoryId,
+        level: parentCategoryId ? 1 : 0,
         order_position: nextPosition,
       });
 
@@ -82,6 +103,29 @@ export const CategoryDialog = ({ open, onOpenChange, storeId, onSuccess }: Categ
           <div className="space-y-2">
             <Label htmlFor="name">Nome da Categoria *</Label>
             <Input id="name" name="name" required placeholder="Ex: Camisetas" />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="parent">Categoria Pai (Opcional)</Label>
+            <Select
+              value={parentCategoryId || "none"}
+              onValueChange={(value) => setParentCategoryId(value === "none" ? null : value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Categoria Principal" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Categoria Principal</SelectItem>
+                {parentCategories?.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Deixe em branco para criar uma categoria principal ou selecione uma categoria pai para criar uma subcategoria
+            </p>
           </div>
 
           <div className="flex justify-end gap-2">
