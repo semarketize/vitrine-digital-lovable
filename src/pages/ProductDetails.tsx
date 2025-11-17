@@ -152,7 +152,7 @@ const ProductDetails = () => {
             </div>
           </div>
         </main>
-        <WhatsAppButton phoneNumber={store?.whatsapp || ""} message={`Olá! Tenho interesse no produto: ${product.name}`} />
+        <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
       </div>
     </>
   );
