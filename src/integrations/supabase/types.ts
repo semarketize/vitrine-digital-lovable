@@ -363,25 +363,38 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
+          level: number
           name: string
           order_position: number | null
+          parent_category_id: string | null
           store_id: string
         }
         Insert: {
           created_at?: string | null
           id?: string
+          level?: number
           name: string
           order_position?: number | null
+          parent_category_id?: string | null
           store_id: string
         }
         Update: {
           created_at?: string | null
           id?: string
+          level?: number
           name?: string
           order_position?: number | null
+          parent_category_id?: string | null
           store_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "product_categories_parent_category_id_fkey"
+            columns: ["parent_category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "product_categories_store_id_fkey"
             columns: ["store_id"]
@@ -861,6 +874,12 @@ export type Database = {
         }[]
       }
       generate_order_number: { Args: never; Returns: string }
+      get_subcategory_ids: {
+        Args: { category_id: string }
+        Returns: {
+          id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
