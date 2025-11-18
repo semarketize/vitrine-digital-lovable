@@ -12,14 +12,13 @@ import { StoreHeader } from "@/components/store/StoreHeader";
 import TrustSeals from "@/components/store/TrustSeals";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { StockInfo } from "@/components/store/StockInfo";
+import { useProductVariants } from "@/hooks/use-product-variants";
 
 const ProductDetails = () => {
   const { slug, productId } = useParams();
   const navigate = useNavigate();
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
-  const [selectedVariant, setSelectedVariant] = useState<any>(null);
 
   const { data: store } = useQuery({
     queryKey: ["store", slug],
@@ -55,31 +54,26 @@ const ProductDetails = () => {
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
 
+  // Use custom hook for variant logic
+  const {
+    selectedAttributes,
+    selectedVariant,
+    allAttributesSelected,
+    handleAttributeChange,
+    resetSelection,
+  } = useProductVariants({
+    productHasVariants: product?.has_variants || false,
+    variants,
+    attributeTypes,
+  });
+
   useEffect(() => {
     if (product) {
       setQuantity(minimumQty);
       setSelectedColor(product.colors?.[0] || "");
-      setSelectedAttributes({});
-      setSelectedVariant(null);
+      resetSelection();
     }
-  }, [product, minimumQty]);
-
-  useEffect(() => {
-    if (!product?.has_variants || !variants || variants.length === 0) {
-      setSelectedVariant(null);
-      return;
-    }
-    const allAttributesSelected = attributeTypes.every((type) => selectedAttributes[type.name.toLowerCase()]);
-    if (!allAttributesSelected) {
-      setSelectedVariant(null);
-      return;
-    }
-    const matchingVariant = variants.find((variant: any) => {
-      const variantAttrs = variant.attributes as Record<string, string>;
-      return attributeTypes.every((type) => variantAttrs[type.name.toLowerCase()] === selectedAttributes[type.name.toLowerCase()]);
-    });
-    setSelectedVariant(matchingVariant || null);
-  }, [selectedAttributes, variants, attributeTypes, product]);
+  }, [product, minimumQty, resetSelection]);
 
   const primaryColor = store?.primary_color || "#2563eb";
   const finalPrice = (product?.current_price || 0) + (selectedVariant?.price_adjustment || 0);
@@ -102,10 +96,6 @@ const ProductDetails = () => {
     localStorage.setItem("cart", JSON.stringify(existingCart));
     toast.success("Produto adicionado ao carrinho!");
     navigate(`/store/${slug}`);
-  };
-
-  const handleAttributeChange = (attributeName: string, value: string) => {
-    setSelectedAttributes(prev => ({ ...prev, [attributeName.toLowerCase()]: value }));
   };
 
   const handleShare = async () => {

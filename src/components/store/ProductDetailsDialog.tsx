@@ -2,11 +2,12 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Share2, Minus, Plus, ShoppingCart, Package, AlertCircle } from "lucide-react";
+import { Share2, Minus, Plus, ShoppingCart, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useProductVariants } from "@/hooks/use-product-variants";
 
 interface ProductDetailsDialogProps {
   product: any;
@@ -19,8 +20,6 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
-  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
-  const [selectedVariant, setSelectedVariant] = useState<any>(null);
 
   // Fetch variants if product has variants
   const { data: variants } = useQuery({
@@ -43,43 +42,27 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
 
   const attributeTypes = product?.variant_attribute_types || [];
 
+  // Use custom hook for variant logic
+  const {
+    selectedAttributes,
+    selectedVariant,
+    allAttributesSelected,
+    handleAttributeChange,
+    resetSelection,
+  } = useProductVariants({
+    productHasVariants: product?.has_variants || false,
+    variants,
+    attributeTypes,
+  });
+
   // Reset selections when product changes
   useEffect(() => {
     if (product) {
       setQuantity(minimumQty);
       setSelectedColor(product.colors?.[0] || null);
-      setSelectedAttributes({});
-      setSelectedVariant(null);
+      resetSelection();
     }
-  }, [product, minimumQty]);
-
-  // Find matching variant when attributes change
-  useEffect(() => {
-    if (!product?.has_variants || !variants || variants.length === 0) {
-      setSelectedVariant(null);
-      return;
-    }
-
-    // Check if all required attributes are selected
-    const allAttributesSelected = attributeTypes.every(
-      (type: any) => selectedAttributes[type.name.toLowerCase()]
-    );
-
-    if (!allAttributesSelected) {
-      setSelectedVariant(null);
-      return;
-    }
-
-    // Find matching variant
-    const matchingVariant = variants.find((variant: any) => {
-      const variantAttrs = variant.attributes as Record<string, string>;
-      return attributeTypes.every(
-        (type: any) => variantAttrs[type.name.toLowerCase()] === selectedAttributes[type.name.toLowerCase()]
-      );
-    });
-
-    setSelectedVariant(matchingVariant || null);
-  }, [selectedAttributes, variants, attributeTypes, product]);
+  }, [product, minimumQty, resetSelection]);
 
   if (!product) return null;
 
@@ -143,13 +126,6 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
 
     onAddToCart(productToAdd, quantity);
     setQuantity(minimumQty);
-  };
-
-  const handleAttributeChange = (attributeName: string, value: string) => {
-    setSelectedAttributes(prev => ({
-      ...prev,
-      [attributeName.toLowerCase()]: value,
-    }));
   };
 
   return (
@@ -276,7 +252,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
             {/* Stock Status Alert */}
             {product.has_variants && selectedVariant && (
               <Alert className={isOutOfStock ? "border-red-200 bg-red-50" : isLowStock ? "border-yellow-200 bg-yellow-50" : "border-green-200 bg-green-50"}>
-                <Package className="h-4 w-4" />
+                <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
                   {isOutOfStock ? (
                     <span className="text-red-700 font-semibold">Produto esgotado</span>

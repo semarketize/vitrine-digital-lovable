@@ -26,6 +26,7 @@ interface ProductVariant {
   price_adjustment: number;
   image_url?: string;
   is_active: boolean;
+  track_stock?: boolean; // Individual stock tracking control
 }
 
 interface ProductVariantsManagerProps {
@@ -87,6 +88,7 @@ export const ProductVariantsManager = ({
           stock_quantity: trackStock ? 0 : null,
           price_adjustment: 0,
           is_active: true,
+          track_stock: trackStock,
         });
         return;
       }
@@ -118,6 +120,7 @@ export const ProductVariantsManager = ({
       stock_quantity: trackStock ? 0 : null,
       price_adjustment: 0,
       is_active: true,
+      track_stock: trackStock,
     };
 
     onVariantsChange([...variants, newVariant]);
@@ -131,6 +134,11 @@ export const ProductVariantsManager = ({
     // Auto-generate variant name from attributes
     if (field === "attributes") {
       updated[index].variant_name = Object.values(value).filter(v => v).join(" - ") || "Variação";
+    }
+    
+    // When toggling track_stock, set or clear stock_quantity
+    if (field === "track_stock") {
+      updated[index].stock_quantity = value ? 0 : null;
     }
     
     onVariantsChange(updated);
@@ -272,7 +280,8 @@ export const ProductVariantsManager = ({
                     {attributeTypes.map((type) => (
                       <TableHead key={type.name}>{type.name}</TableHead>
                     ))}
-                    {trackStock && <TableHead>Estoque</TableHead>}
+                    <TableHead>Controlar Estoque</TableHead>
+                    <TableHead>Estoque</TableHead>
                     <TableHead>Ajuste Preço</TableHead>
                     <TableHead className="w-[100px]">Ações</TableHead>
                   </TableRow>
@@ -314,8 +323,16 @@ export const ProductVariantsManager = ({
                           </select>
                         </TableCell>
                       ))}
-                      {trackStock && (
-                        <TableCell>
+                      <TableCell>
+                        <Switch
+                          checked={variant.track_stock ?? false}
+                          onCheckedChange={(checked) =>
+                            handleUpdateVariant(index, "track_stock", checked)
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {variant.track_stock ? (
                           <Input
                             type="number"
                             value={variant.stock_quantity || 0}
@@ -328,8 +345,10 @@ export const ProductVariantsManager = ({
                             }
                             className="h-8 w-20 text-xs"
                           />
-                        </TableCell>
-                      )}
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Sem controle</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Input
                           type="number"
