@@ -49,6 +49,21 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     },
   });
 
+  // Fetch product variants when editing
+  const { data: existingVariants } = useQuery({
+    queryKey: ["product-variants", productId],
+    enabled: !!productId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_variants")
+        .select("*")
+        .eq("product_id", productId!)
+        .order("order_position");
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
   const { data: store } = useQuery({
     queryKey: ["store", storeId],
     enabled: !!storeId,
@@ -97,8 +112,24 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     if ((product as any)?.has_variants) {
       setHasVariants(true);
       setAttributeTypes((product as any).variant_attribute_types || []);
+      
+      // Load existing variants
+      if (existingVariants && existingVariants.length > 0) {
+        const mappedVariants = existingVariants.map((v: any) => ({
+          id: v.id,
+          sku: v.sku,
+          variant_name: v.variant_name,
+          attributes: v.attributes,
+          stock_quantity: v.stock_quantity,
+          price_adjustment: v.price_adjustment || 0,
+          image_url: v.image_url,
+          is_active: v.is_active,
+          track_stock: v.stock_quantity !== null,
+        }));
+        setVariants(mappedVariants);
+      }
     }
-  }, [product]);
+  }, [product, existingVariants]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -254,6 +285,36 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
           if (insertError) throw insertError;
         }
+      }
+
+      // Save product variants if enabled
+      if (hasVariants && savedProductId && variants.length > 0) {
+        // Delete existing variants to avoid duplicates
+        const { error: deleteError } = await supabase
+          .from("product_variants")
+          .delete()
+          .eq("product_id", savedProductId);
+
+        if (deleteError) throw deleteError;
+
+        // Insert new variants
+        const variantsToInsert = variants.map((variant, index) => ({
+          product_id: savedProductId,
+          sku: variant.sku,
+          variant_name: variant.variant_name,
+          attributes: variant.attributes,
+          stock_quantity: variant.track_stock ? (variant.stock_quantity || 0) : null,
+          price_adjustment: variant.price_adjustment || 0,
+          image_url: variant.image_url || null,
+          is_active: variant.is_active !== false,
+          order_position: index,
+        }));
+
+        const { error: variantsError } = await supabase
+          .from("product_variants")
+          .insert(variantsToInsert);
+
+        if (variantsError) throw variantsError;
       }
 
       toast.success(productId ? "Produto atualizado" : "Produto criado");
