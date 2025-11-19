@@ -353,7 +353,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               <TabsTrigger value="images">Imagens</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="basic" className="flex-1 mt-4 min-h-0 overflow-hidden">
+            <TabsContent value="basic" forceMount className="flex-1 mt-4 min-h-0 overflow-hidden data-[state=inactive]:hidden">
               <ScrollArea className="h-full max-h-full pr-4">
                 <div className="space-y-4">
           <div className="space-y-2">
@@ -541,7 +541,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="variants" className="flex-1 mt-4 min-h-0 overflow-hidden">
+            <TabsContent value="variants" forceMount className="flex-1 mt-4 min-h-0 overflow-hidden data-[state=inactive]:hidden">
               <ScrollArea className="h-full max-h-full pr-4">
                 {/* Validation Alert */}
                 {hasVariants && variants.length === 0 && attributeTypes.length > 0 && (
@@ -576,7 +576,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="images" className="flex-1 mt-4 min-h-0 overflow-hidden">
+            <TabsContent value="images" forceMount className="flex-1 mt-4 min-h-0 overflow-hidden data-[state=inactive]:hidden">
               <ScrollArea className="h-full max-h-full pr-4">
                 <div className="space-y-4">
           <div className="space-y-2">
