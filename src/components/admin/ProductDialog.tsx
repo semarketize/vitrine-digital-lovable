@@ -11,9 +11,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { X, Upload, ChevronUp, ChevronDown, Star } from "lucide-react";
+import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2 } from "lucide-react";
 import { ProductVariantsManager } from "./ProductVariantsManager";
 import { AttributeType } from "./VariantAttributeTypeDialog";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface ProductDialogProps {
   open: boolean;
@@ -221,6 +223,13 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    
+    // Validation: If has variants but no variants generated
+    if (hasVariants && variants.length === 0) {
+      toast.error("Erro: Você habilitou variações mas não gerou nenhuma variação. Por favor, gere as combinações antes de salvar.");
+      return;
+    }
+    
     setIsLoading(true);
 
     try {
@@ -534,6 +543,27 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
             <TabsContent value="variants" className="flex-1 mt-4 min-h-0 overflow-hidden">
               <ScrollArea className="h-full max-h-full pr-4">
+                {/* Validation Alert */}
+                {hasVariants && variants.length === 0 && attributeTypes.length > 0 && (
+                  <Alert className="mb-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20">
+                    <AlertCircle className="h-4 w-4 text-yellow-600" />
+                    <AlertDescription className="text-yellow-800 dark:text-yellow-200">
+                      <strong>Atenção!</strong> As variações serão geradas automaticamente quando você adicionar tipos de atributos.
+                      Você não poderá salvar o produto sem gerar as variações.
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
+                {/* Success Badge */}
+                {hasVariants && variants.length > 0 && (
+                  <div className="mb-4 flex items-center gap-2">
+                    <Badge variant="default" className="gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {variants.length} {variants.length === 1 ? 'variação pronta' : 'variações prontas'} para salvar
+                    </Badge>
+                  </div>
+                )}
+
                 <ProductVariantsManager
                 enabled={hasVariants}
                 onEnabledChange={setHasVariants}

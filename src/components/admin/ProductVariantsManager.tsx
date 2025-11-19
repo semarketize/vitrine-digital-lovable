@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Plus, Edit2, Trash2, Grid3x3, X, Image as ImageIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Plus, Edit2, Trash2, Grid3x3, X, Image as ImageIcon, AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
 import { VariantAttributeTypeDialog, AttributeType } from "./VariantAttributeTypeDialog";
 import {
   Table,
@@ -50,6 +51,14 @@ export const ProductVariantsManager = ({
 }: ProductVariantsManagerProps) => {
   const [showTypeDialog, setShowTypeDialog] = useState(false);
   const [editingVariant, setEditingVariant] = useState<number | null>(null);
+
+  // Auto-generate combinations when attribute types change
+  useEffect(() => {
+    if (attributeTypes.length > 0 && variants.length === 0) {
+      // Only auto-generate if no variants exist yet
+      generateCombinations();
+    }
+  }, [attributeTypes]);
 
   const handleAddAttributeType = (type: AttributeType) => {
     onAttributeTypesChange([...attributeTypes, type]);
@@ -237,6 +246,35 @@ export const ProductVariantsManager = ({
           </div>
         )}
       </Card>
+
+      {/* Status Badge */}
+      {attributeTypes.length > 0 && (
+        <div className="flex items-center gap-2">
+          {variants.length > 0 ? (
+            <Badge variant="default" className="gap-1">
+              <CheckCircle2 className="h-3 w-3" />
+              {variants.length} {variants.length === 1 ? 'variação pronta' : 'variações prontas'}
+            </Badge>
+          ) : (
+            <Badge variant="destructive" className="gap-1">
+              <AlertCircle className="h-3 w-3" />
+              Variações não geradas
+            </Badge>
+          )}
+        </div>
+      )}
+
+      {/* Alert when types exist but variants don't */}
+      {attributeTypes.length > 0 && variants.length === 0 && (
+        <Alert className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20">
+          <AlertCircle className="h-4 w-4 text-yellow-600" />
+          <AlertDescription className="text-yellow-800 dark:text-yellow-200">
+            <strong>Atenção!</strong> Você definiu tipos de atributos mas as variações ainda não foram geradas.
+            <br />
+            As variações serão geradas automaticamente, ou você pode clicar no botão abaixo para gerá-las manualmente.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Variants Section */}
       {attributeTypes.length > 0 && (
