@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 
 interface AttributeType {
   name: string;
@@ -30,12 +30,6 @@ export const useProductVariants = ({
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
 
-  // Reset selections when product/variants change
-  useEffect(() => {
-    setSelectedAttributes({});
-    setSelectedVariant(null);
-  }, [productHasVariants, variants]);
-
   // Check if all attributes are selected
   const allAttributesSelected = useMemo(() => {
     if (!productHasVariants || attributeTypes.length === 0) return false;
@@ -59,17 +53,17 @@ export const useProductVariants = ({
     setSelectedVariant(matchingVariant || null);
   }, [selectedAttributes, variants, attributeTypes, productHasVariants, allAttributesSelected]);
 
-  const handleAttributeChange = (attributeName: string, value: string) => {
+  const handleAttributeChange = useCallback((attributeName: string, value: string) => {
     setSelectedAttributes((prev) => ({
       ...prev,
       [attributeName.toLowerCase()]: value,
     }));
-  };
+  }, []);
 
-  const resetSelection = () => {
+  const resetSelection = useCallback(() => {
     setSelectedAttributes({});
     setSelectedVariant(null);
-  };
+  }, []);
 
   return {
     selectedAttributes,
