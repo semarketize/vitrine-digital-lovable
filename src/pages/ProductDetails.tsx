@@ -9,6 +9,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ArrowLeft, Minus, Plus, Share2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StoreHeader } from "@/components/store/StoreHeader";
+import { CategorySidebar } from "@/components/store/CategorySidebar";
+import { SearchModal } from "@/components/store/SearchModal";
+import { CartSidebar } from "@/components/store/CartSidebar";
 import TrustSeals from "@/components/store/TrustSeals";
 import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { StockInfo } from "@/components/store/StockInfo";
@@ -19,6 +22,12 @@ const ProductDetails = () => {
   const navigate = useNavigate();
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  
+  // UI States for header interactions
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
   const { data: store } = useQuery({
     queryKey: ["store", slug],
@@ -73,7 +82,8 @@ const ProductDetails = () => {
       setSelectedColor(product.colors?.[0] || "");
       resetSelection();
     }
-  }, [product, minimumQty, resetSelection]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, minimumQty]);
 
   const primaryColor = store?.primary_color || "#2563eb";
   const finalPrice = (product?.current_price || 0) + (selectedVariant?.price_adjustment || 0);
@@ -117,7 +127,15 @@ const ProductDetails = () => {
     <>
       <SEOHead title={`${product.name} - ${store?.name}`} description={product.description || ""} />
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-        <StoreHeader store={store} cartCount={cartCount} searchQuery="" onSearchChange={() => {}} onMenuClick={() => navigate(`/store/${slug}`)} onCartClick={() => navigate(`/store/${slug}`)} onSearchClick={() => navigate(`/store/${slug}`)} />
+        <StoreHeader 
+          store={store} 
+          cartCount={cartCount} 
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onMenuClick={() => setIsSidebarOpen(true)}
+          onCartClick={() => setIsCartOpen(true)}
+          onSearchClick={() => setIsSearchModalOpen(true)}
+        />
         <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
           <TrustSeals store={store} />
           <div className="flex items-center justify-between mb-6">
@@ -142,6 +160,37 @@ const ProductDetails = () => {
             </div>
           </div>
         </main>
+        
+        <CategorySidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          store={store}
+          categories={[]}
+          selectedCategory={null}
+          onSelectCategory={() => {}}
+          genderFilters={[]}
+          onToggleGender={() => {}}
+        />
+
+        <SearchModal
+          isOpen={isSearchModalOpen}
+          onClose={() => setIsSearchModalOpen(false)}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
+
+        <CartSidebar
+          open={isCartOpen}
+          onOpenChange={setIsCartOpen}
+          items={[]}
+          storeId={store?.id}
+          storeSlug={slug}
+          onUpdateQuantity={() => {}}
+          onRemoveItem={() => {}}
+          onCheckout={() => {}}
+          storeWhatsapp={store?.whatsapp}
+        />
+        
         <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
       </div>
     </>
