@@ -62,7 +62,8 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
       setSelectedColor(product.colors?.[0] || null);
       resetSelection();
     }
-  }, [product, minimumQty, resetSelection]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, minimumQty]);
 
   if (!product) return null;
 
