@@ -319,11 +319,37 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           order_position: index,
         }));
 
+        // Validate unique SKUs
+        const skus = variantsToInsert.map(v => v.sku);
+        const duplicateSkus = skus.filter((s, i) => skus.indexOf(s) !== i);
+        if (duplicateSkus.length > 0) {
+          throw new Error(`SKUs duplicados encontrados: ${duplicateSkus.join(', ')}. Por favor, gere novas variações.`);
+        }
+
+        // Validate unique variant names
+        const names = variantsToInsert.map(v => v.variant_name);
+        const duplicateNames = names.filter((n, i) => names.indexOf(n) !== i);
+        if (duplicateNames.length > 0) {
+          throw new Error(`Nomes de variação duplicados: ${duplicateNames.join(', ')}. Por favor, edite os nomes para torná-los únicos.`);
+        }
+
         const { error: variantsError } = await supabase
           .from("product_variants")
           .insert(variantsToInsert);
 
-        if (variantsError) throw variantsError;
+        if (variantsError) {
+          // Check for constraint violations
+          if (variantsError.message.includes('duplicate key value')) {
+            if (variantsError.message.includes('product_variants_sku_key')) {
+              throw new Error('SKU duplicado detectado. Por favor, gere novas variações.');
+            }
+            if (variantsError.message.includes('product_variants_product_id_variant_name_key')) {
+              throw new Error('Nome de variação duplicado. Por favor, edite os nomes para torná-los únicos.');
+            }
+            throw new Error('Variação duplicada detectada. Por favor, verifique SKUs e nomes.');
+          }
+          throw variantsError;
+        }
       }
 
       toast.success(productId ? "Produto atualizado" : "Produto criado");

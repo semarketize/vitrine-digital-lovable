@@ -86,9 +86,7 @@ export const ProductVariantsManager = ({
     const generate = (index: number, current: Record<string, string>) => {
       if (index === attributeTypes.length) {
         const variantName = Object.values(current).join(" - ");
-        const sku = `VAR-${Object.values(current)
-          .map((v) => v.substring(0, 3).toUpperCase())
-          .join("-")}`;
+        const sku = `VAR-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
         
         combinations.push({
           sku,
@@ -123,7 +121,7 @@ export const ProductVariantsManager = ({
     }
 
     const newVariant: ProductVariant = {
-      sku: `VAR-${Date.now()}`,
+      sku: `VAR-${crypto.randomUUID().substring(0, 8).toUpperCase()}`,
       variant_name: "Nova Variação",
       attributes: {},
       stock_quantity: trackStock ? 0 : null,
