@@ -7,14 +7,12 @@ interface FeaturedProductsProps {
   products: any[];
   store: any;
   onProductClick: (product: any) => void;
-  onAddToCart: (product: any, quantity: number) => void;
 }
 
 const FeaturedProducts = ({
   products,
   store,
   onProductClick,
-  onAddToCart,
 }: FeaturedProductsProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -81,7 +79,6 @@ const FeaturedProducts = ({
                   store={store}
                   featured={true}
                   onProductClick={onProductClick}
-                  onAddToCart={onAddToCart}
                 />
               </div>
             </div>
