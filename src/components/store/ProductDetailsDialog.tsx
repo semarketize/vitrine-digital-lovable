@@ -8,15 +8,16 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProductVariants } from "@/hooks/use-product-variants";
+import { useCart } from "@/contexts/CartContext";
 
 interface ProductDetailsDialogProps {
   product: any;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddToCart: (product: any, quantity: number) => void;
 }
 
-export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart }: ProductDetailsDialogProps) => {
+export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDetailsDialogProps) => {
+  const { addToCart } = useCart();
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
@@ -118,15 +119,19 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange, onAddToCart 
       return;
     }
 
-    const productToAdd = {
-      ...product,
-      variant: selectedVariant,
-      selectedAttributes: selectedAttributes,
-      finalPrice: finalPrice,
-    };
-
-    onAddToCart(productToAdd, quantity);
+    addToCart(
+      product,
+      quantity,
+      selectedVariant
+        ? {
+            ...selectedVariant,
+            attributes: selectedAttributes,
+          }
+        : undefined
+    );
+    
     setQuantity(minimumQty);
+    onOpenChange(false);
   };
 
   return (

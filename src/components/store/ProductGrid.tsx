@@ -5,7 +5,6 @@ interface ProductGridProps {
   store: any;
   showTitle?: boolean;
   onProductClick: (product: any) => void;
-  onAddToCart: (product: any, quantity: number) => void;
 }
 
 const ProductGrid = ({
@@ -13,7 +12,6 @@ const ProductGrid = ({
   store,
   showTitle = false,
   onProductClick,
-  onAddToCart,
 }: ProductGridProps) => {
   if (!products || products.length === 0) return null;
 
@@ -37,7 +35,6 @@ const ProductGrid = ({
               product={product}
               store={store}
               onProductClick={onProductClick}
-              onAddToCart={onAddToCart}
             />
           </div>
         ))}

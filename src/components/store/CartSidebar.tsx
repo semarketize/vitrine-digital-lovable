@@ -22,8 +22,8 @@ interface CartSidebarProps {
   items: CartItem[];
   storeId?: string;
   storeSlug?: string;
-  onUpdateQuantity: (productId: string, quantity: number) => void;
-  onRemoveItem: (productId: string) => void;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string | null) => void;
+  onRemoveItem: (productId: string, variantId?: string | null) => void;
   onCheckout: (checkoutData: any) => void;
   storeWhatsapp?: string;
 }

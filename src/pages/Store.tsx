@@ -5,18 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Package } from "lucide-react";
-import { StoreHeader } from "@/components/store/StoreHeader";
-import { CategorySidebar } from "@/components/store/CategorySidebar";
-import { SearchModal } from "@/components/store/SearchModal";
+import { StoreLayout } from "@/components/store/StoreLayout";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
 import TrustSeals from "@/components/store/TrustSeals";
 import FeaturedProducts from "@/components/store/FeaturedProducts";
 import ProductGrid from "@/components/store/ProductGrid";
-import WhatsAppButton from "@/components/store/WhatsAppButton";
 import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
-import { CartSidebar } from "@/components/store/CartSidebar";
-import { OrderSuccessModal } from "@/components/store/OrderSuccessModal";
-import { toast } from "sonner";
 import { LoadingProductCard } from "@/components/ui/loading-skeleton";
 
 const Store = () => {
@@ -25,18 +19,10 @@ const Store = () => {
   // UI States
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
-  const [isOrderSuccessOpen, setIsOrderSuccessOpen] = useState(false);
   
   // Filter States
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [genderFilters, setGenderFilters] = useState<string[]>([]);
-  
-  // Cart and Order States
-  const [cartItems, setCartItems] = useState<any[]>([]);
-  const [orderData, setOrderData] = useState<any>(null);
 
   // Fetch store data
   const { data: store, isLoading: isLoadingStore } = useQuery({
@@ -184,28 +170,6 @@ const Store = () => {
   const featuredProducts = filteredProducts.filter((p) => p.is_featured);
   const regularProducts = filteredProducts.filter((p) => !p.is_featured);
 
-  // Cart handlers
-  const handleAddToCart = (product: any, quantity: number) => {
-    const existing = cartItems.find((item) => item.product.id === product.id);
-    if (existing) {
-      setCartItems(
-        cartItems.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        )
-      );
-    } else {
-      setCartItems([...cartItems, { product, quantity }]);
-    }
-    toast.success("Produto adicionado ao carrinho!", {
-      position: "bottom-left",
-      duration: 2000,
-    });
-    setSelectedProduct(null);
-    setIsCartOpen(true);
-  };
-
   const handleToggleGender = (gender: string) => {
     setGenderFilters((prev) =>
       prev.includes(gender)
@@ -214,45 +178,22 @@ const Store = () => {
     );
   };
 
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-
   const hasFilters = searchQuery || selectedCategory || genderFilters.length > 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+    <StoreLayout
+      store={store}
+      categories={categories?.tree || []}
+      selectedCategory={selectedCategory}
+      onSelectCategory={setSelectedCategory}
+      genderFilters={genderFilters}
+      onToggleGender={handleToggleGender}
+    >
       <SEOHead
         title={store?.name || "Loja"}
         description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
         image={store?.logo_url}
         type="website"
-      />
-
-      <StoreHeader
-        store={store}
-        cartCount={cartCount}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onMenuClick={() => setIsSidebarOpen(true)}
-        onCartClick={() => setIsCartOpen(true)}
-        onSearchClick={() => setIsSearchModalOpen(true)}
-      />
-
-      <CategorySidebar
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        store={store}
-        categories={categories?.tree || []}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        genderFilters={genderFilters}
-        onToggleGender={handleToggleGender}
-      />
-
-      <SearchModal
-        isOpen={isSearchModalOpen}
-        onClose={() => setIsSearchModalOpen(false)}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
       />
 
       {/* Banner em largura total */}
@@ -277,7 +218,6 @@ const Store = () => {
               products={featuredProducts}
               store={store}
               onProductClick={setSelectedProduct}
-              onAddToCart={handleAddToCart}
             />
 
             <ProductGrid
@@ -285,7 +225,6 @@ const Store = () => {
               store={store}
               showTitle={featuredProducts.length > 0}
               onProductClick={setSelectedProduct}
-              onAddToCart={handleAddToCart}
             />
           </>
         ) : (
@@ -301,41 +240,12 @@ const Store = () => {
         )}
       </main>
 
-      <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
-
       <ProductDetailsDialog
         product={selectedProduct}
         open={!!selectedProduct}
         onOpenChange={(open) => !open && setSelectedProduct(null)}
-        onAddToCart={handleAddToCart}
       />
-
-      <CartSidebar
-        open={isCartOpen}
-        onOpenChange={setIsCartOpen}
-        items={cartItems}
-        storeId={store?.id}
-        storeSlug={slug}
-        onUpdateQuantity={(id, q) =>
-          setCartItems(cartItems.map((i) => (i.product.id === id ? { ...i, quantity: q } : i)))
-        }
-        onRemoveItem={(id) => setCartItems(cartItems.filter((i) => i.product.id !== id))}
-        onCheckout={async (data) => {
-          setOrderData(data);
-          setCartItems([]);
-          setIsCartOpen(false);
-          setIsOrderSuccessOpen(true);
-        }}
-        storeWhatsapp={store?.whatsapp}
-      />
-
-      <OrderSuccessModal
-        open={isOrderSuccessOpen}
-        onClose={() => setIsOrderSuccessOpen(false)}
-        orderData={orderData}
-        store={store}
-      />
-    </div>
+    </StoreLayout>
   );
 };
 

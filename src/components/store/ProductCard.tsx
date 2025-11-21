@@ -9,7 +9,6 @@ interface ProductCardProps {
   store: any;
   featured?: boolean;
   onProductClick: (product: any) => void;
-  onAddToCart: (product: any, quantity: number) => void;
 }
 
 export const ProductCard = ({
@@ -17,28 +16,13 @@ export const ProductCard = ({
   store,
   featured = false,
   onProductClick,
-  onAddToCart,
 }: ProductCardProps) => {
-  const [isAdding, setIsAdding] = useState(false);
   const navigate = useNavigate();
   const { slug } = useParams();
   const primaryColor = store?.primary_color || "#2563eb";
 
-  const handleViewDetails = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCardClick = () => {
     navigate(`/store/${slug}/product/${product.id}`);
-  };
-
-  const handleAddToCart = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (product.stock_quantity === 0) return;
-
-    setIsAdding(true);
-    try {
-      await onAddToCart(product, 1);
-    } finally {
-      setIsAdding(false);
-    }
   };
 
   const discountPercent =
@@ -54,7 +38,7 @@ export const ProductCard = ({
 
   return (
     <Card
-      onClick={handleViewDetails}
+      onClick={handleCardClick}
       className="group bg-white rounded-lg border border-slate-200 hover:shadow-lg h-full flex flex-col relative cursor-pointer transition-all duration-200 overflow-hidden"
     >
       {/* Image container */}
@@ -163,32 +147,12 @@ export const ProductCard = ({
           )}
         </div>
 
-        {/* Add to cart button */}
-        <Button
-          onClick={handleAddToCart}
-          disabled={product.stock_quantity === 0 || isAdding}
-          className={`w-full font-semibold transition-all duration-200 text-white rounded-md text-xs sm:text-sm h-10 mt-2 ${
-            product.stock_quantity === 0
-              ? "bg-slate-400 hover:bg-slate-400 cursor-not-allowed"
-              : "hover:opacity-90"
-          }`}
-          style={
-            product.stock_quantity !== 0
-              ? { backgroundColor: primaryColor }
-              : {}
-          }
-        >
-          {isAdding ? (
-            <div className="flex items-center gap-2">
-              <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-              <span>Adicionando...</span>
-            </div>
-          ) : product.stock_quantity === 0 ? (
-            "Esgotado"
-          ) : (
-            "Adicionar ao carrinho"
-          )}
-        </Button>
+        {/* Description preview */}
+        {product.description && (
+          <p className="text-xs text-slate-500 line-clamp-2 mt-1">
+            {product.description}
+          </p>
+        )}
       </div>
     </Card>
   );
