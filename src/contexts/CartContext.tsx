@@ -21,9 +21,56 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem("cart");
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem("cart");
+      if (!saved) return [];
+      
+      const parsed = JSON.parse(saved);
+      
+      // Filtrar itens inválidos
+      const validItems = parsed.filter((item: any) => {
+        const isValid = (
+          item &&
+          item.product &&
+          typeof item.product.id === 'string' &&
+          typeof item.product.current_price === 'number' &&
+          !isNaN(item.product.current_price) &&
+          typeof item.quantity === 'number' &&
+          item.quantity > 0
+        );
+        
+        if (!isValid) {
+          console.warn('Item inválido removido do carrinho:', item);
+        }
+        
+        return isValid;
+      });
+      
+      // Salvar carrinho limpo se houve mudanças
+      if (validItems.length !== parsed.length) {
+        localStorage.setItem("cart", JSON.stringify(validItems));
+      }
+      
+      return validItems;
+    } catch (error) {
+      console.error('Erro ao carregar carrinho:', error);
+      localStorage.removeItem("cart");
+      return [];
+    }
   });
+
+  // Limpeza do localStorage corrompido (uma vez)
+  useEffect(() => {
+    const CART_VERSION = 'v2';
+    const lastVersion = localStorage.getItem('cart_version');
+    
+    if (lastVersion !== CART_VERSION) {
+      console.log('Limpando carrinho antigo...');
+      localStorage.removeItem('cart');
+      localStorage.setItem('cart_version', CART_VERSION);
+      setCartItems([]);
+    }
+  }, []);
 
   // Sync with localStorage
   useEffect(() => {
@@ -31,6 +78,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartItems]);
 
   const addToCart = (product: any, quantity: number, variant?: any) => {
+    // VALIDAÇÃO CRÍTICA
+    if (!product || !product.id || typeof product.current_price !== 'number') {
+      console.error('Tentativa de adicionar produto inválido:', product);
+      toast.error("Erro: Produto inválido. Atualize a página e tente novamente.");
+      return;
+    }
+    
+    if (isNaN(product.current_price) || product.current_price < 0) {
+      console.error('Preço inválido:', product.current_price);
+      toast.error("Erro: Preço do produto inválido.");
+      return;
+    }
+
     setCartItems((prev) => {
       const itemKey = variant ? `${product.id}-${variant.id}` : product.id;
       const existing = prev.find((item) => {
@@ -90,6 +150,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   
   const cartTotal = cartItems.reduce((sum, item) => {
+    // Validar item antes de calcular
+    if (!item.product || typeof item.product.current_price !== 'number') {
+      console.warn('Item inválido no cálculo do total:', item);
+      return sum;
+    }
+    
     const price = item.product.current_price + (item.variant?.price_adjustment || 0);
     return sum + price * item.quantity;
   }, 0);

@@ -82,7 +82,14 @@ export const CartSidebar = ({
     },
   });
 
-  const subtotal = items.reduce((sum, item) => sum + item.product.current_price * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => {
+    // Validar item
+    if (!item.product || typeof item.product.current_price !== 'number') {
+      console.warn('CartSidebar: Item inválido no cálculo:', item);
+      return sum;
+    }
+    return sum + item.product.current_price * item.quantity;
+  }, 0);
   
   // Only calculate shipping if there are delivery configurations
   const shippingFee = deliveryOption === "delivery" 
@@ -302,6 +309,13 @@ export const CartSidebar = ({
         <div className="space-y-6 py-6">
           <div className="space-y-4">
             {items.map((item) => {
+              // Validar item antes de renderizar
+              if (!item.product || typeof item.product.current_price !== 'number') {
+                console.error('CartSidebar: Item inválido', item);
+                return null;
+              }
+
+              const itemPrice = item.product.current_price;
               const minQty = item.product.minimum_order_quantity || 1;
               const hasInsufficientQty = item.quantity < minQty;
               
@@ -320,7 +334,7 @@ export const CartSidebar = ({
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
-                    <p className="text-sm font-bold mt-1">R$ {item.product.current_price.toFixed(2)}</p>
+                    <p className="text-sm font-bold mt-1">R$ {itemPrice.toFixed(2)}</p>
                     
                     {hasInsufficientQty && (
                       <p className="text-xs text-orange-600 font-medium mt-1">
