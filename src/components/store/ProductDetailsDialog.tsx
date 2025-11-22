@@ -68,14 +68,35 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
 
   if (!product) return null;
 
-  const discount = product.original_price
-    ? Math.round(((product.original_price - product.current_price) / product.original_price) * 100)
+  // VALIDAÇÃO CRÍTICA
+  if (typeof product.current_price !== 'number' || isNaN(product.current_price)) {
+    console.error('ProductDetailsDialog: Preço inválido', product);
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Erro ao carregar produto. Por favor, atualize a página.
+            </AlertDescription>
+          </Alert>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  // Valores seguros
+  const currentPrice = product.current_price ?? 0;
+  const originalPrice = product.original_price ?? 0;
+
+  const discount = originalPrice > 0 && originalPrice > currentPrice
+    ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
     : 0;
 
   // Calculate final price with variant adjustment
-  const finalPrice = product.current_price + (selectedVariant?.price_adjustment || 0);
-  const finalOriginalPrice = product.original_price 
-    ? product.original_price + (selectedVariant?.price_adjustment || 0)
+  const finalPrice = currentPrice + (selectedVariant?.price_adjustment || 0);
+  const finalOriginalPrice = originalPrice > 0
+    ? originalPrice + (selectedVariant?.price_adjustment || 0)
     : null;
 
   // Check stock availability

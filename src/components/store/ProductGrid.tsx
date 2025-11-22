@@ -1,4 +1,5 @@
 import { ProductCard } from "./ProductCard";
+import { ProductCardErrorBoundary } from "./ProductCardErrorBoundary";
 
 interface ProductGridProps {
   products: any[];
@@ -31,11 +32,13 @@ const ProductGrid = ({
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
         {products.map((product) => (
           <div key={product.id} className="h-full">
-            <ProductCard
-              product={product}
-              store={store}
-              onProductClick={onProductClick}
-            />
+            <ProductCardErrorBoundary productId={product.id}>
+              <ProductCard
+                product={product}
+                store={store}
+                onProductClick={onProductClick}
+              />
+            </ProductCardErrorBoundary>
           </div>
         ))}
       </div>

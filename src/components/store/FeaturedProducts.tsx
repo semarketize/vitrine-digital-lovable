@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductCard } from "./ProductCard";
+import { ProductCardErrorBoundary } from "./ProductCardErrorBoundary";
 
 interface FeaturedProductsProps {
   products: any[];
@@ -74,12 +75,14 @@ const FeaturedProducts = ({
               className="flex-none w-[70%] sm:w-[45%] md:w-[32%] lg:w-[24%] snap-start"
             >
               <div className="h-full">
-                <ProductCard
-                  product={product}
-                  store={store}
-                  featured={true}
-                  onProductClick={onProductClick}
-                />
+                <ProductCardErrorBoundary productId={product.id}>
+                  <ProductCard
+                    product={product}
+                    store={store}
+                    featured={true}
+                    onProductClick={onProductClick}
+                  />
+                </ProductCardErrorBoundary>
               </div>
             </div>
           ))}

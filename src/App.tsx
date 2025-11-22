@@ -28,6 +28,20 @@ const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
 
 const queryClient = new QueryClient();
 
+// Debug: Capturar erros não tratados (apenas em desenvolvimento)
+if (import.meta.env.DEV) {
+  window.addEventListener('error', (event) => {
+    if (event.message.includes('current_price') || event.message.includes('original_price')) {
+      console.error('🔴 ERRO DE PREÇO DETECTADO:', {
+        message: event.message,
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno
+      });
+    }
+  });
+}
+
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center p-8">
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl">

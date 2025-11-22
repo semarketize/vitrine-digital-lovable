@@ -21,17 +21,23 @@ export const ProductCard = ({
   const { slug } = useParams();
   const primaryColor = store?.primary_color || "#2563eb";
 
+  // VALIDAÇÃO CRÍTICA: Verificar se produto tem dados válidos
+  if (!product || typeof product.current_price !== 'number' || isNaN(product.current_price)) {
+    console.error('ProductCard: Produto inválido', product);
+    return null;
+  }
+
+  // Valores seguros para usar no componente
+  const currentPrice = product.current_price ?? 0;
+  const originalPrice = product.original_price ?? 0;
+
   const handleCardClick = () => {
     navigate(`/store/${slug}/product/${product.id}`);
   };
 
   const discountPercent =
-    product.original_price && product.original_price > product.current_price
-      ? Math.round(
-          ((product.original_price - product.current_price) /
-            product.original_price) *
-            100
-        )
+    originalPrice > 0 && originalPrice > currentPrice
+      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0;
 
   const imageUrl = product.product_images?.[0]?.image_url || "";
@@ -122,9 +128,9 @@ export const ProductCard = ({
         {/* Price section */}
         <div className="space-y-0.5 mt-auto pt-1">
           {/* Show original price struck out if in promotion */}
-          {product.discount_active && product.original_price && product.original_price > product.current_price && (
+          {product.discount_active && originalPrice > 0 && originalPrice > currentPrice && (
             <p className="text-xs text-slate-400 line-through">
-              De R$ {product.original_price.toFixed(2).replace('.', ',')}
+              De R$ {originalPrice.toFixed(2).replace('.', ',')}
             </p>
           )}
           
@@ -135,7 +141,7 @@ export const ProductCard = ({
               className="text-2xl sm:text-3xl font-bold leading-none"
               style={{ color: primaryColor }}
             >
-              R$ {product.current_price.toFixed(2).replace('.', ',')}
+              R$ {currentPrice.toFixed(2).replace('.', ',')}
             </span>
           </div>
 

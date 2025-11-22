@@ -84,9 +84,21 @@ const Store = () => {
         .select("*, product_images(*), product_categories(*)")
         .eq("store_id", store!.id)
         .eq("is_active", true)
+        .not("current_price", "is", null)
+        .gte("current_price", 0)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+      
+      // Validação adicional no client
+      const validProducts = (data || []).filter(p => {
+        const isValid = typeof p.current_price === 'number' && !isNaN(p.current_price);
+        if (!isValid) {
+          console.warn('Produto inválido filtrado:', p.id, p.name);
+        }
+        return isValid;
+      });
+      
+      return validProducts;
     },
   });
 
