@@ -87,18 +87,49 @@ const ProductDetails = () => {
 
   const handleAddToCart = () => {
     if (!product) return;
-    if (product.has_variants && !selectedVariant) { toast.error("Por favor, selecione todas as opções do produto"); return; }
-    if (isOutOfStock) { toast.error("Produto sem estoque"); return; }
-    if (availableStock !== null && quantity > availableStock) { toast.error(`Apenas ${availableStock} unidades disponíveis`); return; }
-    if (!product.has_variants && product.colors && product.colors.length > 0 && !selectedColor) { toast.error("Por favor, selecione uma cor"); return; }
     
-    const cartItem = { ...product, selectedColor: product.has_variants ? null : selectedColor, variant: selectedVariant, selectedAttributes, finalPrice, quantity };
-    const existingCart = JSON.parse(localStorage.getItem("cart") || "[]");
-    const existingItemIndex = existingCart.findIndex((item: any) => item.id === product.id && item.selectedColor === selectedColor && JSON.stringify(item.selectedAttributes) === JSON.stringify(selectedAttributes));
-    if (existingItemIndex > -1) { existingCart[existingItemIndex].quantity += quantity; } else { existingCart.push(cartItem); }
-    localStorage.setItem("cart", JSON.stringify(existingCart));
+    // Validação de produto e preço
+    if (typeof product.current_price !== 'number' || isNaN(product.current_price)) {
+      toast.error("Erro: Produto com preço inválido");
+      return;
+    }
+    
+    // Validações de variantes
+    if (product.has_variants && !selectedVariant) {
+      toast.error("Por favor, selecione todas as opções do produto");
+      return;
+    }
+    
+    // Validação de estoque
+    if (isOutOfStock) {
+      toast.error("Produto sem estoque");
+      return;
+    }
+    
+    if (availableStock !== null && quantity > availableStock) {
+      toast.error(`Apenas ${availableStock} unidades disponíveis`);
+      return;
+    }
+    
+    // Validação de cor para produtos sem variantes
+    if (!product.has_variants && product.colors && product.colors.length > 0 && !selectedColor) {
+      toast.error("Por favor, selecione uma cor");
+      return;
+    }
+    
+    // Usar CartContext ao invés de localStorage
+    addToCart(
+      product,
+      quantity,
+      selectedVariant ? {
+        ...selectedVariant,
+        attributes: selectedAttributes,
+      } : undefined
+    );
+    
+    // Reset quantidade e mostrar sucesso
+    setQuantity(minimumQty);
     toast.success("Produto adicionado ao carrinho!");
-    navigate(`/store/${slug}`);
   };
 
   const handleShare = async () => {
@@ -111,6 +142,23 @@ const ProductDetails = () => {
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" /></div>;
   if (!product) return <div className="min-h-screen flex items-center justify-center"><p>Produto não encontrado</p></div>;
+  
+  // Validação crítica de produto com preço inválido
+  if (typeof product.current_price !== 'number' || isNaN(product.current_price)) {
+    console.error('ProductDetails: Produto com preço inválido', product);
+    return (
+      <StoreLayout store={store}>
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <Alert variant="destructive" className="max-w-md">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Este produto está com informações inválidas. Por favor, entre em contato com a loja.
+            </AlertDescription>
+          </Alert>
+        </div>
+      </StoreLayout>
+    );
+  }
 
   const images = product.product_images || [];
   const currentImage = images[selectedImageIndex]?.image_url || "";
@@ -136,12 +184,252 @@ const ProductDetails = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {/* Product images - left side */}
           <div className="space-y-4">
-            {/* ... existing image code ... */}
+            {/* Imagem Principal */}
+            <div className="relative aspect-square rounded-xl overflow-hidden bg-white shadow-lg border-2 border-slate-100">
+              {currentImage ? (
+                <img
+                  src={currentImage}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground bg-slate-50">
+                  <span className="text-lg">Sem imagem disponível</span>
+                </div>
+              )}
+              
+              {/* Badges Sobrepostos */}
+              {discountPercent > 0 && (
+                <Badge className="absolute top-4 right-4 bg-red-500 text-white">
+                  {discountPercent}% OFF
+                </Badge>
+              )}
+              {product.is_featured && (
+                <Badge className="absolute top-4 left-4 bg-amber-500 text-white">
+                  ⭐ Destaque
+                </Badge>
+              )}
+            </div>
+
+            {/* Thumbnails */}
+            {images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {images.map((img, idx) => (
+                  <button
+                    key={img.id}
+                    onClick={() => setSelectedImageIndex(idx)}
+                    className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
+                      selectedImageIndex === idx
+                        ? 'border-primary scale-105 shadow-md'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                  >
+                    <img
+                      src={img.image_url}
+                      alt={`${product.name} - ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Product info - right side */}
           <div className="space-y-6">
-            {/* ... existing product info code ... */}
+            {/* Nome do Produto */}
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-2">
+                {product.name}
+              </h1>
+              {product.product_categories?.[0] && (
+                <p className="text-sm text-muted-foreground">
+                  Categoria: {product.product_categories[0].name}
+                </p>
+              )}
+            </div>
+
+            {/* Preços */}
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="text-4xl sm:text-5xl font-bold text-green-600 dark:text-green-500">
+                R$ {finalPrice.toFixed(2)}
+              </div>
+              {finalOriginalPrice && finalOriginalPrice > finalPrice && (
+                <div className="flex flex-col items-start gap-1">
+                  <span className="text-xl text-muted-foreground line-through">
+                    R$ {finalOriginalPrice.toFixed(2)}
+                  </span>
+                  <Badge className="bg-red-500 text-white">
+                    🔥 {discountPercent}% OFF
+                  </Badge>
+                </div>
+              )}
+            </div>
+
+            {/* Condições de Pagamento */}
+            {product.payment_conditions && (
+              <Alert className="border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950">
+                <p className="text-sm text-green-700 dark:text-green-300 font-semibold">
+                  {product.payment_conditions}
+                </p>
+              </Alert>
+            )}
+
+            {/* Descrição */}
+            {product.description && (
+              <div className="border-t border-border pt-4">
+                <h3 className="font-semibold text-lg mb-2">Descrição</h3>
+                <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                  {product.description}
+                </p>
+              </div>
+            )}
+
+            {/* Seletores de Variantes */}
+            {product.has_variants && attributeTypes.length > 0 && (
+              <div className="space-y-4 border-t border-border pt-4">
+                {attributeTypes.map((type: any) => {
+                  const attributeKey = type.name.toLowerCase();
+                  return (
+                    <div key={type.name}>
+                      <h3 className="font-bold mb-3 text-foreground">
+                        {type.name} *
+                      </h3>
+                      <div className="flex gap-2 flex-wrap">
+                        {type.values.map((value: string) => {
+                          const isSelected = selectedAttributes[attributeKey] === value;
+                          const isAvailable = variants?.some((v: any) => {
+                            const attrs = v.attributes as Record<string, string>;
+                            return attrs[attributeKey] === value && v.is_active;
+                          });
+                          
+                          return (
+                            <button
+                              key={value}
+                              onClick={() => handleAttributeChange(type.name, value)}
+                              disabled={!isAvailable}
+                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold transition-all ${
+                                isSelected
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : isAvailable
+                                  ? "border-border hover:border-primary/50 bg-background"
+                                  : "border-border bg-muted text-muted-foreground cursor-not-allowed"
+                              }`}
+                            >
+                              {value}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Cores (Legacy - para produtos sem variantes) */}
+            {!product.has_variants && product.colors && product.colors.length > 0 && (
+              <div className="border-t border-border pt-4">
+                <h3 className="font-bold mb-3">Cores Disponíveis</h3>
+                <div className="flex gap-2 flex-wrap">
+                  {product.colors.map((color: string) => (
+                    <button
+                      key={color}
+                      onClick={() => setSelectedColor(color)}
+                      className={`px-4 py-2.5 rounded-lg border-2 transition-all ${
+                        selectedColor === color
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border hover:border-primary/50 bg-background"
+                      }`}
+                    >
+                      {color}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Estoque */}
+            <StockInfo
+              stockQuantity={availableStock}
+              lowStockThreshold={product.low_stock_threshold}
+            />
+
+            {/* Alertas de Variante */}
+            {product.has_variants && !selectedVariant && Object.keys(selectedAttributes).length > 0 && (
+              <Alert className="border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-orange-700 dark:text-orange-300">
+                  Selecione todas as opções para continuar
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Quantidade */}
+            <div className="border-t border-border pt-4">
+              <h3 className="font-bold mb-3">Quantidade</h3>
+              <div className="flex items-center gap-3 bg-muted rounded-lg p-1 w-fit border-2 border-border">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setQuantity(Math.max(minimumQty, quantity - 1))}
+                  disabled={quantity <= minimumQty}
+                >
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <span className="w-12 text-center font-bold text-lg">{quantity}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setQuantity(quantity + 1)}
+                  disabled={availableStock !== null && quantity >= availableStock}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              {minimumQty > 1 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  Pedido mínimo: {minimumQty} unidades
+                </p>
+              )}
+            </div>
+
+            {/* Botões de Ação */}
+            <div className="flex gap-3 border-t border-border pt-4">
+              <Button
+                className="flex-1 h-14 text-lg font-bold shadow-xl"
+                size="lg"
+                onClick={handleAddToCart}
+                disabled={!canAddToCart}
+                style={{ backgroundColor: primaryColor }}
+              >
+                {isOutOfStock ? "Produto Esgotado" : "Adicionar ao Carrinho"}
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleShare}
+                className="h-14 px-5 border-2"
+              >
+                <Share2 className="h-5 w-5" />
+              </Button>
+            </div>
+
+            {/* Trust Badges */}
+            <div className="grid grid-cols-3 gap-4 pt-6 border-t-2 border-border">
+              <div className="text-center p-3 rounded-lg bg-green-50 border border-green-100 dark:bg-green-950 dark:border-green-800">
+                <div className="text-3xl mb-2">🚚</div>
+                <div className="text-xs font-bold text-green-700 dark:text-green-300">Entrega Rápida</div>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-blue-50 border border-blue-100 dark:bg-blue-950 dark:border-blue-800">
+                <div className="text-3xl mb-2">✅</div>
+                <div className="text-xs font-bold text-blue-700 dark:text-blue-300">Garantia de Qualidade</div>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-purple-50 border border-purple-100 dark:bg-purple-950 dark:border-purple-800">
+                <div className="text-3xl mb-2">💬</div>
+                <div className="text-xs font-bold text-purple-700 dark:text-purple-300">Atendimento Especializado</div>
+              </div>
+            </div>
           </div>
         </div>
       </main>
