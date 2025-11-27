@@ -148,7 +148,7 @@ const Dashboard = () => {
       />
       <div className="flex flex-col gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"}</h1>
+          <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {newOrdersCount > 0 && (
