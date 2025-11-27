@@ -146,19 +146,20 @@ const Dashboard = () => {
         description="Visão geral das suas vendas e métricas"
         noindex={true}
       />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4">
         <div>
           <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {newOrdersCount > 0 && (
             <Button variant="default" size="sm" className="gap-2 animate-pulse" onClick={() => setNewOrdersCount(0)}>
               <Bell className="w-3.5 h-3.5" />
-              {newOrdersCount} {newOrdersCount === 1 ? "novo pedido" : "novos pedidos"}
+              <span className="hidden sm:inline">{newOrdersCount} {newOrdersCount === 1 ? "novo pedido" : "novos pedidos"}</span>
+              <span className="sm:hidden">{newOrdersCount}</span>
             </Button>
           )}
           <Select value={dateRange} onValueChange={setDateRange}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-full sm:w-44">
               <Calendar className="w-3.5 h-3.5 mr-2" />
               <SelectValue />
             </SelectTrigger>
@@ -168,9 +169,9 @@ const Dashboard = () => {
               <SelectItem value="90">Últimos 90 dias</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" className="gap-2" onClick={copyStoreLink}>
+          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial" onClick={copyStoreLink}>
             <Copy className="w-3.5 h-3.5" />
-            Copiar Link
+            <span className="hidden sm:inline">Copiar Link</span>
           </Button>
         </div>
       </div>
