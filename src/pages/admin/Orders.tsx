@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Search, Eye, Download, Plus } from "lucide-react";
+import { Search, Eye, Download, Plus, Phone, Calendar, DollarSign } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   const { data: store } = useQuery({
     queryKey: ["store"],
@@ -135,19 +137,19 @@ const Orders = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Vendas</h1>
-          <p className="text-muted-foreground">Gerencie todos os pedidos da sua loja</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Vendas</h1>
+          <p className="text-muted-foreground text-sm">Gerencie todos os pedidos da sua loja</p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setCreateDialogOpen(true)} className="gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 flex-1 sm:flex-initial" size={isMobile ? "sm" : "default"}>
             <Plus className="w-4 h-4" />
-            Lançar Pedido
+            {!isMobile && "Lançar Pedido"}
           </Button>
-          <Button variant="outline" size="sm" className="gap-2" onClick={exportToCSV}>
+          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial" onClick={exportToCSV}>
             <Download className="w-4 h-4" />
-            Exportar CSV
+            {!isMobile ? "Exportar CSV" : "CSV"}
           </Button>
         </div>
       </div>
@@ -181,70 +183,132 @@ const Orders = () => {
         />
       </div>
 
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Número</TableHead>
-              <TableHead>Cliente</TableHead>
-              <TableHead>Data</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredOrders?.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell className="font-medium">{order.order_number}</TableCell>
-                <TableCell>{order.customer_name}</TableCell>
-                <TableCell>
+{isMobile ? (
+        <div className="space-y-3">
+          {filteredOrders?.map((order) => (
+            <Card key={order.id} className="p-4">
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <div className="font-bold text-sm">{order.order_number}</div>
+                  <div className="text-sm text-muted-foreground">{order.customer_name}</div>
+                </div>
+                {getStatusBadge(order.status)}
+              </div>
+              
+              <div className="space-y-2 text-sm mb-3">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Calendar className="w-4 h-4" />
                   {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                </TableCell>
-                <TableCell>R$ {order.total_amount.toFixed(2)}</TableCell>
-                <TableCell>
-                  <Select
-                    value={order.status}
-                    onValueChange={(value) => handleStatusChange(order.id, value)}
-                  >
-                    <SelectTrigger className="w-[140px]">
-                      <SelectValue>
-                        {getStatusBadge(order.status)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary">Pendente</Badge>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="converted">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="default">Convertido</Badge>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="cancelled">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="destructive">Cancelado</Badge>
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedOrderId(order.id)}
-                  >
-                    <Eye className="h-4 w-4" />
-                  </Button>
-                </TableCell>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Phone className="w-4 h-4" />
+                  {order.customer_phone}
+                </div>
+                <div className="flex items-center gap-2 font-semibold text-green-600">
+                  <DollarSign className="w-4 h-4" />
+                  R$ {order.total_amount.toFixed(2)}
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Select
+                  value={order.status}
+                  onValueChange={(value) => handleStatusChange(order.id, value)}
+                >
+                  <SelectTrigger className="flex-1">
+                    <SelectValue>
+                      {getStatusBadge(order.status)}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">
+                      <Badge variant="secondary">Pendente</Badge>
+                    </SelectItem>
+                    <SelectItem value="converted">
+                      <Badge variant="default">Convertido</Badge>
+                    </SelectItem>
+                    <SelectItem value="cancelled">
+                      <Badge variant="destructive">Cancelado</Badge>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedOrderId(order.id)}
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Número</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead>Data</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Ações</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+            </TableHeader>
+            <TableBody>
+              {filteredOrders?.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell className="font-medium">{order.order_number}</TableCell>
+                  <TableCell>{order.customer_name}</TableCell>
+                  <TableCell>
+                    {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                  </TableCell>
+                  <TableCell>R$ {order.total_amount.toFixed(2)}</TableCell>
+                  <TableCell>
+                    <Select
+                      value={order.status}
+                      onValueChange={(value) => handleStatusChange(order.id, value)}
+                    >
+                      <SelectTrigger className="w-[140px]">
+                        <SelectValue>
+                          {getStatusBadge(order.status)}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="secondary">Pendente</Badge>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="converted">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="default">Convertido</Badge>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="cancelled">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="destructive">Cancelado</Badge>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedOrderId(order.id)}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
 
       <OrderDetailsDialog
         orderId={selectedOrderId}

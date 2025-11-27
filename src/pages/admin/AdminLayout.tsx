@@ -1,14 +1,19 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut, User } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut, User, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useState } from "react";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -59,91 +64,117 @@ const AdminLayout = () => {
     navigate("/admin/preview");
   };
 
+  const SidebarContent = () => (
+    <>
+      <div className="p-4">
+        <div className="flex items-center justify-center">
+          <img 
+            src={vitrineLogo} 
+            alt="Vitrine Digital" 
+            className="h-10 w-auto"
+          />
+        </div>
+      </div>
+
+      <nav className="flex-1 px-3">
+        <div className="space-y-0.5">
+          {navigation.map((item) => (
+            <NavLink
+              key={item.name}
+              to={item.href}
+              end={item.href === "/admin"}
+              onClick={() => isMobile && setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
+                  isActive
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "text-foreground hover:bg-muted"
+                }`
+              }
+            >
+              <item.icon className="w-4 h-4" />
+              {item.name}
+            </NavLink>
+          ))}
+        </div>
+
+        {store && (
+          <div className="mt-6 p-3 border rounded-md bg-muted/40">
+            <div className="text-xs font-semibold mb-2 text-muted-foreground">SUA VITRINE</div>
+            <div className="flex items-center gap-2 mb-2">
+              {store.logo_url ? (
+                <img src={store.logo_url} alt={store.name} className="w-8 h-8 rounded object-cover" />
+              ) : (
+                <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
+                  {store.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-xs truncate">{store.name}</div>
+                <div className="text-[10px] text-muted-foreground">Ativa</div>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Button variant="outline" size="sm" className="w-full gap-2 h-7 text-xs" onClick={copyStoreLink}>
+                <Copy className="w-3 h-3" />
+                Copiar Link
+              </Button>
+              <Button variant="outline" size="sm" className="w-full gap-2 h-7 text-xs" onClick={viewStore}>
+                <Eye className="w-3 h-3" />
+                Preview
+              </Button>
+            </div>
+          </div>
+        )}
+      </nav>
+
+      <div className="p-3 border-t border-border">
+        <div className="flex items-center gap-2">
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+              {user?.email?.charAt(0).toUpperCase() || "U"}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-xs truncate">{user?.email?.split("@")[0] || "Usuário"}</div>
+            <div className="text-[10px] text-muted-foreground truncate">{user?.email || ""}</div>
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleLogout}>
+            <LogOut className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50/50">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 h-screen w-56 bg-background border-r border-border flex flex-col">
-        <div className="p-4">
-          <div className="flex items-center justify-center">
-            <img 
-              src={vitrineLogo} 
-              alt="Vitrine Digital" 
-              className="h-10 w-auto"
-            />
-          </div>
-        </div>
-
-        <nav className="flex-1 px-3">
-          <div className="space-y-0.5">
-            {navigation.map((item) => (
-              <NavLink
-                key={item.name}
-                to={item.href}
-                end={item.href === "/admin"}
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
-                    isActive
-                      ? "bg-primary text-primary-foreground font-medium"
-                      : "text-foreground hover:bg-muted"
-                  }`
-                }
-              >
-                <item.icon className="w-4 h-4" />
-                {item.name}
-              </NavLink>
-            ))}
-          </div>
-
-          {store && (
-            <div className="mt-6 p-3 border rounded-md bg-muted/40">
-              <div className="text-xs font-semibold mb-2 text-muted-foreground">SUA VITRINE</div>
-              <div className="flex items-center gap-2 mb-2">
-                {store.logo_url ? (
-                  <img src={store.logo_url} alt={store.name} className="w-8 h-8 rounded object-cover" />
-                ) : (
-                  <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
-                    {store.name.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-xs truncate">{store.name}</div>
-                  <div className="text-[10px] text-muted-foreground">Ativa</div>
-                </div>
+      {/* Mobile Header */}
+      {isMobile && (
+        <header className="fixed top-0 left-0 right-0 h-14 bg-background border-b border-border z-50 flex items-center px-4">
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="mr-3">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0">
+              <div className="h-full flex flex-col">
+                <SidebarContent />
               </div>
-              <div className="space-y-1">
-                <Button variant="outline" size="sm" className="w-full gap-2 h-7 text-xs" onClick={copyStoreLink}>
-                  <Copy className="w-3 h-3" />
-                  Copiar Link
-                </Button>
-                <Button variant="outline" size="sm" className="w-full gap-2 h-7 text-xs" onClick={viewStore}>
-                  <Eye className="w-3 h-3" />
-                  Preview
-                </Button>
-              </div>
-            </div>
-          )}
-        </nav>
+            </SheetContent>
+          </Sheet>
+          <img src={vitrineLogo} alt="Vitrine Digital" className="h-8 w-auto" />
+        </header>
+      )}
 
-        <div className="p-3 border-t border-border">
-          <div className="flex items-center gap-2">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                {user?.email?.charAt(0).toUpperCase() || "U"}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-xs truncate">{user?.email?.split("@")[0] || "Usuário"}</div>
-              <div className="text-[10px] text-muted-foreground truncate">{user?.email || ""}</div>
-            </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleLogout}>
-              <LogOut className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-56 bg-background border-r border-border flex-col">
+        <SidebarContent />
       </aside>
 
       {/* Main Content */}
-      <main className="ml-56 p-6">
+      <main className={`p-6 ${isMobile ? 'pt-20' : 'lg:ml-56'}`}>
         <Outlet />
       </main>
     </div>
