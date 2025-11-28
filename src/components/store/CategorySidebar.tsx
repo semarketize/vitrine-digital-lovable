@@ -1,8 +1,7 @@
 import { useState, Fragment } from "react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { useNavigate, useParams } from "react-router-dom";
 
 interface CategoryNode {
@@ -106,27 +105,27 @@ export const CategorySidebar = ({
       <div key={category.id}>
         <button
           onClick={() => handleSelectCategory(category)}
-          className={`w-full flex items-center justify-between py-3.5 text-left transition-all duration-200 relative ${
+          className={`w-full flex items-center justify-between py-3 text-left transition-all duration-150 relative ${
             isSelected
-              ? "bg-slate-50 font-medium text-slate-900"
-              : "hover:bg-slate-50/50 font-normal text-slate-700"
+              ? "bg-slate-50 font-semibold text-slate-900"
+              : "hover:bg-slate-50/70 font-normal text-slate-700"
           }`}
           style={{
-            paddingLeft: `${20 + level * 16}px`,
-            paddingRight: '20px',
-            borderLeft: isSelected ? `3px solid ${primaryColor}` : '3px solid transparent'
+            paddingLeft: `${24 + level * 20}px`,
+            paddingRight: '24px',
+            borderLeft: isSelected ? `4px solid ${primaryColor}` : '4px solid transparent'
           }}
         >
-          <span className={`flex-1 truncate ${level > 0 ? 'text-sm' : 'text-base'}`}>
+          <span className={`flex-1 truncate ${level > 0 ? 'text-sm' : 'text-[15px]'}`}>
             {category.name}
           </span>
           {hasSubcategories && (
             <button
               onClick={(e) => handleToggleExpand(category.id, e)}
-              className="ml-2 text-slate-400 hover:text-slate-600 transition-colors text-xs"
+              className="ml-2 text-slate-400 hover:text-slate-700 transition-colors"
               aria-label={isExpanded ? "Recolher" : "Expandir"}
             >
-              {isExpanded ? '‹' : '›'}
+              <span className="text-base">{isExpanded ? '−' : '+'}</span>
             </button>
           )}
         </button>
@@ -145,38 +144,34 @@ export const CategorySidebar = ({
     <Sheet open={isOpen} onOpenChange={onClose}>
       <SheetContent
         side="left"
-        className="w-80 sm:w-96 bg-white border-r border-slate-200 flex flex-col overflow-hidden p-0"
+        className="w-80 sm:w-96 bg-white flex flex-col overflow-hidden p-0"
       >
-        <SheetHeader className="px-6 py-6 border-b border-slate-100 flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <SheetTitle className="text-left text-xl font-light text-slate-900 tracking-wide">
-              Categorias
-            </SheetTitle>
-            <button
-              onClick={onClose}
-              className="p-1.5 hover:bg-slate-50 rounded-full transition-colors"
-              aria-label="Fechar"
-            >
-              <X className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
-            </button>
-          </div>
-        </SheetHeader>
+        {/* Custom Header - only close button */}
+        <div className="flex items-center justify-end px-4 py-4 flex-shrink-0">
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-slate-100 rounded-full transition-colors"
+            aria-label="Fechar menu"
+          >
+            <X className="w-5 h-5 text-slate-600" />
+          </button>
+        </div>
 
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto pt-2">
           {/* Breadcrumb navigation */}
           {breadcrumb.length > 0 && (
-            <div className="px-5 py-3 bg-slate-50/50 border-b border-slate-100">
+            <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 mb-2">
               <div className="flex items-center gap-1.5 text-xs flex-wrap">
                 <button
                   onClick={() => handleSelectCategory(null)}
-                  className="text-slate-500 hover:text-slate-900 transition-colors"
+                  className="text-slate-600 hover:text-slate-900 transition-colors font-medium"
                 >
-                  Todas
+                  Início
                 </button>
                 {breadcrumb.map((crumb, index) => (
                   <Fragment key={crumb.id}>
-                    <span className="text-slate-300">›</span>
+                    <span className="text-slate-400">/</span>
                     <button
                       onClick={() => {
                         const findCat = (cats: CategoryNode[]): CategoryNode | null => {
@@ -194,8 +189,8 @@ export const CategorySidebar = ({
                       }}
                       className={`transition-colors ${
                         index === breadcrumb.length - 1 
-                          ? "text-slate-900 font-medium" 
-                          : "text-slate-500 hover:text-slate-900"
+                          ? "text-slate-900 font-semibold" 
+                          : "text-slate-600 hover:text-slate-900 font-medium"
                       }`}
                     >
                       {crumb.name}
@@ -207,25 +202,25 @@ export const CategorySidebar = ({
           )}
 
           {/* Categories section */}
-          <div className="py-3">
+          <div className="pb-4">
             {/* All categories button */}
             <button
               onClick={() => handleSelectCategory(null)}
-              className={`w-full flex items-center py-3.5 text-left transition-all duration-200 relative ${
+              className={`w-full flex items-center py-3 text-left transition-all duration-150 relative ${
                 selectedCategory === null
-                  ? "bg-slate-50 font-medium text-slate-900"
-                  : "hover:bg-slate-50/50 font-normal text-slate-700"
+                  ? "bg-slate-50 font-semibold text-slate-900"
+                  : "hover:bg-slate-50/70 font-normal text-slate-700"
               }`}
               style={{
-                paddingLeft: '20px',
-                paddingRight: '20px',
-                borderLeft: selectedCategory === null ? `3px solid ${primaryColor}` : '3px solid transparent'
+                paddingLeft: '24px',
+                paddingRight: '24px',
+                borderLeft: selectedCategory === null ? `4px solid ${primaryColor}` : '4px solid transparent'
               }}
             >
-              <span className="flex-1 text-base">Todas as Categorias</span>
+              <span className="flex-1">Todas as Categorias</span>
             </button>
 
-            <div className="h-px bg-slate-100 my-3" />
+            <div className="h-px bg-slate-200 my-4" />
 
             {/* Category tree */}
             <div>
@@ -236,17 +231,17 @@ export const CategorySidebar = ({
           {/* Gender filter section (conditional) */}
           {store?.enable_gender_filter && (
             <>
-              <div className="h-px bg-slate-100 my-3" />
-              <div className="px-5 py-4">
-                <h4 className="font-medium text-slate-900 mb-3 text-sm tracking-wide">
-                  Filtrar por Gênero
+              <div className="h-px bg-slate-200 my-4" />
+              <div className="px-6 py-4">
+                <h4 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wider">
+                  Gênero
                 </h4>
 
-                <div className="flex flex-wrap gap-3">
+                <div className="space-y-3">
                   {["Masculino", "Feminino", "Unissex"].map((gender) => (
                     <label
                       key={gender}
-                      className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                      className="flex items-center gap-3 cursor-pointer group"
                       htmlFor={`gender-${gender}`}
                     >
                       <Checkbox
@@ -258,7 +253,7 @@ export const CategorySidebar = ({
                           borderColor: genderFilters.includes(gender) ? primaryColor : undefined
                         }}
                       />
-                      <span className="text-sm text-slate-700">
+                      <span className="text-sm text-slate-700 group-hover:text-slate-900 transition-colors">
                         {gender}
                       </span>
                     </label>
@@ -269,9 +264,9 @@ export const CategorySidebar = ({
           )}
 
           {/* About us link */}
-          <div className="mt-auto pt-4 pb-6 px-5 border-t border-slate-100">
+          <div className="mt-auto pt-6 pb-8 px-6 border-t border-slate-200">
             <button
-              className="text-sm text-slate-500 hover:text-slate-900 transition-colors"
+              className="text-sm text-slate-600 hover:text-slate-900 transition-colors font-medium"
               onClick={() => {
                 navigate(`/store/${slug}/about`);
                 onClose();
