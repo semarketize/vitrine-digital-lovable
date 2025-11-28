@@ -90,17 +90,17 @@ const Products = () => {
         description="Gerencie o catálogo da sua loja"
         noindex={true}
       />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold">Produtos</h1>
           <p className="text-muted-foreground">Gerencie o catálogo da sua loja</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setIsCategoryDialogOpen(true)}>
+        <div className="flex flex-col gap-2 sm:flex-row w-full sm:w-auto">
+          <Button variant="outline" onClick={() => setIsCategoryDialogOpen(true)} className="w-full sm:w-auto">
             <FolderPlus className="mr-2 h-4 w-4" />
             Nova Categoria
           </Button>
-          <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }}>
+          <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
             Novo Produto
           </Button>
