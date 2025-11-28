@@ -1,10 +1,20 @@
 import { useState } from "react";
-import { Search, Eye, Download, Plus, Phone, Calendar, DollarSign } from "lucide-react";
+import { Search, Eye, Download, Plus, Phone, Calendar, DollarSign, Trash2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -32,6 +42,7 @@ const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
   const isMobile = useIsMobile();
 
   const { data: store } = useQuery({
@@ -99,6 +110,26 @@ const Orders = () => {
     } catch (error) {
       console.error("Error updating status:", error);
       toast.error("Erro ao atualizar status");
+    }
+  };
+
+  const handleDeleteOrder = async () => {
+    if (!deleteOrderId) return;
+
+    try {
+      const { error } = await supabase
+        .from("orders")
+        .delete()
+        .eq("id", deleteOrderId);
+
+      if (error) throw error;
+
+      toast.success("Pedido excluído com sucesso!");
+      setDeleteOrderId(null);
+      refetch();
+    } catch (error) {
+      console.error("Error deleting order:", error);
+      toast.error("Erro ao excluir pedido");
     }
   };
 
@@ -239,6 +270,14 @@ const Orders = () => {
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDeleteOrderId(order.id)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
             </Card>
           ))}
@@ -295,13 +334,25 @@ const Orders = () => {
                     </Select>
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedOrderId(order.id)}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedOrderId(order.id)}
+                        title="Ver detalhes"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteOrderId(order.id)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        title="Excluir pedido"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -315,6 +366,7 @@ const Orders = () => {
         open={!!selectedOrderId}
         onOpenChange={(open) => !open && setSelectedOrderId(null)}
         onRefetch={refetch}
+        onDelete={(orderId) => setDeleteOrderId(orderId)}
       />
 
       <CreateOrderDialog
@@ -323,6 +375,27 @@ const Orders = () => {
         storeId={store?.id}
         onSuccess={refetch}
       />
+
+      <AlertDialog open={!!deleteOrderId} onOpenChange={(open) => !open && setDeleteOrderId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir este pedido? Esta ação não pode ser desfeita.
+              Todos os itens e informações do pedido serão permanentemente removidos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteOrder}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir Pedido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
