@@ -146,19 +146,8 @@ export const CategorySidebar = ({
         side="left"
         className="w-80 sm:w-96 bg-white flex flex-col overflow-hidden p-0"
       >
-        {/* Custom Header - only close button */}
-        <div className="flex items-center justify-end px-4 py-4 flex-shrink-0">
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-            aria-label="Fechar menu"
-          >
-            <X className="w-5 h-5 text-slate-600" />
-          </button>
-        </div>
-
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto pt-2">
+        <div className="flex-1 overflow-y-auto pt-6">
           {/* Breadcrumb navigation */}
           {breadcrumb.length > 0 && (
             <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 mb-2">
