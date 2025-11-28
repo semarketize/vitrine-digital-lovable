@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
@@ -15,6 +15,7 @@ import { LoadingProductCard } from "@/components/ui/loading-skeleton";
 
 const Store = () => {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   
   // UI States
   const [searchQuery, setSearchQuery] = useState("");
@@ -23,6 +24,14 @@ const Store = () => {
   // Filter States
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [genderFilters, setGenderFilters] = useState<string[]>([]);
+
+  // Read category from URL on mount
+  useEffect(() => {
+    const categoryFromUrl = searchParams.get("category");
+    if (categoryFromUrl) {
+      setSelectedCategory(categoryFromUrl);
+    }
+  }, [searchParams]);
 
   // Fetch store data
   const { data: store, isLoading: isLoadingStore } = useQuery({

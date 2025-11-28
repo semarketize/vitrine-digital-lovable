@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,14 @@ import TrustSeals from "@/components/store/TrustSeals";
 import { StockInfo } from "@/components/store/StockInfo";
 import { useProductVariants } from "@/hooks/use-product-variants";
 import { useCart } from "@/contexts/CartContext";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 const ProductDetails = () => {
   const { slug, productId } = useParams();
@@ -35,7 +43,30 @@ const ProductDetails = () => {
     queryKey: ["product", productId],
     enabled: !!productId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("*, product_images(*), product_categories(*)").eq("id", productId).single();
+      const { data, error } = await supabase
+        .from("products")
+        .select("*, product_images(*), product_categories(*)")
+        .eq("id", productId)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch parent category if product has a category with parent
+  const { data: parentCategory } = useQuery({
+    queryKey: ["parent-category", product?.product_categories?.[0]?.parent_category_id],
+    enabled: !!product?.product_categories?.[0]?.parent_category_id,
+    queryFn: async () => {
+      const parentId = product?.product_categories?.[0]?.parent_category_id;
+      if (!parentId) return null;
+      
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("*")
+        .eq("id", parentId)
+        .single();
+      
       if (error) throw error;
       return data;
     },
@@ -170,15 +201,51 @@ const ProductDetails = () => {
       
       <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
         <TrustSeals store={store} />
-        <div className="flex items-center justify-between mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate(`/store/${slug}`)}
-            className="flex items-center gap-2 hover:bg-slate-100"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Voltar para a loja
-          </Button>
+        
+        {/* Breadcrumb Navigation */}
+        <div className="mb-6">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to={`/store/${slug}`} className="flex items-center gap-1">
+                    {store?.name || "Loja"}
+                  </Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              
+              {parentCategory && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink asChild>
+                      <Link to={`/store/${slug}?category=${parentCategory.id}`}>
+                        {parentCategory.name}
+                      </Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                </>
+              )}
+              
+              {product.product_categories?.[0] && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink asChild>
+                      <Link to={`/store/${slug}?category=${product.product_categories[0].id}`}>
+                        {product.product_categories[0].name}
+                      </Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                </>
+              )}
+              
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{product.name}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
