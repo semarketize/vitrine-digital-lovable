@@ -7,15 +7,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Trash2 } from "lucide-react";
 
 interface OrderDetailsDialogProps {
   orderId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRefetch: () => void;
+  onDelete: (orderId: string) => void;
 }
 
-export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch }: OrderDetailsDialogProps) => {
+export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onDelete }: OrderDetailsDialogProps) => {
   const { data: order } = useQuery({
     queryKey: ["order", orderId],
     enabled: !!orderId,
@@ -139,8 +141,24 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch }: O
             </div>
           </div>
 
-          <div className="text-xs text-muted-foreground">
-            Criado em {format(new Date(order.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+          <Separator />
+
+          <div className="flex items-center justify-between">
+            <div className="text-xs text-muted-foreground">
+              Criado em {format(new Date(order.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+            </div>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                onDelete(order.id);
+                onOpenChange(false);
+              }}
+              className="gap-2"
+            >
+              <Trash2 className="h-4 w-4" />
+              Excluir Pedido
+            </Button>
           </div>
         </div>
       </DialogContent>
