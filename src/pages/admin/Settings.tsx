@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
 import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
 
 const Settings = () => {
+  const isMobile = useIsMobile();
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
@@ -131,6 +133,9 @@ const Settings = () => {
       .update({
         whatsapp: formData.get("whatsapp") as string,
         address: formData.get("address") as string || null,
+        city: formData.get("city") as string || null,
+        zip_code: formData.get("zip_code") as string || null,
+        business_segment: formData.get("business_segment") as string || null,
       })
       .eq("id", store.id);
 
@@ -407,35 +412,40 @@ const Settings = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6 p-4 md:p-0">
       <div>
-        <h1 className="text-3xl font-bold mb-2">Configurações da Loja</h1>
-        <p className="text-muted-foreground">Gerencie as configurações da sua loja</p>
+        <h1 className="text-2xl md:text-3xl font-bold mb-1 md:mb-2">Configurações da Loja</h1>
+        <p className="text-sm md:text-base text-muted-foreground">Gerencie as configurações da sua loja</p>
       </div>
 
-      <Tabs defaultValue="basic" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="basic" className="gap-2">
-            <Store className="w-4 h-4" />
-            Dados Básicos
-          </TabsTrigger>
-          <TabsTrigger value="contact" className="gap-2">
-            <Phone className="w-4 h-4" />
-            Contato
-          </TabsTrigger>
-          <TabsTrigger value="delivery" className="gap-2">
-            <Truck className="w-4 h-4" />
-            Entrega
-          </TabsTrigger>
-          <TabsTrigger value="appearance" className="gap-2">
-            <Palette className="w-4 h-4" />
-            Aparência
-          </TabsTrigger>
-          <TabsTrigger value="marketing" className="gap-2">
-            <BarChart3 className="w-4 h-4" />
-            Marketing
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="basic" className="space-y-4 md:space-y-6">
+        <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+          <TabsList className="w-max md:w-auto">
+            <TabsTrigger value="basic" className="gap-1.5 text-xs md:text-sm">
+              <Store className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              {!isMobile && "Dados Básicos"}
+              {isMobile && "Básico"}
+            </TabsTrigger>
+            <TabsTrigger value="contact" className="gap-1.5 text-xs md:text-sm">
+              <Phone className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              Contato
+            </TabsTrigger>
+            <TabsTrigger value="delivery" className="gap-1.5 text-xs md:text-sm">
+              <Truck className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              Entrega
+            </TabsTrigger>
+            <TabsTrigger value="appearance" className="gap-1.5 text-xs md:text-sm">
+              <Palette className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              {!isMobile && "Aparência"}
+              {isMobile && "Visual"}
+            </TabsTrigger>
+            <TabsTrigger value="marketing" className="gap-1.5 text-xs md:text-sm">
+              <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              {!isMobile && "Marketing"}
+              {isMobile && "Anúncios"}
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="basic">
           <form onSubmit={handleSaveBasic}>
@@ -485,12 +495,39 @@ const Settings = () => {
                   </p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="address">Endereço</Label>
-                  <Textarea id="address" name="address" rows={3} defaultValue={store?.address || ""} placeholder="Rua, número, bairro, cidade" />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="city" className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" />
+                      Cidade
+                    </Label>
+                    <Input id="city" name="city" defaultValue={store?.city || ""} placeholder="Ex: São Paulo" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="zip_code">CEP</Label>
+                    <Input id="zip_code" name="zip_code" defaultValue={store?.zip_code || ""} placeholder="00000-000" />
+                  </div>
                 </div>
 
-                <Button type="submit" disabled={isSaving}>
+                <div className="space-y-2">
+                  <Label htmlFor="address">Endereço Completo</Label>
+                  <Textarea id="address" name="address" rows={3} defaultValue={store?.address || ""} placeholder="Rua, número, bairro" />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="business_segment">Segmento do Negócio</Label>
+                  <Input 
+                    id="business_segment" 
+                    name="business_segment" 
+                    defaultValue={store?.business_segment || ""} 
+                    placeholder="Ex: Moda, Eletrônicos, Alimentos" 
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Descreva o tipo de produto que você vende
+                  </p>
+                </div>
+
+                <Button type="submit" disabled={isSaving} className="w-full md:w-auto">
                   {isSaving ? "Salvando..." : "Salvar Alterações"}
                 </Button>
               </CardContent>
