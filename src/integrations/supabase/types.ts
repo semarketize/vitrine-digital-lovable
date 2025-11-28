@@ -733,6 +733,8 @@ export type Database = {
           about_vision: string | null
           address: string | null
           business_hours: Json | null
+          business_segment: string | null
+          city: string | null
           cnpj: string | null
           contact_email: string | null
           created_at: string | null
@@ -758,6 +760,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
           whatsapp: string
+          zip_code: string | null
         }
         Insert: {
           about_mission?: string | null
@@ -765,6 +768,8 @@ export type Database = {
           about_vision?: string | null
           address?: string | null
           business_hours?: Json | null
+          business_segment?: string | null
+          city?: string | null
           cnpj?: string | null
           contact_email?: string | null
           created_at?: string | null
@@ -790,6 +795,7 @@ export type Database = {
           updated_at?: string | null
           user_id: string
           whatsapp: string
+          zip_code?: string | null
         }
         Update: {
           about_mission?: string | null
@@ -797,6 +803,8 @@ export type Database = {
           about_vision?: string | null
           address?: string | null
           business_hours?: Json | null
+          business_segment?: string | null
+          city?: string | null
           cnpj?: string | null
           contact_email?: string | null
           created_at?: string | null
@@ -822,6 +830,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
           whatsapp?: string
+          zip_code?: string | null
         }
         Relationships: []
       }
