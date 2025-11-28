@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search, FolderPlus, Package } from "lucide-react";
+import { Plus, Search, FolderTree, Package } from "lucide-react";
 import { SEOHead } from "@/components/SEOHead";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,7 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductCard } from "@/components/admin/ProductCard";
 import { ProductDialog } from "@/components/admin/ProductDialog";
-import { CategoryDialog } from "@/components/admin/CategoryDialog";
+import { CategoryManager } from "@/components/admin/CategoryManager";
 
 const Products = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -97,8 +97,8 @@ const Products = () => {
         </div>
         <div className="flex flex-col gap-2 sm:flex-row w-full sm:w-auto">
           <Button variant="outline" onClick={() => setIsCategoryDialogOpen(true)} className="w-full sm:w-auto">
-            <FolderPlus className="mr-2 h-4 w-4" />
-            Nova Categoria
+            <FolderTree className="mr-2 h-4 w-4" />
+            Gerenciar Categorias
           </Button>
           <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }} className="w-full sm:w-auto">
             <Plus className="mr-2 h-4 w-4" />
@@ -188,7 +188,7 @@ const Products = () => {
         onSuccess={refetch}
       />
 
-      <CategoryDialog
+      <CategoryManager
         open={isCategoryDialogOpen}
         onOpenChange={setIsCategoryDialogOpen}
         storeId={store?.id}
