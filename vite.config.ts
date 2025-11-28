@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => ({
     terserOptions: {
       compress: {
         drop_console: mode === 'production',
+        dead_code: true,
+        unused: true,
       },
     },
   },
