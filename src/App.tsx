@@ -20,8 +20,10 @@ import Store from "./pages/Store";
 import AboutStore from "./pages/AboutStore";
 import ProductDetails from "./pages/ProductDetails";
 import AdminLayout from "./pages/admin/AdminLayout";
+import SuperAdminLayout from "./pages/superadmin/SuperAdminLayout";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { SuperAdminRoute } from "./components/SuperAdminRoute";
 
 // Lazy load admin pages for better performance
 const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
@@ -32,6 +34,9 @@ const Coupons = lazy(() => import("./pages/admin/Coupons"));
 const Profile = lazy(() => import("./pages/admin/Profile"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
 const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
+
+// Lazy load super admin pages
+const SuperAdminDashboard = lazy(() => import("./pages/superadmin/Dashboard"));
 
 const queryClient = new QueryClient();
 
@@ -104,6 +109,11 @@ const App = () => (
                 <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
               </Route>
               <Route path="/admin/preview" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><StorePreview /></Suspense></ProtectedRoute>} />
+              
+              {/* Super Admin routes */}
+              <Route path="/superadmin" element={<SuperAdminRoute><SuperAdminLayout /></SuperAdminRoute>}>
+                <Route index element={<Suspense fallback={<LoadingFallback />}><SuperAdminDashboard /></Suspense>} />
+              </Route>
               
               {/* Marketplace routes (dynamic, must be last) */}
               <Route path="/" element={<Marketplace />} />
