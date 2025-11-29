@@ -16,7 +16,37 @@ import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
 import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { cn } from "@/lib/utils";
+import { cn, normalizeCity } from "@/lib/utils";
+
+const BRAZILIAN_STATES = [
+  { uf: "AC", name: "Acre" },
+  { uf: "AL", name: "Alagoas" },
+  { uf: "AP", name: "Amapá" },
+  { uf: "AM", name: "Amazonas" },
+  { uf: "BA", name: "Bahia" },
+  { uf: "CE", name: "Ceará" },
+  { uf: "DF", name: "Distrito Federal" },
+  { uf: "ES", name: "Espírito Santo" },
+  { uf: "GO", name: "Goiás" },
+  { uf: "MA", name: "Maranhão" },
+  { uf: "MT", name: "Mato Grosso" },
+  { uf: "MS", name: "Mato Grosso do Sul" },
+  { uf: "MG", name: "Minas Gerais" },
+  { uf: "PA", name: "Pará" },
+  { uf: "PB", name: "Paraíba" },
+  { uf: "PR", name: "Paraná" },
+  { uf: "PE", name: "Pernambuco" },
+  { uf: "PI", name: "Piauí" },
+  { uf: "RJ", name: "Rio de Janeiro" },
+  { uf: "RN", name: "Rio Grande do Norte" },
+  { uf: "RS", name: "Rio Grande do Sul" },
+  { uf: "RO", name: "Rondônia" },
+  { uf: "RR", name: "Roraima" },
+  { uf: "SC", name: "Santa Catarina" },
+  { uf: "SP", name: "São Paulo" },
+  { uf: "SE", name: "Sergipe" },
+  { uf: "TO", name: "Tocantins" },
+];
 
 const Settings = () => {
   const isMobile = useIsMobile();
@@ -25,6 +55,8 @@ const Settings = () => {
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
   const [isCityFeeDialogOpen, setIsCityFeeDialogOpen] = useState(false);
   const [minimumOrderEnabled, setMinimumOrderEnabled] = useState(false);
+  const [stateValue, setStateValue] = useState("");
+  const [stateOpen, setStateOpen] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
   const [cityValue, setCityValue] = useState("");
 
@@ -112,12 +144,15 @@ const Settings = () => {
     },
   });
 
-  // Initialize city value when store data loads
+  // Initialize city and state values when store data loads
   useEffect(() => {
     if (store?.city) {
       setCityValue(store.city);
     }
-  }, [store?.city]);
+    if (store?.state) {
+      setStateValue(store.state);
+    }
+  }, [store?.city, store?.state]);
 
   const handleSaveBasic = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -156,6 +191,12 @@ const Settings = () => {
     const zipCode = formData.get("zip_code") as string;
 
     // Validação de campos obrigatórios
+    if (!stateValue) {
+      toast.error("Estado é obrigatório");
+      setIsSaving(false);
+      return;
+    }
+
     if (!cityValue || cityValue.trim() === "") {
       toast.error("Cidade é obrigatória");
       setIsSaving(false);
@@ -168,12 +209,16 @@ const Settings = () => {
       return;
     }
 
+    // Normaliza a cidade antes de salvar (Title Case)
+    const normalizedCity = normalizeCity(cityValue);
+
     const { error } = await supabase
       .from("stores")
       .update({
         whatsapp: formData.get("whatsapp") as string,
         address: formData.get("address") as string || null,
-        city: cityValue,
+        state: stateValue,
+        city: normalizedCity,
         zip_code: zipCode,
         business_segment: formData.get("business_segment") as string || null,
       })
@@ -535,6 +580,53 @@ const Settings = () => {
                   </p>
                 </div>
 
+                <div className="space-y-2">
+                  <Label>Estado *</Label>
+                  <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={stateOpen}
+                        className="w-full justify-between"
+                      >
+                        {stateValue 
+                          ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
+                          : "Selecione o estado..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Buscar estado..." />
+                        <CommandList>
+                          <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
+                          <CommandGroup>
+                            {BRAZILIAN_STATES.map((state) => (
+                              <CommandItem
+                                key={state.uf}
+                                value={`${state.uf} ${state.name}`}
+                                onSelect={() => {
+                                  setStateValue(state.uf);
+                                  setStateOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    stateValue === state.uf ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {state.uf} - {state.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1.5">
@@ -549,7 +641,7 @@ const Settings = () => {
                           aria-expanded={cityOpen}
                           className="w-full justify-between"
                         >
-                          {cityValue || "Selecione ou digite uma cidade..."}
+                          {cityValue || "Digite a cidade..."}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
@@ -591,7 +683,7 @@ const Settings = () => {
                       </PopoverContent>
                     </Popover>
                     <p className="text-xs text-muted-foreground">
-                      Selecione a cidade da sua loja para aparecer no marketplace
+                      Cidade será normalizada automaticamente ao salvar
                     </p>
                   </div>
                   <div className="space-y-2">

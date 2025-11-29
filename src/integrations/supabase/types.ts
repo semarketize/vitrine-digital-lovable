@@ -793,6 +793,7 @@ export type Database = {
           shipping_calculation_method: string | null
           shipping_policy: string | null
           slug: string
+          state: string | null
           updated_at: string | null
           user_id: string
           whatsapp: string
@@ -828,6 +829,7 @@ export type Database = {
           shipping_calculation_method?: string | null
           shipping_policy?: string | null
           slug: string
+          state?: string | null
           updated_at?: string | null
           user_id: string
           whatsapp: string
@@ -863,6 +865,7 @@ export type Database = {
           shipping_calculation_method?: string | null
           shipping_policy?: string | null
           slug?: string
+          state?: string | null
           updated_at?: string | null
           user_id?: string
           whatsapp?: string

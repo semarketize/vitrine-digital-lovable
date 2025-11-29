@@ -8,9 +8,42 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Store, ArrowLeft } from "lucide-react";
+import { Store, ArrowLeft, Check, ChevronsUpDown } from "lucide-react";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { SEOHead } from "@/components/SEOHead";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { cn, normalizeCity } from "@/lib/utils";
+
+const BRAZILIAN_STATES = [
+  { uf: "AC", name: "Acre" },
+  { uf: "AL", name: "Alagoas" },
+  { uf: "AP", name: "Amapá" },
+  { uf: "AM", name: "Amazonas" },
+  { uf: "BA", name: "Bahia" },
+  { uf: "CE", name: "Ceará" },
+  { uf: "DF", name: "Distrito Federal" },
+  { uf: "ES", name: "Espírito Santo" },
+  { uf: "GO", name: "Goiás" },
+  { uf: "MA", name: "Maranhão" },
+  { uf: "MT", name: "Mato Grosso" },
+  { uf: "MS", name: "Mato Grosso do Sul" },
+  { uf: "MG", name: "Minas Gerais" },
+  { uf: "PA", name: "Pará" },
+  { uf: "PB", name: "Paraíba" },
+  { uf: "PR", name: "Paraná" },
+  { uf: "PE", name: "Pernambuco" },
+  { uf: "PI", name: "Piauí" },
+  { uf: "RJ", name: "Rio de Janeiro" },
+  { uf: "RN", name: "Rio Grande do Norte" },
+  { uf: "RS", name: "Rio Grande do Sul" },
+  { uf: "RO", name: "Rondônia" },
+  { uf: "RR", name: "Roraima" },
+  { uf: "SC", name: "Santa Catarina" },
+  { uf: "SP", name: "São Paulo" },
+  { uf: "SE", name: "Sergipe" },
+  { uf: "TO", name: "Tocantins" },
+];
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -26,6 +59,7 @@ const signupSchema = z.object({
     .trim()
     .min(10, "WhatsApp deve ter no mínimo 10 caracteres")
     .regex(/^[0-9]+$/, "WhatsApp deve conter apenas números"),
+  state: z.string().min(2, "Estado é obrigatório"),
   city: z.string()
     .trim()
     .min(2, "Cidade é obrigatória")
@@ -61,6 +95,8 @@ export default function ParaEmpresas() {
   const [signupPassword, setSignupPassword] = useState("");
   const [storeName, setStoreName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [stateValue, setStateValue] = useState("");
+  const [stateOpen, setStateOpen] = useState(false);
   const [city, setCity] = useState("");
   const [businessSegment, setBusinessSegment] = useState("");
   const [description, setDescription] = useState("");
@@ -127,6 +163,7 @@ export default function ParaEmpresas() {
     const result = signupSchema.safeParse({
       storeName,
       whatsapp,
+      state: stateValue,
       city,
       businessSegment,
       description: description || undefined,
@@ -175,7 +212,8 @@ export default function ParaEmpresas() {
           name: result.data.storeName,
           slug: slug,
           whatsapp: result.data.whatsapp,
-          city: result.data.city,
+          state: result.data.state,
+          city: normalizeCity(result.data.city),
           business_segment: result.data.businessSegment,
           description: result.data.description || null,
           primary_color: "#2253dd",
@@ -291,6 +329,53 @@ export default function ParaEmpresas() {
                           required
                         />
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Estado *</Label>
+                      <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={stateOpen}
+                            className="w-full justify-between"
+                          >
+                            {stateValue 
+                              ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
+                              : "Selecione o estado..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Buscar estado..." />
+                            <CommandList>
+                              <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
+                              <CommandGroup>
+                                {BRAZILIAN_STATES.map((state) => (
+                                  <CommandItem
+                                    key={state.uf}
+                                    value={`${state.uf} ${state.name}`}
+                                    onSelect={() => {
+                                      setStateValue(state.uf);
+                                      setStateOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        stateValue === state.uf ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    {state.uf} - {state.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-4">
