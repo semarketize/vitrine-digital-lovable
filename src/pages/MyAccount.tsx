@@ -1,12 +1,75 @@
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { CustomerLayout } from "@/components/customer/CustomerLayout";
 import { ProfileTab } from "@/components/customer/ProfileTab";
 import { OrdersTab } from "@/components/customer/OrdersTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, Plus, Store } from "lucide-react";
+import { useState } from "react";
+import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 
 const MyAccount = () => {
   const [searchParams] = useSearchParams();
   const defaultTab = searchParams.get("tab") || "profile";
+  const { isCustomer, isStoreOwner, userId, userEmail, isLoading } = useUnifiedAuth();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  if (isLoading) {
+    return (
+      <CustomerLayout>
+        <div className="max-w-4xl mx-auto">
+          <div className="animate-pulse space-y-4">
+            <div className="h-8 bg-muted rounded w-1/3" />
+            <div className="h-64 bg-muted rounded" />
+          </div>
+        </div>
+      </CustomerLayout>
+    );
+  }
+
+  // Store owner without customer profile
+  if (isStoreOwner && !isCustomer) {
+    return (
+      <CustomerLayout>
+        <div className="max-w-4xl mx-auto space-y-4">
+          <h1 className="text-3xl font-bold">Minha Conta</h1>
+
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Perfil de Comprador Necessário</AlertTitle>
+            <AlertDescription>
+              Você ainda não tem um perfil de comprador. Crie um perfil para poder fazer compras no marketplace.
+            </AlertDescription>
+          </Alert>
+
+          <div className="flex gap-2">
+            <Button onClick={() => setShowCreateModal(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Criar Perfil de Comprador
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/admin">
+                <Store className="mr-2 h-4 w-4" />
+                Ir para Painel da Loja
+              </Link>
+            </Button>
+          </div>
+
+          {showCreateModal && userId && userEmail && (
+            <CreateCustomerProfileModal
+              open={showCreateModal}
+              onOpenChange={setShowCreateModal}
+              userId={userId}
+              userEmail={userEmail}
+              onSuccess={() => window.location.reload()}
+            />
+          )}
+        </div>
+      </CustomerLayout>
+    );
+  }
 
   return (
     <CustomerLayout>
