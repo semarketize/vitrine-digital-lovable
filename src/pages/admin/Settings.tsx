@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, ChevronsUpDown } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,9 @@ import { toast } from "sonner";
 import { BannerDialog } from "@/components/admin/BannerDialog";
 import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
 import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 const Settings = () => {
   const isMobile = useIsMobile();
@@ -22,6 +25,8 @@ const Settings = () => {
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
   const [isCityFeeDialogOpen, setIsCityFeeDialogOpen] = useState(false);
   const [minimumOrderEnabled, setMinimumOrderEnabled] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const [cityValue, setCityValue] = useState("");
 
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -94,6 +99,26 @@ const Settings = () => {
     },
   });
 
+  const { data: marketplaceCities } = useQuery({
+    queryKey: ["marketplaceCities"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_cities")
+        .select("id, name, slug")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  // Initialize city value when store data loads
+  useEffect(() => {
+    if (store?.city) {
+      setCityValue(store.city);
+    }
+  }, [store?.city]);
+
   const handleSaveBasic = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!store) return;
@@ -127,14 +152,29 @@ const Settings = () => {
 
     setIsSaving(true);
     const formData = new FormData(e.currentTarget);
+    
+    const zipCode = formData.get("zip_code") as string;
+
+    // Validação de campos obrigatórios
+    if (!cityValue || cityValue.trim() === "") {
+      toast.error("Cidade é obrigatória");
+      setIsSaving(false);
+      return;
+    }
+
+    if (!zipCode || zipCode.trim() === "") {
+      toast.error("CEP é obrigatório");
+      setIsSaving(false);
+      return;
+    }
 
     const { error } = await supabase
       .from("stores")
       .update({
         whatsapp: formData.get("whatsapp") as string,
         address: formData.get("address") as string || null,
-        city: formData.get("city") as string || null,
-        zip_code: formData.get("zip_code") as string || null,
+        city: cityValue,
+        zip_code: zipCode,
         business_segment: formData.get("business_segment") as string || null,
       })
       .eq("id", store.id);
@@ -497,15 +537,72 @@ const Settings = () => {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="city" className="flex items-center gap-1.5">
+                    <Label className="flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5" />
-                      Cidade
+                      Cidade *
                     </Label>
-                    <Input id="city" name="city" defaultValue={store?.city || ""} placeholder="Ex: São Paulo" />
+                    <Popover open={cityOpen} onOpenChange={setCityOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={cityOpen}
+                          className="w-full justify-between"
+                        >
+                          {cityValue || "Selecione ou digite uma cidade..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0" align="start">
+                        <Command>
+                          <CommandInput 
+                            placeholder="Buscar ou adicionar cidade..." 
+                            value={cityValue}
+                            onValueChange={setCityValue}
+                          />
+                          <CommandList>
+                            <CommandEmpty>
+                              <div className="p-2 text-sm">
+                                Pressione Enter para adicionar "{cityValue}"
+                              </div>
+                            </CommandEmpty>
+                            <CommandGroup>
+                              {marketplaceCities?.map((city) => (
+                                <CommandItem
+                                  key={city.id}
+                                  value={city.name}
+                                  onSelect={(currentValue) => {
+                                    setCityValue(currentValue);
+                                    setCityOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      cityValue === city.name ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {city.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <p className="text-xs text-muted-foreground">
+                      Selecione a cidade da sua loja para aparecer no marketplace
+                    </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="zip_code">CEP</Label>
-                    <Input id="zip_code" name="zip_code" defaultValue={store?.zip_code || ""} placeholder="00000-000" />
+                    <Label htmlFor="zip_code">CEP *</Label>
+                    <Input 
+                      id="zip_code" 
+                      name="zip_code" 
+                      defaultValue={store?.zip_code || ""} 
+                      placeholder="00000-000"
+                      required
+                    />
                   </div>
                 </div>
 
