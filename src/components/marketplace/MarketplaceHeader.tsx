@@ -25,7 +25,7 @@ export function MarketplaceHeader() {
             </button>
           )}
 
-          <Link to="/para-lojistas">
+          <Link to="/para-empresas">
             <Button variant="ghost" size="sm">
               <User className="h-4 w-4 mr-2" />
               É lojista?
