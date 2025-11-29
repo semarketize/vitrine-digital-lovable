@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +48,9 @@ const signupSchema = z.object({
 
 export default function ParaEmpresas() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  const defaultTab = searchParams.get("tab") === "signup" ? "signup" : "login";
 
   // Login states
   const [loginEmail, setLoginEmail] = useState("");
@@ -200,7 +202,7 @@ export default function ParaEmpresas() {
 
       <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4">
         <div className="w-full max-w-4xl">
-          <Link to="/para-lojistas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
+          <Link to="/para-empresas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
             <ArrowLeft className="h-4 w-4" />
             Voltar para informações
           </Link>
@@ -210,7 +212,7 @@ export default function ParaEmpresas() {
               <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
             </div>
 
-            <Tabs defaultValue="login" className="w-full">
+            <Tabs defaultValue={defaultTab} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-8">
                 <TabsTrigger value="login">Entrar</TabsTrigger>
                 <TabsTrigger value="signup">Criar Conta</TabsTrigger>

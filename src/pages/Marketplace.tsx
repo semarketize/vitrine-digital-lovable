@@ -19,7 +19,7 @@ export default function Marketplace() {
             <div className="flex items-center space-x-2">
               <img src={logoImage} alt="Vitrine Digital" className="h-8" />
             </div>
-            <Link to="/para-empresas">
+            <Link to="/para-empresas/auth">
               <Button variant="outline">
                 <Store className="h-4 w-4 mr-2" />
                 É lojista? Cadastre-se
