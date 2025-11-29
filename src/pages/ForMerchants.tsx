@@ -29,13 +29,7 @@ export default function ForMerchants() {
               Faça parte do maior marketplace local e alcance mais clientes na sua cidade
             </p>
 
-            <div className="flex flex-wrap gap-4 justify-center pt-4">
-              <Link to="/store/dea-personaliza-dos-fsa">
-                <Button size="lg" variant="outline" className="gap-2">
-                  Ver Loja Demo
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+            <div className="flex justify-center pt-4">
               <Link to="/para-empresas">
                 <Button size="lg" className="gap-2">
                   Cadastrar Minha Loja
