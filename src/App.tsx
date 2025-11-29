@@ -37,6 +37,8 @@ const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
 
 // Lazy load super admin pages
 const SuperAdminDashboard = lazy(() => import("./pages/superadmin/Dashboard"));
+const SuperAdminUsers = lazy(() => import("./pages/superadmin/Users"));
+const SuperAdminStores = lazy(() => import("./pages/superadmin/Stores"));
 
 const queryClient = new QueryClient();
 
@@ -113,6 +115,8 @@ const App = () => (
               {/* Super Admin routes */}
               <Route path="/superadmin" element={<SuperAdminRoute><SuperAdminLayout /></SuperAdminRoute>}>
                 <Route index element={<Suspense fallback={<LoadingFallback />}><SuperAdminDashboard /></Suspense>} />
+                <Route path="users" element={<Suspense fallback={<LoadingFallback />}><SuperAdminUsers /></Suspense>} />
+                <Route path="stores" element={<Suspense fallback={<LoadingFallback />}><SuperAdminStores /></Suspense>} />
               </Route>
               
               {/* Marketplace routes (dynamic, must be last) */}
