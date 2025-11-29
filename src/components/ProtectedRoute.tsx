@@ -105,7 +105,7 @@ export const ProtectedRoute = ({
             ) : (
               <>
                 <Button asChild>
-                  <Link to="/para-empresas">
+                  <Link to="/para-empresas/auth?tab=signup">
                     <Store className="mr-2 h-4 w-4" />
                     Cadastrar Minha Loja
                   </Link>
