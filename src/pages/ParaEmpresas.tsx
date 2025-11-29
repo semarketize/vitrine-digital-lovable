@@ -1,0 +1,373 @@
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { z } from "zod";
+import { Store, ArrowLeft } from "lucide-react";
+import vitrineLogo from "@/assets/vitrine-digital-logo.png";
+import { SEOHead } from "@/components/SEOHead";
+
+const loginSchema = z.object({
+  email: z.string().email("Email inválido"),
+  password: z.string().min(1, "Senha é obrigatória"),
+});
+
+const signupSchema = z.object({
+  storeName: z.string()
+    .trim()
+    .min(3, "Nome da loja deve ter no mínimo 3 caracteres")
+    .max(50, "Nome da loja deve ter no máximo 50 caracteres"),
+  whatsapp: z.string()
+    .trim()
+    .min(10, "WhatsApp deve ter no mínimo 10 caracteres")
+    .regex(/^[0-9]+$/, "WhatsApp deve conter apenas números"),
+  city: z.string()
+    .trim()
+    .min(2, "Cidade é obrigatória")
+    .max(100, "Nome da cidade deve ter no máximo 100 caracteres"),
+  businessSegment: z.string()
+    .trim()
+    .min(2, "Segmento de negócio é obrigatório")
+    .max(50, "Segmento deve ter no máximo 50 caracteres"),
+  description: z.string()
+    .trim()
+    .max(200, "Descrição deve ter no máximo 200 caracteres")
+    .optional(),
+  email: z.string().email("Email inválido"),
+  password: z.string()
+    .min(8, "Senha deve ter no mínimo 8 caracteres")
+    .regex(/[A-Z]/, "Senha deve conter ao menos uma letra maiúscula")
+    .regex(/[a-z]/, "Senha deve conter ao menos uma letra minúscula")
+    .regex(/[0-9]/, "Senha deve conter ao menos um número"),
+});
+
+export default function ParaEmpresas() {
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Login states
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+
+  // Signup states
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [storeName, setStoreName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [city, setCity] = useState("");
+  const [businessSegment, setBusinessSegment] = useState("");
+  const [description, setDescription] = useState("");
+
+  useEffect(() => {
+    // Check if user is already logged in
+    const checkUser = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        navigate("/admin");
+      }
+    };
+
+    checkUser();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        navigate("/admin");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    const result = loginSchema.safeParse({
+      email: loginEmail,
+      password: loginPassword,
+    });
+
+    if (!result.success) {
+      toast.error(result.error.issues[0].message);
+      setIsLoading(false);
+      return;
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: result.data.email,
+      password: result.data.password,
+    });
+
+    if (error) {
+      if (error.message.includes("Invalid login credentials")) {
+        toast.error("Email ou senha incorretos");
+      } else {
+        toast.error("Erro ao fazer login: " + error.message);
+      }
+      setIsLoading(false);
+      return;
+    }
+
+    toast.success("Login realizado com sucesso!");
+    // Navigation handled by onAuthStateChange
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    const result = signupSchema.safeParse({
+      storeName,
+      whatsapp,
+      city,
+      businessSegment,
+      description: description || undefined,
+      email: signupEmail,
+      password: signupPassword,
+    });
+
+    if (!result.success) {
+      toast.error(result.error.issues[0].message);
+      setIsLoading(false);
+      return;
+    }
+
+    const redirectUrl = `${window.location.origin}/admin`;
+
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email: result.data.email,
+      password: result.data.password,
+      options: {
+        emailRedirectTo: redirectUrl,
+      },
+    });
+
+    if (authError) {
+      if (authError.message.includes("already registered")) {
+        toast.error("Este email já está cadastrado. Faça login.");
+      } else {
+        toast.error("Erro ao criar conta: " + authError.message);
+      }
+      setIsLoading(false);
+      return;
+    }
+
+    if (authData.user) {
+      const slug = result.data.storeName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      const { error: storeError } = await supabase
+        .from("stores")
+        .insert({
+          user_id: authData.user.id,
+          name: result.data.storeName,
+          slug: slug,
+          whatsapp: result.data.whatsapp,
+          city: result.data.city,
+          business_segment: result.data.businessSegment,
+          description: result.data.description || null,
+          primary_color: "#2253dd",
+          secondary_color: "#10b981",
+        });
+
+      if (storeError) {
+        toast.error("Erro ao criar loja: " + storeError.message);
+        setIsLoading(false);
+        return;
+      }
+
+      toast.success("Conta criada com sucesso!");
+      // Navigation handled by onAuthStateChange
+    }
+  };
+
+  return (
+    <>
+      <SEOHead
+        title="Para Empresas - Vitrine Digital"
+        description="Crie sua conta e gerencie sua loja online"
+      />
+
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4">
+        <div className="w-full max-w-4xl">
+          <Link to="/para-lojistas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
+            <ArrowLeft className="h-4 w-4" />
+            Voltar para informações
+          </Link>
+
+          <Card className="p-8">
+            <div className="flex items-center justify-center mb-8">
+              <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
+            </div>
+
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-8">
+                <TabsTrigger value="login">Entrar</TabsTrigger>
+                <TabsTrigger value="signup">Criar Conta</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="login">
+                <div className="space-y-4">
+                  <div className="text-center mb-6">
+                    <h2 className="text-2xl font-bold">Acessar Painel</h2>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Entre com suas credenciais
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleLogin} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="login-email">Email</Label>
+                      <Input
+                        id="login-email"
+                        type="email"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="seu@email.com"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="login-password">Senha</Label>
+                      <Input
+                        id="login-password"
+                        type="password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                      />
+                    </div>
+
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                      {isLoading ? "Entrando..." : "Entrar"}
+                    </Button>
+                  </form>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="signup">
+                <div className="space-y-4">
+                  <div className="text-center mb-6">
+                    <h2 className="text-2xl font-bold">Criar Conta</h2>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Cadastre sua loja no marketplace
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleSignup} className="space-y-4">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="storeName">Nome da Loja *</Label>
+                        <Input
+                          id="storeName"
+                          value={storeName}
+                          onChange={(e) => setStoreName(e.target.value)}
+                          placeholder="Minha Loja"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="whatsapp">WhatsApp *</Label>
+                        <Input
+                          id="whatsapp"
+                          value={whatsapp}
+                          onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
+                          placeholder="11999999999"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="city">Cidade *</Label>
+                        <Input
+                          id="city"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          placeholder="Ex: Feira de Santana"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="businessSegment">Segmento *</Label>
+                        <Input
+                          id="businessSegment"
+                          value={businessSegment}
+                          onChange={(e) => setBusinessSegment(e.target.value)}
+                          placeholder="Ex: Moda, Alimentação..."
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Descrição</Label>
+                      <Input
+                        id="description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Breve descrição da sua loja"
+                        maxLength={200}
+                      />
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-email">Email *</Label>
+                        <Input
+                          id="signup-email"
+                          type="email"
+                          value={signupEmail}
+                          onChange={(e) => setSignupEmail(e.target.value)}
+                          placeholder="seu@email.com"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-password">Senha *</Label>
+                        <Input
+                          id="signup-password"
+                          type="password"
+                          value={signupPassword}
+                          onChange={(e) => setSignupPassword(e.target.value)}
+                          placeholder="••••••••"
+                          required
+                          minLength={8}
+                        />
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      * Campos obrigatórios. Senha: mínimo 8 caracteres, 1 maiúscula, 1 minúscula e 1 número
+                    </p>
+
+                    <Button type="submit" className="w-full" disabled={isLoading}>
+                      <Store className="h-4 w-4 mr-2" />
+                      {isLoading ? "Criando conta..." : "Criar Conta"}
+                    </Button>
+                  </form>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

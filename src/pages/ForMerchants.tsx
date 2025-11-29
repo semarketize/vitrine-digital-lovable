@@ -36,7 +36,7 @@ export default function ForMerchants() {
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <Link to="/signup">
+              <Link to="/para-empresas">
                 <Button size="lg" className="gap-2">
                   Cadastrar Minha Loja
                   <ArrowRight className="h-4 w-4" />
@@ -80,7 +80,7 @@ export default function ForMerchants() {
           <div className="text-center mt-16">
             <p className="text-sm text-muted-foreground">
               Já tem uma conta?{" "}
-              <Link to="/login" className="text-primary hover:underline">
+              <Link to="/para-empresas" className="text-primary hover:underline">
                 Fazer login
               </Link>
             </p>

@@ -12,6 +12,7 @@ import MarketplaceCity from "./pages/MarketplaceCity";
 import MarketplaceStore from "./pages/MarketplaceStore";
 import MarketplaceProduct from "./pages/MarketplaceProduct";
 import ForMerchants from "./pages/ForMerchants";
+import ParaEmpresas from "./pages/ParaEmpresas";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Store from "./pages/Store";
@@ -68,6 +69,7 @@ const App = () => (
             <Routes>
               {/* Static routes first to avoid conflicts with dynamic :city route */}
               <Route path="/para-lojistas" element={<ForMerchants />} />
+              <Route path="/para-empresas" element={<ParaEmpresas />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               
