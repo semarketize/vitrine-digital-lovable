@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { MapPin, User, LogOut, ShoppingBag } from "lucide-react";
+import { MapPin, User, LogOut, ShoppingBag, ChevronDown, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import logoImage from "@/assets/vitrine-digital-logo.png";
@@ -13,11 +13,61 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { useState, useEffect } from "react";
+
+interface City {
+  id: string;
+  name: string;
+  slug: string;
+  stores_count: number;
+}
 
 export function MarketplaceHeader() {
-  const { selectedCity, clearSelectedCity } = useMarketplace();
+  const { selectedCity, setSelectedCity } = useMarketplace();
   const { customer, isAuthenticated } = useCustomerAuth();
   const navigate = useNavigate();
+  const [cities, setCities] = useState<City[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filteredCities, setFilteredCities] = useState<City[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    loadCities();
+  }, []);
+
+  useEffect(() => {
+    if (searchTerm.trim()) {
+      const filtered = cities.filter((city) =>
+        city.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredCities(filtered);
+    } else {
+      setFilteredCities(cities);
+    }
+  }, [searchTerm, cities]);
+
+  async function loadCities() {
+    const { data, error } = await supabase
+      .from("marketplace_cities")
+      .select("*")
+      .gt("stores_count", 0)
+      .eq("is_active", true)
+      .order("stores_count", { ascending: false });
+
+    if (error) {
+      console.error("Error loading cities:", error);
+      return;
+    }
+
+    setCities(data || []);
+    setFilteredCities(data || []);
+  }
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -34,6 +84,12 @@ export function MarketplaceHeader() {
       .slice(0, 2);
   };
 
+  const handleCitySelect = (cityName: string, citySlug: string) => {
+    setSelectedCity(cityName, citySlug);
+    setIsOpen(false);
+    setSearchTerm("");
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
@@ -42,15 +98,53 @@ export function MarketplaceHeader() {
         </Link>
 
         <div className="flex items-center gap-4">
-          {selectedCity && (
-            <button
-              onClick={clearSelectedCity}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-accent transition-colors"
-            >
-              <MapPin className="h-4 w-4" />
-              <span className="font-medium">{selectedCity}</span>
-            </button>
-          )}
+          <Popover open={isOpen} onOpenChange={setIsOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="gap-2">
+                <MapPin className="h-4 w-4" />
+                <span className="hidden sm:inline">
+                  {selectedCity || "Selecione sua cidade"}
+                </span>
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="start">
+              <div className="p-3 border-b">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="Buscar cidade..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-9 h-9"
+                  />
+                </div>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {filteredCities.length > 0 ? (
+                  <div className="p-2">
+                    {filteredCities.map((city) => (
+                      <button
+                        key={city.id}
+                        onClick={() => handleCitySelect(city.name, city.slug)}
+                        className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
+                      >
+                        <div className="font-medium">{city.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-8 text-center text-sm text-muted-foreground">
+                    {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
+                  </div>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
 
           {isAuthenticated ? (
             <DropdownMenu>

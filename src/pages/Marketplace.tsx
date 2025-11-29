@@ -2,10 +2,22 @@ import { SEOHead } from "@/components/SEOHead";
 import { CitySearch } from "@/components/marketplace/CitySearch";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Store } from "lucide-react";
-import logoImage from "@/assets/vitrine-digital-logo.png";
+import { Store, MapPin } from "lucide-react";
+import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
+import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function Marketplace() {
+  const { selectedCity, selectedCitySlug } = useMarketplace();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (selectedCity && selectedCitySlug) {
+      navigate(`/${selectedCitySlug}`);
+    }
+  }, [selectedCity, selectedCitySlug, navigate]);
+
   return (
     <>
       <SEOHead
@@ -14,13 +26,7 @@ export default function Marketplace() {
       />
       
       <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 flex flex-col">
-        <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="container flex h-16 items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <img src={logoImage} alt="Vitrine Digital" className="h-8" />
-            </div>
-          </div>
-        </header>
+        <MarketplaceHeader />
 
         <main className="container py-12 md:py-24 flex-1">
           <div className="text-center space-y-6 mb-12">
@@ -30,6 +36,16 @@ export default function Marketplace() {
             <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
               Seu shopping virtual local
             </p>
+          </div>
+
+          <div className="max-w-2xl mx-auto mb-12">
+            <div className="p-6 border rounded-lg bg-card text-center">
+              <MapPin className="h-12 w-12 mx-auto mb-4 text-primary" />
+              <h2 className="text-xl font-semibold mb-2">Escolha sua cidade</h2>
+              <p className="text-muted-foreground">
+                Selecione uma cidade no menu acima para ver as lojas disponíveis na sua região
+              </p>
+            </div>
           </div>
 
           <CitySearch />
