@@ -6,7 +6,12 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazy, Suspense } from "react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
-import Index from "./pages/Index";
+import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
+import Marketplace from "./pages/Marketplace";
+import MarketplaceCity from "./pages/MarketplaceCity";
+import MarketplaceStore from "./pages/MarketplaceStore";
+import MarketplaceProduct from "./pages/MarketplaceProduct";
+import ForMerchants from "./pages/ForMerchants";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Store from "./pages/Store";
@@ -59,26 +64,40 @@ const App = () => (
         <Toaster />
         <Sonner position="top-right" />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/store/:slug" element={<Store />} />
-            <Route path="/store/:slug/product/:productId" element={<ProductDetails />} />
-            <Route path="/store/:slug/about" element={<AboutStore />} />
-            <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
-              <Route index element={<Suspense fallback={<LoadingFallback />}><Dashboard /></Suspense>} />
-              <Route path="products" element={<Suspense fallback={<LoadingFallback />}><Products /></Suspense>} />
-              <Route path="orders" element={<Suspense fallback={<LoadingFallback />}><Orders /></Suspense>} />
-              <Route path="coupons" element={<Suspense fallback={<LoadingFallback />}><Coupons /></Suspense>} />
-              <Route path="reports" element={<Suspense fallback={<LoadingFallback />}><Reports /></Suspense>} />
-              <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><Settings /></Suspense>} />
-              <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
-            </Route>
-            <Route path="/admin/preview" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><StorePreview /></Suspense></ProtectedRoute>} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <MarketplaceProvider>
+            <Routes>
+              {/* Static routes first to avoid conflicts with dynamic :city route */}
+              <Route path="/para-lojistas" element={<ForMerchants />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+              
+              {/* Direct store links (for merchants to share) */}
+              <Route path="/store/:slug" element={<Store />} />
+              <Route path="/store/:slug/product/:productId" element={<ProductDetails />} />
+              <Route path="/store/:slug/about" element={<AboutStore />} />
+              
+              {/* Admin routes */}
+              <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+                <Route index element={<Suspense fallback={<LoadingFallback />}><Dashboard /></Suspense>} />
+                <Route path="products" element={<Suspense fallback={<LoadingFallback />}><Products /></Suspense>} />
+                <Route path="orders" element={<Suspense fallback={<LoadingFallback />}><Orders /></Suspense>} />
+                <Route path="coupons" element={<Suspense fallback={<LoadingFallback />}><Coupons /></Suspense>} />
+                <Route path="reports" element={<Suspense fallback={<LoadingFallback />}><Reports /></Suspense>} />
+                <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><Settings /></Suspense>} />
+                <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
+              </Route>
+              <Route path="/admin/preview" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><StorePreview /></Suspense></ProtectedRoute>} />
+              
+              {/* Marketplace routes (dynamic, must be last) */}
+              <Route path="/" element={<Marketplace />} />
+              <Route path="/:city" element={<MarketplaceCity />} />
+              <Route path="/:city/store/:slug" element={<MarketplaceStore />} />
+              <Route path="/:city/store/:slug/product/:productId" element={<MarketplaceProduct />} />
+              
+              {/* 404 catch-all */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </MarketplaceProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
