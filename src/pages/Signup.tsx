@@ -18,6 +18,8 @@ const Signup = () => {
   const [storeName, setStoreName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [description, setDescription] = useState("");
+  const [city, setCity] = useState("");
+  const [businessSegment, setBusinessSegment] = useState("");
 
   const signupSchema = z.object({
     storeName: z.string()
@@ -28,6 +30,14 @@ const Signup = () => {
       .trim()
       .min(10, "WhatsApp deve ter no mínimo 10 caracteres")
       .regex(/^[0-9]+$/, "WhatsApp deve conter apenas números"),
+    city: z.string()
+      .trim()
+      .min(2, "Cidade é obrigatória")
+      .max(100, "Nome da cidade deve ter no máximo 100 caracteres"),
+    businessSegment: z.string()
+      .trim()
+      .min(2, "Segmento de negócio é obrigatório")
+      .max(50, "Segmento deve ter no máximo 50 caracteres"),
     description: z.string()
       .trim()
       .max(200, "Descrição deve ter no máximo 200 caracteres")
@@ -49,6 +59,8 @@ const Signup = () => {
     const result = signupSchema.safeParse({
       storeName,
       whatsapp,
+      city,
+      businessSegment,
       description: description || undefined,
       email,
       password
@@ -86,6 +98,8 @@ const Signup = () => {
           name: result.data.storeName,
           slug: slug,
           whatsapp: result.data.whatsapp,
+          city: result.data.city,
+          business_segment: result.data.businessSegment,
           description: result.data.description || null,
           primary_color: "#2253dd",
           secondary_color: "#10b981"
@@ -137,6 +151,28 @@ const Signup = () => {
               required
             />
             <p className="text-[10px] text-muted-foreground">Apenas números, incluindo DDD</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="city" className="text-sm font-semibold">Cidade</Label>
+            <Input
+              id="city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="Ex: Feira de Santana"
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="businessSegment" className="text-sm font-semibold">Segmento de Negócio</Label>
+            <Input
+              id="businessSegment"
+              value={businessSegment}
+              onChange={(e) => setBusinessSegment(e.target.value)}
+              placeholder="Ex: Moda, Alimentação, Serviços..."
+              required
+            />
           </div>
 
           <div className="space-y-1.5">

@@ -221,6 +221,42 @@ export type Database = {
           },
         ]
       }
+      marketplace_cities: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          slug: string
+          state: string | null
+          state_name: string | null
+          stores_count: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          slug: string
+          state?: string | null
+          state_name?: string | null
+          stores_count?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          slug?: string
+          state?: string | null
+          state_name?: string | null
+          stores_count?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           cost_price: number | null
@@ -882,6 +918,7 @@ export type Database = {
           order_number: string
         }[]
       }
+      generate_city_slug: { Args: { city_name: string }; Returns: string }
       generate_order_number: { Args: never; Returns: string }
       get_subcategory_ids: {
         Args: { category_id: string }
@@ -896,6 +933,9 @@ export type Database = {
         }
         Returns: boolean
       }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
+      unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user"
