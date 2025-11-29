@@ -4,12 +4,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Minus, Plus, Trash2, ShoppingBag, Info } from "lucide-react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { useCustomerAuth } from "@/hooks/useCustomerAuth";
+import { Link } from "react-router-dom";
 
 interface CartItem {
   product: any;
@@ -44,6 +47,24 @@ export const CartSidebar = ({
   const [couponCode, setCouponCode] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | undefined>();
+  
+  // Customer form state
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerDocument, setCustomerDocument] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryZipCode, setDeliveryZipCode] = useState("");
+
+  const { customer, isAuthenticated } = useCustomerAuth();
+
+  // Pre-fill form if customer is authenticated
+  useEffect(() => {
+    if (isAuthenticated && customer) {
+      setCustomerName(customer.name);
+      setCustomerPhone(customer.phone);
+      // Don't pre-fill document - user needs to enter it
+    }
+  }, [isAuthenticated, customer]);
 
   // Fetch store settings for minimum order
   const { data: store } = useQuery({
@@ -195,15 +216,13 @@ export const CartSidebar = ({
         return;
       }
     }
-
-    const formData = new FormData(e.currentTarget);
     
     const rawData = {
-      customer_name: formData.get("customer_name") as string,
-      customer_phone: formData.get("customer_phone") as string,
-      customer_document: formData.get("customer_document") as string,
-      delivery_address: deliveryOption === "delivery" ? formData.get("delivery_address") as string : undefined,
-      delivery_zip_code: deliveryOption === "delivery" ? formData.get("delivery_zip_code") as string : undefined,
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      customer_document: customerDocument,
+      delivery_address: deliveryOption === "delivery" ? deliveryAddress : undefined,
+      delivery_zip_code: deliveryOption === "delivery" ? deliveryZipCode : undefined,
     };
 
     // Validate input
@@ -378,6 +397,28 @@ export const CartSidebar = ({
           <Separator />
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Banner de login se não autenticado */}
+            {!isAuthenticated && (
+              <Alert className="bg-blue-50 border-blue-200">
+                <Info className="h-4 w-4 text-blue-600" />
+                <AlertDescription className="text-sm">
+                  <p className="text-blue-900 mb-2">
+                    ℹ️ Já tem cadastro?
+                  </p>
+                  <Link to="/cliente/auth">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-blue-400 text-blue-700 hover:bg-blue-100"
+                    >
+                      Entrar agora para preencher automaticamente
+                    </Button>
+                  </Link>
+                </AlertDescription>
+              </Alert>
+            )}
+
             <div className="space-y-2">
               <Label>Cupom de Desconto</Label>
               <div className="flex gap-2">
@@ -420,30 +461,61 @@ export const CartSidebar = ({
 
             <div className="space-y-2">
               <Label htmlFor="customer_name">Nome Completo *</Label>
-              <Input id="customer_name" name="customer_name" required />
+              <Input 
+                id="customer_name" 
+                name="customer_name" 
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                required 
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="customer_phone">Telefone *</Label>
-              <Input id="customer_phone" name="customer_phone" type="tel" required />
+              <Input 
+                id="customer_phone" 
+                name="customer_phone" 
+                type="tel"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                required 
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="customer_document">
                 {customerType === "individual" ? "CPF" : "CNPJ"} *
               </Label>
-              <Input id="customer_document" name="customer_document" required />
+              <Input 
+                id="customer_document" 
+                name="customer_document"
+                value={customerDocument}
+                onChange={(e) => setCustomerDocument(e.target.value)}
+                required 
+              />
             </div>
 
             {deliveryOption === "delivery" && (
               <>
                 <div className="space-y-2">
                   <Label htmlFor="delivery_zip_code">CEP *</Label>
-                  <Input id="delivery_zip_code" name="delivery_zip_code" required />
+                  <Input 
+                    id="delivery_zip_code" 
+                    name="delivery_zip_code"
+                    value={deliveryZipCode}
+                    onChange={(e) => setDeliveryZipCode(e.target.value)}
+                    required 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="delivery_address">Endereço Completo *</Label>
-                  <Input id="delivery_address" name="delivery_address" required />
+                  <Input 
+                    id="delivery_address" 
+                    name="delivery_address"
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    required 
+                  />
                 </div>
               </>
             )}

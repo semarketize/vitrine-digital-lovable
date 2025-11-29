@@ -1,9 +1,12 @@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle, Info } from "lucide-react";
 import { motion } from "framer-motion";
 import { normalizePhoneBR } from "@/lib/whatsapp";
+import { useCustomerAuth } from "@/hooks/useCustomerAuth";
+import { useNavigate } from "react-router-dom";
 
 interface OrderSuccessModalProps {
   open: boolean;
@@ -18,11 +21,25 @@ export const OrderSuccessModal = ({
   orderData,
   store,
 }: OrderSuccessModalProps) => {
+  const { isAuthenticated } = useCustomerAuth();
+  const navigate = useNavigate();
+
   if (!orderData) return null;
 
   const whatsappUrl = `https://wa.me/${normalizePhoneBR(store?.whatsapp || "")}?text=${encodeURIComponent(
     `Olá! Realizei um pedido (#${orderData.order_number})`
   )}`;
+
+  const handleCreateAccount = () => {
+    const searchParams = new URLSearchParams({
+      name: orderData.customer_name || "",
+      email: orderData.customer_email || "",
+      phone: orderData.customer_phone || "",
+      order_id: orderData.id || "",
+    });
+    navigate(`/cliente/auth?${searchParams.toString()}`);
+    onClose();
+  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -49,6 +66,28 @@ export const OrderSuccessModal = ({
             </DialogDescription>
           </div>
         </DialogHeader>
+
+        {/* Oferecer criação de conta se não autenticado */}
+        {!isAuthenticated && (
+          <Alert className="bg-blue-50 border-blue-200">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-sm">
+              <p className="font-semibold text-blue-900 mb-2">
+                💡 Quer acompanhar seu pedido?
+              </p>
+              <p className="text-blue-700 mb-3">
+                Crie uma conta agora (rápido e grátis). Seus dados já estão preenchidos, basta criar uma senha.
+              </p>
+              <Button
+                size="sm"
+                onClick={handleCreateAccount}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                Criar uma conta agora
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Order summary */}
         <div className="space-y-3 py-2">

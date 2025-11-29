@@ -15,6 +15,8 @@ import ForMerchants from "./pages/ForMerchants";
 import ParaEmpresas from "./pages/ParaEmpresas";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import CustomerAuth from "./pages/CustomerAuth";
+import MyAccount from "./pages/MyAccount";
 import Store from "./pages/Store";
 import AboutStore from "./pages/AboutStore";
 import ProductDetails from "./pages/ProductDetails";
@@ -73,6 +75,17 @@ const App = () => (
               <Route path="/para-empresas/auth" element={<ParaEmpresas />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              
+              {/* Customer routes */}
+              <Route path="/cliente/auth" element={<CustomerAuth />} />
+              <Route 
+                path="/minha-conta" 
+                element={
+                  <ProtectedRoute requiredRole="customer">
+                    <MyAccount />
+                  </ProtectedRoute>
+                } 
+              />
               
               {/* Direct store links (for merchants to share) */}
               <Route path="/store/:slug" element={<Store />} />

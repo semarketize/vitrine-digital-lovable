@@ -76,6 +76,33 @@ export type Database = {
           },
         ]
       }
+      customers: {
+        Row: {
+          created_at: string | null
+          email: string
+          id: string
+          name: string
+          phone: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          id: string
+          name: string
+          phone: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       delivery_zones: {
         Row: {
           created_at: string | null
@@ -329,6 +356,7 @@ export type Database = {
           coupon_code: string | null
           created_at: string | null
           customer_document: string
+          customer_id: string | null
           customer_name: string
           customer_phone: string
           customer_type: Database["public"]["Enums"]["customer_type"]
@@ -349,6 +377,7 @@ export type Database = {
           coupon_code?: string | null
           created_at?: string | null
           customer_document: string
+          customer_id?: string | null
           customer_name: string
           customer_phone: string
           customer_type: Database["public"]["Enums"]["customer_type"]
@@ -369,6 +398,7 @@ export type Database = {
           coupon_code?: string | null
           created_at?: string | null
           customer_document?: string
+          customer_id?: string | null
           customer_name?: string
           customer_phone?: string
           customer_type?: Database["public"]["Enums"]["customer_type"]
@@ -386,6 +416,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_store_id_fkey"
             columns: ["store_id"]
@@ -941,7 +978,7 @@ export type Database = {
       unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "customer"
       customer_type: "individual" | "business"
       delivery_option: "delivery" | "pickup"
       discount_type: "fixed" | "percentage"
@@ -1074,7 +1111,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "customer"],
       customer_type: ["individual", "business"],
       delivery_option: ["delivery", "pickup"],
       discount_type: ["fixed", "percentage"],
