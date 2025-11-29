@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Store, MapPin } from "lucide-react";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
+import { MarketplaceBanners } from "@/components/marketing/MarketplaceBanners";
+import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -29,6 +31,7 @@ export default function Marketplace() {
         <MarketplaceHeader />
 
         <main className="container py-12 md:py-24 flex-1">
+          <MarketplaceBanners />
           <div className="text-center space-y-6 mb-12">
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight">
               🏙️ Vitrine Digital
@@ -68,6 +71,8 @@ export default function Marketplace() {
           </div>
         </footer>
       </div>
+      
+      <GlobalPopup position="marketplace" />
     </>
   );
 }

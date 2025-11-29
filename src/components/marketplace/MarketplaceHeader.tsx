@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
+import { NotificationBell } from "@/components/marketing/NotificationBell";
 
 interface City {
   id: string;
@@ -111,6 +112,8 @@ export function MarketplaceHeader() {
           </Link>
 
           <div className="flex items-center gap-4">
+            <NotificationBell />
+            
             <Popover open={isOpen} onOpenChange={setIsOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="gap-2">
