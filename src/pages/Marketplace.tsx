@@ -13,22 +13,16 @@ export default function Marketplace() {
         description="Encontre lojas e produtos da sua cidade no marketplace local"
       />
       
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 flex flex-col">
         <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="container flex h-16 items-center justify-between">
             <div className="flex items-center space-x-2">
               <img src={logoImage} alt="Vitrine Digital" className="h-8" />
             </div>
-            <Link to="/para-empresas/auth">
-              <Button variant="outline">
-                <Store className="h-4 w-4 mr-2" />
-                É lojista? Cadastre-se
-              </Button>
-            </Link>
           </div>
         </header>
 
-        <main className="container py-12 md:py-24">
+        <main className="container py-12 md:py-24 flex-1">
           <div className="text-center space-y-6 mb-12">
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight">
               🏙️ Vitrine Digital
@@ -46,6 +40,17 @@ export default function Marketplace() {
             </p>
           </div>
         </main>
+
+        <footer className="border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 py-8">
+          <div className="container text-center">
+            <Link to="/para-empresas/auth">
+              <Button variant="outline" size="lg">
+                <Store className="h-4 w-4 mr-2" />
+                É lojista? Cadastre sua loja
+              </Button>
+            </Link>
+          </div>
+        </footer>
       </div>
     </>
   );
