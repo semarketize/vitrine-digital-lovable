@@ -69,7 +69,8 @@ const App = () => (
             <Routes>
               {/* Static routes first to avoid conflicts with dynamic :city route */}
               <Route path="/para-lojistas" element={<ForMerchants />} />
-              <Route path="/para-empresas" element={<ParaEmpresas />} />
+              <Route path="/para-empresas" element={<ForMerchants />} />
+              <Route path="/para-empresas/auth" element={<ParaEmpresas />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               

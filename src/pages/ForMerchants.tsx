@@ -29,8 +29,14 @@ export default function ForMerchants() {
               Faça parte do maior marketplace local e alcance mais clientes na sua cidade
             </p>
 
-            <div className="flex justify-center pt-4">
-              <Link to="/para-empresas">
+            <div className="flex flex-wrap gap-4 justify-center pt-4">
+              <Link to="/para-empresas/auth">
+                <Button size="lg" variant="outline" className="gap-2">
+                  Entrar
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link to="/para-empresas/auth?tab=signup">
                 <Button size="lg" className="gap-2">
                   Cadastrar Minha Loja
                   <ArrowRight className="h-4 w-4" />
@@ -74,7 +80,7 @@ export default function ForMerchants() {
           <div className="text-center mt-16">
             <p className="text-sm text-muted-foreground">
               Já tem uma conta?{" "}
-              <Link to="/para-empresas" className="text-primary hover:underline">
+              <Link to="/para-empresas/auth" className="text-primary hover:underline">
                 Fazer login
               </Link>
             </p>
