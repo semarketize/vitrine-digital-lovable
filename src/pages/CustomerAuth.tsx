@@ -169,6 +169,13 @@ const CustomerAuth = () => {
           />
         </div>
 
+        <div className="text-center mb-6">
+          <h2 className="text-2xl font-bold mb-2">Bem-vindo!</h2>
+          <p className="text-sm text-muted-foreground">
+            🛒 Compre nas melhores lojas da sua cidade
+          </p>
+        </div>
+
         <Tabs defaultValue="login" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login">Entrar</TabsTrigger>
@@ -263,6 +270,15 @@ const CustomerAuth = () => {
             </form>
           </TabsContent>
         </Tabs>
+
+        <div className="mt-6 text-center">
+          <p className="text-sm text-muted-foreground">
+            É lojista?{" "}
+            <a href="/para-empresas/auth" className="text-primary hover:underline font-medium">
+              Acesse aqui →
+            </a>
+          </p>
+        </div>
       </Card>
     </div>
   );

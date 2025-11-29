@@ -84,6 +84,8 @@ export default function ParaEmpresas() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoggedInWithoutStore, setIsLoggedInWithoutStore] = useState(false);
+  const [currentUserEmail, setCurrentUserEmail] = useState("");
   const defaultTab = searchParams.get("tab") === "signup" ? "signup" : "login";
 
   // Login states
@@ -106,7 +108,21 @@ export default function ParaEmpresas() {
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
-        navigate("/admin");
+        // Verificar se já tem loja
+        const { data: storeData } = await supabase
+          .from("stores")
+          .select("id")
+          .eq("user_id", session.user.id)
+          .single();
+        
+        if (storeData) {
+          // JÁ tem loja → ir para admin
+          navigate("/admin");
+        } else {
+          // NÃO tem loja → ficar na página e mostrar apenas cadastro de loja
+          setIsLoggedInWithoutStore(true);
+          setCurrentUserEmail(session.user.email || "");
+        }
       }
     };
 
@@ -114,8 +130,9 @@ export default function ParaEmpresas() {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        navigate("/admin");
+      if (session?.user && event === 'SIGNED_IN') {
+        // Recheck store on sign in
+        checkUser();
       }
     });
 
@@ -198,56 +215,77 @@ export default function ParaEmpresas() {
 
     const redirectUrl = `${window.location.origin}/admin`;
 
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: result.data.email,
-      password: result.data.password,
-      options: {
-        emailRedirectTo: redirectUrl,
-      },
-    });
+    let userId: string;
 
-    if (authError) {
-      if (authError.message.includes("already registered")) {
-        toast.error("Este email já está cadastrado. Faça login.");
-      } else {
-        toast.error("Erro ao criar conta: " + authError.message);
+    if (isLoggedInWithoutStore) {
+      // Usuário já está logado, apenas criar loja
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
+        toast.error("Sessão expirada. Faça login novamente.");
+        setIsLoading(false);
+        return;
       }
-      setIsLoading(false);
-      return;
-    }
+      userId = session.user.id;
+    } else {
+      // Criar novo usuário
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: result.data.email,
+        password: result.data.password,
+        options: {
+          emailRedirectTo: redirectUrl,
+        },
+      });
 
-    if (authData.user) {
-      const slug = result.data.storeName
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-
-      const { error: storeError } = await supabase
-        .from("stores")
-        .insert({
-          user_id: authData.user.id,
-          name: result.data.storeName,
-          slug: slug,
-          whatsapp: result.data.whatsapp,
-          state: result.data.state,
-          city: normalizeCity(result.data.city),
-          business_segment: result.data.businessSegment,
-          description: result.data.description || null,
-          primary_color: "#2253dd",
-          secondary_color: "#10b981",
-        });
-
-      if (storeError) {
-        toast.error("Erro ao criar loja: " + storeError.message);
+      if (authError) {
+        if (authError.message.includes("already registered")) {
+          toast.error("Este email já está cadastrado. Faça login.");
+        } else {
+          toast.error("Erro ao criar conta: " + authError.message);
+        }
         setIsLoading(false);
         return;
       }
 
-      toast.success("Conta criada com sucesso!");
-      // Navigation handled by onAuthStateChange
+      if (!authData.user) {
+        toast.error("Erro ao criar usuário");
+        setIsLoading(false);
+        return;
+      }
+
+      userId = authData.user.id;
     }
+
+    // Criar loja
+    const slug = result.data.storeName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    const { error: storeError } = await supabase
+      .from("stores")
+      .insert({
+        user_id: userId,
+        name: result.data.storeName,
+        slug: slug,
+        whatsapp: result.data.whatsapp,
+        state: result.data.state,
+        city: normalizeCity(result.data.city),
+        business_segment: result.data.businessSegment,
+        description: result.data.description || null,
+        primary_color: "#2253dd",
+        secondary_color: "#10b981",
+      });
+
+    if (storeError) {
+      toast.error("Erro ao criar loja: " + storeError.message);
+      setIsLoading(false);
+      return;
+    }
+
+    toast.success("Loja criada com sucesso!");
+    navigate("/admin");
   };
 
   return (
@@ -257,23 +295,209 @@ export default function ParaEmpresas() {
         description="Crie sua conta e gerencie sua loja online"
       />
 
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4">
-        <div className="w-full max-w-4xl">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex items-center justify-center p-4">
+        <div className="w-full max-w-6xl">
           <Link to="/para-empresas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
             <ArrowLeft className="h-4 w-4" />
             Voltar para informações
           </Link>
 
-          <Card className="p-8">
-            <div className="flex items-center justify-center mb-8">
-              <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
-            </div>
+          {isLoggedInWithoutStore ? (
+            // Formulário simplificado para usuário já logado sem loja
+            <Card className="p-8 max-w-2xl mx-auto">
+              <div className="flex items-center justify-center mb-6">
+                <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
+              </div>
 
-            <Tabs defaultValue={defaultTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-8">
-                <TabsTrigger value="login">Entrar</TabsTrigger>
-                <TabsTrigger value="signup">Criar Conta</TabsTrigger>
-              </TabsList>
+              <div className="text-center mb-8">
+                <h2 className="text-2xl font-bold mb-2">Complete seu cadastro</h2>
+                <p className="text-sm text-muted-foreground">
+                  Você já tem uma conta ({currentUserEmail}). Complete os dados da sua loja:
+                </p>
+              </div>
+
+              <form onSubmit={handleSignup} className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="storeName">Nome da Loja *</Label>
+                    <Input
+                      id="storeName"
+                      value={storeName}
+                      onChange={(e) => setStoreName(e.target.value)}
+                      placeholder="Minha Loja"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="whatsapp">WhatsApp *</Label>
+                    <Input
+                      id="whatsapp"
+                      value={whatsapp}
+                      onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
+                      placeholder="11999999999"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Estado *</Label>
+                  <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={stateOpen}
+                        className="w-full justify-between"
+                      >
+                        {stateValue 
+                          ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
+                          : "Selecione o estado..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Buscar estado..." />
+                        <CommandList>
+                          <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
+                          <CommandGroup>
+                            {BRAZILIAN_STATES.map((state) => (
+                              <CommandItem
+                                key={state.uf}
+                                value={`${state.uf} ${state.name}`}
+                                onSelect={() => {
+                                  setStateValue(state.uf);
+                                  setStateOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    stateValue === state.uf ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {state.uf} - {state.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="city">Cidade *</Label>
+                    <Input
+                      id="city"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Ex: Feira de Santana"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="businessSegment">Segmento *</Label>
+                    <Input
+                      id="businessSegment"
+                      value={businessSegment}
+                      onChange={(e) => setBusinessSegment(e.target.value)}
+                      placeholder="Ex: Moda, Alimentação..."
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Descrição</Label>
+                  <Input
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Breve descrição da sua loja"
+                    maxLength={200}
+                  />
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Store className="h-4 w-4 mr-2" />
+                  {isLoading ? "Criando loja..." : "Criar Minha Loja"}
+                </Button>
+              </form>
+            </Card>
+          ) : (
+            // Layout em duas colunas para novo cadastro
+            <Card className="p-8 grid md:grid-cols-2 gap-8">
+              {/* Coluna da esquerda - Benefícios */}
+              <div className="space-y-6 flex flex-col justify-center">
+                <div className="flex items-center justify-center md:justify-start mb-4">
+                  <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
+                </div>
+
+                <h1 className="text-3xl font-bold">Vitrine Digital</h1>
+                <p className="text-lg text-muted-foreground">
+                  Gerencie sua loja e alcance mais clientes
+                </p>
+
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Store className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">Catálogo Online</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Organize seus produtos com fotos, preços e estoque
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      📊
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">Painel de Pedidos</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Acompanhe vendas e gerencie entregas em tempo real
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      📈
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">Analytics</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Relatórios completos de vendas e desempenho
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    É cliente?{" "}
+                    <Link to="/cliente/auth" className="text-primary hover:underline font-medium">
+                      Compre aqui →
+                    </Link>
+                  </p>
+                </div>
+              </div>
+
+              {/* Coluna da direita - Formulários */}
+              <div>
+                <Tabs defaultValue={defaultTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 mb-8">
+                    <TabsTrigger value="login">Entrar</TabsTrigger>
+                    <TabsTrigger value="signup">Criar Conta</TabsTrigger>
+                  </TabsList>
 
               <TabsContent value="login">
                 <div className="space-y-4">
@@ -471,7 +695,9 @@ export default function ParaEmpresas() {
                 </div>
               </TabsContent>
             </Tabs>
-          </Card>
+          </div>
+        </Card>
+          )}
         </div>
       </div>
     </>
