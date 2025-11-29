@@ -1,9 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
-import { MapPin, User, LogOut, ShoppingBag, ChevronDown, Search } from "lucide-react";
+import { MapPin, User, LogOut, ShoppingBag, ChevronDown, Search, Store, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import logoImage from "@/assets/vitrine-digital-logo.png";
-import { useCustomerAuth } from "@/hooks/useCustomerAuth";
+import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -11,6 +11,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
+import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 
 interface City {
   id: string;
@@ -30,12 +32,13 @@ interface City {
 
 export function MarketplaceHeader() {
   const { selectedCity, setSelectedCity } = useMarketplace();
-  const { customer, isAuthenticated } = useCustomerAuth();
+  const { userId, userEmail, isAuthenticated, isCustomer, isStoreOwner, displayName } = useUnifiedAuth();
   const navigate = useNavigate();
   const [cities, setCities] = useState<City[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredCities, setFilteredCities] = useState<City[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
 
   useEffect(() => {
     loadCities();
@@ -84,6 +87,15 @@ export function MarketplaceHeader() {
       .slice(0, 2);
   };
 
+  const handleCreateCustomerProfile = () => {
+    setShowCreateCustomerModal(true);
+  };
+
+  const handleCustomerProfileSuccess = () => {
+    toast.success("Agora você pode fazer compras no marketplace!");
+    window.location.reload();
+  };
+
   const handleCitySelect = (cityName: string, citySlug: string) => {
     setSelectedCity(cityName, citySlug);
     setIsOpen(false);
@@ -91,97 +103,134 @@ export function MarketplaceHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2">
-          <img src={logoImage} alt="Vitrine Digital" className="h-8" />
-        </Link>
+    <>
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-16 items-center justify-between">
+          <Link to="/" className="flex items-center space-x-2">
+            <img src={logoImage} alt="Vitrine Digital" className="h-8" />
+          </Link>
 
-        <div className="flex items-center gap-4">
-          <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="gap-2">
-                <MapPin className="h-4 w-4" />
-                <span className="hidden sm:inline">
-                  {selectedCity || "Selecione sua cidade"}
-                </span>
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-0" align="start">
-              <div className="p-3 border-b">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    placeholder="Buscar cidade..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9 h-9"
-                  />
-                </div>
-              </div>
-              <div className="max-h-80 overflow-y-auto">
-                {filteredCities.length > 0 ? (
-                  <div className="p-2">
-                    {filteredCities.map((city) => (
-                      <button
-                        key={city.id}
-                        onClick={() => handleCitySelect(city.name, city.slug)}
-                        className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
-                      >
-                        <div className="font-medium">{city.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-8 text-center text-sm text-muted-foreground">
-                    {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
-                  </div>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {isAuthenticated ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                  <Avatar>
-                    <AvatarFallback>
-                      {customer?.name ? getInitials(customer.name) : "?"}
-                    </AvatarFallback>
-                  </Avatar>
+          <div className="flex items-center gap-4">
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <MapPin className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {selectedCity || "Selecione sua cidade"}
+                  </span>
+                  <ChevronDown className="h-4 w-4" />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => navigate("/minha-conta")}>
-                  <User className="mr-2 h-4 w-4" />
-                  Minha Conta
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/minha-conta?tab=orders")}>
-                  <ShoppingBag className="mr-2 h-4 w-4" />
-                  Minhas Compras
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sair
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Link to="/cliente/auth">
-              <Button variant="ghost" size="sm">
-                <User className="h-4 w-4 mr-2" />
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0" align="start">
+                <div className="p-3 border-b">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="Buscar cidade..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 h-9"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-80 overflow-y-auto">
+                  {filteredCities.length > 0 ? (
+                    <div className="p-2">
+                      {filteredCities.map((city) => (
+                        <button
+                          key={city.id}
+                          onClick={() => handleCitySelect(city.name, city.slug)}
+                          className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
+                        >
+                          <div className="font-medium">{city.name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center text-sm text-muted-foreground">
+                      {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
+                    </div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {/* User menu - Dynamic based on user type */}
+            {isAuthenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                    <Avatar>
+                      <AvatarFallback>
+                        {displayName ? getInitials(displayName) : "?"}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* Store owner options */}
+                  {isStoreOwner && (
+                    <>
+                      <DropdownMenuItem onClick={() => navigate("/admin")}>
+                        <Store className="mr-2 h-4 w-4" />
+                        {isCustomer ? "Painel da Loja" : "Painel Administrativo"}
+                      </DropdownMenuItem>
+                      
+                      {!isCustomer && (
+                        <DropdownMenuItem onClick={handleCreateCustomerProfile}>
+                          <Plus className="mr-2 h-4 w-4" />
+                          Criar perfil de comprador
+                        </DropdownMenuItem>
+                      )}
+                      
+                      {isCustomer && <DropdownMenuSeparator />}
+                    </>
+                  )}
+
+                  {/* Customer options */}
+                  {isCustomer && (
+                    <>
+                      <DropdownMenuItem onClick={() => navigate("/minha-conta")}>
+                        <User className="mr-2 h-4 w-4" />
+                        Minha Conta
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate("/minha-conta?tab=orders")}>
+                        <ShoppingBag className="mr-2 h-4 w-4" />
+                        Minhas Compras
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Sair
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button onClick={() => navigate("/cliente/auth")}>
                 Entrar
               </Button>
-            </Link>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Create Customer Profile Modal */}
+      {showCreateCustomerModal && userId && userEmail && (
+        <CreateCustomerProfileModal
+          open={showCreateCustomerModal}
+          onOpenChange={setShowCreateCustomerModal}
+          userId={userId}
+          userEmail={userEmail}
+          onSuccess={handleCustomerProfileSuccess}
+        />
+      )}
+    </>
   );
 }

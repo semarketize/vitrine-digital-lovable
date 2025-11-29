@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut, User, ShoppingBag } from "lucide-react";
+import { LogOut, User, ShoppingBag, Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
@@ -9,9 +9,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useCustomerAuth } from "@/hooks/useCustomerAuth";
+import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 
 interface CustomerLayoutProps {
   children: React.ReactNode;
@@ -19,7 +20,7 @@ interface CustomerLayoutProps {
 
 export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
   const navigate = useNavigate();
-  const { customer } = useCustomerAuth();
+  const { customer, isStoreOwner, displayName } = useUnifiedAuth();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -50,12 +51,21 @@ export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                   <Avatar>
                     <AvatarFallback>
-                      {customer?.name ? getInitials(customer.name) : "?"}
+                      {displayName ? getInitials(displayName) : "?"}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {isStoreOwner && (
+                  <>
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <Store className="mr-2 h-4 w-4" />
+                      Painel da Loja
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onClick={() => navigate("/minha-conta")}>
                   <User className="mr-2 h-4 w-4" />
                   Minha Conta

@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { AlertCircle, Store, User } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -28,28 +31,27 @@ export const ProtectedRoute = ({
     return () => subscription.unsubscribe();
   }, []);
 
-  // Verificar se o usuário tem o role correto
+  // Check if user has the required role
   const { data: hasRole, isLoading: isLoadingRole } = useQuery({
     queryKey: ["user-role", userId, requiredRole],
     queryFn: async () => {
       if (!userId) return false;
 
-      // Verificar na tabela apropriada baseado no role
       if (requiredRole === "customer") {
         const { data, error } = await supabase
           .from("customers")
           .select("id")
           .eq("id", userId)
-          .single();
+          .maybeSingle();
         
         return !error && !!data;
       } else {
-        // Admin: verificar se tem store
+        // Admin: check if has store
         const { data, error } = await supabase
           .from("stores")
           .select("id")
           .eq("user_id", userId)
-          .single();
+          .maybeSingle();
         
         return !error && !!data;
       }
@@ -58,15 +60,65 @@ export const ProtectedRoute = ({
   });
 
   if (isLoading || isLoadingRole) {
-    return <div className="min-h-screen flex items-center justify-center">Carregando...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Carregando...</div>
+      </div>
+    );
   }
 
   if (!userId) {
     return <Navigate to={requiredRole === "customer" ? "/cliente/auth" : "/login"} replace />;
   }
 
+  // Show feedback instead of silent redirect when user lacks required role
   if (hasRole === false) {
-    return <Navigate to="/" replace />;
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-md w-full space-y-4">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Acesso Negado</AlertTitle>
+            <AlertDescription>
+              {requiredRole === "customer" 
+                ? "Você precisa criar um perfil de comprador para acessar esta área."
+                : "Você não tem uma loja cadastrada para acessar esta área."}
+            </AlertDescription>
+          </Alert>
+
+          <div className="flex flex-col gap-2">
+            {requiredRole === "customer" ? (
+              <>
+                <Button asChild>
+                  <Link to="/">
+                    <User className="mr-2 h-4 w-4" />
+                    Criar Perfil de Comprador
+                  </Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link to="/admin">
+                    <Store className="mr-2 h-4 w-4" />
+                    Ir para Painel da Loja
+                  </Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild>
+                  <Link to="/para-empresas">
+                    <Store className="mr-2 h-4 w-4" />
+                    Cadastrar Minha Loja
+                  </Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link to="/">Voltar ao Marketplace</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return <>{children}</>;
