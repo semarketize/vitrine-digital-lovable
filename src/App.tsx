@@ -13,9 +13,8 @@ import MarketplaceStore from "./pages/MarketplaceStore";
 import MarketplaceProduct from "./pages/MarketplaceProduct";
 import ForMerchants from "./pages/ForMerchants";
 import ParaEmpresas from "./pages/ParaEmpresas";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
 import CustomerAuth from "./pages/CustomerAuth";
+import { Navigate } from "react-router-dom";
 import MyAccount from "./pages/MyAccount";
 import Store from "./pages/Store";
 import AboutStore from "./pages/AboutStore";
@@ -73,8 +72,10 @@ const App = () => (
               <Route path="/para-lojistas" element={<ForMerchants />} />
               <Route path="/para-empresas" element={<ForMerchants />} />
               <Route path="/para-empresas/auth" element={<ParaEmpresas />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
+              
+              {/* Redirect old routes to new merchant auth */}
+              <Route path="/login" element={<Navigate to="/para-empresas/auth" replace />} />
+              <Route path="/signup" element={<Navigate to="/para-empresas/auth?tab=signup" replace />} />
               
               {/* Customer routes */}
               <Route path="/cliente/auth" element={<CustomerAuth />} />

@@ -59,8 +59,25 @@ const CustomerAuth = () => {
         .single();
 
       if (!customerData) {
+        // Verificar se é lojista
+        const { data: storeData } = await supabase
+          .from("stores")
+          .select("id")
+          .eq("user_id", data.user.id)
+          .single();
+
         await supabase.auth.signOut();
-        toast.error("Esta conta não é de cliente. Use a área de lojistas.");
+        
+        if (storeData) {
+          toast.error("Você é um lojista. Use a área de lojistas para entrar.", {
+            action: {
+              label: "Ir para área de lojistas",
+              onClick: () => navigate("/para-empresas/auth")
+            }
+          });
+        } else {
+          toast.error("Esta conta não possui cadastro. Por favor, cadastre-se.");
+        }
         setIsLoading(false);
         return;
       }
@@ -95,7 +112,16 @@ const CustomerAuth = () => {
         password: signupPassword,
       });
 
-      if (error) throw error;
+      if (error) {
+        if (error.message.includes("already registered")) {
+          toast.error("Este email já está cadastrado. Faça login ou use outra conta.");
+        } else {
+          throw error;
+        }
+        setIsLoading(false);
+        return;
+      }
+      
       if (!data.user) throw new Error("Erro ao criar usuário");
 
       // Criar registro na tabela customers

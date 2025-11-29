@@ -137,7 +137,7 @@ export default function ParaEmpresas() {
       return;
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: result.data.email,
       password: result.data.password,
     });
@@ -148,6 +148,25 @@ export default function ParaEmpresas() {
       } else {
         toast.error("Erro ao fazer login: " + error.message);
       }
+      setIsLoading(false);
+      return;
+    }
+
+    // Verificar se é um lojista
+    const { data: storeData } = await supabase
+      .from("stores")
+      .select("id")
+      .eq("user_id", data.user.id)
+      .single();
+
+    if (!storeData) {
+      await supabase.auth.signOut();
+      toast.error("Esta conta não possui uma loja cadastrada.", {
+        action: {
+          label: "Área do Cliente",
+          onClick: () => navigate("/cliente/auth")
+        }
+      });
       setIsLoading(false);
       return;
     }
