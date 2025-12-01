@@ -232,12 +232,12 @@ export default function ForMerchants() {
 
             <div className="flex gap-3">
               <Link to="/para-empresas/auth">
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost">
                   Entrar
                 </Button>
               </Link>
               <Link to="/para-empresas/auth?tab=signup">
-                <Button size="sm" className="gap-2">
+                <Button className="gap-2">
                   Cadastrar
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -282,7 +282,7 @@ export default function ForMerchants() {
           animate={{ scale: showBackToTop ? 1 : 0, opacity: showBackToTop ? 1 : 0 }}
           transition={{ duration: 0.2 }}
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-110 transition-transform flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={`fixed ${showStickyCTA ? 'bottom-24 md:bottom-6' : 'bottom-6'} right-6 z-40 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-110 transition-transform flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}
           aria-label="Voltar ao topo"
         >
           <ArrowUp className="h-5 w-5" />
@@ -334,13 +334,13 @@ export default function ForMerchants() {
                 <Link to="/para-empresas/auth">
                   <Button size="lg" variant="outline" className="gap-2">
                     Entrar
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-5 w-5" />
                   </Button>
                 </Link>
                 <Link to="/para-empresas/auth?tab=signup">
                   <Button size="lg" className="gap-2">
                     Cadastrar Minha Loja
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-5 w-5" />
                   </Button>
                 </Link>
               </motion.div>
@@ -433,7 +433,7 @@ export default function ForMerchants() {
                 <Link to="/para-empresas/auth?tab=signup">
                   <Button size="lg" className="gap-2">
                     Quero aparecer no marketplace
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-5 w-5" />
                   </Button>
                 </Link>
               </motion.div>
@@ -607,7 +607,7 @@ export default function ForMerchants() {
                     <Link to="/para-empresas/auth?tab=signup" className="block">
                       <Button variant="outline" size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
                         Cadastrar Minha Loja
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-5 w-5" />
                       </Button>
                     </Link>
                   </CardContent>
@@ -657,7 +657,7 @@ export default function ForMerchants() {
                     <Link to="/para-empresas/auth?tab=signup" className="block">
                       <Button size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
                         Cadastrar Minha Loja
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-5 w-5" />
                       </Button>
                     </Link>
                   </CardContent>
@@ -702,13 +702,13 @@ export default function ForMerchants() {
                     </div>
                     <div className="flex gap-3">
                       <a href="mailto:contato@vitrinedigital.com">
-                        <Button variant="outline" className="gap-2">
+                        <Button variant="outline" size="lg" className="gap-2">
                           Enviar E-mail
                         </Button>
                       </a>
                       <a href="https://wa.me/5500000000000" target="_blank" rel="noopener noreferrer">
-                        <Button className="gap-2">
-                          <MessageCircle className="h-4 w-4" />
+                        <Button size="lg" className="gap-2">
+                          <MessageCircle className="h-5 w-5" />
                           WhatsApp
                         </Button>
                       </a>
@@ -733,7 +733,7 @@ export default function ForMerchants() {
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
               <Link to="/para-empresas/auth?tab=signup">
-                <Button size="lg" variant="secondary" className="gap-2 text-lg px-8 py-6 hover:scale-105 transition-transform">
+                <Button size="xl" variant="secondary" className="gap-2 text-lg hover:scale-105 transition-transform">
                   Cadastrar Minha Loja
                   <ArrowRight className="h-5 w-5" />
                 </Button>
