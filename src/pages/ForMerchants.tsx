@@ -289,7 +289,7 @@ export default function ForMerchants() {
         </motion.button>
 
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-secondary/5 py-20 md:py-32">
+        <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-primary/10 py-20 md:py-32">
           <div className="container px-4 mx-auto">
             <div className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
               <motion.div
@@ -310,7 +310,7 @@ export default function ForMerchants() {
                 className="text-4xl md:text-6xl font-bold tracking-tight"
               >
                 Crie sua vitrine digital e coloque o seu negócio na{" "}
-                <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
                   rua mais movimentada do mundo
                 </span>
               </motion.h1>
@@ -444,7 +444,7 @@ export default function ForMerchants() {
                 transition={{ duration: 0.5 }}
                 className="relative"
               >
-                <div className="aspect-square rounded-lg bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center border">
+                <div className="aspect-square rounded-lg bg-gradient-to-br from-primary/10 to-primary/30 flex items-center justify-center border">
                   <ShoppingBag className="h-32 w-32 text-primary" />
                 </div>
               </motion.div>
