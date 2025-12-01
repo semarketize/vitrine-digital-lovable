@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CouponDialog } from "@/components/admin/CouponDialog";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
 const Coupons = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -105,6 +106,7 @@ const Coupons = () => {
               <TableHead>Código</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead>Valor</TableHead>
+              <TableHead>Validade</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Ações</TableHead>
             </TableRow>
@@ -122,6 +124,20 @@ const Coupons = () => {
                   {coupon.discount_type === "fixed"
                     ? `R$ ${coupon.discount_value.toFixed(2)}`
                     : `${coupon.discount_value}%`}
+                </TableCell>
+                <TableCell>
+                  {coupon.valid_from || coupon.valid_until ? (
+                    <div className="text-sm">
+                      {coupon.valid_from && (
+                        <div>De: {format(new Date(coupon.valid_from), "dd/MM/yyyy")}</div>
+                      )}
+                      {coupon.valid_until && (
+                        <div>Até: {format(new Date(coupon.valid_until), "dd/MM/yyyy")}</div>
+                      )}
+                    </div>
+                  ) : (
+                    <Badge variant="secondary">Vitalício</Badge>
+                  )}
                 </TableCell>
                 <TableCell>
                   <Switch

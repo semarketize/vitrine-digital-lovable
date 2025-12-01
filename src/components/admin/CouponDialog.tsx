@@ -4,10 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface CouponDialogProps {
   open: boolean;
@@ -19,6 +25,9 @@ interface CouponDialogProps {
 
 export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess }: CouponDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [hasExpiration, setHasExpiration] = useState(false);
+  const [validFrom, setValidFrom] = useState<Date | undefined>(undefined);
+  const [validUntil, setValidUntil] = useState<Date | undefined>(undefined);
 
   const { data: coupon } = useQuery({
     queryKey: ["coupon", couponId],
@@ -33,6 +42,21 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       return data;
     },
   });
+
+  // Inicializar datas quando editar cupom existente
+  useEffect(() => {
+    if (coupon) {
+      if (coupon.valid_from || coupon.valid_until) {
+        setHasExpiration(true);
+        if (coupon.valid_from) setValidFrom(new Date(coupon.valid_from));
+        if (coupon.valid_until) setValidUntil(new Date(coupon.valid_until));
+      } else {
+        setHasExpiration(false);
+        setValidFrom(undefined);
+        setValidUntil(undefined);
+      }
+    }
+  }, [coupon]);
 
   const couponSchema = z.object({
     code: z.string()
@@ -82,6 +106,8 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       discount_type: validationResult.data.discount_type,
       discount_value: validationResult.data.discount_value,
       is_active: true,
+      valid_from: hasExpiration && validFrom ? validFrom.toISOString() : null,
+      valid_until: hasExpiration && validUntil ? validUntil.toISOString() : null,
     };
 
     let result;
@@ -144,6 +170,81 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
               defaultValue={coupon?.discount_value}
               required
             />
+          </div>
+
+          <div className="space-y-4 pt-4 border-t">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label htmlFor="has-expiration">Data de Validade</Label>
+                <p className="text-sm text-muted-foreground">
+                  Definir período de validade para este cupom
+                </p>
+              </div>
+              <Switch
+                id="has-expiration"
+                checked={hasExpiration}
+                onCheckedChange={setHasExpiration}
+              />
+            </div>
+
+            {hasExpiration && (
+              <div className="grid grid-cols-2 gap-4 pl-4">
+                <div className="space-y-2">
+                  <Label>Data de Início</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !validFrom && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {validFrom ? format(validFrom, "dd/MM/yyyy") : "Selecionar"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={validFrom}
+                        onSelect={setValidFrom}
+                        initialFocus
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Data de Término</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !validUntil && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {validUntil ? format(validUntil, "dd/MM/yyyy") : "Selecionar"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={validUntil}
+                        onSelect={setValidUntil}
+                        initialFocus
+                        disabled={(date) => validFrom ? date < validFrom : false}
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2">
