@@ -295,16 +295,11 @@ export default function ParaEmpresas() {
         description="Crie sua conta e gerencie sua loja online"
       />
 
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex items-center justify-center p-4">
-        <div className="w-full max-w-6xl">
-          <Link to="/para-empresas" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
-            <ArrowLeft className="h-4 w-4" />
-            Voltar para informações
-          </Link>
-
-          {isLoggedInWithoutStore ? (
-            // Formulário simplificado para usuário já logado sem loja
-            <Card className="p-8 max-w-2xl mx-auto">
+      <div className="min-h-screen flex">
+        {isLoggedInWithoutStore ? (
+          // Formulário simplificado para usuário já logado sem loja
+          <div className="flex-1 flex items-center justify-center p-8 bg-background">
+            <Card className="p-8 max-w-2xl w-full">
               <div className="flex items-center justify-center mb-6">
                 <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
               </div>
@@ -429,276 +424,316 @@ export default function ParaEmpresas() {
                 </Button>
               </form>
             </Card>
-          ) : (
-            // Layout em duas colunas para novo cadastro
-            <Card className="p-8 grid md:grid-cols-2 gap-8">
-              {/* Coluna da esquerda - Benefícios */}
-              <div className="space-y-6 flex flex-col justify-center">
-                <div className="flex items-center justify-center md:justify-start mb-4">
-                  <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
-                </div>
+          </div>
+        ) : (
+          <>
+            {/* Lado Esquerdo - Formulários */}
+            <div className="flex-1 flex items-center justify-center p-8 lg:p-16 bg-background relative">
+              <Link 
+                to="/para-empresas" 
+                className="absolute top-6 left-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Voltar
+              </Link>
 
-                <h1 className="text-3xl font-bold">Vitrine Digital</h1>
-                <p className="text-lg text-muted-foreground">
-                  Gerencie sua loja e alcance mais clientes
-                </p>
-
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Store className="h-4 w-4 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Catálogo Online</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Organize seus produtos com fotos, preços e estoque
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      📊
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Painel de Pedidos</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Acompanhe vendas e gerencie entregas em tempo real
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      📈
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Analytics</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Relatórios completos de vendas e desempenho
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-4">
-                  <p className="text-sm text-muted-foreground">
-                    É cliente?{" "}
-                    <Link to="/cliente/auth" className="text-primary hover:underline font-medium">
-                      Compre aqui →
-                    </Link>
+              <div className="w-full max-w-md">
+                <div className="mb-10">
+                  <img src={vitrineLogo} alt="Vitrine Digital" className="h-10 w-auto mb-8" />
+                  <h1 className="text-4xl font-bold tracking-tight mb-3">
+                    Bem-vindo ao Vitrine Digital
+                  </h1>
+                  <p className="text-lg text-muted-foreground">
+                    Sua plataforma para gerenciar vendas online
                   </p>
+                </div>
+
+                <Tabs defaultValue={defaultTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50">
+                    <TabsTrigger value="login" className="data-[state=active]:bg-background">
+                      Entrar
+                    </TabsTrigger>
+                    <TabsTrigger value="signup" className="data-[state=active]:bg-background">
+                      Criar Conta
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="login" className="space-y-5">
+                    <form onSubmit={handleLogin} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="login-email" className="text-sm font-medium">
+                          Email
+                        </Label>
+                        <Input
+                          id="login-email"
+                          type="email"
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          placeholder="seu@email.com"
+                          className="h-11"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="login-password" className="text-sm font-medium">
+                          Senha
+                        </Label>
+                        <Input
+                          id="login-password"
+                          type="password"
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="h-11"
+                          required
+                        />
+                      </div>
+
+                      <Button 
+                        type="submit" 
+                        className="w-full h-11 text-base font-medium" 
+                        disabled={isLoading}
+                      >
+                        {isLoading ? "Entrando..." : "Continuar com Email"}
+                      </Button>
+                    </form>
+
+                    <div className="pt-4 text-center">
+                      <p className="text-sm text-muted-foreground">
+                        É cliente?{" "}
+                        <Link to="/cliente/auth" className="text-primary hover:underline font-medium">
+                          Compre aqui
+                        </Link>
+                      </p>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="signup" className="space-y-4">
+                    <form onSubmit={handleSignup} className="space-y-4">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="storeName" className="text-sm font-medium">
+                            Nome da Loja
+                          </Label>
+                          <Input
+                            id="storeName"
+                            value={storeName}
+                            onChange={(e) => setStoreName(e.target.value)}
+                            placeholder="Minha Loja"
+                            className="h-11"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="whatsapp" className="text-sm font-medium">
+                            WhatsApp
+                          </Label>
+                          <Input
+                            id="whatsapp"
+                            value={whatsapp}
+                            onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
+                            placeholder="11999999999"
+                            className="h-11"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label className="text-sm font-medium">Estado</Label>
+                          <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={stateOpen}
+                                className="w-full justify-between h-11 font-normal"
+                              >
+                                {stateValue 
+                                  ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
+                                  : "Selecione o estado..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-full p-0" align="start">
+                              <Command>
+                                <CommandInput placeholder="Buscar estado..." />
+                                <CommandList>
+                                  <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
+                                  <CommandGroup>
+                                    {BRAZILIAN_STATES.map((state) => (
+                                      <CommandItem
+                                        key={state.uf}
+                                        value={`${state.uf} ${state.name}`}
+                                        onSelect={() => {
+                                          setStateValue(state.uf);
+                                          setStateOpen(false);
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            stateValue === state.uf ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        {state.uf} - {state.name}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="city" className="text-sm font-medium">
+                            Cidade
+                          </Label>
+                          <Input
+                            id="city"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            placeholder="Ex: Feira de Santana"
+                            className="h-11"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="businessSegment" className="text-sm font-medium">
+                            Segmento
+                          </Label>
+                          <Input
+                            id="businessSegment"
+                            value={businessSegment}
+                            onChange={(e) => setBusinessSegment(e.target.value)}
+                            placeholder="Ex: Moda, Alimentação..."
+                            className="h-11"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="description" className="text-sm font-medium">
+                            Descrição (opcional)
+                          </Label>
+                          <Input
+                            id="description"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder="Breve descrição da sua loja"
+                            className="h-11"
+                            maxLength={200}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-email" className="text-sm font-medium">
+                            Email
+                          </Label>
+                          <Input
+                            id="signup-email"
+                            type="email"
+                            value={signupEmail}
+                            onChange={(e) => setSignupEmail(e.target.value)}
+                            placeholder="seu@email.com"
+                            className="h-11"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-password" className="text-sm font-medium">
+                            Senha
+                          </Label>
+                          <Input
+                            id="signup-password"
+                            type="password"
+                            value={signupPassword}
+                            onChange={(e) => setSignupPassword(e.target.value)}
+                            placeholder="Mínimo 8 caracteres"
+                            className="h-11"
+                            required
+                            minLength={8}
+                          />
+                        </div>
+                      </div>
+
+                      <Button 
+                        type="submit" 
+                        className="w-full h-11 text-base font-medium" 
+                        disabled={isLoading}
+                      >
+                        <Store className="h-4 w-4 mr-2" />
+                        {isLoading ? "Criando conta..." : "Criar Minha Conta"}
+                      </Button>
+
+                      <p className="text-xs text-muted-foreground text-center pt-2">
+                        Ao cadastrar-se, você concorda com os Termos de Uso e Política de Privacidade
+                      </p>
+                    </form>
+                  </TabsContent>
+                </Tabs>
+              </div>
+            </div>
+
+            {/* Lado Direito - Visual Moderno */}
+            <div className="hidden lg:flex flex-1 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative overflow-hidden">
+              {/* Padrão de grade decorativo */}
+              <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:40px_40px]" />
+              
+              {/* Gradiente overlay */}
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 via-transparent to-blue-500/20" />
+              
+              {/* Cards flutuantes decorativos */}
+              <div className="relative w-full h-full flex items-center justify-center p-16">
+                <div className="grid grid-cols-2 gap-6 w-full max-w-2xl">
+                  {/* Card 1 */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10 transform -rotate-3 hover:rotate-0 transition-transform">
+                    <div className="h-32 bg-gradient-to-br from-primary/40 to-blue-500/40 rounded-xl mb-4" />
+                    <div className="space-y-2">
+                      <div className="h-3 bg-white/20 rounded w-3/4" />
+                      <div className="h-3 bg-white/10 rounded w-1/2" />
+                    </div>
+                  </div>
+
+                  {/* Card 2 */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10 transform rotate-3 hover:rotate-0 transition-transform mt-12">
+                    <div className="h-32 bg-gradient-to-br from-green-500/40 to-emerald-500/40 rounded-xl mb-4" />
+                    <div className="space-y-2">
+                      <div className="h-3 bg-white/20 rounded w-2/3" />
+                      <div className="h-3 bg-white/10 rounded w-1/2" />
+                    </div>
+                  </div>
+
+                  {/* Card 3 */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10 transform rotate-2 hover:rotate-0 transition-transform">
+                    <div className="h-32 bg-gradient-to-br from-orange-500/40 to-amber-500/40 rounded-xl mb-4" />
+                    <div className="space-y-2">
+                      <div className="h-3 bg-white/20 rounded w-3/4" />
+                      <div className="h-3 bg-white/10 rounded w-2/3" />
+                    </div>
+                  </div>
+
+                  {/* Card 4 */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10 transform -rotate-2 hover:rotate-0 transition-transform -mt-6">
+                    <div className="h-32 bg-gradient-to-br from-purple-500/40 to-pink-500/40 rounded-xl mb-4" />
+                    <div className="space-y-2">
+                      <div className="h-3 bg-white/20 rounded w-1/2" />
+                      <div className="h-3 bg-white/10 rounded w-2/3" />
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Coluna da direita - Formulários */}
-              <div>
-                <Tabs defaultValue={defaultTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 mb-8">
-                    <TabsTrigger value="login">Entrar</TabsTrigger>
-                    <TabsTrigger value="signup">Criar Conta</TabsTrigger>
-                  </TabsList>
-
-              <TabsContent value="login">
-                <div className="space-y-4">
-                  <div className="text-center mb-6">
-                    <h2 className="text-2xl font-bold">Acessar Painel</h2>
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Entre com suas credenciais
-                    </p>
-                  </div>
-
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">Email</Label>
-                      <Input
-                        id="login-email"
-                        type="email"
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="seu@email.com"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">Senha</Label>
-                      <Input
-                        id="login-password"
-                        type="password"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="••••••••"
-                        required
-                      />
-                    </div>
-
-                    <Button type="submit" className="w-full" disabled={isLoading}>
-                      {isLoading ? "Entrando..." : "Entrar"}
-                    </Button>
-                  </form>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="signup">
-                <div className="space-y-4">
-                  <div className="text-center mb-6">
-                    <h2 className="text-2xl font-bold">Criar Conta</h2>
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Cadastre sua loja no marketplace
-                    </p>
-                  </div>
-
-                  <form onSubmit={handleSignup} className="space-y-4">
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="storeName">Nome da Loja *</Label>
-                        <Input
-                          id="storeName"
-                          value={storeName}
-                          onChange={(e) => setStoreName(e.target.value)}
-                          placeholder="Minha Loja"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="whatsapp">WhatsApp *</Label>
-                        <Input
-                          id="whatsapp"
-                          value={whatsapp}
-                          onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
-                          placeholder="11999999999"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Estado *</Label>
-                      <Popover open={stateOpen} onOpenChange={setStateOpen}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={stateOpen}
-                            className="w-full justify-between"
-                          >
-                            {stateValue 
-                              ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
-                              : "Selecione o estado..."}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-full p-0" align="start">
-                          <Command>
-                            <CommandInput placeholder="Buscar estado..." />
-                            <CommandList>
-                              <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
-                              <CommandGroup>
-                                {BRAZILIAN_STATES.map((state) => (
-                                  <CommandItem
-                                    key={state.uf}
-                                    value={`${state.uf} ${state.name}`}
-                                    onSelect={() => {
-                                      setStateValue(state.uf);
-                                      setStateOpen(false);
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        stateValue === state.uf ? "opacity-100" : "opacity-0"
-                                      )}
-                                    />
-                                    {state.uf} - {state.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="city">Cidade *</Label>
-                        <Input
-                          id="city"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          placeholder="Ex: Feira de Santana"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="businessSegment">Segmento *</Label>
-                        <Input
-                          id="businessSegment"
-                          value={businessSegment}
-                          onChange={(e) => setBusinessSegment(e.target.value)}
-                          placeholder="Ex: Moda, Alimentação..."
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="description">Descrição</Label>
-                      <Input
-                        id="description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Breve descrição da sua loja"
-                        maxLength={200}
-                      />
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="signup-email">Email *</Label>
-                        <Input
-                          id="signup-email"
-                          type="email"
-                          value={signupEmail}
-                          onChange={(e) => setSignupEmail(e.target.value)}
-                          placeholder="seu@email.com"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="signup-password">Senha *</Label>
-                        <Input
-                          id="signup-password"
-                          type="password"
-                          value={signupPassword}
-                          onChange={(e) => setSignupPassword(e.target.value)}
-                          placeholder="••••••••"
-                          required
-                          minLength={8}
-                        />
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">
-                      * Campos obrigatórios. Senha: mínimo 8 caracteres, 1 maiúscula, 1 minúscula e 1 número
-                    </p>
-
-                    <Button type="submit" className="w-full" disabled={isLoading}>
-                      <Store className="h-4 w-4 mr-2" />
-                      {isLoading ? "Criando conta..." : "Criar Conta"}
-                    </Button>
-                  </form>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
-        </Card>
-          )}
-        </div>
+              {/* Círculos de fundo decorativos */}
+              <div className="absolute top-20 right-20 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
+              <div className="absolute bottom-20 left-20 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
+            </div>
+          </>
+        )}
       </div>
     </>
   );
