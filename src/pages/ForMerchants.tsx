@@ -730,16 +730,18 @@ export default function ForMerchants() {
             <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-white rounded-full blur-3xl" />
           </div>
           <div className="container px-4 mx-auto relative z-10">
-            <div className="text-center space-y-12 max-w-3xl mx-auto">
+            <div className="text-center space-y-16 max-w-3xl mx-auto">
               <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground">
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
-              <Link to="/para-empresas/auth?tab=signup">
-                <Button size="xl" variant="secondary" className="gap-2 text-lg hover:scale-105 transition-transform">
-                  Cadastrar Minha Loja
-                  <ArrowRight className="h-5 w-5" />
-                </Button>
-              </Link>
+              <div className="pt-4">
+                <Link to="/para-empresas/auth?tab=signup">
+                  <Button size="xl" variant="secondary" className="gap-2 text-lg hover:scale-105 transition-transform">
+                    Cadastrar Minha Loja
+                    <ArrowRight className="h-5 w-5" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
         </section>
