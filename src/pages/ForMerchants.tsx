@@ -9,7 +9,10 @@ import {
   UserPlus, MessageSquare, Check, Play
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
-import { motion } from "framer-motion";
+import marketplaceIllustration from "@/assets/marketplace-illustration.png";
+import pricingBgPattern from "@/assets/pricing-bg-pattern.png";
+import heroBgPattern from "@/assets/hero-bg-pattern.png";
+import { motion, useScroll, useTransform } from "framer-motion";
 
 const businessTypes = [
   "Restaurantes",
@@ -133,6 +136,10 @@ const faqItems = [
 ];
 
 export default function ForMerchants() {
+  const { scrollY } = useScroll();
+  const heroY = useTransform(scrollY, [0, 500], [0, 150]);
+  const heroOpacity = useTransform(scrollY, [0, 300], [1, 0]);
+
   return (
     <>
       <SEOHead 
@@ -167,8 +174,50 @@ export default function ForMerchants() {
         </header>
 
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-secondary/5 py-20 md:py-32">
-          <div className="container px-4 mx-auto">
+        <section className="relative overflow-hidden py-20 md:py-32">
+          {/* Animated Background */}
+          <motion.div 
+            className="absolute inset-0 z-0"
+            style={{ y: heroY }}
+          >
+            <img 
+              src={heroBgPattern} 
+              alt="" 
+              className="w-full h-full object-cover opacity-30"
+            />
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-secondary/5" />
+          </motion.div>
+
+          {/* Floating Elements */}
+          <motion.div
+            className="absolute top-20 left-10 w-20 h-20 rounded-full bg-primary/10 blur-2xl"
+            animate={{
+              y: [0, 30, 0],
+              scale: [1, 1.2, 1],
+            }}
+            transition={{
+              duration: 6,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+          />
+          <motion.div
+            className="absolute bottom-20 right-10 w-32 h-32 rounded-full bg-secondary/10 blur-2xl"
+            animate={{
+              y: [0, -30, 0],
+              scale: [1, 1.1, 1],
+            }}
+            transition={{
+              duration: 5,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+          />
+
+          <motion.div 
+            className="container px-4 mx-auto relative z-10"
+            style={{ opacity: heroOpacity }}
+          >
             <div className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
@@ -242,7 +291,7 @@ export default function ForMerchants() {
                 </div>
               </motion.div>
             </div>
-          </div>
+          </motion.div>
         </section>
 
         {/* Video Section */}
@@ -271,10 +320,19 @@ export default function ForMerchants() {
               {stats.map((stat, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 50 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  viewport={{ once: true, margin: "-100px" }}
+                  transition={{ 
+                    duration: 0.6, 
+                    delay: index * 0.15,
+                    ease: [0.25, 0.46, 0.45, 0.94]
+                  }}
+                  whileHover={{ 
+                    y: -10, 
+                    scale: 1.05,
+                    transition: { duration: 0.3 }
+                  }}
                 >
                   <Card className="text-center">
                     <CardHeader>
@@ -291,14 +349,22 @@ export default function ForMerchants() {
         </section>
 
         {/* Alcance Mais Clientes */}
-        <section className="py-20 bg-muted/30">
-          <div className="container px-4 mx-auto">
+        <section className="relative py-20 bg-muted/30 overflow-hidden">
+          {/* Parallax Background Elements */}
+          <motion.div
+            className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl"
+            style={{
+              y: useTransform(scrollY, [0, 2000], [0, -200])
+            }}
+          />
+          
+          <div className="container px-4 mx-auto relative z-10">
             <div className="grid lg:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
               <motion.div
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, x: -50 }}
                 whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
                 className="space-y-6"
               >
                 <h2 className="text-3xl md:text-4xl font-bold">
@@ -316,15 +382,19 @@ export default function ForMerchants() {
                 </Link>
               </motion.div>
               <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5 }}
-                className="relative"
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+                whileHover={{ scale: 1.05 }}
+                className="relative group"
               >
-                <div className="aspect-square rounded-lg bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center border">
-                  <ShoppingBag className="h-32 w-32 text-primary" />
-                </div>
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-lg blur-xl group-hover:blur-2xl transition-all duration-300" />
+                <img 
+                  src={marketplaceIllustration} 
+                  alt="Marketplace local illustration" 
+                  className="relative rounded-lg shadow-2xl border"
+                />
               </motion.div>
             </div>
           </div>
@@ -343,16 +413,28 @@ export default function ForMerchants() {
               {benefits.map((benefit, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 50 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ 
+                    duration: 0.6, 
+                    delay: index * 0.1,
+                    ease: [0.25, 0.46, 0.45, 0.94]
+                  }}
+                  whileHover={{ 
+                    y: -10,
+                    transition: { duration: 0.3 }
+                  }}
                 >
-                  <Card className="h-full">
+                  <Card className="h-full hover:shadow-xl transition-shadow duration-300 group">
                     <CardHeader>
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                      <motion.div 
+                        className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300"
+                        whileHover={{ rotate: 360 }}
+                        transition={{ duration: 0.6 }}
+                      >
                         <benefit.icon className="h-6 w-6 text-primary" />
-                      </div>
+                      </motion.div>
                       <CardTitle>{benefit.title}</CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -378,24 +460,36 @@ export default function ForMerchants() {
               {steps.map((step, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ 
+                    duration: 0.6, 
+                    delay: index * 0.2,
+                    ease: [0.25, 0.46, 0.45, 0.94]
+                  }}
                   className="relative"
                 >
                   {index < steps.length - 1 && (
                     <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-0.5 bg-border" />
                   )}
                   <div className="text-center space-y-4">
-                    <div className="relative inline-flex">
-                      <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-bold">
+                    <motion.div 
+                      className="relative inline-flex"
+                      whileHover={{ scale: 1.1 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-bold shadow-lg">
                         {step.number}
                       </div>
-                    </div>
-                    <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
+                    </motion.div>
+                    <motion.div 
+                      className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center"
+                      whileHover={{ rotate: 360, scale: 1.2 }}
+                      transition={{ duration: 0.6 }}
+                    >
                       <step.icon className="h-6 w-6 text-primary" />
-                    </div>
+                    </motion.div>
                     <h3 className="text-xl font-semibold">{step.title}</h3>
                     <p className="text-muted-foreground">{step.description}</p>
                   </div>
@@ -415,12 +509,20 @@ export default function ForMerchants() {
               {testimonials.map((testimonial, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 50 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ 
+                    duration: 0.6, 
+                    delay: index * 0.15,
+                    ease: [0.25, 0.46, 0.45, 0.94]
+                  }}
+                  whileHover={{ 
+                    y: -10,
+                    transition: { duration: 0.3 }
+                  }}
                 >
-                  <Card className="h-full">
+                  <Card className="h-full hover:shadow-xl transition-shadow duration-300">
                     <CardHeader>
                       <div className="text-4xl text-primary mb-2">"</div>
                       <CardDescription className="text-base italic">
@@ -439,8 +541,17 @@ export default function ForMerchants() {
         </section>
 
         {/* Plans and Pricing */}
-        <section className="py-20 bg-muted/30">
-          <div className="container px-4 mx-auto">
+        <section className="relative py-20 bg-muted/30 overflow-hidden">
+          {/* Background Pattern */}
+          <div className="absolute inset-0 opacity-20">
+            <img 
+              src={pricingBgPattern} 
+              alt="" 
+              className="w-full h-full object-cover"
+            />
+          </div>
+          
+          <div className="container px-4 mx-auto relative z-10">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Planos e Preços</h2>
               <p className="text-lg text-muted-foreground">
@@ -450,12 +561,16 @@ export default function ForMerchants() {
             <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
               {/* Plano Essencial */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5 }}
+                initial={{ opacity: 0, x: -50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+                whileHover={{ 
+                  y: -10,
+                  transition: { duration: 0.3 }
+                }}
               >
-                <Card className="h-full">
+                <Card className="h-full hover:shadow-2xl transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-2xl">Plano Essencial</CardTitle>
                     <div className="text-4xl font-bold mt-4">
@@ -492,13 +607,18 @@ export default function ForMerchants() {
 
               {/* Plano Profissional */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: 0.1 }}
+                initial={{ opacity: 0, x: 50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                whileHover={{ 
+                  y: -10, 
+                  scale: 1.02,
+                  transition: { duration: 0.3 }
+                }}
               >
-                <Card className="h-full border-primary relative overflow-hidden">
-                  <div className="absolute top-4 right-4 bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full">
+                <Card className="h-full border-primary relative overflow-hidden hover:shadow-2xl transition-all duration-300">
+                  <div className="absolute top-4 right-4 bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full animate-pulse">
                     Recomendado
                   </div>
                   <CardHeader>
@@ -568,22 +688,46 @@ export default function ForMerchants() {
         {/* Final CTA */}
         <section className="relative py-20 overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-secondary" />
-          <div className="absolute inset-0 opacity-10">
+          
+          {/* Animated Background Elements */}
+          <motion.div
+            className="absolute inset-0 opacity-10"
+            animate={{
+              backgroundPosition: ["0% 0%", "100% 100%"],
+            }}
+            transition={{
+              duration: 20,
+              repeat: Infinity,
+              repeatType: "reverse"
+            }}
+          >
             <div className="absolute top-0 left-1/4 w-72 h-72 bg-white rounded-full blur-3xl" />
             <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-white rounded-full blur-3xl" />
-          </div>
+          </motion.div>
+          
           <div className="container px-4 mx-auto relative z-10">
-            <div className="text-center space-y-8 max-w-3xl mx-auto">
+            <motion.div 
+              className="text-center space-y-8 max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+            >
               <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground">
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
               <Link to="/para-empresas/auth?tab=signup">
-                <Button size="lg" variant="secondary" className="gap-2 text-lg px-8 py-6">
-                  Criar Minha Loja Agora
-                  <ArrowRight className="h-5 w-5" />
-                </Button>
+                <motion.div
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <Button size="lg" variant="secondary" className="gap-2 text-lg px-8 py-6 shadow-xl">
+                    Criar Minha Loja Agora
+                    <ArrowRight className="h-5 w-5" />
+                  </Button>
+                </motion.div>
               </Link>
-            </div>
+            </motion.div>
           </div>
         </section>
 
