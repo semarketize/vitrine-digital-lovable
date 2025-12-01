@@ -3,12 +3,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { z } from "zod";
+import { ShoppingBag, Heart, Package, Star } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -159,127 +159,258 @@ const CustomerAuth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#2253dd] via-[#3264e8] to-[#4275f4] flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6">
-        <div className="flex items-center justify-center mb-6">
-          <img 
-            src={vitrineLogo} 
-            alt="Vitrine Digital" 
-            className="h-12 w-auto"
-          />
+    <div className="min-h-screen flex">
+      {/* Left Side - Form */}
+      <div className="flex-1 flex items-center justify-center p-8 bg-background">
+        <div className="w-full max-w-md space-y-8">
+          {/* Logo */}
+          <div className="flex justify-center">
+            <img 
+              src={vitrineLogo} 
+              alt="Vitrine Digital" 
+              className="h-12 w-auto"
+            />
+          </div>
+
+          {/* Header */}
+          <div className="text-center space-y-2">
+            <h1 className="text-3xl font-bold">Bem-vindo de volta!</h1>
+            <p className="text-muted-foreground">
+              Acesse sua conta de comprador
+            </p>
+          </div>
+
+          {/* Tabs */}
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login">Entrar</TabsTrigger>
+              <TabsTrigger value="signup">Cadastrar</TabsTrigger>
+            </TabsList>
+
+            {/* Login Form */}
+            <TabsContent value="login" className="space-y-4 mt-6">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email">Email</Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    required
+                    className="h-12"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="login-password">Senha</Label>
+                  <Input
+                    id="login-password"
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    className="h-12"
+                  />
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full h-12 text-base font-semibold" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Entrando..." : "Entrar"}
+                </Button>
+              </form>
+
+              <div className="text-center pt-4">
+                <p className="text-sm text-muted-foreground">
+                  Não tem uma conta?{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const tabs = document.querySelector('[value="signup"]') as HTMLElement;
+                      tabs?.click();
+                    }}
+                    className="text-primary hover:underline font-medium"
+                  >
+                    Cadastre-se agora
+                  </button>
+                </p>
+              </div>
+            </TabsContent>
+
+            {/* Signup Form */}
+            <TabsContent value="signup" className="space-y-4 mt-6">
+              <form onSubmit={handleSignup} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-name">Nome Completo</Label>
+                  <Input
+                    id="signup-name"
+                    type="text"
+                    value={signupName}
+                    onChange={(e) => setSignupName(e.target.value)}
+                    placeholder="João Silva"
+                    required
+                    className="h-12"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email">Email</Label>
+                  <Input
+                    id="signup-email"
+                    type="email"
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    required
+                    className="h-12"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-phone">Telefone</Label>
+                  <Input
+                    id="signup-phone"
+                    type="tel"
+                    value={signupPhone}
+                    onChange={(e) => setSignupPhone(e.target.value)}
+                    placeholder="(11) 99999-9999"
+                    required
+                    className="h-12"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password">Senha</Label>
+                  <Input
+                    id="signup-password"
+                    type="password"
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    className="h-12"
+                  />
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full h-12 text-base font-semibold" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Criando conta..." : "Criar Conta"}
+                </Button>
+              </form>
+
+              <div className="text-center pt-4">
+                <p className="text-sm text-muted-foreground">
+                  Já tem uma conta?{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const tabs = document.querySelector('[value="login"]') as HTMLElement;
+                      tabs?.click();
+                    }}
+                    className="text-primary hover:underline font-medium"
+                  >
+                    Entre agora
+                  </button>
+                </p>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {/* Footer Link */}
+          <div className="text-center pt-4">
+            <p className="text-sm text-muted-foreground">
+              É lojista?{" "}
+              <a 
+                href="/para-empresas/auth" 
+                className="text-primary hover:underline font-medium"
+              >
+                Acesse o painel de lojistas →
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Decorative Pattern */}
+      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-primary via-primary/95 to-primary/90 relative overflow-hidden items-center justify-center">
+        {/* Decorative Grid Pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute inset-0" style={{
+            backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 100px, rgba(255,255,255,0.1) 100px, rgba(255,255,255,0.1) 101px),
+                             repeating-linear-gradient(90deg, transparent, transparent 100px, rgba(255,255,255,0.1) 100px, rgba(255,255,255,0.1) 101px)`
+          }} />
         </div>
 
-        <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold mb-2">Bem-vindo!</h2>
-          <p className="text-sm text-muted-foreground">
-            🛒 Compre nas melhores lojas da sua cidade
-          </p>
+        {/* Decorative Blur Circles */}
+        <div className="absolute top-20 right-20 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
+
+        {/* Content */}
+        <div className="relative z-10 text-white px-12 max-w-lg space-y-12">
+          <div className="space-y-4">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm">
+              <ShoppingBag className="w-8 h-8" />
+            </div>
+            <h2 className="text-4xl font-bold leading-tight">
+              Compre nas melhores lojas da sua cidade
+            </h2>
+            <p className="text-lg text-white/90">
+              Acesse produtos exclusivos, ofertas especiais e tenha uma experiência de compra única
+            </p>
+          </div>
+
+          {/* Feature Cards */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 space-y-3 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                <Heart className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold">Favoritos</h3>
+              <p className="text-sm text-white/80">
+                Salve seus produtos preferidos
+              </p>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 space-y-3 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                <Package className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold">Pedidos</h3>
+              <p className="text-sm text-white/80">
+                Acompanhe suas compras
+              </p>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 space-y-3 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                <Star className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold">Ofertas</h3>
+              <p className="text-sm text-white/80">
+                Promoções exclusivas
+              </p>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 space-y-3 border border-white/20">
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                <ShoppingBag className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold">Lojas Locais</h3>
+              <p className="text-sm text-white/80">
+                Apoie o comércio local
+              </p>
+            </div>
+          </div>
         </div>
-
-        <Tabs defaultValue="login" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login">Entrar</TabsTrigger>
-            <TabsTrigger value="signup">Cadastrar</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="login">
-            <form onSubmit={handleLogin} className="space-y-4 mt-4">
-              <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
-                  id="login-email"
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="login-password">Senha</Label>
-                <Input
-                  id="login-password"
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Entrando..." : "Entrar"}
-              </Button>
-            </form>
-          </TabsContent>
-
-          <TabsContent value="signup">
-            <form onSubmit={handleSignup} className="space-y-4 mt-4">
-              <div className="space-y-2">
-                <Label htmlFor="signup-name">Nome Completo</Label>
-                <Input
-                  id="signup-name"
-                  type="text"
-                  value={signupName}
-                  onChange={(e) => setSignupName(e.target.value)}
-                  placeholder="João Silva"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-email">Email</Label>
-                <Input
-                  id="signup-email"
-                  type="email"
-                  value={signupEmail}
-                  onChange={(e) => setSignupEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-phone">Telefone</Label>
-                <Input
-                  id="signup-phone"
-                  type="tel"
-                  value={signupPhone}
-                  onChange={(e) => setSignupPhone(e.target.value)}
-                  placeholder="(11) 99999-9999"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-password">Senha</Label>
-                <Input
-                  id="signup-password"
-                  type="password"
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Criando conta..." : "Criar Conta"}
-              </Button>
-            </form>
-          </TabsContent>
-        </Tabs>
-
-        <div className="mt-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            É lojista?{" "}
-            <a href="/para-empresas/auth" className="text-primary hover:underline font-medium">
-              Acesse aqui →
-            </a>
-          </p>
-        </div>
-      </Card>
+      </div>
     </div>
   );
 };
