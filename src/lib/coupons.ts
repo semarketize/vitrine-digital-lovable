@@ -83,7 +83,7 @@ export async function validateCoupon(
         valid: false,
         discount: 0,
         finalAmount: subtotal,
-        message: `💰 Valor mínimo de compra: R$ ${coupon.min_purchase_amount.toFixed(2)} (faltam R$ ${missing.toFixed(2)})`,
+        message: `💰 Valor mínimo de compra: R$ ${coupon.min_purchase_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (faltam R$ ${missing.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`,
       };
     }
 
@@ -95,7 +95,7 @@ export async function validateCoupon(
       valid: true,
       discount,
       finalAmount,
-      message: `✅ Cupom aplicado! R$ ${discount.toFixed(2)} de desconto`,
+      message: `✅ Cupom aplicado! R$ ${discount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} de desconto`,
       coupon,
     };
   } catch (error) {
@@ -134,16 +134,16 @@ export function calculateDiscount(coupon: any, subtotal: number): number {
 export function formatCouponMessage(coupon: any): string {
   const type = coupon.discount_type === 'percentage' 
     ? `${coupon.discount_value}% de desconto` 
-    : `R$ ${coupon.discount_value.toFixed(2)} de desconto`;
+    : `R$ ${coupon.discount_value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} de desconto`;
   
   let message = type;
   
   if (coupon.min_purchase_amount > 0) {
-    message += ` em compras acima de R$ ${coupon.min_purchase_amount.toFixed(2)}`;
+    message += ` em compras acima de R$ ${coupon.min_purchase_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
   
   if (coupon.max_discount_amount) {
-    message += ` (máximo R$ ${coupon.max_discount_amount.toFixed(2)})`;
+    message += ` (máximo R$ ${coupon.max_discount_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`;
   }
   
   return message;

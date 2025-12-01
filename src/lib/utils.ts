@@ -18,3 +18,13 @@ export function normalizeCity(city: string): string {
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 }
+
+/**
+ * Formata valores monetários para o padrão brasileiro (R$ 1.234,56)
+ */
+export function formatCurrency(value: number): string {
+  return value.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}

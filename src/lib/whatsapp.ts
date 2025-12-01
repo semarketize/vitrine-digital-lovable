@@ -36,7 +36,7 @@ export interface OrderForWhatsApp {
 
 export function formatOrderMessage(order: OrderForWhatsApp, storeName: string): string {
   const items = order.order_items
-    .map(item => `• ${item.product_name} (${item.quantity}x) - R$ ${item.total_price.toFixed(2)}`)
+    .map(item => `• ${item.product_name} (${item.quantity}x) - R$ ${item.total_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
     .join('\n');
 
   const deliveryInfo = order.delivery_option === 'delivery'
@@ -54,9 +54,9 @@ export function formatOrderMessage(order: OrderForWhatsApp, storeName: string): 
 ${items}
 
 💵 *Valores:*
-Subtotal: R$ ${order.subtotal.toFixed(2)}
-Frete: R$ ${order.shipping_fee.toFixed(2)}
-${order.discount_amount > 0 ? `Desconto: -R$ ${order.discount_amount.toFixed(2)}\n` : ''}*Total: R$ ${order.total_amount.toFixed(2)}*
+Subtotal: R$ ${order.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+Frete: R$ ${order.shipping_fee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+${order.discount_amount > 0 ? `Desconto: -R$ ${order.discount_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` : ''}*Total: R$ ${order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}*
 
 ${deliveryInfo}✅ *Aguardando confirmação!*
 

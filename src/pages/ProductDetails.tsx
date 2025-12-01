@@ -319,12 +319,12 @@ const ProductDetails = () => {
             {/* Preços */}
             <div className="flex items-center gap-4 flex-wrap">
               <div className="text-4xl sm:text-5xl font-bold text-green-600 dark:text-green-500">
-                R$ {finalPrice.toFixed(2)}
+                R$ {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               {finalOriginalPrice && finalOriginalPrice > finalPrice && (
                 <div className="flex flex-col items-start gap-1">
                   <span className="text-xl text-muted-foreground line-through">
-                    R$ {finalOriginalPrice.toFixed(2)}
+                    R$ {finalOriginalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   <Badge className="bg-red-500 text-white">
                     🔥 {discountPercent}% OFF

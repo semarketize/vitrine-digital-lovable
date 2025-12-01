@@ -201,7 +201,7 @@ const SuperAdminStores = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              R$ {(stores?.reduce((sum, store) => sum + store.total_revenue, 0) || 0).toFixed(2)}
+              R$ {(stores?.reduce((sum, store) => sum + store.total_revenue, 0) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </CardContent>
         </Card>
@@ -284,7 +284,7 @@ const SuperAdminStores = () => {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm font-medium">
-                    R$ {store.total_revenue.toFixed(2)}
+                    R$ {store.total_revenue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex gap-2 justify-end">
@@ -381,7 +381,7 @@ const SuperAdminStores = () => {
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
-                    R$ {selectedStore.total_revenue.toFixed(2)}
+                    R$ {selectedStore.total_revenue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   <div className="text-xs text-muted-foreground">Faturamento</div>
                 </div>

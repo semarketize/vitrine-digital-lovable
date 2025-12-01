@@ -25,7 +25,7 @@ export const OrderConfirmationDialog = ({
     
     const itemsList = orderData.items
       .map((item: any, index: number) => 
-        `${index + 1}. ${item.product.name} - ${item.quantity}x R$ ${item.product.current_price.toFixed(2)}`
+        `${index + 1}. ${item.product.name} - ${item.quantity}x R$ ${item.product.current_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
       )
       .join('\n');
     
@@ -45,9 +45,9 @@ ${orderData.delivery_option === 'delivery'
   : 'Retirar na loja'}
 
 💰 *Valores:*
-Subtotal: R$ ${orderData.subtotal.toFixed(2)}
-Frete: R$ ${orderData.shipping_fee.toFixed(2)}
-${orderData.discount_amount > 0 ? `Desconto: R$ ${orderData.discount_amount.toFixed(2)}\n` : ''}*Total: R$ ${orderData.total_amount.toFixed(2)}*
+Subtotal: R$ ${orderData.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+Frete: R$ ${orderData.shipping_fee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+${orderData.discount_amount > 0 ? `Desconto: R$ ${orderData.discount_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` : ''}*Total: R$ ${orderData.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}*
 
 Aguardo confirmação! 😊`;
   };

@@ -79,7 +79,7 @@ export function ShippingCalculator({ storeId, subtotal, onShippingCalculated }: 
             {result.message}
             {result.success && !result.freeShipping && (
               <span className="block mt-1 font-semibold">
-                Frete: R$ {result.fee.toFixed(2)}
+                Frete: R$ {result.fee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             )}
           </AlertDescription>

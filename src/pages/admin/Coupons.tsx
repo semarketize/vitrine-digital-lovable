@@ -140,7 +140,7 @@ const Coupons = () => {
                       <div className="font-medium">{message}</div>
                       {coupon.min_purchase_amount > 0 && (
                         <Badge variant="secondary" className="text-xs">
-                          Min: R$ {coupon.min_purchase_amount.toFixed(2)}
+                          Min: R$ {coupon.min_purchase_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </Badge>
                       )}
                     </div>

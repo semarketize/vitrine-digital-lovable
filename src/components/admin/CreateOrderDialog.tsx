@@ -256,7 +256,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                       <SelectContent>
                         {products?.map(p => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.name} - R$ {p.current_price.toFixed(2)}
+                            {p.name} - R$ {p.current_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -290,7 +290,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
           {items.length > 0 && (
             <div className="flex justify-between items-center text-xl font-bold border-t pt-4">
               <span>Total:</span>
-              <span className="text-green-600">R$ {calculateTotal().toFixed(2)}</span>
+              <span className="text-green-600">R$ {calculateTotal().toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             </div>
           )}
 
