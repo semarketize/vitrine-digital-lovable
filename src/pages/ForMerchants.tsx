@@ -421,7 +421,7 @@ export default function ForMerchants() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5 }}
-                className="space-y-6"
+                className="space-y-8"
               >
                 <h2 className="text-3xl md:text-4xl font-bold">
                   Seu negócio precisa ser visto para vender, e aqui ele aparece para quem realmente compra.
@@ -430,12 +430,14 @@ export default function ForMerchants() {
                   A Vitrine Digital funciona como um shopping online da sua cidade: pessoas entram, 
                   buscam produtos ou serviços, encontram o seu negócio e você vende sem pagar taxas.
                 </p>
-                <Link to="/para-empresas/auth?tab=signup">
-                  <Button size="lg" className="gap-2">
-                    Quero aparecer no marketplace
-                    <ArrowRight className="h-5 w-5" />
-                  </Button>
-                </Link>
+                <div className="pt-2">
+                  <Link to="/para-empresas/auth?tab=signup">
+                    <Button size="lg" className="gap-2">
+                      Quero aparecer no marketplace
+                      <ArrowRight className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                </div>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, x: 20 }}
@@ -728,7 +730,7 @@ export default function ForMerchants() {
             <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-white rounded-full blur-3xl" />
           </div>
           <div className="container px-4 mx-auto relative z-10">
-            <div className="text-center space-y-8 max-w-3xl mx-auto">
+            <div className="text-center space-y-12 max-w-3xl mx-auto">
               <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground">
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
