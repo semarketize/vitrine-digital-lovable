@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { z } from "zod";
+import { ShoppingBag, Package, Truck, Heart, Star, MapPin, ArrowLeft } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -159,127 +160,232 @@ const CustomerAuth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#2253dd] via-[#3264e8] to-[#4275f4] flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6">
-        <div className="flex items-center justify-center mb-6">
-          <img 
-            src={vitrineLogo} 
-            alt="Vitrine Digital" 
-            className="h-12 w-auto"
-          />
+    <div className="min-h-screen flex">
+      {/* Lado Esquerdo - Formulários */}
+      <div className="flex-1 flex items-center justify-center p-8 lg:p-16 bg-background relative">
+        <Link 
+          to="/" 
+          className="absolute top-6 left-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Voltar
+        </Link>
+
+        <div className="w-full max-w-md">
+          <div className="mb-10">
+            <img src={vitrineLogo} alt="Vitrine Digital" className="h-10 w-auto mb-8" />
+            <h1 className="text-4xl font-bold tracking-tight mb-3">
+              Bem-vindo de volta
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              Faça login para continuar suas compras
+            </p>
+          </div>
+
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50">
+              <TabsTrigger value="login" className="data-[state=active]:bg-background">
+                Entrar
+              </TabsTrigger>
+              <TabsTrigger value="signup" className="data-[state=active]:bg-background">
+                Cadastrar
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="login" className="space-y-5">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email" className="text-sm font-medium">
+                    Email
+                  </Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="h-11"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="login-password" className="text-sm font-medium">
+                    Senha
+                  </Label>
+                  <Input
+                    id="login-password"
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="h-11"
+                    required
+                  />
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full h-11 text-base font-medium bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Entrando..." : "Entrar"}
+                </Button>
+              </form>
+
+              <div className="pt-4 text-center">
+                <p className="text-sm text-muted-foreground">
+                  É lojista?{" "}
+                  <Link to="/para-empresas/auth" className="text-orange-600 hover:underline font-medium">
+                    Acesse aqui
+                  </Link>
+                </p>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="signup" className="space-y-4">
+              <form onSubmit={handleSignup} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-name" className="text-sm font-medium">
+                    Nome Completo
+                  </Label>
+                  <Input
+                    id="signup-name"
+                    type="text"
+                    value={signupName}
+                    onChange={(e) => setSignupName(e.target.value)}
+                    placeholder="João Silva"
+                    className="h-11"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email" className="text-sm font-medium">
+                    Email
+                  </Label>
+                  <Input
+                    id="signup-email"
+                    type="email"
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="h-11"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-phone" className="text-sm font-medium">
+                    Telefone
+                  </Label>
+                  <Input
+                    id="signup-phone"
+                    type="tel"
+                    value={signupPhone}
+                    onChange={(e) => setSignupPhone(e.target.value)}
+                    placeholder="(11) 99999-9999"
+                    className="h-11"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password" className="text-sm font-medium">
+                    Senha
+                  </Label>
+                  <Input
+                    id="signup-password"
+                    type="password"
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="Mínimo 6 caracteres"
+                    className="h-11"
+                    required
+                  />
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full h-11 text-base font-medium bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Criando conta..." : "Criar Conta"}
+                </Button>
+
+                <p className="text-xs text-muted-foreground text-center pt-2">
+                  Ao cadastrar-se, você concorda com os Termos de Uso
+                </p>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+
+      {/* Lado Direito - Visual com tema laranja */}
+      <div className="hidden lg:flex flex-1 bg-gradient-to-br from-orange-500 via-orange-600 to-red-500 relative overflow-hidden">
+        {/* Padrão decorativo */}
+        <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:40px_40px]" />
+        
+        {/* Overlay suave */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-orange-600/30 via-transparent to-red-600/30" />
+        
+        {/* Conteúdo central */}
+        <div className="relative w-full h-full flex flex-col items-center justify-center p-16 text-white">
+          <div className="max-w-lg text-center mb-12">
+            <h2 className="text-5xl font-bold mb-4 leading-tight">
+              Compre nas melhores lojas da sua cidade
+            </h2>
+            <p className="text-xl text-white/90">
+              Descubra produtos incríveis de comerciantes locais
+            </p>
+          </div>
+
+          {/* Grid de ícones decorativos */}
+          <div className="grid grid-cols-3 gap-8 mb-12">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/20">
+                <ShoppingBag className="w-8 h-8" />
+              </div>
+              <p className="text-sm font-medium">Compre Online</p>
+            </div>
+
+            <div className="flex flex-col items-center gap-3 text-center">
+              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/20">
+                <Truck className="w-8 h-8" />
+              </div>
+              <p className="text-sm font-medium">Entrega Rápida</p>
+            </div>
+
+            <div className="flex flex-col items-center gap-3 text-center">
+              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/20">
+                <Package className="w-8 h-8" />
+              </div>
+              <p className="text-sm font-medium">Produtos Locais</p>
+            </div>
+          </div>
+
+          {/* Badges de features */}
+          <div className="flex flex-wrap gap-3 justify-center">
+            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
+              <Heart className="w-4 h-4" />
+              <span className="text-sm font-medium">Favoritos</span>
+            </div>
+            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
+              <Star className="w-4 h-4" />
+              <span className="text-sm font-medium">Avaliações</span>
+            </div>
+            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
+              <MapPin className="w-4 h-4" />
+              <span className="text-sm font-medium">Perto de Você</span>
+            </div>
+          </div>
         </div>
 
-        <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold mb-2">Bem-vindo!</h2>
-          <p className="text-sm text-muted-foreground">
-            🛒 Compre nas melhores lojas da sua cidade
-          </p>
-        </div>
-
-        <Tabs defaultValue="login" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login">Entrar</TabsTrigger>
-            <TabsTrigger value="signup">Cadastrar</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="login">
-            <form onSubmit={handleLogin} className="space-y-4 mt-4">
-              <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
-                  id="login-email"
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="login-password">Senha</Label>
-                <Input
-                  id="login-password"
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Entrando..." : "Entrar"}
-              </Button>
-            </form>
-          </TabsContent>
-
-          <TabsContent value="signup">
-            <form onSubmit={handleSignup} className="space-y-4 mt-4">
-              <div className="space-y-2">
-                <Label htmlFor="signup-name">Nome Completo</Label>
-                <Input
-                  id="signup-name"
-                  type="text"
-                  value={signupName}
-                  onChange={(e) => setSignupName(e.target.value)}
-                  placeholder="João Silva"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-email">Email</Label>
-                <Input
-                  id="signup-email"
-                  type="email"
-                  value={signupEmail}
-                  onChange={(e) => setSignupEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-phone">Telefone</Label>
-                <Input
-                  id="signup-phone"
-                  type="tel"
-                  value={signupPhone}
-                  onChange={(e) => setSignupPhone(e.target.value)}
-                  placeholder="(11) 99999-9999"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="signup-password">Senha</Label>
-                <Input
-                  id="signup-password"
-                  type="password"
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Criando conta..." : "Criar Conta"}
-              </Button>
-            </form>
-          </TabsContent>
-        </Tabs>
-
-        <div className="mt-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            É lojista?{" "}
-            <a href="/para-empresas/auth" className="text-primary hover:underline font-medium">
-              Acesse aqui →
-            </a>
-          </p>
-        </div>
-      </Card>
+        {/* Círculos decorativos de fundo */}
+        <div className="absolute -top-20 -right-20 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-20 -left-20 w-96 h-96 bg-red-600/20 rounded-full blur-3xl" />
+      </div>
     </div>
   );
 };
