@@ -312,15 +312,15 @@ export default function ParaEmpresas() {
               <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:32px_32px]" />
               <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-transparent" />
 
-              <div className="relative w-full h-full flex flex-col items-center justify-center px-16 py-20 text-primary-foreground">
-                <div className="max-w-xl text-center space-y-8">
-                  <div className="inline-block p-3 bg-white/10 rounded-2xl backdrop-blur-sm">
-                    <Store className="h-16 w-16 text-primary-foreground" />
+              <div className="relative w-full h-full flex flex-col items-center justify-center px-12 py-16 text-primary-foreground">
+                <div className="max-w-xl text-center space-y-6">
+                  <div className="inline-block p-2.5 bg-white/10 rounded-2xl backdrop-blur-sm">
+                    <Store className="h-12 w-12 text-primary-foreground" />
                   </div>
-                  <h1 className="text-5xl font-bold leading-tight">
+                  <h1 className="text-4xl font-bold leading-tight">
                     Está quase lá!
                   </h1>
-                  <p className="text-xl text-primary-foreground/90 leading-relaxed">
+                  <p className="text-lg text-primary-foreground/90 leading-relaxed">
                     Complete os dados da sua loja e comece a vender online hoje mesmo
                   </p>
                 </div>
@@ -478,65 +478,65 @@ export default function ParaEmpresas() {
               <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-transparent" />
 
               {/* Conteúdo */}
-              <div className="relative w-full h-full flex flex-col items-center justify-center px-16 py-20 text-primary-foreground">
-                <div className="max-w-xl space-y-10">
+              <div className="relative w-full h-full flex flex-col items-center justify-center px-12 py-16 text-primary-foreground">
+                <div className="max-w-xl space-y-6">
                   {/* Título Principal */}
-                  <div className="space-y-6">
-                    <div className="inline-block p-3 bg-white/10 rounded-2xl backdrop-blur-sm">
-                      <Store className="h-12 w-12 text-primary-foreground" />
+                  <div className="space-y-4">
+                    <div className="inline-block p-2.5 bg-white/10 rounded-2xl backdrop-blur-sm">
+                      <Store className="h-10 w-10 text-primary-foreground" />
                     </div>
-                    <h1 className="text-5xl font-bold leading-tight">
+                    <h1 className="text-4xl font-bold leading-tight">
                       Simplifique a gestão<br />com nosso painel
                     </h1>
-                    <p className="text-xl text-primary-foreground/90 leading-relaxed">
+                    <p className="text-lg text-primary-foreground/90 leading-relaxed">
                       Gerencie seu e-commerce de forma intuitiva com nosso dashboard amigável para lojistas
                     </p>
                   </div>
 
                   {/* Lista de Benefícios */}
-                  <div className="space-y-5">
-                    <div className="flex items-start gap-4 p-5 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
-                      <div className="p-2.5 bg-white/20 rounded-xl">
-                        <ShoppingBag className="h-6 w-6" />
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3 p-4 bg-white/10 rounded-xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        <ShoppingBag className="h-5 w-5" />
                       </div>
                       <div>
-                        <h3 className="font-semibold text-lg mb-1">Catálogo Completo</h3>
+                        <h3 className="font-semibold mb-0.5">Catálogo Completo</h3>
                         <p className="text-primary-foreground/80 text-sm">
                           Gerencie produtos, categorias e estoque facilmente
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-4 p-5 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
-                      <div className="p-2.5 bg-white/20 rounded-xl">
-                        <TrendingUp className="h-6 w-6" />
+                    <div className="flex items-start gap-3 p-4 bg-white/10 rounded-xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        <TrendingUp className="h-5 w-5" />
                       </div>
                       <div>
-                        <h3 className="font-semibold text-lg mb-1">Vendas em Tempo Real</h3>
+                        <h3 className="font-semibold mb-0.5">Vendas em Tempo Real</h3>
                         <p className="text-primary-foreground/80 text-sm">
                           Acompanhe pedidos e receitas instantaneamente
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-4 p-5 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
-                      <div className="p-2.5 bg-white/20 rounded-xl">
-                        <BarChart3 className="h-6 w-6" />
+                    <div className="flex items-start gap-3 p-4 bg-white/10 rounded-xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        <BarChart3 className="h-5 w-5" />
                       </div>
                       <div>
-                        <h3 className="font-semibold text-lg mb-1">Relatórios Detalhados</h3>
+                        <h3 className="font-semibold mb-0.5">Relatórios Detalhados</h3>
                         <p className="text-primary-foreground/80 text-sm">
                           Analise o desempenho da sua loja com dados precisos
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-4 p-5 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
-                      <div className="p-2.5 bg-white/20 rounded-xl">
-                        <Zap className="h-6 w-6" />
+                    <div className="flex items-start gap-3 p-4 bg-white/10 rounded-xl backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all">
+                      <div className="p-2 bg-white/20 rounded-lg">
+                        <Zap className="h-5 w-5" />
                       </div>
                       <div>
-                        <h3 className="font-semibold text-lg mb-1">Configuração Rápida</h3>
+                        <h3 className="font-semibold mb-0.5">Configuração Rápida</h3>
                         <p className="text-primary-foreground/80 text-sm">
                           Sua loja online funcionando em minutos
                         </p>
@@ -561,31 +561,31 @@ export default function ParaEmpresas() {
                 Voltar
               </Link>
 
-              <div className="w-full max-w-md space-y-8">
+              <div className="w-full max-w-md space-y-6">
                 {/* Logo e Boas-vindas */}
-                <div className="text-center space-y-4">
-                  <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto mx-auto" />
+                <div className="text-center space-y-3">
+                  <img src={vitrineLogo} alt="Vitrine Digital" className="h-10 w-auto mx-auto" />
                   <div>
-                    <h2 className="text-3xl font-bold mb-2">Bem-vindo de volta</h2>
-                    <p className="text-muted-foreground">
+                    <h2 className="text-2xl font-bold mb-1">Bem-vindo de volta</h2>
+                    <p className="text-sm text-muted-foreground">
                       Faça login na sua conta de lojista
                     </p>
                   </div>
                 </div>
 
                 <Tabs defaultValue={defaultTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 mb-8 h-11">
-                    <TabsTrigger value="login" className="text-base">
+                  <TabsList className="grid w-full grid-cols-2 mb-6 h-10">
+                    <TabsTrigger value="login">
                       Entrar
                     </TabsTrigger>
-                    <TabsTrigger value="signup" className="text-base">
+                    <TabsTrigger value="signup">
                       Criar Conta
                     </TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="login" className="space-y-5">
-                    <form onSubmit={handleLogin} className="space-y-5">
-                      <div className="space-y-2">
+                  <TabsContent value="login" className="space-y-4">
+                    <form onSubmit={handleLogin} className="space-y-4">
+                      <div className="space-y-1.5">
                         <Label htmlFor="login-email">Email</Label>
                         <Input
                           id="login-email"
@@ -593,12 +593,12 @@ export default function ParaEmpresas() {
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           placeholder="seu@email.com"
-                          className="h-12"
+                          className="h-10"
                           required
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="login-password">Senha</Label>
                         <Input
                           id="login-password"
@@ -606,21 +606,21 @@ export default function ParaEmpresas() {
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="h-12"
+                          className="h-10"
                           required
                         />
                       </div>
 
                       <Button 
                         type="submit" 
-                        className="w-full h-12 text-base" 
+                        className="w-full h-10" 
                         disabled={isLoading}
                       >
                         {isLoading ? "Entrando..." : "Entrar"}
                       </Button>
                     </form>
 
-                    <div className="text-center pt-4 border-t">
+                    <div className="text-center pt-3 border-t">
                       <p className="text-sm text-muted-foreground">
                         É cliente?{" "}
                         <Link to="/cliente/auth" className="text-primary hover:underline font-medium">
@@ -630,33 +630,33 @@ export default function ParaEmpresas() {
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="signup" className="space-y-4">
-                    <form onSubmit={handleSignup} className="space-y-4">
-                      <div className="space-y-2">
+                  <TabsContent value="signup" className="space-y-3">
+                    <form onSubmit={handleSignup} className="space-y-3">
+                      <div className="space-y-1.5">
                         <Label htmlFor="storeName">Nome da Loja</Label>
                         <Input
                           id="storeName"
                           value={storeName}
                           onChange={(e) => setStoreName(e.target.value)}
                           placeholder="Minha Loja"
-                          className="h-11"
+                          className="h-10"
                           required
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="whatsapp">WhatsApp</Label>
                         <Input
                           id="whatsapp"
                           value={whatsapp}
                           onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
                           placeholder="11999999999"
-                          className="h-11"
+                          className="h-10"
                           required
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label>Estado</Label>
                         <Popover open={stateOpen} onOpenChange={setStateOpen}>
                           <PopoverTrigger asChild>
@@ -664,7 +664,7 @@ export default function ParaEmpresas() {
                               variant="outline"
                               role="combobox"
                               aria-expanded={stateOpen}
-                              className="w-full justify-between h-11 font-normal"
+                              className="w-full justify-between h-10 font-normal"
                             >
                               {stateValue 
                                 ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
@@ -703,43 +703,43 @@ export default function ParaEmpresas() {
                         </Popover>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="city">Cidade</Label>
                         <Input
                           id="city"
                           value={city}
                           onChange={(e) => setCity(e.target.value)}
                           placeholder="Ex: Feira de Santana"
-                          className="h-11"
+                          className="h-10"
                           required
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="businessSegment">Segmento</Label>
                         <Input
                           id="businessSegment"
                           value={businessSegment}
                           onChange={(e) => setBusinessSegment(e.target.value)}
                           placeholder="Ex: Moda, Alimentação..."
-                          className="h-11"
+                          className="h-10"
                           required
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="description">Descrição (opcional)</Label>
                         <Input
                           id="description"
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
                           placeholder="Breve descrição da sua loja"
-                          className="h-11"
+                          className="h-10"
                           maxLength={200}
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="signup-email">Email</Label>
                         <Input
                           id="signup-email"
@@ -747,12 +747,12 @@ export default function ParaEmpresas() {
                           value={signupEmail}
                           onChange={(e) => setSignupEmail(e.target.value)}
                           placeholder="seu@email.com"
-                          className="h-11"
+                          className="h-10"
                           required
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="signup-password">Senha</Label>
                         <Input
                           id="signup-password"
@@ -760,7 +760,7 @@ export default function ParaEmpresas() {
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
                           placeholder="Mínimo 8 caracteres"
-                          className="h-11"
+                          className="h-10"
                           required
                           minLength={8}
                         />
@@ -768,14 +768,14 @@ export default function ParaEmpresas() {
 
                       <Button 
                         type="submit" 
-                        className="w-full h-11" 
+                        className="w-full h-10 mt-2" 
                         disabled={isLoading}
                       >
                         <Store className="h-4 w-4 mr-2" />
                         {isLoading ? "Criando conta..." : "Criar Minha Loja"}
                       </Button>
 
-                      <p className="text-xs text-muted-foreground text-center pt-2">
+                      <p className="text-xs text-muted-foreground text-center pt-1">
                         Ao cadastrar-se, você concorda com os Termos de Uso
                       </p>
                     </form>
