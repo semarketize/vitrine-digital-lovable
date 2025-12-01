@@ -6,11 +6,12 @@ import { SEOHead } from "@/components/SEOHead";
 import { 
   ShoppingBag, BarChart3, Package, ArrowRight, 
   Smartphone, MapPin, Tag, MessageCircle, 
-  UserPlus, MessageSquare, Check, Play, ArrowUp, MessageCircleMore
+  UserPlus, MessageSquare, Check, ArrowUp, MessageCircleMore
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useState, useEffect } from "react";
+import { DemoStore } from "@/components/marketing/DemoStore";
 
 const businessTypes = [
   "Restaurantes",
@@ -367,21 +368,25 @@ export default function ForMerchants() {
           </div>
         </section>
 
-        {/* Video Section */}
+        {/* Demo Store Section */}
         <section className="py-24 bg-muted/30">
           <div className="container px-4 mx-auto">
-            <div className="max-w-4xl mx-auto text-center space-y-12">
-              <h2 className="text-3xl md:text-4xl font-bold">Veja como funciona</h2>
-              <div className="relative aspect-video rounded-lg overflow-hidden shadow-2xl bg-card border">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center space-y-4">
-                    <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-                      <Play className="h-10 w-10 text-primary" />
-                    </div>
-                    <p className="text-muted-foreground">Vídeo de demonstração em breve</p>
-                  </div>
-                </div>
+            <div className="max-w-6xl mx-auto space-y-12">
+              <div className="text-center space-y-6">
+                <h2 className="text-3xl md:text-4xl font-bold">Veja como funciona</h2>
+                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                  Esta é uma demonstração interativa da sua futura loja. 
+                  Explore como seus clientes verão seus produtos.
+                </p>
               </div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5 }}
+              >
+                <DemoStore />
+              </motion.div>
             </div>
           </div>
         </section>
