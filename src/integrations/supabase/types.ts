@@ -498,7 +498,7 @@ export type Database = {
         Row: {
           coupon_code: string | null
           created_at: string | null
-          customer_document: string
+          customer_document: string | null
           customer_id: string | null
           customer_name: string
           customer_phone: string
@@ -519,7 +519,7 @@ export type Database = {
         Insert: {
           coupon_code?: string | null
           created_at?: string | null
-          customer_document: string
+          customer_document?: string | null
           customer_id?: string | null
           customer_name: string
           customer_phone: string
@@ -540,7 +540,7 @@ export type Database = {
         Update: {
           coupon_code?: string | null
           created_at?: string | null
-          customer_document?: string
+          customer_document?: string | null
           customer_id?: string | null
           customer_name?: string
           customer_phone?: string
