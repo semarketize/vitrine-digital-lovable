@@ -135,7 +135,8 @@ export const CartSidebar = ({
     customer_document: z.string()
       .trim()
       .transform(s => s.replace(/\D/g, ''))
-      .refine(s => s.length === 11 || s.length === 14, "CPF deve ter 11 dígitos, CNPJ 14 dígitos"),
+      .refine(s => s.length === 0 || s.length === 11 || s.length === 14, "CPF deve ter 11 dígitos, CNPJ 14 dígitos")
+      .optional(),
     
     delivery_address: z.string()
       .trim()
@@ -484,14 +485,13 @@ export const CartSidebar = ({
 
             <div className="space-y-2">
               <Label htmlFor="customer_document">
-                {customerType === "individual" ? "CPF" : "CNPJ"} *
+                {customerType === "individual" ? "CPF" : "CNPJ"} (opcional)
               </Label>
               <Input 
                 id="customer_document" 
                 name="customer_document"
                 value={customerDocument}
                 onChange={(e) => setCustomerDocument(e.target.value)}
-                required 
               />
             </div>
 

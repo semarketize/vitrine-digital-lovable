@@ -33,8 +33,7 @@ export const OrderConfirmationDialog = ({
 
 👤 *Dados do Cliente:*
 Nome: ${orderData.customer_name}
-Telefone: ${orderData.customer_phone}
-${orderData.customer_type === 'individual' ? 'CPF' : 'CNPJ'}: ${orderData.customer_document}
+Telefone: ${orderData.customer_phone}${orderData.customer_document ? `\n${orderData.customer_type === 'individual' ? 'CPF' : 'CNPJ'}: ${orderData.customer_document}` : ''}
 
 📦 *Produtos:*
 ${itemsList}
