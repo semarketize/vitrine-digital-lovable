@@ -182,12 +182,12 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               <div className="flex items-center gap-4 flex-wrap">
                 <div className="text-4xl font-bold text-green-600 flex items-center gap-1">
                   <span className="text-xl">R$</span>
-                  {finalPrice.toFixed(2)}
+                  {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 {finalOriginalPrice && (
                   <div className="flex flex-col items-start gap-1">
                     <span className="text-lg text-slate-400 line-through font-medium">
-                      R$ {finalOriginalPrice.toFixed(2)}
+                      R$ {finalOriginalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     <Badge className="bg-red-500 text-white border-0 shadow-md">
                       🔥 {discount}% OFF

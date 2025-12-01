@@ -177,7 +177,7 @@ export const CartSidebar = ({
 
     setAppliedDiscount(discount);
     setAppliedCouponCode(coupon.code);
-    toast.success(`Cupom aplicado! Desconto: R$ ${discount.toFixed(2)}`);
+    toast.success(`Cupom aplicado! Desconto: R$ ${discount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -211,7 +211,7 @@ export const CartSidebar = ({
       const minValue = (store as any).minimum_order_value;
       if (subtotal < minValue) {
         toast.error(
-          `Valor mínimo de compra: R$ ${minValue.toFixed(2)}. Adicione mais R$ ${(minValue - subtotal).toFixed(2)} ao carrinho.`
+          `Valor mínimo de compra: R$ ${minValue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Adicione mais R$ ${(minValue - subtotal).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ao carrinho.`
         );
         return;
       }
@@ -353,7 +353,7 @@ export const CartSidebar = ({
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
-                    <p className="text-sm font-bold mt-1">R$ {itemPrice.toFixed(2)}</p>
+                    <p className="text-sm font-bold mt-1">R$ {itemPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                     
                     {hasInsufficientQty && (
                       <p className="text-xs text-orange-600 font-medium mt-1">
@@ -525,14 +525,14 @@ export const CartSidebar = ({
             <div className="space-y-3 border-t-2 border-slate-200 pt-4">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Subtotal</span>
-                <span className="font-semibold">R$ {subtotal.toFixed(2)}</span>
+                <span className="font-semibold">R$ {subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Frete</span>
                 {shippingFee === null ? (
                   <span className="font-semibold text-orange-600">A combinar</span>
                 ) : (
-                  <span className="font-semibold text-green-600">R$ {shippingFee.toFixed(2)}</span>
+                  <span className="font-semibold text-green-600">R$ {shippingFee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 )}
               </div>
               {shippingFee === null && deliveryOption === "delivery" && (
@@ -543,7 +543,7 @@ export const CartSidebar = ({
               {appliedDiscount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Desconto</span>
-                  <span className="font-semibold text-red-500">- R$ {appliedDiscount.toFixed(2)}</span>
+                  <span className="font-semibold text-red-500">- R$ {appliedDiscount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               )}
               <div className="flex justify-between text-lg pt-2 border-t-2 border-slate-200">
@@ -551,7 +551,7 @@ export const CartSidebar = ({
                 {shippingFee === null ? (
                   <span className="font-bold text-orange-600 text-xl">A combinar</span>
                 ) : (
-                  <span className="font-bold text-green-600 text-2xl">R$ {total.toFixed(2)}</span>
+                  <span className="font-bold text-green-600 text-2xl">R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 )}
               </div>
             </div>
@@ -562,7 +562,7 @@ export const CartSidebar = ({
                   <p className="text-green-600 font-medium">✓ Pedido mínimo atingido</p>
                 ) : (
                   <p className="text-orange-600 font-medium bg-orange-50 border border-orange-200 rounded p-2">
-                    Faltam R$ {(store.minimum_order_value - subtotal).toFixed(2)} para atingir o pedido mínimo de R$ {store.minimum_order_value.toFixed(2)}
+                    Faltam R$ {(store.minimum_order_value - subtotal).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} para atingir o pedido mínimo de R$ {store.minimum_order_value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 )}
               </div>

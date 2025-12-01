@@ -146,7 +146,7 @@ const Orders = () => {
         order.customer_name,
         order.customer_phone,
         format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }),
-        order.total_amount.toFixed(2),
+        order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         order.status === "pending" ? "Pendente" : order.status === "converted" ? "Convertido" : "Cancelado",
         order.delivery_address || "N/A",
         order.delivery_option === "delivery" ? "Entrega" : "Retirada"
@@ -237,7 +237,7 @@ const Orders = () => {
                 </div>
                 <div className="flex items-center gap-2 font-semibold text-green-600">
                   <DollarSign className="w-4 h-4" />
-                  R$ {order.total_amount.toFixed(2)}
+                  R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
 
@@ -303,7 +303,7 @@ const Orders = () => {
                   <TableCell>
                     {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                   </TableCell>
-                  <TableCell>R$ {order.total_amount.toFixed(2)}</TableCell>
+                  <TableCell>R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
                   <TableCell>
                     <Select
                       value={order.status}

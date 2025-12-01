@@ -125,10 +125,10 @@ const SuperAdminDashboard = () => {
     },
     {
       title: "Faturamento Total",
-      value: `R$ ${(metrics?.totalRevenue || 0).toFixed(2)}`,
+      value: `R$ ${(metrics?.totalRevenue || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       icon: DollarSign,
       growth: 0,
-      description: `Ticket médio: R$ ${(metrics?.avgTicket || 0).toFixed(2)}`,
+      description: `Ticket médio: R$ ${(metrics?.avgTicket || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     },
   ];
 

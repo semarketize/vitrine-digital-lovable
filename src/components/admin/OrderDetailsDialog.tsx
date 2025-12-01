@@ -85,7 +85,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
               {order.order_items.map((item: any) => (
                 <div key={item.id} className="flex justify-between text-sm">
                   <span>{item.quantity}x {item.product_name}</span>
-                  <span className="font-medium">R$ {item.total_price.toFixed(2)}</span>
+                  <span className="font-medium">R$ {item.total_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               ))}
             </div>
@@ -96,21 +96,21 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Subtotal</span>
-              <span>R$ {order.subtotal.toFixed(2)}</span>
+              <span>R$ {order.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Frete</span>
-              <span>R$ {order.shipping_fee.toFixed(2)}</span>
+              <span>R$ {order.shipping_fee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             </div>
             {order.discount_amount > 0 && (
               <div className="flex justify-between text-sm text-success">
                 <span>Desconto {order.coupon_code && `(${order.coupon_code})`}</span>
-                <span>- R$ {order.discount_amount.toFixed(2)}</span>
+                <span>- R$ {order.discount_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
             )}
             <div className="flex justify-between font-bold">
               <span>Total</span>
-              <span>R$ {order.total_amount.toFixed(2)}</span>
+              <span>R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             </div>
           </div>
 
