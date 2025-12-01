@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
 import { motion } from "framer-motion";
-import { ProductTour, TourStep } from "@/components/tour/ProductTour";
 
 const businessTypes = [
   "Restaurantes",
@@ -133,39 +132,6 @@ const faqItems = [
   }
 ];
 
-const tourSteps: TourStep[] = [
-  {
-    target: "[data-tour='zero-fees']",
-    title: "100% Livre de Taxas",
-    description: "Diferente de outras plataformas, aqui você não paga comissão por venda. Mantenha 100% do seu lucro!",
-    position: "bottom",
-  },
-  {
-    target: "[data-tour='stats']",
-    title: "Alcance Real",
-    description: "Milhares de clientes acessam nossa plataforma diariamente procurando negócios como o seu na região deles.",
-    position: "bottom",
-  },
-  {
-    target: "[data-tour='benefits']",
-    title: "Recursos Completos",
-    description: "Tenha acesso a vitrine online, gestão simplificada, marketplace local, relatórios detalhados, cupons e integração direta com WhatsApp.",
-    position: "top",
-  },
-  {
-    target: "[data-tour='pricing']",
-    title: "Planos Acessíveis",
-    description: "Escolha o plano ideal para o seu negócio. Comece com apenas R$ 19,90/mês e escale conforme sua necessidade.",
-    position: "top",
-  },
-  {
-    target: "[data-tour='cta-final']",
-    title: "Pronto para Começar?",
-    description: "Crie sua conta agora e coloque seu negócio no shopping digital da sua cidade em minutos!",
-    position: "top",
-  },
-];
-
 export default function ForMerchants() {
   return (
     <>
@@ -175,8 +141,6 @@ export default function ForMerchants() {
       />
       
       <div className="min-h-screen bg-background">
-        {/* Product Tour */}
-        <ProductTour steps={tourSteps} />
         {/* Header */}
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="container flex h-16 items-center justify-between px-4">
@@ -211,7 +175,6 @@ export default function ForMerchants() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
                 className="inline-block"
-                data-tour="zero-fees"
               >
                 <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-full text-sm font-semibold">
                   <span>100% LIVRE DE TAXAS</span>
@@ -302,7 +265,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Stats Section */}
-        <section className="py-20" data-tour="stats">
+        <section className="py-20">
           <div className="container px-4 mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {stats.map((stat, index) => (
@@ -368,7 +331,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Benefits Section */}
-        <section className="py-20" data-tour="benefits">
+        <section className="py-20">
           <div className="container px-4 mx-auto">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Vantagens de ser parceiro</h2>
@@ -476,7 +439,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Plans and Pricing */}
-        <section className="py-20 bg-muted/30" data-tour="pricing">
+        <section className="py-20 bg-muted/30">
           <div className="container px-4 mx-auto">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Planos e Preços</h2>
@@ -603,7 +566,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Final CTA */}
-        <section className="relative py-20 overflow-hidden" data-tour="cta-final">
+        <section className="relative py-20 overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-secondary" />
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-0 left-1/4 w-72 h-72 bg-white rounded-full blur-3xl" />
