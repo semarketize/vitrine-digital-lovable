@@ -6,10 +6,11 @@ import { SEOHead } from "@/components/SEOHead";
 import { 
   ShoppingBag, BarChart3, Package, ArrowRight, 
   Smartphone, MapPin, Tag, MessageCircle, 
-  UserPlus, MessageSquare, Check, Play
+  UserPlus, MessageSquare, Check, Play, ArrowUp, MessageCircleMore
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useState, useEffect } from "react";
 
 const businessTypes = [
   "Restaurantes",
@@ -133,6 +134,49 @@ const faqItems = [
 ];
 
 export default function ForMerchants() {
+  const { scrollYProgress } = useScroll();
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [showStickyCTA, setShowStickyCTA] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      setShowBackToTop(scrollY > 500);
+      
+      // Show sticky CTA after hero, hide when plans section is visible
+      const heroHeight = 700;
+      const plansSection = document.getElementById("planos");
+      const plansSectionTop = plansSection?.offsetTop || 0;
+      setShowStickyCTA(scrollY > heroHeight && scrollY < plansSectionTop - 200);
+
+      // Update active section for navigation
+      const sections = ["vantagens", "como-funciona", "planos", "faq"];
+      for (const section of sections) {
+        const element = document.getElementById(section);
+        if (element) {
+          const rect = element.getBoundingClientRect();
+          if (rect.top <= 100 && rect.bottom >= 100) {
+            setActiveSection(section);
+            break;
+          }
+        }
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const scrollToSection = (id: string) => {
+    const element = document.getElementById(id);
+    if (element) {
+      const offset = 80;
+      const elementPosition = element.offsetTop - offset;
+      window.scrollTo({ top: elementPosition, behavior: "smooth" });
+    }
+  };
+
   return (
     <>
       <SEOHead 
@@ -141,7 +185,13 @@ export default function ForMerchants() {
       />
       
       <div className="min-h-screen bg-background">
-        {/* Header */}
+        {/* Scroll Progress Indicator */}
+        <motion.div
+          className="fixed top-0 left-0 right-0 h-1 bg-primary z-[60] origin-left"
+          style={{ scaleX: scrollYProgress }}
+        />
+
+        {/* Header with Anchor Navigation */}
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="container flex h-16 items-center justify-between px-4">
             <Link to="/">
@@ -151,6 +201,35 @@ export default function ForMerchants() {
                 className="h-10 w-auto"
               />
             </Link>
+            
+            {/* Desktop Navigation */}
+            <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
+              <button
+                onClick={() => scrollToSection("vantagens")}
+                className={`hover:text-primary transition-colors ${activeSection === "vantagens" ? "text-primary" : "text-muted-foreground"}`}
+              >
+                Vantagens
+              </button>
+              <button
+                onClick={() => scrollToSection("como-funciona")}
+                className={`hover:text-primary transition-colors ${activeSection === "como-funciona" ? "text-primary" : "text-muted-foreground"}`}
+              >
+                Como Funciona
+              </button>
+              <button
+                onClick={() => scrollToSection("planos")}
+                className={`hover:text-primary transition-colors ${activeSection === "planos" ? "text-primary" : "text-muted-foreground"}`}
+              >
+                Preços
+              </button>
+              <button
+                onClick={() => scrollToSection("faq")}
+                className={`hover:text-primary transition-colors ${activeSection === "faq" ? "text-primary" : "text-muted-foreground"}`}
+              >
+                FAQ
+              </button>
+            </nav>
+
             <div className="flex gap-3">
               <Link to="/para-empresas/auth">
                 <Button variant="ghost" size="sm">
@@ -158,13 +237,56 @@ export default function ForMerchants() {
                 </Button>
               </Link>
               <Link to="/para-empresas/auth?tab=signup">
-                <Button size="sm">
+                <Button size="sm" className="gap-2">
                   Cadastrar
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
             </div>
           </div>
         </header>
+
+        {/* Sticky Floating CTA */}
+        <motion.div
+          initial={{ y: 100, opacity: 0 }}
+          animate={{ y: showStickyCTA ? 0 : 100, opacity: showStickyCTA ? 1 : 0 }}
+          transition={{ duration: 0.3 }}
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden md:block"
+        >
+          <Link to="/para-empresas/auth?tab=signup">
+            <Button size="lg" className="gap-2 shadow-2xl hover:scale-105 transition-transform">
+              Cadastrar Minha Loja
+              <ArrowRight className="h-5 w-5" />
+            </Button>
+          </Link>
+        </motion.div>
+
+        {/* Mobile Sticky CTA */}
+        <motion.div
+          initial={{ y: 100 }}
+          animate={{ y: showStickyCTA ? 0 : 100 }}
+          transition={{ duration: 0.3 }}
+          className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-background border-t p-4 shadow-lg"
+        >
+          <Link to="/para-empresas/auth?tab=signup">
+            <Button size="lg" className="w-full gap-2">
+              Cadastrar Minha Loja
+              <ArrowRight className="h-5 w-5" />
+            </Button>
+          </Link>
+        </motion.div>
+
+        {/* Back to Top Button */}
+        <motion.button
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: showBackToTop ? 1 : 0, opacity: showBackToTop ? 1 : 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-110 transition-transform flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          aria-label="Voltar ao topo"
+        >
+          <ArrowUp className="h-5 w-5" />
+        </motion.button>
 
         {/* Hero Section */}
         <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-secondary/5 py-20 md:py-32">
@@ -331,7 +453,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Benefits Section */}
-        <section className="py-20">
+        <section id="vantagens" className="py-20 scroll-mt-20">
           <div className="container px-4 mx-auto">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Vantagens de ser parceiro</h2>
@@ -348,15 +470,18 @@ export default function ForMerchants() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                 >
-                  <Card className="h-full">
+                  <Card className="h-full hover:shadow-lg hover:scale-[1.02] transition-all duration-300 group cursor-pointer">
                     <CardHeader>
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
                         <benefit.icon className="h-6 w-6 text-primary" />
                       </div>
-                      <CardTitle>{benefit.title}</CardTitle>
+                      <CardTitle className="flex items-center justify-between">
+                        {benefit.title}
+                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <CardDescription>{benefit.description}</CardDescription>
+                      <CardDescription className="text-base">{benefit.description}</CardDescription>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -366,7 +491,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Como Funciona */}
-        <section className="py-20 bg-muted/30">
+        <section id="como-funciona" className="py-20 bg-muted/30 scroll-mt-20">
           <div className="container px-4 mx-auto">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Como funciona</h2>
@@ -374,7 +499,7 @@ export default function ForMerchants() {
                 3 passos simples para começar a vender online
               </p>
             </div>
-            <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            <div className="grid md:grid-cols-3 gap-12 max-w-5xl mx-auto">
               {steps.map((step, index) => (
                 <motion.div
                   key={index}
@@ -385,16 +510,14 @@ export default function ForMerchants() {
                   className="relative"
                 >
                   {index < steps.length - 1 && (
-                    <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-0.5 bg-border" />
+                    <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-[2px] bg-primary/30" />
                   )}
                   <div className="text-center space-y-4">
                     <div className="relative inline-flex">
-                      <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-bold">
-                        {step.number}
+                      <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex flex-col items-center justify-center shadow-lg">
+                        <step.icon className="h-8 w-8 mb-1" />
+                        <span className="text-xs font-bold">Passo {step.number}</span>
                       </div>
-                    </div>
-                    <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-                      <step.icon className="h-6 w-6 text-primary" />
                     </div>
                     <h3 className="text-xl font-semibold">{step.title}</h3>
                     <p className="text-muted-foreground">{step.description}</p>
@@ -439,7 +562,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Plans and Pricing */}
-        <section className="py-20 bg-muted/30">
+        <section id="planos" className="py-20 bg-muted/30 scroll-mt-20">
           <div className="container px-4 mx-auto">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Planos e Preços</h2>
@@ -482,8 +605,9 @@ export default function ForMerchants() {
                       </div>
                     </div>
                     <Link to="/para-empresas/auth?tab=signup" className="block">
-                      <Button variant="outline" size="lg" className="w-full">
-                        Começar com este plano
+                      <Button variant="outline" size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
+                        Cadastrar Minha Loja
+                        <ArrowRight className="h-4 w-4" />
                       </Button>
                     </Link>
                   </CardContent>
@@ -531,8 +655,9 @@ export default function ForMerchants() {
                       </div>
                     </div>
                     <Link to="/para-empresas/auth?tab=signup" className="block">
-                      <Button size="lg" className="w-full">
-                        Quero vender mais
+                      <Button size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
+                        Cadastrar Minha Loja
+                        <ArrowRight className="h-4 w-4" />
                       </Button>
                     </Link>
                   </CardContent>
@@ -543,24 +668,54 @@ export default function ForMerchants() {
         </section>
 
         {/* FAQ */}
-        <section className="py-20">
+        <section id="faq" className="py-20 scroll-mt-20">
           <div className="container px-4 mx-auto">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Perguntas Frequentes</h2>
             </div>
-            <div className="max-w-3xl mx-auto">
+            <div className="max-w-3xl mx-auto space-y-8">
               <Accordion type="single" collapsible className="w-full">
                 {faqItems.map((item, index) => (
                   <AccordionItem key={index} value={`item-${index}`}>
-                    <AccordionTrigger className="text-left">
+                    <AccordionTrigger className="text-left text-base font-semibold hover:text-primary">
                       {item.question}
                     </AccordionTrigger>
-                    <AccordionContent>
+                    <AccordionContent className="text-base text-muted-foreground">
                       {item.answer}
                     </AccordionContent>
                   </AccordionItem>
                 ))}
               </Accordion>
+
+              {/* Still Have Questions */}
+              <Card className="border-primary/20 bg-primary/5">
+                <CardContent className="pt-6">
+                  <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <MessageCircleMore className="h-6 w-6 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-lg">Ainda tem dúvidas?</h3>
+                        <p className="text-sm text-muted-foreground">Entre em contato pelo WhatsApp ou e-mail</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <a href="mailto:contato@vitrinedigital.com">
+                        <Button variant="outline" className="gap-2">
+                          Enviar E-mail
+                        </Button>
+                      </a>
+                      <a href="https://wa.me/5500000000000" target="_blank" rel="noopener noreferrer">
+                        <Button className="gap-2">
+                          <MessageCircle className="h-4 w-4" />
+                          WhatsApp
+                        </Button>
+                      </a>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </section>
@@ -578,8 +733,8 @@ export default function ForMerchants() {
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
               <Link to="/para-empresas/auth?tab=signup">
-                <Button size="lg" variant="secondary" className="gap-2 text-lg px-8 py-6">
-                  Criar Minha Loja Agora
+                <Button size="lg" variant="secondary" className="gap-2 text-lg px-8 py-6 hover:scale-105 transition-transform">
+                  Cadastrar Minha Loja
                   <ArrowRight className="h-5 w-5" />
                 </Button>
               </Link>
@@ -602,11 +757,13 @@ export default function ForMerchants() {
                 </p>
               </div>
               <div>
-                <h3 className="font-semibold mb-4">Links Úteis</h3>
+                <h3 className="font-semibold mb-4">Links Rápidos</h3>
                 <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li><Link to="/" className="hover:text-primary">Início</Link></li>
-                  <li><Link to="/para-empresas" className="hover:text-primary">Para Lojistas</Link></li>
-                  <li><Link to="/para-empresas/auth" className="hover:text-primary">Login</Link></li>
+                  <li><Link to="/" className="hover:text-primary transition-colors">Início</Link></li>
+                  <li><button onClick={() => scrollToSection("vantagens")} className="hover:text-primary transition-colors">Vantagens</button></li>
+                  <li><button onClick={() => scrollToSection("como-funciona")} className="hover:text-primary transition-colors">Como Funciona</button></li>
+                  <li><button onClick={() => scrollToSection("planos")} className="hover:text-primary transition-colors">Preços</button></li>
+                  <li><Link to="/para-empresas/auth" className="hover:text-primary transition-colors">Login</Link></li>
                 </ul>
               </div>
               <div>
@@ -619,8 +776,16 @@ export default function ForMerchants() {
               <div>
                 <h3 className="font-semibold mb-4">Contato</h3>
                 <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>contato@vitrinedigital.com</li>
-                  <li>(00) 0000-0000</li>
+                  <li>
+                    <a href="mailto:contato@vitrinedigital.com" className="hover:text-primary transition-colors">
+                      contato@vitrinedigital.com
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://wa.me/5500000000000" className="hover:text-primary transition-colors">
+                      (00) 0000-0000
+                    </a>
+                  </li>
                 </ul>
               </div>
             </div>
