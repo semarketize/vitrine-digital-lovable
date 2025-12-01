@@ -289,7 +289,7 @@ export default function ForMerchants() {
         </motion.button>
 
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-primary/10 py-20 md:py-32">
+        <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-primary/10 py-24 md:py-32">
           <div className="container px-4 mx-auto">
             <div className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
               <motion.div
@@ -329,7 +329,7 @@ export default function ForMerchants() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
-                className="flex flex-wrap gap-4 justify-center pt-4"
+                className="flex flex-wrap gap-4 justify-center pt-6"
               >
                 <Link to="/para-empresas/auth">
                   <Button size="lg" variant="outline" className="gap-2">
@@ -368,9 +368,9 @@ export default function ForMerchants() {
         </section>
 
         {/* Video Section */}
-        <section className="py-20 bg-muted/30">
+        <section className="py-24 bg-muted/30">
           <div className="container px-4 mx-auto">
-            <div className="max-w-4xl mx-auto text-center space-y-8">
+            <div className="max-w-4xl mx-auto text-center space-y-12">
               <h2 className="text-3xl md:text-4xl font-bold">Veja como funciona</h2>
               <div className="relative aspect-video rounded-lg overflow-hidden shadow-2xl bg-card border">
                 <div className="absolute inset-0 flex items-center justify-center">
@@ -387,7 +387,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Stats Section */}
-        <section className="py-20">
+        <section className="py-24">
           <div className="container px-4 mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {stats.map((stat, index) => (
@@ -413,7 +413,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Alcance Mais Clientes */}
-        <section className="py-20 bg-muted/30">
+        <section className="py-24 bg-muted/30">
           <div className="container px-4 mx-auto">
             <div className="grid lg:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
               <motion.div
@@ -430,7 +430,7 @@ export default function ForMerchants() {
                   A Vitrine Digital funciona como um shopping online da sua cidade: pessoas entram, 
                   buscam produtos ou serviços, encontram o seu negócio e você vende sem pagar taxas.
                 </p>
-                <div className="pt-2">
+                <div className="pt-6">
                   <Link to="/para-empresas/auth?tab=signup">
                     <Button size="lg" className="gap-2">
                       Quero aparecer no marketplace
@@ -455,9 +455,9 @@ export default function ForMerchants() {
         </section>
 
         {/* Benefits Section */}
-        <section id="vantagens" className="py-20 scroll-mt-20">
+        <section id="vantagens" className="py-24 scroll-mt-20">
           <div className="container px-4 mx-auto">
-            <div className="text-center space-y-4 mb-16">
+            <div className="text-center space-y-6 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Vantagens de ser parceiro</h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
                 Ferramentas completas para você gerenciar e expandir seu negócio
@@ -493,9 +493,9 @@ export default function ForMerchants() {
         </section>
 
         {/* Como Funciona */}
-        <section id="como-funciona" className="py-20 bg-muted/30 scroll-mt-20">
+        <section id="como-funciona" className="py-24 bg-muted/30 scroll-mt-20">
           <div className="container px-4 mx-auto">
-            <div className="text-center space-y-4 mb-16">
+            <div className="text-center space-y-6 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Como funciona</h2>
               <p className="text-lg text-muted-foreground">
                 3 passos simples para começar a vender online
@@ -514,7 +514,7 @@ export default function ForMerchants() {
                   {index < steps.length - 1 && (
                     <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-[2px] bg-primary/30" />
                   )}
-                  <div className="text-center space-y-4">
+                  <div className="text-center space-y-6">
                     <div className="relative inline-flex">
                       <div className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex flex-col items-center justify-center shadow-lg">
                         <step.icon className="h-8 w-8 mb-1" />
@@ -531,9 +531,9 @@ export default function ForMerchants() {
         </section>
 
         {/* Testimonials */}
-        <section className="py-20">
+        <section className="py-24">
           <div className="container px-4 mx-auto">
-            <div className="text-center space-y-4 mb-16">
+            <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">O que nossos parceiros dizem</h2>
             </div>
             <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
@@ -564,9 +564,9 @@ export default function ForMerchants() {
         </section>
 
         {/* Plans and Pricing */}
-        <section id="planos" className="py-20 bg-muted/30 scroll-mt-20">
+        <section id="planos" className="py-24 bg-muted/30 scroll-mt-20">
           <div className="container px-4 mx-auto">
-            <div className="text-center space-y-4 mb-16">
+            <div className="text-center space-y-6 mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Planos e Preços</h2>
               <p className="text-lg text-muted-foreground">
                 Escolha o plano ideal para o seu negócio
@@ -583,12 +583,12 @@ export default function ForMerchants() {
                 <Card className="h-full">
                   <CardHeader>
                     <CardTitle className="text-2xl">Plano Essencial</CardTitle>
-                    <div className="text-4xl font-bold mt-4">
+                    <div className="text-4xl font-bold mt-6">
                       R$ 19,90<span className="text-lg font-normal text-muted-foreground">/mês</span>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="space-y-3">
+                  <CardContent className="space-y-8">
+                    <div className="space-y-4">
                       <div className="flex items-start gap-2">
                         <Check className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
                         <span>Loja própria</span>
@@ -629,12 +629,12 @@ export default function ForMerchants() {
                   </div>
                   <CardHeader>
                     <CardTitle className="text-2xl">Plano Profissional</CardTitle>
-                    <div className="text-4xl font-bold mt-4">
+                    <div className="text-4xl font-bold mt-6">
                       R$ 29,90<span className="text-lg font-normal text-muted-foreground">/mês</span>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="space-y-3">
+                  <CardContent className="space-y-8">
+                    <div className="space-y-4">
                       <div className="flex items-start gap-2">
                         <Check className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
                         <span>Tudo do Essencial</span>
@@ -670,9 +670,9 @@ export default function ForMerchants() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="py-20 scroll-mt-20">
+        <section id="faq" className="py-24 scroll-mt-20">
           <div className="container px-4 mx-auto">
-            <div className="text-center space-y-4 mb-16">
+            <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold">Perguntas Frequentes</h2>
             </div>
             <div className="max-w-3xl mx-auto space-y-8">
@@ -692,7 +692,7 @@ export default function ForMerchants() {
               {/* Still Have Questions */}
               <Card className="border-primary/20 bg-primary/5">
                 <CardContent className="pt-6">
-                  <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                  <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                         <MessageCircleMore className="h-6 w-6 text-primary" />
@@ -723,7 +723,7 @@ export default function ForMerchants() {
         </section>
 
         {/* Final CTA */}
-        <section className="relative py-20 overflow-hidden">
+        <section className="relative py-24 overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-secondary" />
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-0 left-1/4 w-72 h-72 bg-white rounded-full blur-3xl" />
@@ -734,7 +734,7 @@ export default function ForMerchants() {
               <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground">
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
-              <div className="pt-4">
+              <div>
                 <Link to="/para-empresas/auth?tab=signup">
                   <Button size="xl" variant="secondary" className="gap-2 text-lg hover:scale-105 transition-transform">
                     Cadastrar Minha Loja
