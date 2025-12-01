@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +30,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
   const [hasExpiration, setHasExpiration] = useState(false);
   const [validFrom, setValidFrom] = useState<Date | undefined>(undefined);
   const [validUntil, setValidUntil] = useState<Date | undefined>(undefined);
+  const [discountType, setDiscountType] = useState<"fixed" | "percentage">("percentage");
 
   const { data: coupon } = useQuery({
     queryKey: ["coupon", couponId],
@@ -55,6 +58,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
         setValidFrom(undefined);
         setValidUntil(undefined);
       }
+      setDiscountType(coupon.discount_type || "percentage");
     }
   }, [coupon]);
 
@@ -100,6 +104,11 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       return;
     }
 
+    const minPurchase = formData.get("min_purchase_amount") as string;
+    const maxDiscount = formData.get("max_discount_amount") as string;
+    const usageLimit = formData.get("usage_limit") as string;
+    const description = formData.get("description") as string;
+
     const couponData = {
       store_id: storeId,
       code: validationResult.data.code,
@@ -108,6 +117,10 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       is_active: true,
       valid_from: hasExpiration && validFrom ? validFrom.toISOString() : null,
       valid_until: hasExpiration && validUntil ? validUntil.toISOString() : null,
+      min_purchase_amount: minPurchase ? parseFloat(minPurchase) : 0,
+      max_discount_amount: maxDiscount ? parseFloat(maxDiscount) : null,
+      usage_limit: usageLimit ? parseInt(usageLimit) : null,
+      description: description || null,
     };
 
     let result;
@@ -130,11 +143,12 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>{couponId ? "Editar Cupom" : "Novo Cupom"}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="code">Código do Cupom *</Label>
             <Input
@@ -148,28 +162,105 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="discount_type">Tipo de Desconto *</Label>
-            <Select name="discount_type" defaultValue={coupon?.discount_type || "percentage"} required>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="percentage">Porcentagem (%)</SelectItem>
-                <SelectItem value="fixed">Valor Fixo (R$)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label htmlFor="description">Descrição</Label>
+            <Textarea
+              id="description"
+              name="description"
+              defaultValue={coupon?.description || ""}
+              placeholder="Descrição interna do cupom (opcional)"
+              rows={2}
+              maxLength={200}
+            />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="discount_value">Valor do Desconto *</Label>
-            <Input
-              id="discount_value"
-              name="discount_value"
-              type="number"
-              step="0.01"
-              defaultValue={coupon?.discount_value}
-              required
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="discount_type">Tipo de Desconto *</Label>
+              <Select 
+                name="discount_type" 
+                value={discountType}
+                onValueChange={(value: "fixed" | "percentage") => setDiscountType(value)}
+                required
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percentage">Porcentagem (%)</SelectItem>
+                  <SelectItem value="fixed">Valor Fixo (R$)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="discount_value">Valor do Desconto *</Label>
+              <Input
+                id="discount_value"
+                name="discount_value"
+                type="number"
+                step="0.01"
+                min="0"
+                max={discountType === "percentage" ? "100" : undefined}
+                defaultValue={coupon?.discount_value}
+                required
+                placeholder={discountType === "percentage" ? "Ex: 20" : "Ex: 50.00"}
+              />
+            </div>
+          </div>
+
+          {discountType === "percentage" && (
+            <div className="space-y-2">
+              <Label htmlFor="max_discount_amount">Desconto Máximo em R$ (opcional)</Label>
+              <Input
+                id="max_discount_amount"
+                name="max_discount_amount"
+                type="number"
+                step="0.01"
+                min="0"
+                defaultValue={coupon?.max_discount_amount || ""}
+                placeholder="Ex: 50.00 (limite máximo de desconto)"
+              />
+              <p className="text-sm text-muted-foreground">
+                Para cupons percentuais, limite o valor máximo de desconto em reais
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-4 pt-4 border-t">
+            <h3 className="font-semibold text-sm">Restrições de Uso</h3>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="min_purchase_amount">Valor Mínimo de Compra</Label>
+                <Input
+                  id="min_purchase_amount"
+                  name="min_purchase_amount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  defaultValue={coupon?.min_purchase_amount || ""}
+                  placeholder="Ex: 100.00"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Valor mínimo no carrinho para aplicar cupom
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="usage_limit">Limite Total de Usos</Label>
+                <Input
+                  id="usage_limit"
+                  name="usage_limit"
+                  type="number"
+                  min="1"
+                  defaultValue={coupon?.usage_limit || ""}
+                  placeholder="Ex: 100"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Quantidade máxima de vezes que o cupom pode ser usado
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="space-y-4 pt-4 border-t">
@@ -247,15 +338,16 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
             )}
           </div>
 
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Salvando..." : "Salvar"}
-            </Button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+          </form>
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );

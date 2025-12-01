@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -12,11 +12,14 @@ import {
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CouponDialog } from "@/components/admin/CouponDialog";
+import { CouponStatusBadge } from "@/components/admin/CouponStatusBadge";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { formatCouponMessage } from "@/lib/coupons";
 
 const Coupons = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -104,67 +107,107 @@ const Coupons = () => {
           <TableHeader>
             <TableRow>
               <TableHead>Código</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Valor</TableHead>
+              <TableHead>Descrição</TableHead>
+              <TableHead>Uso</TableHead>
               <TableHead>Validade</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {coupons?.map((coupon) => (
-              <TableRow key={coupon.id}>
-                <TableCell className="font-mono font-bold">{coupon.code}</TableCell>
-                <TableCell>
-                  <Badge variant="outline">
-                    {coupon.discount_type === "fixed" ? "Valor Fixo" : "Porcentagem"}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {coupon.discount_type === "fixed"
-                    ? `R$ ${coupon.discount_value.toFixed(2)}`
-                    : `${coupon.discount_value}%`}
-                </TableCell>
-                <TableCell>
-                  {coupon.valid_from || coupon.valid_until ? (
-                    <div className="text-sm">
-                      {coupon.valid_from && (
-                        <div>De: {format(new Date(coupon.valid_from), "dd/MM/yyyy")}</div>
-                      )}
-                      {coupon.valid_until && (
-                        <div>Até: {format(new Date(coupon.valid_until), "dd/MM/yyyy")}</div>
+            {coupons?.map((coupon) => {
+              const message = formatCouponMessage(coupon);
+              
+              return (
+                <TableRow key={coupon.id}>
+                  <TableCell className="font-mono font-bold">
+                    {coupon.code}
+                    {coupon.description && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="inline ml-2 h-3 w-3 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">{coupon.description}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm space-y-1">
+                      <div className="font-medium">{message}</div>
+                      {coupon.min_purchase_amount > 0 && (
+                        <Badge variant="secondary" className="text-xs">
+                          Min: R$ {coupon.min_purchase_amount.toFixed(2)}
+                        </Badge>
                       )}
                     </div>
-                  ) : (
-                    <Badge variant="secondary">Vitalício</Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Switch
-                    checked={coupon.is_active}
-                    onCheckedChange={() => handleToggleActive(coupon.id, coupon.is_active)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => { setSelectedCouponId(coupon.id); setIsDialogOpen(true); }}
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDelete(coupon.id)}
-                    >
-                      Excluir
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm">
+                      {coupon.usage_limit ? (
+                        <>
+                          <div className="font-medium">
+                            {coupon.usage_count} / {coupon.usage_limit}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {coupon.usage_limit - coupon.usage_count} restantes
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="font-medium">{coupon.usage_count}</div>
+                          <div className="text-xs text-muted-foreground">Ilimitado</div>
+                        </>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {coupon.valid_from || coupon.valid_until ? (
+                      <div className="text-sm">
+                        {coupon.valid_from && (
+                          <div>De: {format(new Date(coupon.valid_from), "dd/MM/yyyy")}</div>
+                        )}
+                        {coupon.valid_until && (
+                          <div>Até: {format(new Date(coupon.valid_until), "dd/MM/yyyy")}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <Badge variant="secondary">Vitalício</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-2">
+                      <CouponStatusBadge coupon={coupon} />
+                      <Switch
+                        checked={coupon.is_active}
+                        onCheckedChange={() => handleToggleActive(coupon.id, coupon.is_active)}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => { setSelectedCouponId(coupon.id); setIsDialogOpen(true); }}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(coupon.id)}
+                      >
+                        Excluir
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </Card>
