@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut, User, Menu } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut, User, Menu, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
@@ -36,6 +36,24 @@ const AdminLayout = () => {
       if (error) throw error;
       return data;
     },
+  });
+
+  const { data: isAdmin } = useQuery({
+    queryKey: ["is-admin", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return false;
+      
+      const { data, error } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      
+      if (error) return false;
+      return !!data;
+    },
+    enabled: !!user?.id,
   });
 
   const navigation = [
@@ -124,6 +142,24 @@ const AdminLayout = () => {
                 Preview
               </Button>
             </div>
+          </div>
+        )}
+
+        {isAdmin && (
+          <div className="mt-4 p-3 border rounded-md bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/20 dark:to-blue-950/20">
+            <div className="text-xs font-semibold mb-2 text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+              <Shield className="w-3 h-3" />
+              SUPER ADMIN
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="w-full gap-2 h-8 text-xs border-purple-200 hover:bg-purple-100 dark:border-purple-800 dark:hover:bg-purple-900/30"
+              onClick={() => navigate('/superadmin')}
+            >
+              <Shield className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+              Painel Master
+            </Button>
           </div>
         )}
       </nav>
