@@ -39,7 +39,7 @@ export const useCustomerAuth = () => {
         .from("customers")
         .select("*")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data as Customer;

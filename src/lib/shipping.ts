@@ -52,7 +52,7 @@ async function calculateByCity(storeId: string, city: string): Promise<number | 
     .select('price')
     .eq('store_id', storeId)
     .ilike('city_name', city)
-    .single();
+    .maybeSingle();
   
   if (error || !data) return null;
   return Number(data.price);
@@ -65,7 +65,7 @@ async function calculateByZone(storeId: string, distance: number): Promise<numbe
     .eq('store_id', storeId)
     .lte('km_start', distance)
     .gte('km_end', distance)
-    .single();
+    .maybeSingle();
   
   if (error || !data) return null;
   return Number(data.price);
@@ -94,7 +94,7 @@ export async function calculateShipping(
       .from('stores')
       .select('free_shipping_threshold, default_shipping_fee, shipping_calculation_method')
       .eq('id', storeId)
-      .single();
+      .maybeSingle();
 
     if (storeError || !store) {
       return {

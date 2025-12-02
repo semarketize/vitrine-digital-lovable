@@ -113,7 +113,7 @@ export default function ParaEmpresas() {
           .from("stores")
           .select("id")
           .eq("user_id", session.user.id)
-          .single();
+          .maybeSingle();
         
         if (storeData) {
           // JÁ tem loja → ir para admin
@@ -174,7 +174,7 @@ export default function ParaEmpresas() {
       .from("stores")
       .select("id")
       .eq("user_id", data.user.id)
-      .single();
+      .maybeSingle();
 
     if (!storeData) {
       await supabase.auth.signOut();

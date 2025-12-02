@@ -56,7 +56,7 @@ const CustomerAuth = () => {
         .from("customers")
         .select("id")
         .eq("id", data.user.id)
-        .single();
+        .maybeSingle();
 
       if (!customerData) {
         // Verificar se é lojista
@@ -64,7 +64,7 @@ const CustomerAuth = () => {
           .from("stores")
           .select("id")
           .eq("user_id", data.user.id)
-          .single();
+          .maybeSingle();
 
         await supabase.auth.signOut();
         

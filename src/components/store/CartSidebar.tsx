@@ -84,7 +84,7 @@ export const CartSidebar = ({
       setDeliveryAddress(fullAddress);
       setDeliveryZipCode(defaultAddress.zip_code);
     }
-  }, [defaultAddress]);
+  }, [defaultAddress, deliveryAddress]);
 
   // Fetch store settings for minimum order
   const { data: store } = useQuery({
