@@ -2,7 +2,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MapPin, Search, Navigation, Store, Loader2 } from "lucide-react";
+import { MapPin, Search, Navigation, Store, Loader2, CheckCircle } from "lucide-react";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -10,8 +10,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { getCurrentPosition, reverseGeocode, matchCityWithMarketplace } from "@/lib/geolocation";
-import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
+import { getCurrentPosition, reverseGeocode, matchCityWithMarketplace, ReverseGeocodeResult } from "@/lib/geolocation";
+import { getCityFromZipCode, formatZipCode, CityData } from "@/lib/shipping";
 
 interface City {
   id: string;
@@ -30,11 +30,13 @@ export default function Marketplace() {
   
   // Geolocation states
   const [isLocating, setIsLocating] = useState(false);
+  const [detectedAddress, setDetectedAddress] = useState<ReverseGeocodeResult | null>(null);
   
   // CEP states
   const [showCepInput, setShowCepInput] = useState(false);
   const [cepValue, setCepValue] = useState("");
   const [isSearchingCep, setIsSearchingCep] = useState(false);
+  const [cepAddressData, setCepAddressData] = useState<CityData | null>(null);
 
   // Pre-fill CEP from saved value
   useEffect(() => {
@@ -86,6 +88,7 @@ export default function Marketplace() {
 
   const handleUseLocation = async () => {
     setIsLocating(true);
+    setDetectedAddress(null);
     
     try {
       const position = await getCurrentPosition();
@@ -102,12 +105,22 @@ export default function Marketplace() {
         return;
       }
       
+      // Save detected address for display
+      setDetectedAddress(geocodeResult);
+      
+      // Save ZIP code if available
+      if (geocodeResult.postalCode) {
+        await setUserZipCode(geocodeResult.postalCode);
+      }
+      
       const matchedCity = matchCityWithMarketplace(geocodeResult.city, cities);
       
       if (matchedCity) {
         toast({
           title: `Localização encontrada: ${matchedCity.name}`,
-          description: `${matchedCity.stores_count} loja${matchedCity.stores_count !== 1 ? "s" : ""} disponíve${matchedCity.stores_count !== 1 ? "is" : "l"}`,
+          description: geocodeResult.street 
+            ? `${geocodeResult.street}, ${geocodeResult.neighborhood || geocodeResult.city}`
+            : `${matchedCity.stores_count} loja${matchedCity.stores_count !== 1 ? "s" : ""} disponíve${matchedCity.stores_count !== 1 ? "is" : "l"}`,
         });
         handleCitySelect(matchedCity);
       } else {
@@ -132,6 +145,7 @@ export default function Marketplace() {
   const handleCepChange = (value: string) => {
     const formatted = formatZipCode(value);
     setCepValue(formatted);
+    setCepAddressData(null);
     
     // Auto-search when CEP is complete (8 digits)
     const digitsOnly = value.replace(/\D/g, "");
@@ -155,6 +169,9 @@ export default function Marketplace() {
         return;
       }
       
+      // Show full address info
+      setCepAddressData(cityData);
+      
       // Save CEP (cookie + database if logged in)
       await setUserZipCode(cep);
       
@@ -163,7 +180,9 @@ export default function Marketplace() {
       if (matchedCity) {
         toast({
           title: `Cidade encontrada: ${matchedCity.name}`,
-          description: `CEP salvo para próximas visitas.`,
+          description: cityData.street 
+            ? `${cityData.street}, ${cityData.neighborhood} - CEP salvo!`
+            : "CEP salvo para próximas visitas.",
         });
         handleCitySelect(matchedCity);
       } else {
@@ -289,9 +308,18 @@ export default function Marketplace() {
                   <Navigation className="h-5 w-5 text-muted-foreground" />
                 )}
               </div>
-              <span className="text-muted-foreground">
-                {isLocating ? "Buscando localização..." : "Usar minha localização"}
-              </span>
+              <div className="flex-1">
+                <span className="text-muted-foreground block">
+                  {isLocating ? "Buscando localização..." : "Usar minha localização"}
+                </span>
+                {detectedAddress && !isLocating && (
+                  <span className="text-xs text-primary flex items-center gap-1 mt-0.5">
+                    <CheckCircle className="h-3 w-3" />
+                    {detectedAddress.street && `${detectedAddress.street}, `}
+                    {detectedAddress.neighborhood || detectedAddress.city}
+                  </span>
+                )}
+              </div>
             </button>
 
             {/* CEP Search */}
@@ -303,7 +331,15 @@ export default function Marketplace() {
                 <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                   <MapPin className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <span className="text-muted-foreground">Buscar pelo CEP</span>
+                <div className="flex-1">
+                  <span className="text-muted-foreground block">Buscar pelo CEP</span>
+                  {userZipCode && (
+                    <span className="text-xs text-primary flex items-center gap-1 mt-0.5">
+                      <CheckCircle className="h-3 w-3" />
+                      CEP salvo: {formatZipCode(userZipCode)}
+                    </span>
+                  )}
+                </div>
               </button>
             ) : (
               <div className="space-y-2">
@@ -322,10 +358,30 @@ export default function Marketplace() {
                     <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-spin" />
                   )}
                 </div>
+                
+                {/* Show full address from CEP */}
+                {cepAddressData && (
+                  <div className="bg-muted/50 rounded-lg p-3 text-sm">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                      <div>
+                        {cepAddressData.street && (
+                          <p className="font-medium">{cepAddressData.street}</p>
+                        )}
+                        <p className="text-muted-foreground">
+                          {cepAddressData.neighborhood && `${cepAddressData.neighborhood} - `}
+                          {cepAddressData.city}/{cepAddressData.state}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
                 <button 
                   onClick={() => {
                     setShowCepInput(false);
-                    setCepValue("");
+                    setCepValue(userZipCode ? formatZipCode(userZipCode) : "");
+                    setCepAddressData(null);
                   }}
                   className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
