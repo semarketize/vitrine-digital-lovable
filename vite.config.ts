@@ -17,7 +17,7 @@ function cspPlugin(): Plugin {
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https: blob:",
             "font-src 'self' data:",
-            "connect-src 'self' https://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me",
+            "connect-src 'self' https://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net",
             "frame-src 'self'",
             "media-src 'self' blob:",
             "object-src 'none'",
