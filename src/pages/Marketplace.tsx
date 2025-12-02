@@ -2,13 +2,16 @@ import { SEOHead } from "@/components/SEOHead";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MapPin, Search, Navigation, Store } from "lucide-react";
+import { MapPin, Search, Navigation, Store, Loader2 } from "lucide-react";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import { getCurrentPosition, reverseGeocode, matchCityWithMarketplace } from "@/lib/geolocation";
+import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 
 interface City {
   id: string;
@@ -24,6 +27,14 @@ export default function Marketplace() {
   const [cities, setCities] = useState<City[]>([]);
   const [filteredCities, setFilteredCities] = useState<City[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Geolocation states
+  const [isLocating, setIsLocating] = useState(false);
+  
+  // CEP states
+  const [showCepInput, setShowCepInput] = useState(false);
+  const [cepValue, setCepValue] = useState("");
+  const [isSearchingCep, setIsSearchingCep] = useState(false);
 
   useEffect(() => {
     if (selectedCity && selectedCitySlug) {
@@ -66,6 +77,103 @@ export default function Marketplace() {
     setSelectedCity(city.name, city.slug);
   };
 
+  const handleUseLocation = async () => {
+    setIsLocating(true);
+    
+    try {
+      const position = await getCurrentPosition();
+      const { latitude, longitude } = position.coords;
+      
+      const geocodeResult = await reverseGeocode(latitude, longitude);
+      
+      if (geocodeResult.error || !geocodeResult.city) {
+        toast({
+          title: "Não foi possível determinar sua cidade",
+          description: "Tente buscar manualmente ou digite seu CEP.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      const matchedCity = matchCityWithMarketplace(geocodeResult.city, cities);
+      
+      if (matchedCity) {
+        toast({
+          title: `Localização encontrada: ${matchedCity.name}`,
+          description: `${matchedCity.stores_count} loja${matchedCity.stores_count !== 1 ? "s" : ""} disponíve${matchedCity.stores_count !== 1 ? "is" : "l"}`,
+        });
+        handleCitySelect(matchedCity);
+      } else {
+        toast({
+          title: `Ainda não temos lojas em ${geocodeResult.city}`,
+          description: "Busque uma cidade próxima ou cadastre sua loja!",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Erro ao obter localização";
+      toast({
+        title: "Erro de localização",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  const handleCepChange = (value: string) => {
+    const formatted = formatZipCode(value);
+    setCepValue(formatted);
+    
+    // Auto-search when CEP is complete (8 digits)
+    const digitsOnly = value.replace(/\D/g, "");
+    if (digitsOnly.length === 8) {
+      searchByCep(digitsOnly);
+    }
+  };
+
+  const searchByCep = async (cep: string) => {
+    setIsSearchingCep(true);
+    
+    try {
+      const cityData = await getCityFromZipCode(cep);
+      
+      if (!cityData) {
+        toast({
+          title: "CEP não encontrado",
+          description: "Verifique o CEP digitado e tente novamente.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      const matchedCity = matchCityWithMarketplace(cityData.city, cities);
+      
+      if (matchedCity) {
+        toast({
+          title: `Cidade encontrada: ${matchedCity.name}`,
+          description: `${matchedCity.stores_count} loja${matchedCity.stores_count !== 1 ? "s" : ""} disponíve${matchedCity.stores_count !== 1 ? "is" : "l"}`,
+        });
+        handleCitySelect(matchedCity);
+      } else {
+        toast({
+          title: `Ainda não temos lojas em ${cityData.city}`,
+          description: "Busque uma cidade próxima ou cadastre sua loja!",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Erro ao buscar CEP",
+        description: "Tente novamente ou busque sua cidade manualmente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSearchingCep(false);
+    }
+  };
+
   return (
     <>
       <SEOHead
@@ -78,11 +186,10 @@ export default function Marketplace() {
 
         {/* Location Selection Modal-like Card */}
         <main className="flex-1 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-background rounded-2xl shadow-xl border p-8 space-y-8">
+          <div className="w-full max-w-lg bg-background rounded-2xl shadow-xl border p-8 space-y-6">
             {/* Illustration */}
             <div className="flex justify-center">
               <div className="relative">
-                {/* Background decorative pins */}
                 <div className="absolute -left-8 top-2 text-primary/30">
                   <MapPin className="h-5 w-5" />
                 </div>
@@ -93,7 +200,6 @@ export default function Marketplace() {
                   <MapPin className="h-3 w-3" />
                 </div>
                 
-                {/* Main illustration circle */}
                 <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center">
                   <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center">
                     <MapPin className="h-8 w-8 text-primary" />
@@ -150,13 +256,73 @@ export default function Marketplace() {
               )}
             </div>
 
-            {/* Use Location Button */}
-            <button className="w-full flex items-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors text-left border border-transparent hover:border-border/60">
-              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                <Navigation className="h-5 w-5 text-muted-foreground" />
+            {/* Divider */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border/60" />
               </div>
-              <span className="text-muted-foreground">Usar minha localização</span>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">ou</span>
+              </div>
+            </div>
+
+            {/* Use Location Button */}
+            <button 
+              onClick={handleUseLocation}
+              disabled={isLocating}
+              className="w-full flex items-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors text-left border border-transparent hover:border-border/60 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                {isLocating ? (
+                  <Loader2 className="h-5 w-5 text-primary animate-spin" />
+                ) : (
+                  <Navigation className="h-5 w-5 text-muted-foreground" />
+                )}
+              </div>
+              <span className="text-muted-foreground">
+                {isLocating ? "Buscando localização..." : "Usar minha localização"}
+              </span>
             </button>
+
+            {/* CEP Search */}
+            {!showCepInput ? (
+              <button 
+                onClick={() => setShowCepInput(true)}
+                className="w-full flex items-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors text-left border border-transparent hover:border-border/60"
+              >
+                <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                  <MapPin className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <span className="text-muted-foreground">Buscar pelo CEP</span>
+              </button>
+            ) : (
+              <div className="space-y-2">
+                <div className="relative">
+                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="00000-000"
+                    value={cepValue}
+                    onChange={(e) => handleCepChange(e.target.value)}
+                    maxLength={9}
+                    className="pl-12 h-12 text-base rounded-xl border-border/60 focus:border-primary"
+                    autoFocus
+                  />
+                  {isSearchingCep && (
+                    <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-spin" />
+                  )}
+                </div>
+                <button 
+                  onClick={() => {
+                    setShowCepInput(false);
+                    setCepValue("");
+                  }}
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
 
             {/* Divider */}
             <div className="border-t border-border/60" />
