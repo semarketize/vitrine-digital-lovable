@@ -12,7 +12,9 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
+import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
 import { Link } from "react-router-dom";
+import { AddressSelector } from "./AddressSelector";
 
 interface CartItem {
   product: any;
@@ -56,15 +58,33 @@ export const CartSidebar = ({
   const [deliveryZipCode, setDeliveryZipCode] = useState("");
 
   const { customer, isAuthenticated } = useCustomerAuth();
+  const { defaultAddress } = useCustomerAddresses();
 
   // Pre-fill form if customer is authenticated
   useEffect(() => {
     if (isAuthenticated && customer) {
       setCustomerName(customer.name);
       setCustomerPhone(customer.phone);
-      // Don't pre-fill document - user needs to enter it
     }
   }, [isAuthenticated, customer]);
+
+  // Pre-fill default address if available
+  useEffect(() => {
+    if (defaultAddress && !deliveryAddress) {
+      const fullAddress = [
+        defaultAddress.street,
+        defaultAddress.number && `nº ${defaultAddress.number}`,
+        defaultAddress.complement,
+        defaultAddress.neighborhood,
+        `${defaultAddress.city}/${defaultAddress.state}`,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      
+      setDeliveryAddress(fullAddress);
+      setDeliveryZipCode(defaultAddress.zip_code);
+    }
+  }, [defaultAddress]);
 
   // Fetch store settings for minimum order
   const { data: store } = useQuery({
@@ -104,7 +124,6 @@ export const CartSidebar = ({
   });
 
   const subtotal = items.reduce((sum, item) => {
-    // Validar item
     if (!item.product || typeof item.product.current_price !== 'number') {
       console.warn('CartSidebar: Item inválido no cálculo:', item);
       return sum;
@@ -141,7 +160,7 @@ export const CartSidebar = ({
     delivery_address: z.string()
       .trim()
       .min(10, "Endereço muito curto")
-      .max(200, "Endereço muito longo")
+      .max(500, "Endereço muito longo")
       .optional(),
     
     delivery_zip_code: z.string()
@@ -179,6 +198,11 @@ export const CartSidebar = ({
     setAppliedDiscount(discount);
     setAppliedCouponCode(coupon.code);
     toast.success(`Cupom aplicado! Desconto: R$ ${discount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+  };
+
+  const handleAddressSelect = (address: { zip_code: string; full_address: string }) => {
+    setDeliveryZipCode(address.zip_code);
+    setDeliveryAddress(address.full_address);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -329,7 +353,6 @@ export const CartSidebar = ({
         <div className="space-y-6 py-6">
           <div className="space-y-4">
             {items.map((item) => {
-              // Validar item antes de renderizar
               if (!item.product || typeof item.product.current_price !== 'number') {
                 console.error('CartSidebar: Item inválido', item);
                 return null;
@@ -496,28 +519,40 @@ export const CartSidebar = ({
             </div>
 
             {deliveryOption === "delivery" && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="delivery_zip_code">CEP *</Label>
-                  <Input 
-                    id="delivery_zip_code" 
-                    name="delivery_zip_code"
-                    value={deliveryZipCode}
-                    onChange={(e) => setDeliveryZipCode(e.target.value)}
-                    required 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="delivery_address">Endereço Completo *</Label>
-                  <Input 
-                    id="delivery_address" 
-                    name="delivery_address"
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    required 
-                  />
-                </div>
-              </>
+              <div className="space-y-3">
+                <Label>Endereço de Entrega *</Label>
+                <AddressSelector
+                  onAddressSelect={handleAddressSelect}
+                  selectedZipCode={deliveryZipCode}
+                  selectedAddress={deliveryAddress}
+                />
+                
+                {/* Show selected address details for editing */}
+                {deliveryAddress && (
+                  <div className="space-y-2 pt-2 border-t">
+                    <div className="space-y-2">
+                      <Label htmlFor="delivery_zip_code" className="text-xs">CEP</Label>
+                      <Input 
+                        id="delivery_zip_code" 
+                        name="delivery_zip_code"
+                        value={deliveryZipCode}
+                        onChange={(e) => setDeliveryZipCode(e.target.value)}
+                        required 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="delivery_address" className="text-xs">Endereço Completo</Label>
+                      <Input 
+                        id="delivery_address" 
+                        name="delivery_address"
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        required 
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             <Separator />
