@@ -21,7 +21,7 @@ interface City {
 }
 
 export default function Marketplace() {
-  const { selectedCity, selectedCitySlug, setSelectedCity } = useMarketplace();
+  const { selectedCity, selectedCitySlug, setSelectedCity, userZipCode, setUserZipCode, isZipCodeLoading } = useMarketplace();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [cities, setCities] = useState<City[]>([]);
@@ -35,6 +35,13 @@ export default function Marketplace() {
   const [showCepInput, setShowCepInput] = useState(false);
   const [cepValue, setCepValue] = useState("");
   const [isSearchingCep, setIsSearchingCep] = useState(false);
+
+  // Pre-fill CEP from saved value
+  useEffect(() => {
+    if (userZipCode && !cepValue) {
+      setCepValue(formatZipCode(userZipCode));
+    }
+  }, [userZipCode]);
 
   useEffect(() => {
     if (selectedCity && selectedCitySlug) {
@@ -148,18 +155,21 @@ export default function Marketplace() {
         return;
       }
       
+      // Save CEP (cookie + database if logged in)
+      await setUserZipCode(cep);
+      
       const matchedCity = matchCityWithMarketplace(cityData.city, cities);
       
       if (matchedCity) {
         toast({
           title: `Cidade encontrada: ${matchedCity.name}`,
-          description: `${matchedCity.stores_count} loja${matchedCity.stores_count !== 1 ? "s" : ""} disponíve${matchedCity.stores_count !== 1 ? "is" : "l"}`,
+          description: `CEP salvo para próximas visitas.`,
         });
         handleCitySelect(matchedCity);
       } else {
         toast({
           title: `Ainda não temos lojas em ${cityData.city}`,
-          description: "Busque uma cidade próxima ou cadastre sua loja!",
+          description: "CEP salvo. Busque uma cidade próxima ou cadastre sua loja!",
           variant: "destructive",
         });
       }
