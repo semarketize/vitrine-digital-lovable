@@ -36,7 +36,7 @@ All colors MUST be HSL.
     --input: 220 13% 88%;
     --ring: 221 69% 49%;
 
-    --radius: 1rem;
+    --radius: 0.75rem;
     
     --success: 159 62% 45%;
     --success-foreground: 0 0% 100%;
@@ -57,7 +57,7 @@ All colors MUST be HSL.
     --sidebar-ring: 221 69% 49%;
   }
   .dark {
-    --radius: 1rem;
+    --radius: 0.75rem;
   }
 }
 
