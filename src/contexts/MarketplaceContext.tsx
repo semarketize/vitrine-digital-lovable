@@ -1,11 +1,15 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUserZipCode } from "@/hooks/useUserZipCode";
 
 interface MarketplaceContextType {
   selectedCity: string | null;
   selectedCitySlug: string | null;
   setSelectedCity: (city: string, slug: string) => void;
   clearSelectedCity: () => void;
+  userZipCode: string | null;
+  setUserZipCode: (zipCode: string) => Promise<void>;
+  isZipCodeLoading: boolean;
 }
 
 const MarketplaceContext = createContext<MarketplaceContextType | undefined>(undefined);
@@ -16,6 +20,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [selectedCity, setSelectedCityState] = useState<string | null>(null);
   const [selectedCitySlug, setSelectedCitySlug] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { zipCode: userZipCode, setZipCode: setUserZipCode, isLoading: isZipCodeLoading } = useUserZipCode();
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -47,7 +52,15 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
 
   return (
     <MarketplaceContext.Provider
-      value={{ selectedCity, selectedCitySlug, setSelectedCity, clearSelectedCity }}
+      value={{ 
+        selectedCity, 
+        selectedCitySlug, 
+        setSelectedCity, 
+        clearSelectedCity,
+        userZipCode,
+        setUserZipCode,
+        isZipCodeLoading,
+      }}
     >
       {children}
     </MarketplaceContext.Provider>
