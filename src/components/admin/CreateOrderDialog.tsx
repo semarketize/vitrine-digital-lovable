@@ -6,8 +6,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Tag, Check, X, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { validateCoupon } from "@/lib/coupons";
+import { formatCurrency } from "@/lib/utils";
 
 interface CreateOrderDialogProps {
   open: boolean;
@@ -21,6 +23,14 @@ interface OrderItem {
   quantity: number;
 }
 
+interface CouponState {
+  code: string;
+  isValid: boolean | null;
+  isValidating: boolean;
+  discountAmount: number;
+  message: string;
+}
+
 export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: CreateOrderDialogProps) => {
   const [items, setItems] = useState<OrderItem[]>([]);
   const [customerData, setCustomerData] = useState<any>({
@@ -28,6 +38,13 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     type: "individual"
   });
   const [isCreating, setIsCreating] = useState(false);
+  const [coupon, setCoupon] = useState<CouponState>({
+    code: "",
+    isValid: null,
+    isValidating: false,
+    discountAmount: 0,
+    message: ""
+  });
 
   // Buscar produtos da loja
   const { data: products } = useQuery({
@@ -56,25 +73,62 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     const newItems = [...items];
     newItems[index] = { ...newItems[index], [field]: value };
     setItems(newItems);
+    // Recalculate coupon when items change
+    if (coupon.isValid && coupon.code) {
+      validateCouponCode(coupon.code, calculateSubtotal(newItems));
+    }
   };
 
-  const calculateTotal = () => {
-    return items.reduce((sum, item) => {
+  const calculateSubtotal = (currentItems: OrderItem[] = items) => {
+    return currentItems.reduce((sum, item) => {
       const product = products?.find(p => p.id === item.product_id);
       return sum + (product?.current_price || 0) * item.quantity;
     }, 0);
+  };
+
+  const calculateTotal = () => {
+    const subtotal = calculateSubtotal();
+    return Math.max(0, subtotal - coupon.discountAmount);
+  };
+
+  const validateCouponCode = async (code: string, subtotal?: number) => {
+    if (!code.trim() || !storeId) return;
+
+    setCoupon(prev => ({ ...prev, isValidating: true }));
+
+    const currentSubtotal = subtotal ?? calculateSubtotal();
+    const result = await validateCoupon(storeId, code.toUpperCase(), currentSubtotal);
+
+    setCoupon({
+      code: code.toUpperCase(),
+      isValid: result.valid,
+      isValidating: false,
+      discountAmount: result.valid ? result.discount : 0,
+      message: result.message
+    });
+
+    if (result.valid) {
+      toast.success(result.message);
+    } else {
+      toast.error(result.message);
+    }
+  };
+
+  const removeCoupon = () => {
+    setCoupon({
+      code: "",
+      isValid: null,
+      isValidating: false,
+      discountAmount: 0,
+      message: ""
+    });
   };
 
   const handleSubmit = async () => {
     try {
       // Validar campos obrigatórios
       if (!customerData.name || !customerData.phone) {
-        toast.error("Preencha os dados do cliente");
-        return;
-      }
-
-      if (!customerData.document) {
-        toast.error("Preencha o CPF/CNPJ do cliente");
+        toast.error("Preencha nome e telefone do cliente");
         return;
       }
 
@@ -102,7 +156,8 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
         };
       });
 
-      const subtotal = calculateTotal();
+      const subtotal = calculateSubtotal();
+      const totalAmount = calculateTotal();
 
       const { error } = await supabase.rpc('create_order', {
         p_store_id: storeId!,
@@ -110,14 +165,14 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
         p_delivery_option: customerData.delivery_option || 'pickup',
         p_customer_name: customerData.name,
         p_customer_phone: customerData.phone,
-        p_customer_document: customerData.document,
+        p_customer_document: customerData.document || '',
         p_delivery_address: customerData.delivery_option === 'delivery' ? customerData.address : null,
         p_delivery_zip_code: customerData.delivery_option === 'delivery' ? customerData.zip_code : null,
         p_subtotal: subtotal,
         p_shipping_fee: 0,
-        p_discount_amount: 0,
-        p_coupon_code: null,
-        p_total_amount: subtotal,
+        p_discount_amount: coupon.discountAmount,
+        p_coupon_code: coupon.isValid ? coupon.code : null,
+        p_total_amount: totalAmount,
         p_items: itemsPayload
       });
 
@@ -130,6 +185,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
       // Reset
       setItems([]);
       setCustomerData({ delivery_option: "pickup", type: "individual" });
+      removeCoupon();
     } catch (error: any) {
       console.error(error);
       toast.error(error.message || "Erro ao criar pedido");
@@ -137,6 +193,8 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
       setIsCreating(false);
     }
   };
+
+  const subtotal = calculateSubtotal();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,7 +240,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                 </Select>
               </div>
               <div>
-                <Label>{customerData.type === 'business' ? 'CNPJ' : 'CPF'} *</Label>
+                <Label>{customerData.type === 'business' ? 'CNPJ' : 'CPF'} <span className="text-muted-foreground text-xs">(opcional)</span></Label>
                 <Input
                   value={customerData.document || ""}
                   onChange={(e) => setCustomerData({ ...customerData, document: e.target.value })}
@@ -256,7 +314,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                       <SelectContent>
                         {products?.map(p => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.name} - R$ {p.current_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {p.name} - {formatCurrency(p.current_price)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -286,11 +344,83 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
             )}
           </div>
 
-          {/* Total */}
+          {/* Cupom de Desconto */}
+          <div className="border rounded-lg p-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <Tag className="w-4 h-4 text-muted-foreground" />
+              <h3 className="font-semibold">Cupom de Desconto</h3>
+            </div>
+
+            {coupon.isValid ? (
+              <div className="flex items-center justify-between bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-3">
+                <div className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-green-600" />
+                  <span className="font-medium text-green-700 dark:text-green-400">{coupon.code}</span>
+                  <span className="text-sm text-green-600 dark:text-green-500">
+                    (-{formatCurrency(coupon.discountAmount)})
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={removeCoupon}
+                  className="h-8 px-2 text-muted-foreground hover:text-destructive"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Input
+                  value={coupon.code}
+                  onChange={(e) => setCoupon(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+                  placeholder="Digite o código do cupom"
+                  className="uppercase"
+                  disabled={items.length === 0}
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => validateCouponCode(coupon.code)}
+                  disabled={!coupon.code.trim() || coupon.isValidating || items.length === 0}
+                  type="button"
+                >
+                  {coupon.isValidating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    "Aplicar"
+                  )}
+                </Button>
+              </div>
+            )}
+
+            {items.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Adicione produtos para aplicar um cupom
+              </p>
+            )}
+          </div>
+
+          {/* Resumo do Pedido */}
           {items.length > 0 && (
-            <div className="flex justify-between items-center text-xl font-bold border-t pt-4">
-              <span>Total:</span>
-              <span className="text-green-600">R$ {calculateTotal().toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            <div className="border rounded-lg p-4 space-y-2">
+              <h3 className="font-semibold mb-3">Resumo do Pedido</h3>
+              
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span>{formatCurrency(subtotal)}</span>
+              </div>
+              
+              {coupon.isValid && coupon.discountAmount > 0 && (
+                <div className="flex justify-between text-sm text-green-600">
+                  <span>Desconto ({coupon.code})</span>
+                  <span>-{formatCurrency(coupon.discountAmount)}</span>
+                </div>
+              )}
+              
+              <div className="flex justify-between text-lg font-bold border-t pt-2 mt-2">
+                <span>Total</span>
+                <span className="text-primary">{formatCurrency(calculateTotal())}</span>
+              </div>
             </div>
           )}
 
