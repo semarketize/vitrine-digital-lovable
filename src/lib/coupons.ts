@@ -20,7 +20,7 @@ export async function validateCoupon(
       .select('*')
       .eq('store_id', storeId)
       .eq('code', code.toUpperCase())
-      .single();
+      .maybeSingle();
 
     if (error || !coupon) {
       return {
