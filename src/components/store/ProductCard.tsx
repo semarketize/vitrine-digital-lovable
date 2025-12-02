@@ -78,9 +78,9 @@ export const ProductCard = ({
         {/* Discount badge (top-left, below featured if exists) */}
         {product.discount_active && discountPercent > 0 && (
           <div 
-            className={`absolute ${featured ? 'top-12' : 'top-3'} left-3 bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg`}
+            className={`absolute ${featured ? 'top-12' : 'top-3'} left-3 bg-red-500 text-white px-2 py-0.5 rounded text-xs font-semibold`}
           >
-            🔥 -{discountPercent}%
+            -{discountPercent}%
           </div>
         )}
 

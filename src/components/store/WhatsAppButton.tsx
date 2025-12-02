@@ -33,7 +33,7 @@ const WhatsAppButton = ({ storeWhatsapp, storeName }: WhatsAppButtonProps) => {
       aria-label="Falar no WhatsApp"
     >
       <Button
-        className="w-14 h-14 rounded-full bg-secondary hover:bg-secondary/90 shadow-lg hover:shadow-xl transition-all"
+        className="w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white shadow-lg hover:shadow-xl transition-all"
         size="icon"
       >
         <WhatsAppLogo />
