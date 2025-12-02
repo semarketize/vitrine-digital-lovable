@@ -13,6 +13,8 @@ export interface CityData {
   city: string;
   state: string;
   neighborhood: string;
+  street: string;
+  complement: string;
 }
 
 export function isValidZipCode(zipCode: string): boolean {
@@ -35,6 +37,8 @@ export async function getCityFromZipCode(zipCode: string): Promise<CityData | nu
       city: data.localidade,
       state: data.uf,
       neighborhood: data.bairro || '',
+      street: data.logradouro || '',
+      complement: data.complemento || '',
     };
   } catch (error) {
     console.error('Error fetching CEP:', error);

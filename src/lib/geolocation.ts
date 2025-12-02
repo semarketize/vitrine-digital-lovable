@@ -1,6 +1,9 @@
-interface ReverseGeocodeResult {
+export interface ReverseGeocodeResult {
   city: string | null;
   state: string | null;
+  neighborhood: string | null;
+  street: string | null;
+  postalCode: string | null;
   error: string | null;
 }
 
@@ -26,6 +29,9 @@ export async function reverseGeocode(lat: number, lng: number): Promise<ReverseG
     return {
       city: data.city || data.locality || null,
       state: data.principalSubdivision || null,
+      neighborhood: data.localityInfo?.administrative?.[3]?.name || data.neighbourhood || null,
+      street: data.street || null,
+      postalCode: data.postcode || null,
       error: null,
     };
   } catch (error) {
@@ -33,6 +39,9 @@ export async function reverseGeocode(lat: number, lng: number): Promise<ReverseG
     return {
       city: null,
       state: null,
+      neighborhood: null,
+      street: null,
+      postalCode: null,
       error: "Não foi possível determinar sua localização",
     };
   }
