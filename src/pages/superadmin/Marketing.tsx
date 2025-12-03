@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -365,6 +365,8 @@ export default function SuperAdminMarketing() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     const formData = new FormData(e.currentTarget);
+                    const startDate = formData.get("start_date") as string;
+                    const endDate = formData.get("end_date") as string;
                     saveBannerMutation.mutate({
                       id: selectedBanner?.id,
                       title: formData.get("title"),
@@ -373,6 +375,8 @@ export default function SuperAdminMarketing() {
                       display_order: Number(formData.get("display_order")),
                       is_active: formData.get("is_active") === "on",
                       image_url: selectedBanner?.image_url,
+                      start_date: startDate ? new Date(startDate).toISOString() : null,
+                      end_date: endDate ? new Date(endDate).toISOString() : null,
                     });
                   }}
                   className="space-y-4"
@@ -409,6 +413,32 @@ export default function SuperAdminMarketing() {
                         <SelectItem value="both">Ambos</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* Date Range Section */}
+                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                    <Label className="text-base font-medium">Período de Vigência</Label>
+                    <p className="text-xs text-muted-foreground">Deixe em branco para exibir indefinidamente</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="start_date" className="text-sm">Data de início</Label>
+                        <Input
+                          id="start_date"
+                          name="start_date"
+                          type="datetime-local"
+                          defaultValue={selectedBanner?.start_date ? new Date(selectedBanner.start_date).toISOString().slice(0, 16) : ""}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="end_date" className="text-sm">Data de término</Label>
+                        <Input
+                          id="end_date"
+                          name="end_date"
+                          type="datetime-local"
+                          defaultValue={selectedBanner?.end_date ? new Date(selectedBanner.end_date).toISOString().slice(0, 16) : ""}
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Geo-Targeting Section */}
@@ -521,34 +551,62 @@ export default function SuperAdminMarketing() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {banners?.map((banner) => (
-              <Card key={banner.id}>
-                <CardHeader className="p-0">
-                  <img src={banner.image_url} alt={banner.title} className="w-full h-40 object-cover rounded-t-lg" />
-                </CardHeader>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-medium truncate">{banner.title}</h3>
-                    <Badge variant={banner.is_active ? "default" : "secondary"}>
-                      {banner.is_active ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </div>
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    <Badge variant="outline">{banner.position}</Badge>
-                    {getGeoTargetBadge(banner)}
-                    <Badge variant="outline">Ordem: {banner.display_order}</Badge>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setSelectedBanner(banner)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button size="sm" variant="destructive" onClick={() => deleteBannerMutation.mutate(banner.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            {banners?.map((banner) => {
+              const now = new Date();
+              const startDate = banner.start_date ? new Date(banner.start_date) : null;
+              const endDate = banner.end_date ? new Date(banner.end_date) : null;
+              const isScheduled = startDate && startDate > now;
+              const isExpired = endDate && endDate < now;
+              
+              const formatDate = (date: Date) => date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+              
+              return (
+                <Card key={banner.id} className={isExpired ? "opacity-60" : ""}>
+                  <CardHeader className="p-0 relative">
+                    <img src={banner.image_url} alt={banner.title} className="w-full h-40 object-cover rounded-t-lg" />
+                    {isScheduled && (
+                      <Badge className="absolute top-2 left-2 bg-yellow-500">Agendado</Badge>
+                    )}
+                    {isExpired && (
+                      <Badge className="absolute top-2 left-2 bg-red-500">Expirado</Badge>
+                    )}
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="font-medium truncate">{banner.title}</h3>
+                      <Badge variant={banner.is_active ? "default" : "secondary"}>
+                        {banner.is_active ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      <Badge variant="outline">{banner.position}</Badge>
+                      {getGeoTargetBadge(banner)}
+                      <Badge variant="outline">Ordem: {banner.display_order}</Badge>
+                    </div>
+                    {(startDate || endDate) && (
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground mb-3">
+                        <Calendar className="h-3 w-3" />
+                        {startDate && endDate ? (
+                          <span>{formatDate(startDate)} até {formatDate(endDate)}</span>
+                        ) : startDate ? (
+                          <span>A partir de {formatDate(startDate)}</span>
+                        ) : endDate ? (
+                          <span>Até {formatDate(endDate)}</span>
+                        ) : null}
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setSelectedBanner(banner)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => deleteBannerMutation.mutate(banner.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </TabsContent>
 
