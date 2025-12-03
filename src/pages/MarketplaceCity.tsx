@@ -5,7 +5,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { MarketplaceStoreCard } from "@/components/marketplace/MarketplaceStoreCard";
 import { PromoSection } from "@/components/marketplace/PromoSection";
-import { SegmentTabs } from "@/components/marketplace/SegmentTabs";
+import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -142,12 +142,14 @@ export default function MarketplaceCity() {
       <MarketplaceHeader />
       
       <main className="container py-4 pb-24 md:pb-6 space-y-6">
-        {/* Segment Tabs */}
-        <SegmentTabs
-          selectedSegment={selectedSegment}
-          onSelectSegment={setSelectedSegment}
-          counts={segmentCounts}
-        />
+        {/* Category Carousel */}
+        <section className="bg-card rounded-xl p-4 shadow-sm">
+          <CategoryCarousel
+            selectedSegment={selectedSegment}
+            onSelectSegment={setSelectedSegment}
+            counts={segmentCounts}
+          />
+        </section>
 
         {/* Promo Section */}
         {city && selectedSegment === "all" && (
