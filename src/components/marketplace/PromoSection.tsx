@@ -1,0 +1,160 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Flame, ArrowRight, Sparkles } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { MarketplaceProductCard } from "./MarketplaceProductCard";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface PromoProduct {
+  id: string;
+  name: string;
+  current_price: number;
+  original_price: number | null;
+  discount_active: boolean | null;
+  image_url: string | null;
+  category_name: string | null;
+  store_id: string;
+  store_name: string;
+  store_slug: string;
+  store_logo: string | null;
+}
+
+interface PromoSectionProps {
+  cityName: string;
+  citySlug: string;
+  maxItems?: number;
+}
+
+export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionProps) {
+  const [products, setProducts] = useState<PromoProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadPromoProducts();
+  }, [cityName]);
+
+  async function loadPromoProducts() {
+    setIsLoading(true);
+
+    const { data, error } = await supabase
+      .from("products")
+      .select(`
+        id,
+        name,
+        current_price,
+        original_price,
+        discount_active,
+        product_images (image_url, order_position),
+        product_categories (name),
+        stores!inner (
+          id,
+          name,
+          slug,
+          logo_url,
+          city
+        )
+      `)
+      .eq("is_active", true)
+      .eq("discount_active", true)
+      .eq("stores.city", cityName)
+      .not("original_price", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(maxItems);
+
+    if (error) {
+      console.error("Error loading promo products:", error);
+      setIsLoading(false);
+      return;
+    }
+
+    const formattedProducts: PromoProduct[] = (data || []).map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      current_price: p.current_price,
+      original_price: p.original_price,
+      discount_active: p.discount_active,
+      image_url: p.product_images?.[0]?.image_url || null,
+      category_name: p.product_categories?.name || null,
+      store_id: p.stores.id,
+      store_name: p.stores.name,
+      store_slug: p.stores.slug,
+      store_logo: p.stores.logo_url,
+    }));
+
+    setProducts(formattedProducts);
+    setIsLoading(false);
+  }
+
+  if (isLoading) {
+    return (
+      <section className="py-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Skeleton className="h-6 w-6 rounded-full" />
+          <Skeleton className="h-6 w-40" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="aspect-square w-full rounded-xl" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (products.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="py-6">
+      {/* Section Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <div className="p-2 bg-destructive/10 rounded-full">
+            <Flame className="h-5 w-5 text-destructive" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold flex items-center gap-1">
+              Promoções do Dia
+              <Sparkles className="h-4 w-4 text-yellow-500" />
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Ofertas especiais em {cityName}
+            </p>
+          </div>
+        </div>
+        <Link to={`/${citySlug}/promocoes`}>
+          <Button variant="ghost" size="sm" className="text-primary hover:text-primary">
+            Ver todas
+            <ArrowRight className="h-4 w-4 ml-1" />
+          </Button>
+        </Link>
+      </div>
+
+      {/* Products Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+        {products.map((product) => (
+          <MarketplaceProductCard
+            key={product.id}
+            productId={product.id}
+            productName={product.name}
+            productImage={product.image_url || undefined}
+            currentPrice={product.current_price}
+            originalPrice={product.original_price || undefined}
+            discountActive={product.discount_active || false}
+            storeName={product.store_name}
+            storeSlug={product.store_slug}
+            storeLogo={product.store_logo || undefined}
+            citySlug={citySlug}
+            categoryName={product.category_name || undefined}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
