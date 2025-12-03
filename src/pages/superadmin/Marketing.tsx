@@ -7,12 +7,45 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+const BRAZILIAN_STATES = [
+  { value: "AC", label: "Acre" },
+  { value: "AL", label: "Alagoas" },
+  { value: "AP", label: "Amapá" },
+  { value: "AM", label: "Amazonas" },
+  { value: "BA", label: "Bahia" },
+  { value: "CE", label: "Ceará" },
+  { value: "DF", label: "Distrito Federal" },
+  { value: "ES", label: "Espírito Santo" },
+  { value: "GO", label: "Goiás" },
+  { value: "MA", label: "Maranhão" },
+  { value: "MT", label: "Mato Grosso" },
+  { value: "MS", label: "Mato Grosso do Sul" },
+  { value: "MG", label: "Minas Gerais" },
+  { value: "PA", label: "Pará" },
+  { value: "PB", label: "Paraíba" },
+  { value: "PR", label: "Paraná" },
+  { value: "PE", label: "Pernambuco" },
+  { value: "PI", label: "Piauí" },
+  { value: "RJ", label: "Rio de Janeiro" },
+  { value: "RN", label: "Rio Grande do Norte" },
+  { value: "RS", label: "Rio Grande do Sul" },
+  { value: "RO", label: "Rondônia" },
+  { value: "RR", label: "Roraima" },
+  { value: "SC", label: "Santa Catarina" },
+  { value: "SP", label: "São Paulo" },
+  { value: "SE", label: "Sergipe" },
+  { value: "TO", label: "Tocantins" },
+];
 
 export default function SuperAdminMarketing() {
   const queryClient = useQueryClient();
@@ -20,6 +53,26 @@ export default function SuperAdminMarketing() {
   const [selectedPopup, setSelectedPopup] = useState<any>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [popupFile, setPopupFile] = useState<File | null>(null);
+  
+  // Geo-targeting state for banners
+  const [targetType, setTargetType] = useState<string>("all");
+  const [selectedStates, setSelectedStates] = useState<string[]>([]);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+
+  // Fetch marketplace cities
+  const { data: cities } = useQuery({
+    queryKey: ["marketplace-cities-all"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_cities")
+        .select("*")
+        .eq("is_active", true)
+        .gt("stores_count", 0)
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+  });
 
   // Fetch banners
   const { data: banners } = useQuery({
@@ -60,6 +113,19 @@ export default function SuperAdminMarketing() {
     },
   });
 
+  // Reset geo-targeting when banner changes
+  useEffect(() => {
+    if (selectedBanner) {
+      setTargetType(selectedBanner.target_type || "all");
+      setSelectedStates(selectedBanner.target_states || []);
+      setSelectedCities(selectedBanner.target_cities || []);
+    } else {
+      setTargetType("all");
+      setSelectedStates([]);
+      setSelectedCities([]);
+    }
+  }, [selectedBanner]);
+
   // Upload image mutation
   const uploadImage = async (file: File, bucket: string) => {
     const fileExt = file.name.split(".").pop();
@@ -88,16 +154,24 @@ export default function SuperAdminMarketing() {
         imageUrl = await uploadImage(bannerFile, "marketing-assets");
       }
 
+      const bannerData = {
+        ...data,
+        image_url: imageUrl,
+        target_type: targetType,
+        target_states: targetType === "state" ? selectedStates : [],
+        target_cities: targetType === "city" ? selectedCities : [],
+      };
+
       if (data.id) {
         const { error } = await supabase
           .from("marketing_banners")
-          .update({ ...data, image_url: imageUrl })
+          .update(bannerData)
           .eq("id", data.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from("marketing_banners")
-          .insert({ ...data, image_url: imageUrl });
+          .insert(bannerData);
         if (error) throw error;
       }
     },
@@ -106,6 +180,9 @@ export default function SuperAdminMarketing() {
       toast.success("Banner salvo com sucesso!");
       setSelectedBanner(null);
       setBannerFile(null);
+      setTargetType("all");
+      setSelectedStates([]);
+      setSelectedCities([]);
     },
     onError: (error) => {
       toast.error("Erro ao salvar banner");
@@ -177,6 +254,38 @@ export default function SuperAdminMarketing() {
     },
   });
 
+  const getGeoTargetBadge = (banner: any) => {
+    const type = banner.target_type || "all";
+    if (type === "all") {
+      return <Badge variant="outline" className="gap-1"><Globe className="h-3 w-3" /> Global</Badge>;
+    }
+    if (type === "state") {
+      const count = banner.target_states?.length || 0;
+      return <Badge variant="secondary" className="gap-1"><Map className="h-3 w-3" /> {count} estado{count !== 1 ? "s" : ""}</Badge>;
+    }
+    if (type === "city") {
+      const count = banner.target_cities?.length || 0;
+      return <Badge variant="secondary" className="gap-1"><MapPin className="h-3 w-3" /> {count} cidade{count !== 1 ? "s" : ""}</Badge>;
+    }
+    return null;
+  };
+
+  const toggleState = (state: string) => {
+    setSelectedStates(prev => 
+      prev.includes(state) 
+        ? prev.filter(s => s !== state)
+        : [...prev, state]
+    );
+  };
+
+  const toggleCity = (citySlug: string) => {
+    setSelectedCities(prev => 
+      prev.includes(citySlug) 
+        ? prev.filter(c => c !== citySlug)
+        : [...prev, citySlug]
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -203,7 +312,7 @@ export default function SuperAdminMarketing() {
                   Novo Banner
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{selectedBanner?.id ? "Editar" : "Novo"} Banner</DialogTitle>
                 </DialogHeader>
@@ -256,20 +365,111 @@ export default function SuperAdminMarketing() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {/* Geo-Targeting Section */}
+                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                    <Label className="text-base font-medium">Segmentação Geográfica</Label>
+                    <RadioGroup value={targetType} onValueChange={setTargetType} className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="all" id="geo-all" />
+                        <Label htmlFor="geo-all" className="flex items-center gap-2 cursor-pointer">
+                          <Globe className="h-4 w-4" /> Geral (todos veem)
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="state" id="geo-state" />
+                        <Label htmlFor="geo-state" className="flex items-center gap-2 cursor-pointer">
+                          <Map className="h-4 w-4" /> Por Estado
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="city" id="geo-city" />
+                        <Label htmlFor="geo-city" className="flex items-center gap-2 cursor-pointer">
+                          <MapPin className="h-4 w-4" /> Por Cidade
+                        </Label>
+                      </div>
+                    </RadioGroup>
+
+                    {/* State Selection */}
+                    {targetType === "state" && (
+                      <div className="space-y-2">
+                        <Label className="text-sm text-muted-foreground">Selecione os estados:</Label>
+                        <ScrollArea className="h-48 border rounded-md p-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            {BRAZILIAN_STATES.map((state) => (
+                              <div key={state.value} className="flex items-center space-x-2">
+                                <Checkbox
+                                  id={`state-${state.value}`}
+                                  checked={selectedStates.includes(state.value)}
+                                  onCheckedChange={() => toggleState(state.value)}
+                                />
+                                <Label htmlFor={`state-${state.value}`} className="text-sm cursor-pointer">
+                                  {state.label} ({state.value})
+                                </Label>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                        {selectedStates.length > 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            {selectedStates.length} estado{selectedStates.length !== 1 ? "s" : ""} selecionado{selectedStates.length !== 1 ? "s" : ""}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* City Selection */}
+                    {targetType === "city" && (
+                      <div className="space-y-2">
+                        <Label className="text-sm text-muted-foreground">Selecione as cidades:</Label>
+                        {cities && cities.length > 0 ? (
+                          <ScrollArea className="h-48 border rounded-md p-3">
+                            <div className="space-y-2">
+                              {cities.map((city) => (
+                                <div key={city.id} className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id={`city-${city.slug}`}
+                                    checked={selectedCities.includes(city.slug)}
+                                    onCheckedChange={() => toggleCity(city.slug)}
+                                  />
+                                  <Label htmlFor={`city-${city.slug}`} className="text-sm cursor-pointer">
+                                    {city.name} {city.state && `(${city.state})`}
+                                  </Label>
+                                </div>
+                              ))}
+                            </div>
+                          </ScrollArea>
+                        ) : (
+                          <p className="text-sm text-muted-foreground p-3 border rounded-md">
+                            Nenhuma cidade cadastrada com lojas ativas.
+                          </p>
+                        )}
+                        {selectedCities.length > 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            {selectedCities.length} cidade{selectedCities.length !== 1 ? "s" : ""} selecionada{selectedCities.length !== 1 ? "s" : ""}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <div>
-                    <Label htmlFor="display_order">Ordem</Label>
+                    <Label htmlFor="display_order">Ordem de exibição</Label>
                     <Input
                       id="display_order"
                       name="display_order"
                       type="number"
                       defaultValue={selectedBanner?.display_order || 0}
                     />
+                    <p className="text-xs text-muted-foreground mt-1">Menor número = aparece primeiro</p>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Switch id="is_active" name="is_active" defaultChecked={selectedBanner?.is_active !== false} />
                     <Label htmlFor="is_active">Ativo</Label>
                   </div>
-                  <Button type="submit" className="w-full">Salvar Banner</Button>
+                  <Button type="submit" className="w-full" disabled={saveBannerMutation.isPending}>
+                    {saveBannerMutation.isPending ? "Salvando..." : "Salvar Banner"}
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>
@@ -283,12 +483,16 @@ export default function SuperAdminMarketing() {
                 </CardHeader>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-medium">{banner.title}</h3>
+                    <h3 className="font-medium truncate">{banner.title}</h3>
                     <Badge variant={banner.is_active ? "default" : "secondary"}>
                       {banner.is_active ? "Ativo" : "Inativo"}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground mb-3">{banner.position}</p>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    <Badge variant="outline">{banner.position}</Badge>
+                    {getGeoTargetBadge(banner)}
+                    <Badge variant="outline">Ordem: {banner.display_order}</Badge>
+                  </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => setSelectedBanner(banner)}>
                       <Edit className="h-4 w-4" />
@@ -434,8 +638,9 @@ export default function SuperAdminMarketing() {
               <CardDescription>Em breve: criar e gerenciar notificações in-app</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-center p-8 text-muted-foreground">
-                <Bell className="h-12 w-12" />
+              <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <Bell className="h-12 w-12 mr-4" />
+                <p>Funcionalidade em desenvolvimento</p>
               </div>
             </CardContent>
           </Card>
