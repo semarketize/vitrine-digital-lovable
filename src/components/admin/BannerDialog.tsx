@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
 
 interface BannerDialogProps {
   open: boolean;
@@ -15,45 +18,72 @@ interface BannerDialogProps {
 
 export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [validation, setValidation] = useState<ImageValidationResult | null>(null);
+
+  // Reset state when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setSelectedFile(null);
+      setFilePreview(null);
+      setValidation(null);
+    }
+  }, [open]);
+
+  // Handle file preview
+  useEffect(() => {
+    if (selectedFile) {
+      const url = URL.createObjectURL(selectedFile);
+      setFilePreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setFilePreview(null);
+  }, [selectedFile]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setSelectedFile(file);
+    
+    if (file) {
+      const result = await validateImage(file, IMAGE_REQUIREMENTS.storeBanner);
+      setValidation(result);
+      if (result.severity === 'error') {
+        toast.error(result.message);
+      } else if (result.severity === 'warning') {
+        toast.warning(result.message);
+      }
+    } else {
+      setValidation(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!storeId) return;
 
+    if (!selectedFile) {
+      toast.error("Por favor, selecione uma imagem");
+      return;
+    }
+
+    // Block submission if validation failed
+    if (validation && validation.severity === 'error') {
+      toast.error("Corrija os problemas da imagem antes de continuar");
+      return;
+    }
+
     setIsLoading(true);
     const formData = new FormData(e.currentTarget);
-    const file = formData.get("banner_image") as File;
 
-    if (!file || file.size === 0) {
-      toast.error("Por favor, selecione uma imagem");
-      setIsLoading(false);
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error("Imagem muito grande. Tamanho máximo: 5MB");
-      setIsLoading(false);
-      return;
-    }
-
-    // Validate file type
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Formato inválido. Use JPG, PNG ou WEBP");
-      setIsLoading(false);
-      return;
-    }
-
-    const fileExt = file.name.split('.').pop();
+    const fileExt = selectedFile.name.split('.').pop();
     const fileName = `${storeId}-${Date.now()}.${fileExt}`;
 
     toast.loading("Fazendo upload do banner...");
 
     const { error: uploadError } = await supabase.storage
       .from('store-banners')
-      .upload(fileName, file);
+      .upload(fileName, selectedFile);
 
     if (uploadError) {
       toast.dismiss();
@@ -113,13 +143,37 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               id="banner_image" 
               name="banner_image" 
               type="file" 
-              accept="image/jpeg,image/jpg,image/png,image/webp" 
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              onChange={handleFileChange}
               required 
             />
             <p className="text-xs text-muted-foreground">
-              Dimensões recomendadas: 1200x400px (proporção 3:1)<br />
-              Tamanho máximo: 5MB | Formatos: JPG, PNG, WEBP
+              {formatDimensionsHint(IMAGE_REQUIREMENTS.storeBanner)}
             </p>
+            
+            {filePreview && (
+              <div className="mt-2 space-y-2">
+                <img 
+                  src={filePreview} 
+                  alt="Preview" 
+                  className="h-24 rounded border object-cover"
+                />
+                {validation && (
+                  <Alert variant={validation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
+                    {validation.severity === 'error' ? (
+                      <AlertTriangle className="h-4 w-4" />
+                    ) : validation.severity === 'warning' ? (
+                      <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 text-green-500" />
+                    )}
+                    <AlertDescription className="text-xs">
+                      {validation.message}
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="link_url">URL de Destino (opcional)</Label>
@@ -129,7 +183,10 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button 
+              type="submit" 
+              disabled={isLoading || (validation?.severity === 'error')}
+            >
               {isLoading ? "Adicionando..." : "Adicionar"}
             </Button>
           </div>
