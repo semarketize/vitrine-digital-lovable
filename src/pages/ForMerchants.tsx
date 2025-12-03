@@ -6,7 +6,8 @@ import { SEOHead } from "@/components/SEOHead";
 import { 
   ShoppingBag, BarChart3, Package, ArrowRight, 
   Smartphone, MapPin, Tag, MessageCircle, 
-  UserPlus, MessageSquare, Check, ArrowUp, MessageCircleMore
+  UserPlus, MessageSquare, Check, ArrowUp, MessageCircleMore,
+  Star, TrendingUp, Percent
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
 import { motion, useScroll } from "framer-motion";
@@ -454,11 +455,109 @@ export default function ForMerchants() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5 }}
-                className="relative"
+                className="relative aspect-square max-w-md mx-auto"
               >
-                <div className="aspect-square rounded-lg bg-gradient-to-br from-primary/10 to-primary/30 flex items-center justify-center border">
-                  <ShoppingBag className="h-32 w-32 text-primary" />
-                </div>
+                {/* Círculos decorativos */}
+                <div className="absolute inset-0 rounded-full border-2 border-dashed border-primary/10" />
+                <div className="absolute inset-8 rounded-full border-2 border-dashed border-primary/15" />
+                <div className="absolute inset-16 rounded-full border-2 border-dashed border-primary/20" />
+                
+                {/* Ícone central com pulse */}
+                <motion.div 
+                  className="absolute inset-0 flex items-center justify-center"
+                  animate={{ scale: [1, 1.05, 1] }}
+                  transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                >
+                  <div className="bg-primary/10 rounded-full p-8 shadow-lg">
+                    <ShoppingBag className="h-16 w-16 text-primary" />
+                  </div>
+                </motion.div>
+
+                {/* Mini-cards flutuantes */}
+                {/* Clientes Locais - Topo */}
+                <motion.div
+                  className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2"
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+                >
+                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">Clientes Locais</span>
+                  </div>
+                </motion.div>
+
+                {/* WhatsApp - Direita Superior */}
+                <motion.div
+                  className="absolute top-1/4 right-0 translate-x-2"
+                  animate={{ y: [0, -8, 0] }}
+                  transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut", delay: 0.3 }}
+                >
+                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
+                    <MessageCircle className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">WhatsApp</span>
+                  </div>
+                </motion.div>
+
+                {/* Avaliações - Direita Inferior */}
+                <motion.div
+                  className="absolute bottom-1/4 right-0 translate-x-4"
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.6 }}
+                >
+                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
+                    <Star className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">Avaliações</span>
+                  </div>
+                </motion.div>
+
+                {/* Pedidos - Baixo */}
+                <motion.div
+                  className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-2"
+                  animate={{ y: [0, -7, 0] }}
+                  transition={{ repeat: Infinity, duration: 2.6, ease: "easeInOut", delay: 0.9 }}
+                >
+                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
+                    <Package className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">Pedidos</span>
+                  </div>
+                </motion.div>
+
+                {/* Relatórios - Esquerda Inferior */}
+                <motion.div
+                  className="absolute bottom-1/4 left-0 -translate-x-4"
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ repeat: Infinity, duration: 2.9, ease: "easeInOut", delay: 1.2 }}
+                >
+                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
+                    <TrendingUp className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">Relatórios</span>
+                  </div>
+                </motion.div>
+
+                {/* 0% Taxas - Esquerda Superior */}
+                <motion.div
+                  className="absolute top-1/4 left-0 -translate-x-2"
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut", delay: 1.5 }}
+                >
+                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
+                    <Percent className="h-4 w-4 text-primary" />
+                    <span className="text-xs font-medium">0% Taxas</span>
+                  </div>
+                </motion.div>
+
+                {/* Badge de destaque */}
+                <motion.div
+                  className="absolute -top-4 -right-4"
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ type: "spring", stiffness: 200, delay: 0.5 }}
+                >
+                  <div className="bg-green-500 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
+                    100% GRÁTIS
+                  </div>
+                </motion.div>
               </motion.div>
             </div>
           </div>
