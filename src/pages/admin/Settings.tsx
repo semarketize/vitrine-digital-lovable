@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2 } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
 import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
 import { cn, generateCitySlug } from "@/lib/utils";
 import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
+import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -49,6 +50,7 @@ const BRAZILIAN_STATES = [
 
 const Settings = () => {
   const isMobile = useIsMobile();
+  const [activeTab, setActiveTab] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
@@ -580,14 +582,86 @@ const Settings = () => {
     }
   };
 
+  const handleNavigateToSection = (tab: string) => {
+    setActiveTab(tab);
+  };
+
+  const handleBackToOverview = () => {
+    setActiveTab(null);
+  };
+
+  // Show overview when no tab is selected
+  if (!activeTab) {
+    return (
+      <div className="space-y-4 md:space-y-6 p-4 md:p-0">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold mb-1 md:mb-2">Configurações da Loja</h1>
+          <p className="text-sm md:text-base text-muted-foreground">
+            Configure sua vitrine de forma simples e rápida
+          </p>
+        </div>
+
+        <SettingsOverview
+          store={store}
+          zones={zones || []}
+          cityFees={cityFees || []}
+          banners={banners || []}
+          onNavigate={handleNavigateToSection}
+        />
+
+        <BannerDialog
+          open={isBannerDialogOpen}
+          onOpenChange={setIsBannerDialogOpen}
+          storeId={store?.id}
+          onSuccess={refetchBanners}
+        />
+        <DeliveryZoneDialog
+          open={isZoneDialogOpen}
+          onOpenChange={setIsZoneDialogOpen}
+          storeId={store?.id}
+          onSuccess={refetchZones}
+        />
+        <CityFeeDialog
+          open={isCityFeeDialogOpen}
+          onOpenChange={setIsCityFeeDialogOpen}
+          storeId={store?.id}
+          onSuccess={refetchCityFees}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 md:space-y-6 p-4 md:p-0">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold mb-1 md:mb-2">Configurações da Loja</h1>
-        <p className="text-sm md:text-base text-muted-foreground">Gerencie as configurações da sua loja</p>
+      {/* Header with back button */}
+      <div className="flex items-center gap-3">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={handleBackToOverview}
+          className="shrink-0"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold">
+            {activeTab === 'basic' && 'Dados Básicos'}
+            {activeTab === 'contact' && 'Localização e Contato'}
+            {activeTab === 'delivery' && 'Configurações de Entrega'}
+            {activeTab === 'appearance' && 'Aparência da Loja'}
+            {activeTab === 'marketing' && 'Marketing e Tracking'}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {activeTab === 'basic' && 'Nome, CNPJ, descrição e URL da sua loja'}
+            {activeTab === 'contact' && 'Endereço, CEP e informações de contato'}
+            {activeTab === 'delivery' && 'Zonas de frete, cidades e opções de retirada'}
+            {activeTab === 'appearance' && 'Logo, cores e banners promocionais'}
+            {activeTab === 'marketing' && 'Google Tag Manager e Facebook Pixel'}
+          </p>
+        </div>
       </div>
 
-      <Tabs defaultValue="basic" className="space-y-4 md:space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
         <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
           <TabsList className="w-max md:w-auto">
             <TabsTrigger value="basic" className="gap-1.5 text-xs md:text-sm">
