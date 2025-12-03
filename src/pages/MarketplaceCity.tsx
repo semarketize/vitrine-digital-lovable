@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { MarketplaceStoreCard } from "@/components/marketplace/MarketplaceStoreCard";
-import { LoadingCard } from "@/components/ui/loading-skeleton";
+import { PromoSection } from "@/components/marketplace/PromoSection";
+import { SegmentTabs } from "@/components/marketplace/SegmentTabs";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { Store as StoreIcon, TrendingUp, Clock } from "lucide-react";
 
 interface Store {
   id: string;
@@ -15,6 +19,7 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   city: string;
+  created_at: string | null;
 }
 
 interface City {
@@ -31,6 +36,7 @@ export default function MarketplaceCity() {
   const [stores, setStores] = useState<Store[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [selectedSegment, setSelectedSegment] = useState("all");
 
   useEffect(() => {
     if (citySlug) {
@@ -41,7 +47,6 @@ export default function MarketplaceCity() {
   async function loadCityAndStores(slug: string) {
     setIsLoading(true);
     
-    // Load city info
     const { data: cityData, error: cityError } = await supabase
       .from("marketplace_cities")
       .select("*")
@@ -50,14 +55,7 @@ export default function MarketplaceCity() {
       .gt("stores_count", 0)
       .maybeSingle();
 
-    if (cityError) {
-      console.error("Error loading city:", cityError);
-      setNotFound(true);
-      setIsLoading(false);
-      return;
-    }
-
-    if (!cityData) {
+    if (cityError || !cityData) {
       setNotFound(true);
       setIsLoading(false);
       return;
@@ -66,21 +64,48 @@ export default function MarketplaceCity() {
     setCity(cityData);
     setSelectedCity(cityData.name, cityData.slug);
 
-    // Load stores from this city
     const { data: storesData, error: storesError } = await supabase
       .from("stores")
-      .select("id, slug, name, description, logo_url, business_segment, city")
+      .select("id, slug, name, description, logo_url, business_segment, city, created_at")
       .eq("city", cityData.name)
-      .order("name");
+      .order("created_at", { ascending: false });
 
-    if (storesError) {
-      console.error("Error loading stores:", storesError);
-    } else {
+    if (!storesError) {
       setStores(storesData || []);
     }
 
     setIsLoading(false);
   }
+
+  // Filter stores by segment
+  const filteredStores = useMemo(() => {
+    if (selectedSegment === "all") return stores;
+    return stores.filter((s) => s.business_segment === selectedSegment);
+  }, [stores, selectedSegment]);
+
+  // Get segment counts
+  const segmentCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: stores.length };
+    stores.forEach((s) => {
+      if (s.business_segment) {
+        counts[s.business_segment] = (counts[s.business_segment] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [stores]);
+
+  // Separate featured and recent stores
+  const featuredStores = useMemo(() => {
+    return filteredStores.slice(0, 4);
+  }, [filteredStores]);
+
+  const recentStores = useMemo(() => {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    return filteredStores.filter(
+      (s) => s.created_at && new Date(s.created_at) > thirtyDaysAgo
+    );
+  }, [filteredStores]);
 
   if (notFound) {
     return <Navigate to="/" replace />;
@@ -90,13 +115,19 @@ export default function MarketplaceCity() {
     return (
       <>
         <MarketplaceHeader />
-        <div className="container py-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <LoadingCard />
-            <LoadingCard />
-            <LoadingCard />
+        <div className="container py-6 pb-24 md:pb-6">
+          <Skeleton className="h-10 w-full max-w-md mb-6" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ))}
           </div>
         </div>
+        <BottomNavigation />
       </>
     );
   }
@@ -105,42 +136,133 @@ export default function MarketplaceCity() {
     <>
       <SEOHead
         title={`Lojas em ${city?.name} - Vitrine Digital`}
-        description={`Encontre ${stores.length} lojas em ${city?.name}`}
+        description={`Encontre ${stores.length} lojas em ${city?.name}. Promoções, restaurantes, mercados e muito mais.`}
       />
       
       <MarketplaceHeader />
       
-      <main className="container py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">
-            Lojas em {city?.name}
-          </h1>
-          <p className="text-muted-foreground">
-            {stores.length} {stores.length === 1 ? "loja encontrada" : "lojas encontradas"}
-          </p>
-        </div>
+      <main className="container py-4 pb-24 md:pb-6 space-y-6">
+        {/* Segment Tabs */}
+        <SegmentTabs
+          selectedSegment={selectedSegment}
+          onSelectSegment={setSelectedSegment}
+          counts={segmentCounts}
+        />
 
-        {stores.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {stores.map((store) => (
-              <MarketplaceStoreCard
-                key={store.id}
-                slug={store.slug}
-                name={store.name}
-                description={store.description || undefined}
-                logo_url={store.logo_url || undefined}
-                business_segment={store.business_segment || undefined}
-                city={store.city}
-                citySlug={citySlug || ""}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12 text-muted-foreground">
-            Nenhuma loja encontrada nesta cidade
-          </div>
+        {/* Promo Section */}
+        {city && selectedSegment === "all" && (
+          <PromoSection 
+            cityName={city.name} 
+            citySlug={citySlug || ""} 
+            maxItems={8}
+          />
         )}
+
+        {/* Featured Stores */}
+        {featuredStores.length > 0 && selectedSegment === "all" && (
+          <section>
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-full">
+                <TrendingUp className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+              </div>
+              <h2 className="text-lg font-bold">Destaques</h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+              {featuredStores.map((store) => (
+                <MarketplaceStoreCard
+                  key={store.id}
+                  slug={store.slug}
+                  name={store.name}
+                  description={store.description || undefined}
+                  logo_url={store.logo_url || undefined}
+                  business_segment={store.business_segment || undefined}
+                  city={store.city}
+                  citySlug={citySlug || ""}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recent Stores */}
+        {recentStores.length > 0 && selectedSegment === "all" && (
+          <section>
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-full">
+                <Clock className="h-4 w-4 text-green-600 dark:text-green-400" />
+              </div>
+              <h2 className="text-lg font-bold">Novidades</h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+              {recentStores.slice(0, 4).map((store) => (
+                <MarketplaceStoreCard
+                  key={store.id}
+                  slug={store.slug}
+                  name={store.name}
+                  description={store.description || undefined}
+                  logo_url={store.logo_url || undefined}
+                  business_segment={store.business_segment || undefined}
+                  city={store.city}
+                  citySlug={citySlug || ""}
+                  isNew
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Divider when showing all sections */}
+        {selectedSegment === "all" && filteredStores.length > 4 && (
+          <div className="border-t border-border" />
+        )}
+
+        {/* All Stores */}
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="p-2 bg-primary/10 rounded-full">
+              <StoreIcon className="h-4 w-4 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold">
+                {selectedSegment === "all" 
+                  ? `Todas as lojas em ${city?.name}`
+                  : `${selectedSegment} em ${city?.name}`
+                }
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {filteredStores.length} {filteredStores.length === 1 ? "loja" : "lojas"}
+              </p>
+            </div>
+          </div>
+
+          {filteredStores.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+              {filteredStores.map((store) => (
+                <MarketplaceStoreCard
+                  key={store.id}
+                  slug={store.slug}
+                  name={store.name}
+                  description={store.description || undefined}
+                  logo_url={store.logo_url || undefined}
+                  business_segment={store.business_segment || undefined}
+                  city={store.city}
+                  citySlug={citySlug || ""}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 bg-muted/30 rounded-xl">
+              <StoreIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-muted-foreground">
+                Nenhuma loja de "{selectedSegment}" encontrada
+              </p>
+            </div>
+          )}
+        </section>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNavigation />
     </>
   );
 }

@@ -11,6 +11,7 @@ import Marketplace from "./pages/Marketplace";
 import MarketplaceCity from "./pages/MarketplaceCity";
 import MarketplaceStore from "./pages/MarketplaceStore";
 import MarketplaceProduct from "./pages/MarketplaceProduct";
+import MarketplacePromotions from "./pages/MarketplacePromotions";
 import ForMerchants from "./pages/ForMerchants";
 import ParaEmpresas from "./pages/ParaEmpresas";
 import CustomerAuth from "./pages/CustomerAuth";
@@ -126,6 +127,7 @@ const App = () => (
               {/* Marketplace routes (dynamic, must be last) */}
               <Route path="/" element={<Marketplace />} />
               <Route path="/:city" element={<MarketplaceCity />} />
+              <Route path="/:city/promocoes" element={<MarketplacePromotions />} />
               <Route path="/:city/store/:slug" element={<MarketplaceStore />} />
               <Route path="/:city/store/:slug/product/:productId" element={<MarketplaceProduct />} />
               
