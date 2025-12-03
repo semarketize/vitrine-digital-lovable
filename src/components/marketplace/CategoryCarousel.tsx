@@ -1,23 +1,136 @@
 import { useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { 
-  Utensils, 
-  ShoppingCart, 
-  Shirt, 
-  Sparkles, 
-  Wrench, 
-  Pill, 
-  Dumbbell, 
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Store,
+  Utensils,
+  ShoppingCart,
+  Shirt,
+  Sparkles,
+  Wrench,
+  Pill,
+  Dumbbell,
   PawPrint,
   Gift,
   BookOpen,
   Car,
   Home,
-  ChevronLeft,
-  ChevronRight,
-  LayoutGrid
+  Coffee,
+  Pizza,
+  Cake,
+  Wine,
+  ShoppingBasket,
+  ShoppingBag,
+  Footprints,
+  Watch,
+  Scissors,
+  Heart,
+  Activity,
+  Bike,
+  Dog,
+  Cat,
+  PartyPopper,
+  GraduationCap,
+  Fuel,
+  Sofa,
+  Lamp,
+  Smartphone,
+  Laptop,
+  Gamepad2,
+  Music,
+  Camera,
+  Plane,
+  Gem,
+  Flower2,
+  Leaf,
+  Sun,
+  Moon,
+  Star,
+  Zap,
+  Briefcase,
+  Building2,
+  Hospital,
+  Stethoscope,
+  Baby,
+  Glasses,
+  Headphones,
+  Tv,
+  Refrigerator,
+  Hammer,
+  Paintbrush,
+  Palette,
+  Brush,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Icon map for dynamic icon rendering
+const iconMap: Record<string, LucideIcon> = {
+  LayoutGrid,
+  Store,
+  Utensils,
+  ShoppingCart,
+  Shirt,
+  Sparkles,
+  Wrench,
+  Pill,
+  Dumbbell,
+  PawPrint,
+  Gift,
+  BookOpen,
+  Car,
+  Home,
+  Coffee,
+  Pizza,
+  Cake,
+  Wine,
+  ShoppingBasket,
+  ShoppingBag,
+  Footprints,
+  Watch,
+  Scissors,
+  Heart,
+  Activity,
+  Bike,
+  Dog,
+  Cat,
+  PartyPopper,
+  GraduationCap,
+  Fuel,
+  Sofa,
+  Lamp,
+  Smartphone,
+  Laptop,
+  Gamepad2,
+  Music,
+  Camera,
+  Plane,
+  Gem,
+  Flower2,
+  Leaf,
+  Sun,
+  Moon,
+  Star,
+  Zap,
+  Briefcase,
+  Building2,
+  Hospital,
+  Stethoscope,
+  Baby,
+  Glasses,
+  Headphones,
+  Tv,
+  Refrigerator,
+  Hammer,
+  Paintbrush,
+  Palette,
+  Brush,
+};
 
 interface CategoryCarouselProps {
   selectedSegment: string;
@@ -25,21 +138,15 @@ interface CategoryCarouselProps {
   counts?: Record<string, number>;
 }
 
-const categories = [
-  { id: "all", label: "Todos", icon: LayoutGrid, color: "bg-slate-500" },
-  { id: "Restaurante", label: "Restaurantes", icon: Utensils, color: "bg-orange-500" },
-  { id: "Mercado", label: "Mercados", icon: ShoppingCart, color: "bg-emerald-500" },
-  { id: "Moda", label: "Moda", icon: Shirt, color: "bg-pink-500" },
-  { id: "Beleza", label: "Beleza", icon: Sparkles, color: "bg-purple-500" },
-  { id: "Serviços", label: "Serviços", icon: Wrench, color: "bg-blue-500" },
-  { id: "Farmácia", label: "Farmácia", icon: Pill, color: "bg-red-500" },
-  { id: "Fitness", label: "Fitness", icon: Dumbbell, color: "bg-amber-500" },
-  { id: "Pet", label: "Pet Shop", icon: PawPrint, color: "bg-teal-500" },
-  { id: "Presentes", label: "Presentes", icon: Gift, color: "bg-rose-500" },
-  { id: "Livraria", label: "Livraria", icon: BookOpen, color: "bg-indigo-500" },
-  { id: "Automotivo", label: "Automotivo", icon: Car, color: "bg-zinc-600" },
-  { id: "Casa", label: "Casa & Decoração", icon: Home, color: "bg-cyan-500" },
-];
+interface Category {
+  id: string;
+  name: string;
+  label: string;
+  icon: string;
+  color: string;
+  order_position: number;
+  stores_count: number;
+}
 
 export function CategoryCarousel({ 
   selectedSegment, 
@@ -47,6 +154,22 @@ export function CategoryCarousel({
   counts = {}
 }: CategoryCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Fetch categories from database
+  const { data: categories, isLoading } = useQuery({
+    queryKey: ["marketplace-categories-carousel"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_categories")
+        .select("*")
+        .eq("is_active", true)
+        .eq("show_in_carousel", true)
+        .order("order_position");
+      if (error) throw error;
+      return data as Category[];
+    },
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
@@ -57,6 +180,19 @@ export function CategoryCarousel({
       });
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex gap-4 overflow-hidden pb-2 px-1">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="flex flex-col items-center gap-2 min-w-[72px]">
+            <Skeleton className="w-14 h-14 rounded-full" />
+            <Skeleton className="w-12 h-3" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="relative group">
@@ -76,15 +212,15 @@ export function CategoryCarousel({
         className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 px-1 scroll-smooth"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
-        {categories.map((category) => {
-          const Icon = category.icon;
-          const isSelected = selectedSegment === category.id;
-          const count = category.id === "all" ? counts.all : counts[category.id];
+        {categories?.map((category) => {
+          const Icon = iconMap[category.icon] || Store;
+          const isSelected = selectedSegment === category.name;
+          const count = category.name === "all" ? counts.all : (counts[category.name] ?? category.stores_count);
 
           return (
             <button
               key={category.id}
-              onClick={() => onSelectSegment(category.id)}
+              onClick={() => onSelectSegment(category.name)}
               className={cn(
                 "flex flex-col items-center gap-2 min-w-[72px] transition-all duration-200",
                 "hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg p-2",
@@ -95,11 +231,11 @@ export function CategoryCarousel({
               <div
                 className={cn(
                   "w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200",
-                  category.color,
                   isSelected 
                     ? "ring-2 ring-offset-2 ring-primary shadow-lg" 
                     : "opacity-80 hover:opacity-100"
                 )}
+                style={{ backgroundColor: category.color }}
               >
                 <Icon className="h-6 w-6 text-white" />
               </div>

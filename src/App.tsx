@@ -40,6 +40,7 @@ const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
 const SuperAdminDashboard = lazy(() => import("./pages/superadmin/Dashboard"));
 const SuperAdminUsers = lazy(() => import("./pages/superadmin/Users"));
 const SuperAdminStores = lazy(() => import("./pages/superadmin/Stores"));
+const SuperAdminMarketplace = lazy(() => import("./pages/superadmin/Marketplace"));
 const SuperAdminReports = lazy(() => import("./pages/superadmin/Reports"));
 const SuperAdminMarketing = lazy(() => import("./pages/superadmin/Marketing"));
 const SuperAdminSettings = lazy(() => import("./pages/superadmin/Settings"));
@@ -121,6 +122,7 @@ const App = () => (
                 <Route index element={<Suspense fallback={<LoadingFallback />}><SuperAdminDashboard /></Suspense>} />
                 <Route path="users" element={<Suspense fallback={<LoadingFallback />}><SuperAdminUsers /></Suspense>} />
                 <Route path="stores" element={<Suspense fallback={<LoadingFallback />}><SuperAdminStores /></Suspense>} />
+                <Route path="marketplace" element={<Suspense fallback={<LoadingFallback />}><SuperAdminMarketplace /></Suspense>} />
                 <Route path="reports" element={<Suspense fallback={<LoadingFallback />}><SuperAdminReports /></Suspense>} />
                 <Route path="marketing" element={<Suspense fallback={<LoadingFallback />}><SuperAdminMarketing /></Suspense>} />
                 <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><SuperAdminSettings /></Suspense>} />
