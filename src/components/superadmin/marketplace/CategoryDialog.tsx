@@ -1,0 +1,468 @@
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { IconPicker, getIconComponent } from "./IconPicker";
+import { Loader2 } from "lucide-react";
+
+const categorySchema = z.object({
+  name: z.string().min(1, "Nome é obrigatório"),
+  label: z.string().min(1, "Label é obrigatório"),
+  slug: z.string().min(1, "Slug é obrigatório")
+    .regex(/^[a-z0-9-]+$/, "Slug deve conter apenas letras minúsculas, números e hífens"),
+  icon: z.string().min(1, "Ícone é obrigatório"),
+  color: z.string().min(1, "Cor é obrigatória"),
+  description: z.string().optional(),
+  order_position: z.number().int().min(0),
+  is_active: z.boolean(),
+  show_in_carousel: z.boolean(),
+});
+
+type CategoryFormData = z.infer<typeof categorySchema>;
+
+interface Category {
+  id: string;
+  name: string;
+  label: string;
+  slug: string;
+  icon: string;
+  color: string;
+  description: string | null;
+  order_position: number;
+  is_active: boolean;
+  show_in_carousel: boolean;
+  stores_count: number;
+}
+
+interface CategoryDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  category: Category | null;
+  categories: Category[];
+}
+
+const defaultColors = [
+  "#f97316", // orange
+  "#10b981", // emerald
+  "#ec4899", // pink
+  "#a855f7", // purple
+  "#3b82f6", // blue
+  "#ef4444", // red
+  "#f59e0b", // amber
+  "#14b8a6", // teal
+  "#f43f5e", // rose
+  "#6366f1", // indigo
+  "#52525b", // zinc
+  "#06b6d4", // cyan
+];
+
+export function CategoryDialog({ 
+  open, 
+  onOpenChange, 
+  category,
+  categories 
+}: CategoryDialogProps) {
+  const queryClient = useQueryClient();
+  const isEditing = !!category;
+  const [selectedColor, setSelectedColor] = useState(category?.color || "#3b82f6");
+
+  const form = useForm<CategoryFormData>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name: "",
+      label: "",
+      slug: "",
+      icon: "Store",
+      color: "#3b82f6",
+      description: "",
+      order_position: categories.length,
+      is_active: true,
+      show_in_carousel: true,
+    },
+  });
+
+  useEffect(() => {
+    if (category) {
+      form.reset({
+        name: category.name,
+        label: category.label,
+        slug: category.slug,
+        icon: category.icon,
+        color: category.color,
+        description: category.description || "",
+        order_position: category.order_position,
+        is_active: category.is_active,
+        show_in_carousel: category.show_in_carousel,
+      });
+      setSelectedColor(category.color);
+    } else {
+      form.reset({
+        name: "",
+        label: "",
+        slug: "",
+        icon: "Store",
+        color: "#3b82f6",
+        description: "",
+        order_position: categories.length,
+        is_active: true,
+        show_in_carousel: true,
+      });
+      setSelectedColor("#3b82f6");
+    }
+  }, [category, categories.length, form]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: CategoryFormData) => {
+      if (isEditing && category) {
+        const { error } = await supabase
+          .from("marketplace_categories")
+          .update({
+            name: data.name,
+            label: data.label,
+            slug: data.slug,
+            icon: data.icon,
+            color: data.color,
+            description: data.description || null,
+            order_position: data.order_position,
+            is_active: data.is_active,
+            show_in_carousel: data.show_in_carousel,
+          })
+          .eq("id", category.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("marketplace_categories")
+          .insert([{
+            name: data.name,
+            label: data.label,
+            slug: data.slug,
+            icon: data.icon,
+            color: data.color,
+            description: data.description || null,
+            order_position: data.order_position,
+            is_active: data.is_active,
+            show_in_carousel: data.show_in_carousel,
+          }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["marketplace-categories-admin"] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-categories-carousel"] });
+      toast.success(isEditing ? "Categoria atualizada" : "Categoria criada");
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      if (error.message?.includes("duplicate key")) {
+        toast.error("Já existe uma categoria com este slug");
+      } else {
+        toast.error("Erro ao salvar categoria");
+      }
+    },
+  });
+
+  const handleSubmit = (data: CategoryFormData) => {
+    saveMutation.mutate(data);
+  };
+
+  // Auto-generate slug from name
+  const handleNameChange = (name: string) => {
+    form.setValue("name", name);
+    if (!isEditing || form.getValues("slug") === "") {
+      const slug = name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "");
+      form.setValue("slug", slug);
+    }
+  };
+
+  const IconPreview = getIconComponent(form.watch("icon"));
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? "Editar Categoria" : "Nova Categoria"}
+          </DialogTitle>
+          <DialogDescription>
+            {isEditing 
+              ? "Atualize as informações da categoria"
+              : "Crie uma nova categoria para o marketplace"
+            }
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            {/* Preview */}
+            <div className="flex items-center justify-center p-6 bg-muted/50 rounded-lg">
+              <div className="flex flex-col items-center gap-2">
+                <div
+                  className="w-14 h-14 rounded-full flex items-center justify-center transition-colors"
+                  style={{ backgroundColor: selectedColor }}
+                >
+                  <IconPreview className="h-6 w-6 text-white" />
+                </div>
+                <span className="text-sm font-medium">
+                  {form.watch("label") || "Label"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Preview
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nome Interno</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field} 
+                        onChange={(e) => handleNameChange(e.target.value)}
+                        placeholder="Ex: Restaurante"
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Usado para associar lojas
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="label"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Label de Exibição</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Ex: Restaurantes" />
+                    </FormControl>
+                    <FormDescription>
+                      Exibido no carrossel
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="slug"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Slug (URL)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Ex: restaurantes" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="order_position"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ordem de Exibição</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="number" 
+                        min={0}
+                        {...field}
+                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cor</FormLabel>
+                  <FormControl>
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        {defaultColors.map((color) => (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => {
+                              field.onChange(color);
+                              setSelectedColor(color);
+                            }}
+                            className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${
+                              field.value === color ? 'ring-2 ring-offset-2 ring-primary' : ''
+                            }`}
+                            style={{ backgroundColor: color }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="color"
+                          {...field}
+                          onChange={(e) => {
+                            field.onChange(e.target.value);
+                            setSelectedColor(e.target.value);
+                          }}
+                          className="w-12 h-10 p-1 cursor-pointer"
+                        />
+                        <Input
+                          value={field.value}
+                          onChange={(e) => {
+                            field.onChange(e.target.value);
+                            setSelectedColor(e.target.value);
+                          }}
+                          placeholder="#3b82f6"
+                          className="flex-1"
+                        />
+                      </div>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="icon"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Ícone</FormLabel>
+                  <FormControl>
+                    <IconPicker 
+                      value={field.value} 
+                      onChange={field.onChange}
+                      color={selectedColor}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Descrição (opcional)</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      {...field} 
+                      placeholder="Descrição da categoria..."
+                      rows={2}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="is_active"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="space-y-0.5">
+                      <FormLabel>Ativo</FormLabel>
+                      <FormDescription>
+                        Categoria disponível no marketplace
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="show_in_carousel"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="space-y-0.5">
+                      <FormLabel>Mostrar no Carrossel</FormLabel>
+                      <FormDescription>
+                        Exibir no carrossel de categorias
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                {isEditing ? "Salvar Alterações" : "Criar Categoria"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
