@@ -14,6 +14,34 @@ import { SetupChecklist } from "@/components/admin/SetupChecklist";
 import { QuickSetupWizard } from "@/components/admin/QuickSetupWizard";
 import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 import { Progress } from "@/components/ui/progress";
+import { motion, type Variants } from "framer-motion";
+
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.4,
+      ease: [0.25, 0.1, 0.25, 1]
+    }
+  }
+};
+
+const cardHover = {
+  scale: 1.02,
+  transition: { duration: 0.2 }
+};
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -226,70 +254,93 @@ const Dashboard = () => {
         </div>
       ) : isNewStore ? (
         /* ========== ADAPTIVE DASHBOARD FOR NEW STORES ========== */
-        <div className="space-y-6">
+        <motion.div 
+          className="space-y-6"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
           {/* Welcome Hero Card */}
-          <Card className="border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/10 overflow-hidden relative">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2 text-primary mb-2">
-                <Rocket className="w-5 h-5" />
-                <span className="text-sm font-medium">Sua loja está quase pronta!</span>
-              </div>
-              <CardTitle className="text-xl sm:text-2xl">
-                Vamos configurar tudo para você começar a vender
-              </CardTitle>
-              <CardDescription className="text-base">
-                Complete os passos abaixo para sua loja aparecer no marketplace e começar a receber pedidos.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-4 mt-2">
-                <Progress value={setupStatus?.completionPercentage || 0} className="flex-1 h-2" />
-                <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
-                  {setupStatus?.completionPercentage || 0}% completo
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions Grid */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card 
-              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 ${setupStatus?.hasProducts ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
-              onClick={() => navigate("/admin/products")}
-            >
-              <CardContent className="pt-6">
-                <div className="flex items-start justify-between mb-3">
-                  <div className={`p-2 rounded-lg ${setupStatus?.hasProducts ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
-                    <ShoppingBag className="w-5 h-5" />
-                  </div>
-                  {setupStatus?.hasProducts ? (
-                    <CheckCircle2 className="w-5 h-5 text-green-500" />
-                  ) : (
-                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
-                  )}
-                </div>
-                <h3 className="font-semibold mb-1">Adicionar Produtos</h3>
-                <p className="text-sm text-muted-foreground mb-3">
-                  {setupStatus?.hasProducts 
-                    ? "Seus produtos já estão cadastrados" 
-                    : "Cadastre seu primeiro produto para começar"}
-                </p>
-                <Button variant="ghost" size="sm" className="gap-1 p-0 h-auto text-primary">
-                  {setupStatus?.hasProducts ? "Gerenciar" : "Começar"} <ArrowRight className="w-3 h-3" />
-                </Button>
+          <motion.div variants={itemVariants}>
+            <Card className="border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/10 overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+              <CardHeader className="pb-2">
+                <motion.div 
+                  className="flex items-center gap-2 text-primary mb-2"
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <Rocket className="w-5 h-5" />
+                  <span className="text-sm font-medium">Sua loja está quase pronta!</span>
+                </motion.div>
+                <CardTitle className="text-xl sm:text-2xl">
+                  Vamos configurar tudo para você começar a vender
+                </CardTitle>
+                <CardDescription className="text-base">
+                  Complete os passos abaixo para sua loja aparecer no marketplace e começar a receber pedidos.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <motion.div 
+                  className="flex items-center gap-4 mt-2"
+                  initial={{ opacity: 0, width: 0 }}
+                  animate={{ opacity: 1, width: "100%" }}
+                  transition={{ delay: 0.5, duration: 0.6 }}
+                >
+                  <Progress value={setupStatus?.completionPercentage || 0} className="flex-1 h-2" />
+                  <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
+                    {setupStatus?.completionPercentage || 0}% completo
+                  </span>
+                </motion.div>
               </CardContent>
             </Card>
+          </motion.div>
 
-            <Card 
-              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 ${setupStatus?.hasLocation ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
-              onClick={() => navigate("/admin/settings")}
-            >
-              <CardContent className="pt-6">
-                <div className="flex items-start justify-between mb-3">
-                  <div className={`p-2 rounded-lg ${setupStatus?.hasLocation ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
-                    <MapPin className="w-5 h-5" />
+          {/* Quick Actions Grid */}
+          <motion.div 
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            variants={containerVariants}
+          >
+            <motion.div variants={itemVariants} whileHover={cardHover}>
+              <Card 
+                className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 h-full ${setupStatus?.hasProducts ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
+                onClick={() => navigate("/admin/products")}
+              >
+                <CardContent className="pt-6">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className={`p-2 rounded-lg ${setupStatus?.hasProducts ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
+                      <ShoppingBag className="w-5 h-5" />
+                    </div>
+                    {setupStatus?.hasProducts ? (
+                      <CheckCircle2 className="w-5 h-5 text-green-500" />
+                    ) : (
+                      <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                    )}
                   </div>
+                  <h3 className="font-semibold mb-1">Adicionar Produtos</h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {setupStatus?.hasProducts 
+                      ? "Seus produtos já estão cadastrados" 
+                      : "Cadastre seu primeiro produto para começar"}
+                  </p>
+                  <Button variant="ghost" size="sm" className="gap-1 p-0 h-auto text-primary">
+                    {setupStatus?.hasProducts ? "Gerenciar" : "Começar"} <ArrowRight className="w-3 h-3" />
+                  </Button>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            <motion.div variants={itemVariants} whileHover={cardHover}>
+              <Card 
+                className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 h-full ${setupStatus?.hasLocation ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
+                onClick={() => navigate("/admin/settings")}
+              >
+                <CardContent className="pt-6">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className={`p-2 rounded-lg ${setupStatus?.hasLocation ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
+                      <MapPin className="w-5 h-5" />
+                    </div>
                   {setupStatus?.hasLocation ? (
                     <CheckCircle2 className="w-5 h-5 text-green-500" />
                   ) : (
@@ -307,9 +358,11 @@ const Dashboard = () => {
                 </Button>
               </CardContent>
             </Card>
+          </motion.div>
 
+          <motion.div variants={itemVariants} whileHover={cardHover}>
             <Card 
-              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 ${setupStatus?.hasDeliveryConfig ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
+              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 h-full ${setupStatus?.hasDeliveryConfig ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
               onClick={() => navigate("/admin/settings")}
             >
               <CardContent className="pt-6">
@@ -334,9 +387,11 @@ const Dashboard = () => {
                 </Button>
               </CardContent>
             </Card>
+          </motion.div>
 
+          <motion.div variants={itemVariants} whileHover={cardHover}>
             <Card 
-              className="cursor-pointer transition-all hover:shadow-md hover:border-primary/50 border-blue-500/30 bg-blue-50/30"
+              className="cursor-pointer transition-all hover:shadow-md hover:border-primary/50 h-full border-blue-500/30 bg-blue-50/30"
               onClick={copyStoreLink}
             >
               <CardContent className="pt-6">
@@ -355,93 +410,101 @@ const Dashboard = () => {
                 </Button>
               </CardContent>
             </Card>
-          </div>
+          </motion.div>
+        </motion.div>
 
           {/* Tips Section */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Target className="w-4 h-4 text-primary" />
-                  Dicas para Começar
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-sm font-bold text-primary">1</span>
+          <motion.div 
+            className="grid gap-4 md:grid-cols-2"
+            variants={containerVariants}
+          >
+            <motion.div variants={itemVariants}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Target className="w-4 h-4 text-primary" />
+                    Dicas para Começar
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <span className="text-sm font-bold text-primary">1</span>
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">Fotos de qualidade</p>
+                      <p className="text-xs text-muted-foreground">Produtos com boas fotos vendem até 3x mais</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-sm">Fotos de qualidade</p>
-                    <p className="text-xs text-muted-foreground">Produtos com boas fotos vendem até 3x mais</p>
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <span className="text-sm font-bold text-primary">2</span>
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">Descrições completas</p>
+                      <p className="text-xs text-muted-foreground">Inclua tamanhos, cores e detalhes importantes</p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-sm font-bold text-primary">2</span>
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <span className="text-sm font-bold text-primary">3</span>
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">Preços competitivos</p>
+                      <p className="text-xs text-muted-foreground">Pesquise a concorrência e ofereça valor justo</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-sm">Descrições completas</p>
-                    <p className="text-xs text-muted-foreground">Inclua tamanhos, cores e detalhes importantes</p>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-sm font-bold text-primary">3</span>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">Preços competitivos</p>
-                    <p className="text-xs text-muted-foreground">Pesquise a concorrência e ofereça valor justo</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </motion.div>
 
-            <Card className="border-primary/30">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Tag className="w-4 h-4 text-primary" />
-                  Aumente suas Vendas
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div 
-                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
-                  onClick={() => navigate("/admin/coupons")}
-                >
-                  <Tag className="w-4 h-4 text-muted-foreground" />
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">Criar Cupom de Desconto</p>
-                    <p className="text-xs text-muted-foreground">Atraia novos clientes com promoções</p>
+            <motion.div variants={itemVariants}>
+              <Card className="border-primary/30">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Tag className="w-4 h-4 text-primary" />
+                    Aumente suas Vendas
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div 
+                    className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                    onClick={() => navigate("/admin/coupons")}
+                  >
+                    <Tag className="w-4 h-4 text-muted-foreground" />
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Criar Cupom de Desconto</p>
+                      <p className="text-xs text-muted-foreground">Atraia novos clientes com promoções</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground" />
                   </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                </div>
-                <div 
-                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
-                  onClick={() => navigate("/admin/products")}
-                >
-                  <Sparkles className="w-4 h-4 text-muted-foreground" />
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">Destacar Produtos</p>
-                    <p className="text-xs text-muted-foreground">Marque produtos como destaque na vitrine</p>
+                  <div 
+                    className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                    onClick={() => navigate("/admin/products")}
+                  >
+                    <Sparkles className="w-4 h-4 text-muted-foreground" />
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Destacar Produtos</p>
+                      <p className="text-xs text-muted-foreground">Marque produtos como destaque na vitrine</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground" />
                   </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                </div>
-                <div 
-                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
-                  onClick={() => navigate("/admin/settings")}
-                >
-                  <Store className="w-4 h-4 text-muted-foreground" />
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">Personalizar Loja</p>
-                    <p className="text-xs text-muted-foreground">Adicione logo, cores e banners</p>
+                  <div 
+                    className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                    onClick={() => navigate("/admin/settings")}
+                  >
+                    <Store className="w-4 h-4 text-muted-foreground" />
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Personalizar Loja</p>
+                      <p className="text-xs text-muted-foreground">Adicione logo, cores e banners</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground" />
                   </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </motion.div>
+        </motion.div>
       ) : (
         /* ========== REGULAR DASHBOARD WITH DATA ========== */
         <>
