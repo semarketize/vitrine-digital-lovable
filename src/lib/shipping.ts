@@ -25,23 +25,37 @@ export function isValidZipCode(zipCode: string): boolean {
 export async function getCityFromZipCode(zipCode: string): Promise<CityData | null> {
   try {
     const cleaned = zipCode.replace(/\D/g, '');
+    console.log('[CEP Lookup] Buscando CEP:', cleaned);
+    
     const response = await fetch(`https://viacep.com.br/ws/${cleaned}/json/`);
     
-    if (!response.ok) return null;
+    console.log('[CEP Lookup] Response status:', response.status);
+    
+    if (!response.ok) {
+      console.error('[CEP Lookup] Erro na resposta:', response.status);
+      return null;
+    }
     
     const data = await response.json();
+    console.log('[CEP Lookup] Dados recebidos:', data);
     
-    if (data.erro) return null;
+    if (data.erro) {
+      console.log('[CEP Lookup] CEP não encontrado');
+      return null;
+    }
     
-    return {
+    const result = {
       city: data.localidade,
       state: data.uf,
       neighborhood: data.bairro || '',
       street: data.logradouro || '',
       complement: data.complemento || '',
     };
+    
+    console.log('[CEP Lookup] Resultado:', result);
+    return result;
   } catch (error) {
-    console.error('Error fetching CEP:', error);
+    console.error('[CEP Lookup] Erro:', error);
     return null;
   }
 }
