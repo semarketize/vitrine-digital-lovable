@@ -475,10 +475,10 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Cards em grid ao redor - 4 cards nos cantos */}
+                  {/* Cards em grid ao redor - posicionamento orgânico */}
                   {/* Venda no WhatsApp - Superior Direito */}
                   <motion.div
-                    className="absolute -top-6 right-0 translate-x-[60%]"
+                    className="absolute -top-4 right-0 translate-x-[50%]"
                     animate={{ y: [0, -6, 0] }}
                     transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
                   >
@@ -488,9 +488,9 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Alcance mais Clientes - Direita */}
+                  {/* Alcance mais Clientes - Esquerda (um pouco acima do centro) */}
                   <motion.div
-                    className="absolute top-1/2 -translate-y-1/2 right-0 translate-x-[70%]"
+                    className="absolute bottom-[35%] left-0 -translate-x-[45%]"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.4 }}
                   >
@@ -500,9 +500,9 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Gestão do Negócio - Inferior */}
+                  {/* Gestão do Negócio - Inferior Direito */}
                   <motion.div
-                    className="absolute -bottom-8 left-1/2 -translate-x-1/2"
+                    className="absolute -bottom-6 right-0 translate-x-[30%]"
                     animate={{ y: [0, -7, 0] }}
                     transition={{ repeat: Infinity, duration: 2.6, ease: "easeInOut", delay: 0.8 }}
                   >
@@ -512,9 +512,9 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Sem Taxas - Superior Esquerdo */}
+                  {/* Sem Taxas - Esquerda Superior (um pouco abaixo do topo) */}
                   <motion.div
-                    className="absolute -top-6 left-0 -translate-x-[30%]"
+                    className="absolute top-[15%] left-0 -translate-x-[35%]"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut", delay: 1.2 }}
                   >
