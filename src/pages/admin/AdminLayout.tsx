@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
@@ -8,8 +8,10 @@ import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
+import { GuidedTour } from "@/components/admin/GuidedTour";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
@@ -39,7 +41,34 @@ const AdminLayout = () => {
     },
   });
 
-  const { setupStatus } = useOnboardingProgress(store?.id);
+  const { setupStatus, shouldShowTour, completeTour, progress } = useOnboardingProgress(store?.id);
+  const [isTourOpen, setIsTourOpen] = useState(false);
+
+  // Auto-start tour for new users
+  useEffect(() => {
+    if (shouldShowTour && store && !isTourOpen) {
+      // Small delay to ensure DOM is ready
+      const timer = setTimeout(() => setIsTourOpen(true), 500);
+      return () => clearTimeout(timer);
+    }
+  }, [shouldShowTour, store]);
+
+  const handleTourComplete = () => {
+    setIsTourOpen(false);
+    completeTour();
+    toast.success("Tour concluído! 🎉", {
+      description: "Agora você conhece os principais recursos da sua vitrine.",
+    });
+  };
+
+  const handleTourSkip = () => {
+    setIsTourOpen(false);
+    completeTour();
+  };
+
+  const startTour = () => {
+    setIsTourOpen(true);
+  };
 
   const { data: isAdmin } = useQuery({
     queryKey: ["is-admin", user?.id],
@@ -73,12 +102,12 @@ const AdminLayout = () => {
   };
 
   const navigation = [
-    { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
-    { name: "Produtos", href: "/admin/products", icon: Package },
-    { name: "Vendas", href: "/admin/orders", icon: ShoppingBag },
-    { name: "Cupons", href: "/admin/coupons", icon: Tag },
-    { name: "Configurações", href: "/admin/settings", icon: Settings },
-    { name: "Perfil", href: "/admin/profile", icon: User },
+    { name: "Dashboard", href: "/admin", icon: LayoutDashboard, tourId: "dashboard" },
+    { name: "Produtos", href: "/admin/products", icon: Package, tourId: "products" },
+    { name: "Vendas", href: "/admin/orders", icon: ShoppingBag, tourId: "orders" },
+    { name: "Cupons", href: "/admin/coupons", icon: Tag, tourId: "coupons" },
+    { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
+    { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
   ];
 
   const handleLogout = async () => {
@@ -120,6 +149,7 @@ const AdminLayout = () => {
                 to={item.href}
                 end={item.href === "/admin"}
                 onClick={() => isMobile && setMobileMenuOpen(false)}
+                data-tour={item.tourId}
                 className={({ isActive }) =>
                   `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
                     isActive
@@ -153,7 +183,13 @@ const AdminLayout = () => {
               </div>
             </div>
             <div className="space-y-1">
-              <Button variant="outline" size="sm" className="w-full gap-2 h-7 text-xs" onClick={copyStoreLink}>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full gap-2 h-7 text-xs" 
+                onClick={copyStoreLink}
+                data-tour="copy-link"
+              >
                 <Copy className="w-3 h-3" />
                 Copiar Link
               </Button>
@@ -164,6 +200,28 @@ const AdminLayout = () => {
             </div>
           </div>
         )}
+
+        {/* Tour trigger button */}
+        <div className="mt-4 px-3">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-2 h-8 text-xs"
+                  onClick={startTour}
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  Ver Tour Guiado
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Reveja o tour de apresentação</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
 
         {isAdmin && (
           <div className="mt-4 p-3 border rounded-md bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/20 dark:to-blue-950/20">
@@ -205,6 +263,13 @@ const AdminLayout = () => {
 
   return (
     <div className="min-h-screen bg-slate-50/50">
+      {/* Guided Tour */}
+      <GuidedTour
+        isOpen={isTourOpen}
+        onComplete={handleTourComplete}
+        onSkip={handleTourSkip}
+      />
+
       {/* Mobile Header */}
       {isMobile && (
         <header className="fixed top-0 left-0 right-0 h-14 bg-background border-b border-border z-50 flex items-center px-4">
