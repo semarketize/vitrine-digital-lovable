@@ -7,7 +7,7 @@ import {
   ShoppingBag, BarChart3, Package, ArrowRight, 
   Smartphone, MapPin, Tag, MessageCircle, 
   UserPlus, MessageSquare, Check, ArrowUp, MessageCircleMore,
-  Star, TrendingUp, Percent
+  Star, TrendingUp, Percent, Banknote, Users
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
 import { motion, useScroll } from "framer-motion";
@@ -475,45 +475,32 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Badge de destaque - centro superior */}
-                  <motion.div
-                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[140%]"
-                    initial={{ scale: 0 }}
-                    whileInView={{ scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ type: "spring", stiffness: 200, delay: 0.3 }}
-                  >
-                    <div className="bg-green-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg whitespace-nowrap">
-                      100% GRÁTIS
-                    </div>
-                  </motion.div>
-
                   {/* Cards em grid ao redor - 4 cards nos cantos */}
-                  {/* WhatsApp - Superior Direito */}
+                  {/* Venda no WhatsApp - Superior Direito */}
                   <motion.div
                     className="absolute -top-4 -right-8"
                     animate={{ y: [0, -6, 0] }}
                     transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
                   >
                     <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
-                      <MessageCircle className="h-4 w-4 text-primary flex-shrink-0" />
-                      <span className="text-sm font-medium whitespace-nowrap">WhatsApp</span>
+                      <Banknote className="h-4 w-4 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium whitespace-nowrap">Venda no WhatsApp</span>
                     </div>
                   </motion.div>
 
-                  {/* Avaliações - Inferior Direito */}
+                  {/* Alcance mais Clientes - Inferior Direito */}
                   <motion.div
                     className="absolute -bottom-4 -right-6"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.4 }}
                   >
                     <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
-                      <Star className="h-4 w-4 text-primary flex-shrink-0" />
-                      <span className="text-sm font-medium whitespace-nowrap">Avaliações</span>
+                      <Users className="h-4 w-4 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium whitespace-nowrap">Alcance mais Clientes</span>
                     </div>
                   </motion.div>
 
-                  {/* Relatórios - Inferior Esquerdo */}
+                  {/* Gestão do Negócio - Inferior Esquerdo */}
                   <motion.div
                     className="absolute -bottom-4 -left-6"
                     animate={{ y: [0, -7, 0] }}
@@ -521,11 +508,11 @@ export default function ForMerchants() {
                   >
                     <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
                       <TrendingUp className="h-4 w-4 text-primary flex-shrink-0" />
-                      <span className="text-sm font-medium whitespace-nowrap">Relatórios</span>
+                      <span className="text-sm font-medium whitespace-nowrap">Gestão do Negócio</span>
                     </div>
                   </motion.div>
 
-                  {/* 0% Taxas - Superior Esquerdo */}
+                  {/* Sem Taxas - Superior Esquerdo */}
                   <motion.div
                     className="absolute -top-4 -left-4"
                     animate={{ y: [0, -5, 0] }}
@@ -533,7 +520,7 @@ export default function ForMerchants() {
                   >
                     <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
                       <Percent className="h-4 w-4 text-primary flex-shrink-0" />
-                      <span className="text-sm font-medium whitespace-nowrap">0% Taxas</span>
+                      <span className="text-sm font-medium whitespace-nowrap">Sem Taxas</span>
                     </div>
                   </motion.div>
                 </div>
