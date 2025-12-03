@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -439,28 +439,48 @@ export default function SuperAdminMarketing() {
                     <div>
                       <Label htmlFor="image">Imagem</Label>
                       {(bannerFilePreview || bannerPreview.imageUrl) ? (
-                        <div className="mt-2 relative inline-block">
-                          <img 
-                            src={bannerFilePreview || bannerPreview.imageUrl} 
-                            alt="Preview" 
-                            className="h-24 rounded border"
+                        <div className="mt-2 space-y-2">
+                          <div className="relative inline-block">
+                            <img 
+                              src={bannerFilePreview || bannerPreview.imageUrl} 
+                              alt="Preview" 
+                              className="h-24 rounded border"
+                            />
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => document.getElementById('banner-image-replace')?.click()}
+                            >
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Trocar
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                setBannerFile(null);
+                                setBannerFilePreview(null);
+                                setBannerPreview(prev => ({ ...prev, imageUrl: "" }));
+                                if (selectedBanner) {
+                                  setSelectedBanner({ ...selectedBanner, image_url: null });
+                                }
+                              }}
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Remover
+                            </Button>
+                          </div>
+                          <input
+                            id="banner-image-replace"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
                           />
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="destructive"
-                            className="absolute -top-2 -right-2 h-6 w-6"
-                            onClick={() => {
-                              setBannerFile(null);
-                              setBannerFilePreview(null);
-                              setBannerPreview(prev => ({ ...prev, imageUrl: "" }));
-                              if (selectedBanner) {
-                                setSelectedBanner({ ...selectedBanner, image_url: null });
-                              }
-                            }}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
                         </div>
                       ) : (
                         <Input
@@ -784,28 +804,48 @@ export default function SuperAdminMarketing() {
                     <div>
                       <Label htmlFor="popup-image">Imagem (opcional)</Label>
                       {(popupFilePreview || popupPreview.imageUrl) ? (
-                        <div className="mt-2 relative inline-block">
-                          <img 
-                            src={popupFilePreview || popupPreview.imageUrl} 
-                            alt="Preview" 
-                            className="h-24 rounded border"
+                        <div className="mt-2 space-y-2">
+                          <div className="relative inline-block">
+                            <img 
+                              src={popupFilePreview || popupPreview.imageUrl} 
+                              alt="Preview" 
+                              className="h-24 rounded border"
+                            />
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => document.getElementById('popup-image-replace')?.click()}
+                            >
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Trocar
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                setPopupFile(null);
+                                setPopupFilePreview(null);
+                                setPopupPreview(prev => ({ ...prev, imageUrl: "" }));
+                                if (selectedPopup) {
+                                  setSelectedPopup({ ...selectedPopup, image_url: null });
+                                }
+                              }}
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Remover
+                            </Button>
+                          </div>
+                          <input
+                            id="popup-image-replace"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
                           />
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="destructive"
-                            className="absolute -top-2 -right-2 h-6 w-6"
-                            onClick={() => {
-                              setPopupFile(null);
-                              setPopupFilePreview(null);
-                              setPopupPreview(prev => ({ ...prev, imageUrl: "" }));
-                              if (selectedPopup) {
-                                setSelectedPopup({ ...selectedPopup, image_url: null });
-                              }
-                            }}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
                         </div>
                       ) : (
                         <Input
