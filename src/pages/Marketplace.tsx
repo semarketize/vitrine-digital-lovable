@@ -299,7 +299,7 @@ export default function Marketplace() {
             <button 
               onClick={handleUseLocation}
               disabled={isLocating}
-              className="w-full flex items-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors text-left border border-transparent hover:border-border/60 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors border border-transparent hover:border-border/60 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                 {isLocating ? (
@@ -308,12 +308,12 @@ export default function Marketplace() {
                   <Navigation className="h-5 w-5 text-muted-foreground" />
                 )}
               </div>
-              <div className="flex-1">
+              <div className="text-center">
                 <span className="text-muted-foreground block">
                   {isLocating ? "Buscando localização..." : "Usar minha localização"}
                 </span>
                 {detectedAddress && !isLocating && (
-                  <span className="text-xs text-primary flex items-center gap-1 mt-0.5">
+                  <span className="text-xs text-primary flex items-center justify-center gap-1 mt-0.5">
                     <CheckCircle className="h-3 w-3" />
                     {detectedAddress.street && `${detectedAddress.street}, `}
                     {detectedAddress.neighborhood || detectedAddress.city}
@@ -326,15 +326,15 @@ export default function Marketplace() {
             {!showCepInput ? (
               <button 
                 onClick={() => setShowCepInput(true)}
-                className="w-full flex items-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors text-left border border-transparent hover:border-border/60"
+                className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors border border-transparent hover:border-border/60"
               >
                 <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                   <MapPin className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <div className="flex-1">
+                <div className="text-center">
                   <span className="text-muted-foreground block">Buscar pelo CEP</span>
                   {userZipCode && (
-                    <span className="text-xs text-primary flex items-center gap-1 mt-0.5">
+                    <span className="text-xs text-primary flex items-center justify-center gap-1 mt-0.5">
                       <CheckCircle className="h-3 w-3" />
                       CEP salvo: {formatZipCode(userZipCode)}
                     </span>
