@@ -7,6 +7,7 @@ import { MarketplaceStoreCard } from "@/components/marketplace/MarketplaceStoreC
 import { PromoSection } from "@/components/marketplace/PromoSection";
 import { NewProductsSection } from "@/components/marketplace/NewProductsSection";
 import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
+import { GeoBannerCarousel } from "@/components/marketplace/GeoBannerCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -27,6 +28,7 @@ interface City {
   id: string;
   name: string;
   slug: string;
+  state: string | null;
   stores_count: number;
 }
 
@@ -151,6 +153,12 @@ export default function MarketplaceCity() {
             counts={segmentCounts}
           />
         </section>
+
+        {/* Geo-Targeted Banner Carousel */}
+        <GeoBannerCarousel 
+          citySlug={citySlug} 
+          cityState={city?.state || undefined}
+        />
 
         {/* Promo Section */}
         {city && selectedSegment === "all" && (
