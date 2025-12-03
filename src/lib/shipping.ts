@@ -27,7 +27,14 @@ export async function getCityFromZipCode(zipCode: string): Promise<CityData | nu
     const cleaned = zipCode.replace(/\D/g, '');
     console.log('[CEP Lookup] Buscando CEP:', cleaned);
     
-    const response = await fetch(`https://viacep.com.br/ws/${cleaned}/json/`);
+    // Add cache-busting and explicit headers to bypass SW issues
+    const response = await fetch(`https://viacep.com.br/ws/${cleaned}/json/`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+      cache: 'no-store', // Bypass any caching
+    });
     
     console.log('[CEP Lookup] Response status:', response.status);
     
