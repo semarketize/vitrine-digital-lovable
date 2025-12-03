@@ -1209,7 +1209,7 @@ export type Database = {
           p_total_amount: number
         }
         Returns: {
-          id: string
+          order_id: string
           order_number: string
         }[]
       }
