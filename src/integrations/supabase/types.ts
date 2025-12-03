@@ -1066,6 +1066,9 @@ export type Database = {
           about_values: string | null
           about_vision: string | null
           address: string | null
+          blocked_at: string | null
+          blocked_by: string | null
+          blocked_reason: string | null
           business_hours: Json | null
           business_segment: string | null
           city: string | null
@@ -1080,6 +1083,7 @@ export type Database = {
           free_shipping_threshold: number | null
           google_tag_manager_id: string | null
           id: string
+          is_blocked: boolean | null
           logo_url: string | null
           minimum_order_enabled: boolean | null
           minimum_order_value: number | null
@@ -1106,6 +1110,9 @@ export type Database = {
           about_values?: string | null
           about_vision?: string | null
           address?: string | null
+          blocked_at?: string | null
+          blocked_by?: string | null
+          blocked_reason?: string | null
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
@@ -1120,6 +1127,7 @@ export type Database = {
           free_shipping_threshold?: number | null
           google_tag_manager_id?: string | null
           id?: string
+          is_blocked?: boolean | null
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
@@ -1146,6 +1154,9 @@ export type Database = {
           about_values?: string | null
           about_vision?: string | null
           address?: string | null
+          blocked_at?: string | null
+          blocked_by?: string | null
+          blocked_reason?: string | null
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
@@ -1160,6 +1171,7 @@ export type Database = {
           free_shipping_threshold?: number | null
           google_tag_manager_id?: string | null
           id?: string
+          is_blocked?: boolean | null
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
