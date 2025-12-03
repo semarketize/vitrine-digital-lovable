@@ -141,13 +141,46 @@ const Settings = () => {
     if (store?.state) setStateValue(store.state);
     if (store?.zip_code) {
       setZipCodeValue(formatZipCode(store.zip_code));
-      setIsCepVerified(true);
     }
     if (store?.street) setStreetValue(store.street);
     if (store?.neighborhood) setNeighborhoodValue(store.neighborhood);
     if (store?.street_number) setStreetNumberValue(store.street_number);
     if (store?.complement) setComplementValue(store.complement || "");
+    
+    // Se tem CEP mas não tem estado, buscar automaticamente os dados
+    if (store?.zip_code && !store?.state) {
+      setIsCepVerified(false);
+    } else if (store?.zip_code && store?.state) {
+      setIsCepVerified(true);
+    }
   }, [store?.city, store?.state, store?.zip_code, store?.street, store?.neighborhood, store?.street_number, store?.complement]);
+
+  // Auto-fetch CEP data when store has zip_code but no state (legacy data)
+  useEffect(() => {
+    const autoFetchCepData = async () => {
+      if (store?.zip_code && !store?.state && !isLoadingCep) {
+        console.log('[Settings] Auto-fetching CEP data for:', store.zip_code);
+        setIsLoadingCep(true);
+        
+        const cityData = await getCityFromZipCode(store.zip_code);
+        
+        if (cityData) {
+          setCityValue(cityData.city);
+          setStateValue(cityData.state);
+          setStreetValue(cityData.street || "");
+          setNeighborhoodValue(cityData.neighborhood || "");
+          setIsCepVerified(true);
+          console.log('[Settings] CEP data auto-filled:', cityData);
+        } else {
+          console.log('[Settings] Failed to auto-fetch CEP data');
+        }
+        
+        setIsLoadingCep(false);
+      }
+    };
+    
+    autoFetchCepData();
+  }, [store?.zip_code, store?.state]);
 
   const checkMarketplaceCoverage = async (cityName: string) => {
     const slug = generateCitySlug(cityName);
