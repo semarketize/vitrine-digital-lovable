@@ -11,7 +11,7 @@ import { z } from "zod";
 import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { SEOHead } from "@/components/SEOHead";
-import { cn } from "@/lib/utils";
+import { cn, generateCitySlug } from "@/lib/utils";
 import { getCityFromZipCode, formatZipCode, isValidZipCode } from "@/lib/shipping";
 
 const BRAZILIAN_STATES = [
@@ -198,15 +198,7 @@ export default function ParaEmpresas() {
   };
 
   const checkMarketplaceCoverage = async (cityName: string) => {
-    // Generate slug similar to database function
-    const slug = cityName
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9-]/g, '')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
+    const slug = generateCitySlug(cityName);
 
     const { data } = await supabase
       .from('marketplace_cities')

@@ -6,17 +6,20 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Normaliza o nome da cidade para Title Case (primeira letra maiúscula)
- * Exemplo: "feira de santana" → "Feira De Santana"
- *          "SÃO PAULO" → "São Paulo"
+ * Gera slug de cidade normalizado (remove acentos, espaços → hífens, lowercase)
+ * Deve corresponder exatamente à função generate_city_slug() do banco de dados
+ * Exemplo: "Feira de Santana" → "feira-de-santana"
+ *          "São Paulo" → "sao-paulo"
  */
-export function normalizeCity(city: string): string {
-  return city
-    .trim()
+export function generateCitySlug(cityName: string): string {
+  return cityName
     .toLowerCase()
-    .split(' ')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+    .replace(/\s+/g, '-')            // Espaços → hífens
+    .replace(/[^a-z0-9-]/g, '')      // Remove caracteres especiais
+    .replace(/-+/g, '-')             // Múltiplos hífens → um
+    .replace(/^-|-$/g, '');          // Remove hífens das pontas
 }
 
 /**
