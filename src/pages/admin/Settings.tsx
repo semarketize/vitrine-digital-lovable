@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { BannerDialog } from "@/components/admin/BannerDialog";
 import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
 import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
-import { cn } from "@/lib/utils";
+import { cn, generateCitySlug } from "@/lib/utils";
 import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 
 const BRAZILIAN_STATES = [
@@ -146,15 +146,7 @@ const Settings = () => {
   }, [store?.city, store?.state, store?.zip_code]);
 
   const checkMarketplaceCoverage = async (cityName: string) => {
-    // Generate slug similar to database function
-    const slug = cityName
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9-]/g, '')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
+    const slug = generateCitySlug(cityName);
 
     const { data } = await supabase
       .from('marketplace_cities')
