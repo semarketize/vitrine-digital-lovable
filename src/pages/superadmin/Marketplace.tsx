@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { CategoryDialog } from "@/components/superadmin/marketplace/CategoryDialog";
 import { IconPicker, getIconComponent } from "@/components/superadmin/marketplace/IconPicker";
+import { MarketplaceCategoryTree } from "@/components/superadmin/marketplace/MarketplaceCategoryTree";
+import { CategoryTreeNode } from "@/components/superadmin/marketplace/MarketplaceCategoryTreeItem";
 import {
   Table,
   TableBody,
@@ -67,6 +69,8 @@ interface Category {
   is_active: boolean;
   show_in_carousel: boolean;
   stores_count: number;
+  parent_category_id: string | null;
+  level: number;
 }
 
 const SuperAdminMarketplace = () => {
@@ -78,6 +82,8 @@ const SuperAdminMarketplace = () => {
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
   const [storeFilter, setStoreFilter] = useState<string>("all");
   const [storeSearch, setStoreSearch] = useState("");
+  const [parentCategoryId, setParentCategoryId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"tree" | "grid">("tree");
 
   // Fetch categories
   const { data: categories, isLoading: loadingCategories } = useQuery({
@@ -224,18 +230,26 @@ const SuperAdminMarketplace = () => {
     },
   });
 
-  const handleEdit = (category: Category) => {
-    setSelectedCategory(category);
+  const handleEdit = (category: Category | CategoryTreeNode) => {
+    setSelectedCategory(category as Category);
+    setParentCategoryId(null);
     setDialogOpen(true);
   };
 
   const handleCreate = () => {
     setSelectedCategory(null);
+    setParentCategoryId(null);
     setDialogOpen(true);
   };
 
-  const handleDelete = (category: Category) => {
-    setCategoryToDelete(category);
+  const handleAddSubcategory = (parentCategory: Category | CategoryTreeNode) => {
+    setSelectedCategory(null);
+    setParentCategoryId(parentCategory.id);
+    setDialogOpen(true);
+  };
+
+  const handleDelete = (category: Category | CategoryTreeNode) => {
+    setCategoryToDelete(category as Category);
     setDeleteDialogOpen(true);
   };
 
@@ -299,11 +313,31 @@ const SuperAdminMarketplace = () => {
 
         {/* Categories Tab */}
         <TabsContent value="categories" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <Button onClick={handleCreate} className="gap-2">
-              <Plus className="h-4 w-4" />
-              Nova Categoria
-            </Button>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <Button onClick={handleCreate} className="gap-2">
+                <Plus className="h-4 w-4" />
+                Nova Categoria
+              </Button>
+              <div className="flex items-center border rounded-lg p-1">
+                <Button
+                  variant={viewMode === "tree" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="h-7 px-2"
+                  onClick={() => setViewMode("tree")}
+                >
+                  Árvore
+                </Button>
+                <Button
+                  variant={viewMode === "grid" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="h-7 px-2"
+                  onClick={() => setViewMode("grid")}
+                >
+                  Grade
+                </Button>
+              </div>
+            </div>
             <Button
               variant="outline"
               onClick={() => refreshCountsMutation.mutate()}
@@ -315,7 +349,19 @@ const SuperAdminMarketplace = () => {
             </Button>
           </div>
 
-          {loadingCategories ? (
+          {viewMode === "tree" ? (
+            <Card>
+              <CardContent className="p-4">
+                <MarketplaceCategoryTree
+                  categories={(categories || []) as CategoryTreeNode[]}
+                  isLoading={loadingCategories}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onAddSubcategory={handleAddSubcategory}
+                />
+              </CardContent>
+            </Card>
+          ) : loadingCategories ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {[...Array(8)].map((_, i) => (
                 <Skeleton key={i} className="h-48" />
@@ -340,6 +386,15 @@ const SuperAdminMarketplace = () => {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
+                            onClick={() => handleAddSubcategory(category)}
+                            title="Adicionar subcategoria"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
                             onClick={() => handleEdit(category)}
                           >
                             <Pencil className="h-4 w-4" />
@@ -359,6 +414,7 @@ const SuperAdminMarketplace = () => {
                       <CardTitle className="text-base">{category.label}</CardTitle>
                       <CardDescription className="text-xs">
                         {category.name} • {category.stores_count} {category.stores_count === 1 ? 'loja' : 'lojas'}
+                        {category.level > 0 && ` • Nível ${category.level}`}
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3">
@@ -380,10 +436,15 @@ const SuperAdminMarketplace = () => {
                           }
                         />
                       </div>
-                      <div className="flex items-center gap-2 pt-2 border-t">
+                      <div className="flex items-center gap-2 pt-2 border-t flex-wrap">
                         <Badge variant="outline" className="text-xs">
                           Ordem: {category.order_position}
                         </Badge>
+                        {category.level > 0 && (
+                          <Badge variant="secondary" className="text-xs">
+                            Nível {category.level}
+                          </Badge>
+                        )}
                         {category.show_in_carousel ? (
                           <Badge variant="secondary" className="text-xs gap-1">
                             <Eye className="h-3 w-3" /> Visível
@@ -734,9 +795,13 @@ const SuperAdminMarketplace = () => {
       {/* Category Dialog */}
       <CategoryDialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setParentCategoryId(null);
+        }}
         category={selectedCategory}
         categories={categories || []}
+        parentCategoryId={parentCategoryId}
       />
 
       {/* Delete Confirmation Dialog */}

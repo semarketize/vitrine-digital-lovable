@@ -40,6 +40,7 @@ export default function MarketplaceCity() {
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [selectedSegment, setSelectedSegment] = useState("all");
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 
   useEffect(() => {
     if (citySlug) {
@@ -82,11 +83,17 @@ export default function MarketplaceCity() {
     setIsLoading(false);
   }
 
-  // Filter stores by segment
+  // Filter stores by segment and subcategory
   const filteredStores = useMemo(() => {
     if (selectedSegment === "all") return stores;
-    return stores.filter((s) => s.business_segment === selectedSegment);
-  }, [stores, selectedSegment]);
+    // Filter by main segment first
+    let filtered = stores.filter((s) => s.business_segment === selectedSegment);
+    // If subcategory is selected, filter by that too
+    if (selectedSubcategory) {
+      filtered = stores.filter((s) => s.business_segment === selectedSubcategory);
+    }
+    return filtered;
+  }, [stores, selectedSegment, selectedSubcategory]);
 
   // Get segment counts
   const segmentCounts = useMemo(() => {
@@ -151,8 +158,13 @@ export default function MarketplaceCity() {
         <section className="bg-card rounded-xl p-4 shadow-sm">
           <CategoryCarousel
             selectedSegment={selectedSegment}
-            onSelectSegment={setSelectedSegment}
+            onSelectSegment={(segment) => {
+              setSelectedSegment(segment);
+              setSelectedSubcategory(null);
+            }}
             counts={segmentCounts}
+            selectedSubcategory={selectedSubcategory}
+            onSelectSubcategory={setSelectedSubcategory}
           />
         </section>
 
