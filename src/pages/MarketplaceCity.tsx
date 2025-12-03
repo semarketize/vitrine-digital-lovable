@@ -5,6 +5,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { MarketplaceStoreCard } from "@/components/marketplace/MarketplaceStoreCard";
 import { PromoSection } from "@/components/marketplace/PromoSection";
+import { NewProductsSection } from "@/components/marketplace/NewProductsSection";
 import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -156,6 +157,15 @@ export default function MarketplaceCity() {
           <PromoSection 
             cityName={city.name} 
             citySlug={citySlug || ""} 
+            maxItems={8}
+          />
+        )}
+
+        {/* New Products Section */}
+        {city && selectedSegment === "all" && (
+          <NewProductsSection
+            cityName={city.name}
+            citySlug={citySlug || ""}
             maxItems={8}
           />
         )}

@@ -15,6 +15,7 @@ interface MarketplaceProductCardProps {
   storeLogo?: string;
   citySlug: string;
   categoryName?: string;
+  isNew?: boolean;
 }
 
 export function MarketplaceProductCard({
@@ -29,6 +30,7 @@ export function MarketplaceProductCard({
   storeLogo,
   citySlug,
   categoryName,
+  isNew,
 }: MarketplaceProductCardProps) {
   const hasDiscount = discountActive && originalPrice && originalPrice > currentPrice;
   const discountPercent = hasDiscount
@@ -61,6 +63,15 @@ export function MarketplaceProductCard({
             <Badge className="bg-destructive text-destructive-foreground font-bold px-2 py-1 text-xs shadow-md">
               <Percent className="h-3 w-3 mr-1" />
               -{discountPercent}%
+            </Badge>
+          </div>
+        )}
+
+        {/* New Badge */}
+        {isNew && !hasDiscount && (
+          <div className="absolute top-2 left-2">
+            <Badge className="bg-blue-500 text-white font-bold px-2 py-1 text-xs shadow-md">
+              Novo
             </Badge>
           </div>
         )}
