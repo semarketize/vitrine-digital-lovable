@@ -455,7 +455,7 @@ export default function ForMerchants() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5 }}
-                className="relative flex items-center justify-center py-8"
+                className="relative flex items-center justify-center py-12"
               >
                 {/* Container principal com padding para os cards */}
                 <div className="relative w-72 h-72 md:w-80 md:h-80">
@@ -478,7 +478,7 @@ export default function ForMerchants() {
                   {/* Cards em grid ao redor - 4 cards nos cantos */}
                   {/* Venda no WhatsApp - Superior Direito */}
                   <motion.div
-                    className="absolute -top-4 -right-8"
+                    className="absolute -top-6 right-0 translate-x-[60%]"
                     animate={{ y: [0, -6, 0] }}
                     transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
                   >
@@ -488,9 +488,9 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Alcance mais Clientes - Inferior Direito */}
+                  {/* Alcance mais Clientes - Direita */}
                   <motion.div
-                    className="absolute -bottom-4 -right-6"
+                    className="absolute top-1/2 -translate-y-1/2 right-0 translate-x-[70%]"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.4 }}
                   >
@@ -500,9 +500,9 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Gestão do Negócio - Inferior Esquerdo */}
+                  {/* Gestão do Negócio - Inferior */}
                   <motion.div
-                    className="absolute -bottom-4 -left-6"
+                    className="absolute -bottom-8 left-1/2 -translate-x-1/2"
                     animate={{ y: [0, -7, 0] }}
                     transition={{ repeat: Infinity, duration: 2.6, ease: "easeInOut", delay: 0.8 }}
                   >
@@ -514,7 +514,7 @@ export default function ForMerchants() {
 
                   {/* Sem Taxas - Superior Esquerdo */}
                   <motion.div
-                    className="absolute -top-4 -left-4"
+                    className="absolute -top-6 left-0 -translate-x-[30%]"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut", delay: 1.2 }}
                   >
