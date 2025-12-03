@@ -1,4 +1,4 @@
-import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package, BarChart3, Rocket, Store, Tag, Settings, ExternalLink, Sparkles, Target, ArrowRight, ShoppingBag, MapPin, Truck, CheckCircle2 } from "lucide-react";
+import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package, BarChart3, Rocket, Store, Tag, Settings, ExternalLink, Sparkles, Target, ArrowRight, ShoppingBag, MapPin, Truck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { SEOHead } from "@/components/SEOHead";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
@@ -15,6 +15,7 @@ import { QuickSetupWizard } from "@/components/admin/QuickSetupWizard";
 import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 import { Progress } from "@/components/ui/progress";
 import { motion, type Variants } from "framer-motion";
+import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/components/ui/animated-checkmark";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -313,9 +314,11 @@ const Dashboard = () => {
                       <ShoppingBag className="w-5 h-5" />
                     </div>
                     {setupStatus?.hasProducts ? (
-                      <CheckCircle2 className="w-5 h-5 text-green-500" />
+                      <AnimatedCheckmark size="md" />
                     ) : (
-                      <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                      <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded flex items-center gap-1">
+                        <PulsingDot color="amber" /> Pendente
+                      </span>
                     )}
                   </div>
                   <h3 className="font-semibold mb-1">Adicionar Produtos</h3>
@@ -342,9 +345,11 @@ const Dashboard = () => {
                       <MapPin className="w-5 h-5" />
                     </div>
                   {setupStatus?.hasLocation ? (
-                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                    <AnimatedCheckmark size="md" />
                   ) : (
-                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded flex items-center gap-1">
+                      <PulsingDot color="amber" /> Pendente
+                    </span>
                   )}
                 </div>
                 <h3 className="font-semibold mb-1">Configurar Localização</h3>
@@ -371,9 +376,11 @@ const Dashboard = () => {
                     <Truck className="w-5 h-5" />
                   </div>
                   {setupStatus?.hasDeliveryConfig ? (
-                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                    <AnimatedCheckmark size="md" />
                   ) : (
-                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded flex items-center gap-1">
+                      <PulsingDot color="amber" /> Pendente
+                    </span>
                   )}
                 </div>
                 <h3 className="font-semibold mb-1">Opções de Entrega</h3>
