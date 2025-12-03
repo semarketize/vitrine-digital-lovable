@@ -1011,6 +1011,7 @@ export type Database = {
           business_segment: string | null
           city: string | null
           cnpj: string | null
+          complement: string | null
           contact_email: string | null
           created_at: string | null
           default_shipping_fee: number | null
@@ -1024,6 +1025,7 @@ export type Database = {
           minimum_order_enabled: boolean | null
           minimum_order_value: number | null
           name: string
+          neighborhood: string | null
           pickup_enabled: boolean | null
           primary_color: string | null
           privacy_policy: string | null
@@ -1033,6 +1035,8 @@ export type Database = {
           shipping_policy: string | null
           slug: string
           state: string | null
+          street: string | null
+          street_number: string | null
           updated_at: string | null
           user_id: string
           whatsapp: string
@@ -1047,6 +1051,7 @@ export type Database = {
           business_segment?: string | null
           city?: string | null
           cnpj?: string | null
+          complement?: string | null
           contact_email?: string | null
           created_at?: string | null
           default_shipping_fee?: number | null
@@ -1060,6 +1065,7 @@ export type Database = {
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
           name: string
+          neighborhood?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           privacy_policy?: string | null
@@ -1069,6 +1075,8 @@ export type Database = {
           shipping_policy?: string | null
           slug: string
           state?: string | null
+          street?: string | null
+          street_number?: string | null
           updated_at?: string | null
           user_id: string
           whatsapp: string
@@ -1083,6 +1091,7 @@ export type Database = {
           business_segment?: string | null
           city?: string | null
           cnpj?: string | null
+          complement?: string | null
           contact_email?: string | null
           created_at?: string | null
           default_shipping_fee?: number | null
@@ -1096,6 +1105,7 @@ export type Database = {
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
           name?: string
+          neighborhood?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           privacy_policy?: string | null
@@ -1105,6 +1115,8 @@ export type Database = {
           shipping_policy?: string | null
           slug?: string
           state?: string | null
+          street?: string | null
+          street_number?: string | null
           updated_at?: string | null
           user_id?: string
           whatsapp?: string

@@ -57,6 +57,10 @@ const Settings = () => {
   const [stateValue, setStateValue] = useState("");
   const [cityValue, setCityValue] = useState("");
   const [zipCodeValue, setZipCodeValue] = useState("");
+  const [streetValue, setStreetValue] = useState("");
+  const [neighborhoodValue, setNeighborhoodValue] = useState("");
+  const [streetNumberValue, setStreetNumberValue] = useState("");
+  const [complementValue, setComplementValue] = useState("");
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
 
@@ -131,19 +135,19 @@ const Settings = () => {
     },
   });
 
-  // Initialize city, state, and zipCode values when store data loads
+  // Initialize address values when store data loads
   useEffect(() => {
-    if (store?.city) {
-      setCityValue(store.city);
-    }
-    if (store?.state) {
-      setStateValue(store.state);
-    }
+    if (store?.city) setCityValue(store.city);
+    if (store?.state) setStateValue(store.state);
     if (store?.zip_code) {
       setZipCodeValue(formatZipCode(store.zip_code));
       setIsCepVerified(true);
     }
-  }, [store?.city, store?.state, store?.zip_code]);
+    if (store?.street) setStreetValue(store.street);
+    if (store?.neighborhood) setNeighborhoodValue(store.neighborhood);
+    if (store?.street_number) setStreetNumberValue(store.street_number);
+    if (store?.complement) setComplementValue(store.complement || "");
+  }, [store?.city, store?.state, store?.zip_code, store?.street, store?.neighborhood, store?.street_number, store?.complement]);
 
   const checkMarketplaceCoverage = async (cityName: string) => {
     const slug = generateCitySlug(cityName);
@@ -172,6 +176,8 @@ const Settings = () => {
     if (cityData) {
       setCityValue(cityData.city);
       setStateValue(cityData.state);
+      setStreetValue(cityData.street || "");
+      setNeighborhoodValue(cityData.neighborhood || "");
       setIsCepVerified(true);
       
       // Check marketplace coverage
@@ -258,10 +264,13 @@ const Settings = () => {
       .from("stores")
       .update({
         whatsapp: formData.get("whatsapp") as string,
-        address: formData.get("address") as string || null,
         state: stateValue,
         city: cityValue,
         zip_code: zipCodeValue.replace(/\D/g, ''),
+        street: streetValue || null,
+        neighborhood: neighborhoodValue || null,
+        street_number: streetNumberValue || null,
+        complement: complementValue || null,
         business_segment: formData.get("business_segment") as string || null,
       })
       .eq("id", store.id);
@@ -681,8 +690,50 @@ const Settings = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="address">Endereço Completo</Label>
-                  <Textarea id="address" name="address" rows={3} defaultValue={store?.address || ""} placeholder="Rua, número, bairro" />
+                  <Label className="flex items-center gap-1.5">
+                    Rua
+                    {isCepVerified && streetValue && <span className="text-xs text-green-600">✓</span>}
+                  </Label>
+                  <Input
+                    value={streetValue}
+                    onChange={(e) => setStreetValue(e.target.value)}
+                    className={cn(isCepVerified && streetValue && "bg-muted/50")}
+                    placeholder="Preenchido pelo CEP ou digite manualmente"
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5">
+                      Bairro
+                      {isCepVerified && neighborhoodValue && <span className="text-xs text-green-600">✓</span>}
+                    </Label>
+                    <Input
+                      value={neighborhoodValue}
+                      onChange={(e) => setNeighborhoodValue(e.target.value)}
+                      className={cn(isCepVerified && neighborhoodValue && "bg-muted/50")}
+                      placeholder="Preenchido pelo CEP"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="street_number">Número</Label>
+                    <Input
+                      id="street_number"
+                      value={streetNumberValue}
+                      onChange={(e) => setStreetNumberValue(e.target.value)}
+                      placeholder="Ex: 123"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="complement">Complemento</Label>
+                  <Input
+                    id="complement"
+                    value={complementValue}
+                    onChange={(e) => setComplementValue(e.target.value)}
+                    placeholder="Ex: Sala 101, Bloco A (opcional)"
+                  />
                 </div>
 
                 <div className="space-y-2">

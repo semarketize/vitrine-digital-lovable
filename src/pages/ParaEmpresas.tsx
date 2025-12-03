@@ -105,6 +105,10 @@ export default function ParaEmpresas() {
   const [city, setCity] = useState("");
   const [businessSegment, setBusinessSegment] = useState("");
   const [description, setDescription] = useState("");
+  const [streetValue, setStreetValue] = useState("");
+  const [neighborhoodValue, setNeighborhoodValue] = useState("");
+  const [streetNumberValue, setStreetNumberValue] = useState("");
+  const [complementValue, setComplementValue] = useState("");
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
 
@@ -221,6 +225,8 @@ export default function ParaEmpresas() {
     if (cityData) {
       setCity(cityData.city);
       setStateValue(cityData.state);
+      setStreetValue(cityData.street || "");
+      setNeighborhoodValue(cityData.neighborhood || "");
       setIsCepVerified(true);
       
       // Check marketplace coverage
@@ -336,6 +342,10 @@ export default function ParaEmpresas() {
         state: result.data.state,
         city: result.data.city,
         zip_code: result.data.zipCode.replace(/\D/g, ''),
+        street: streetValue || null,
+        neighborhood: neighborhoodValue || null,
+        street_number: streetNumberValue || null,
+        complement: complementValue || null,
         business_segment: result.data.businessSegment,
         description: result.data.description || null,
         primary_color: "#2253dd",
@@ -479,6 +489,53 @@ export default function ParaEmpresas() {
                         placeholder="Preenchido pelo CEP"
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      Rua
+                      {isCepVerified && streetValue && <span className="text-xs text-green-600">✓</span>}
+                    </Label>
+                    <Input
+                      value={streetValue}
+                      onChange={(e) => setStreetValue(e.target.value)}
+                      className={cn(isCepVerified && streetValue && "bg-muted/50")}
+                      placeholder="Preenchido pelo CEP ou digite manualmente"
+                    />
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        Bairro
+                        {isCepVerified && neighborhoodValue && <span className="text-xs text-green-600">✓</span>}
+                      </Label>
+                      <Input
+                        value={neighborhoodValue}
+                        onChange={(e) => setNeighborhoodValue(e.target.value)}
+                        className={cn(isCepVerified && neighborhoodValue && "bg-muted/50")}
+                        placeholder="Preenchido pelo CEP"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="streetNumber">Número</Label>
+                      <Input
+                        id="streetNumber"
+                        value={streetNumberValue}
+                        onChange={(e) => setStreetNumberValue(e.target.value)}
+                        placeholder="Ex: 123"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="complement">Complemento</Label>
+                    <Input
+                      id="complement"
+                      value={complementValue}
+                      onChange={(e) => setComplementValue(e.target.value)}
+                      placeholder="Ex: Sala 101, Bloco A (opcional)"
+                    />
                   </div>
 
                   <div className="space-y-2">
@@ -746,6 +803,55 @@ export default function ParaEmpresas() {
                             placeholder="Via CEP"
                           />
                         </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="flex items-center gap-2">
+                          Rua
+                          {isCepVerified && streetValue && <span className="text-xs text-green-600">✓</span>}
+                        </Label>
+                        <Input
+                          value={streetValue}
+                          onChange={(e) => setStreetValue(e.target.value)}
+                          className={cn("h-10", isCepVerified && streetValue && "bg-muted/50")}
+                          placeholder="Via CEP ou digite"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label className="flex items-center gap-2">
+                            Bairro
+                            {isCepVerified && neighborhoodValue && <span className="text-xs text-green-600">✓</span>}
+                          </Label>
+                          <Input
+                            value={neighborhoodValue}
+                            onChange={(e) => setNeighborhoodValue(e.target.value)}
+                            className={cn("h-10", isCepVerified && neighborhoodValue && "bg-muted/50")}
+                            placeholder="Via CEP"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="signup-streetNumber">Número</Label>
+                          <Input
+                            id="signup-streetNumber"
+                            value={streetNumberValue}
+                            onChange={(e) => setStreetNumberValue(e.target.value)}
+                            className="h-10"
+                            placeholder="Ex: 123"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="signup-complement">Complemento (opcional)</Label>
+                        <Input
+                          id="signup-complement"
+                          value={complementValue}
+                          onChange={(e) => setComplementValue(e.target.value)}
+                          className="h-10"
+                          placeholder="Sala, Bloco..."
+                        />
                       </div>
 
                       <div className="space-y-1.5">
