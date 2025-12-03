@@ -966,6 +966,47 @@ export type Database = {
           },
         ]
       }
+      store_onboarding_progress: {
+        Row: {
+          checklist_dismissed: boolean | null
+          created_at: string | null
+          id: string
+          steps_completed: Json | null
+          store_id: string
+          tour_completed: boolean | null
+          updated_at: string | null
+          wizard_completed: boolean | null
+        }
+        Insert: {
+          checklist_dismissed?: boolean | null
+          created_at?: string | null
+          id?: string
+          steps_completed?: Json | null
+          store_id: string
+          tour_completed?: boolean | null
+          updated_at?: string | null
+          wizard_completed?: boolean | null
+        }
+        Update: {
+          checklist_dismissed?: boolean | null
+          created_at?: string | null
+          id?: string
+          steps_completed?: Json | null
+          store_id?: string
+          tour_completed?: boolean | null
+          updated_at?: string | null
+          wizard_completed?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_onboarding_progress_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_users: {
         Row: {
           created_at: string | null

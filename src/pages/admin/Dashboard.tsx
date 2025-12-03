@@ -10,6 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { SetupChecklist } from "@/components/admin/SetupChecklist";
+import { QuickSetupWizard } from "@/components/admin/QuickSetupWizard";
+import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -38,6 +41,16 @@ const Dashboard = () => {
       return data;
     },
   });
+
+  const {
+    setupStatus,
+    progress,
+    shouldShowWizard,
+    shouldShowChecklist,
+    completeWizard,
+    dismissChecklist,
+    isLoading: isLoadingOnboarding,
+  } = useOnboardingProgress(store?.id);
 
   const { data: orders, isLoading: isLoadingOrders } = useQuery({
     queryKey: ["dashboard-orders", store?.id, dateRange],
@@ -146,6 +159,29 @@ const Dashboard = () => {
         description="Visão geral das suas vendas e métricas"
         noindex={true}
       />
+      
+      {/* Quick Setup Wizard for new stores */}
+      {store && shouldShowWizard && !isLoadingOnboarding && (
+        <QuickSetupWizard
+          open={true}
+          onComplete={completeWizard}
+          storeId={store.id}
+          storeSlug={store.slug}
+        />
+      )}
+      
+      {/* Setup Checklist for incomplete setups */}
+      {store && shouldShowChecklist && setupStatus && !shouldShowWizard && !isLoadingOnboarding && (
+        <SetupChecklist
+          hasProducts={setupStatus.hasProducts}
+          hasLocation={setupStatus.hasLocation}
+          hasDeliveryConfig={setupStatus.hasDeliveryConfig}
+          completionPercentage={setupStatus.completionPercentage}
+          storeSlug={store.slug}
+          onDismiss={dismissChecklist}
+        />
+      )}
+      
       <div className="flex flex-col gap-4">
         <div>
           <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
