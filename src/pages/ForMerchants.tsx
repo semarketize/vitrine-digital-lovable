@@ -471,11 +471,11 @@ export default function ForMerchants() {
                     animate={{ scale: [1, 1.05, 1] }}
                     transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
                   >
-                    <div className="bg-primary rounded-2xl p-4 shadow-lg">
+                    <div className="rounded-full shadow-lg overflow-hidden">
                       <img 
                         src={vitrineIcon} 
                         alt="Vitrine Digital" 
-                        className="h-16 w-16 md:h-20 md:w-20 object-contain"
+                        className="h-20 w-20 md:h-24 md:w-24 object-cover"
                       />
                     </div>
                   </motion.div>
