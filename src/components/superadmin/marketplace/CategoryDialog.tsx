@@ -21,10 +21,18 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { IconPicker, getIconComponent } from "./IconPicker";
 import { Loader2 } from "lucide-react";
 
@@ -39,6 +47,7 @@ const categorySchema = z.object({
   order_position: z.number().int().min(0),
   is_active: z.boolean(),
   show_in_carousel: z.boolean(),
+  parent_category_id: z.string().nullable(),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -55,6 +64,8 @@ interface Category {
   is_active: boolean;
   show_in_carousel: boolean;
   stores_count: number;
+  parent_category_id?: string | null;
+  level?: number;
 }
 
 interface CategoryDialogProps {
@@ -62,6 +73,7 @@ interface CategoryDialogProps {
   onOpenChange: (open: boolean) => void;
   category: Category | null;
   categories: Category[];
+  parentCategoryId?: string | null;
 }
 
 const defaultColors = [
@@ -83,11 +95,26 @@ export function CategoryDialog({
   open, 
   onOpenChange, 
   category,
-  categories 
+  categories,
+  parentCategoryId: initialParentId
 }: CategoryDialogProps) {
   const queryClient = useQueryClient();
   const isEditing = !!category;
   const [selectedColor, setSelectedColor] = useState(category?.color || "#3b82f6");
+
+  // Get available parent categories (only root level or one level up)
+  const availableParents = categories.filter(c => 
+    c.id !== category?.id && 
+    (c.level ?? 0) < 2 && // Max depth of 2 levels
+    c.name !== "all"
+  );
+
+  // Calculate level based on parent
+  const getLevel = (parentId: string | null): number => {
+    if (!parentId) return 0;
+    const parent = categories.find(c => c.id === parentId);
+    return parent ? (parent.level ?? 0) + 1 : 0;
+  };
 
   const form = useForm<CategoryFormData>({
     resolver: zodResolver(categorySchema),
@@ -101,8 +128,12 @@ export function CategoryDialog({
       order_position: categories.length,
       is_active: true,
       show_in_carousel: true,
+      parent_category_id: null,
     },
   });
+
+  const watchParentId = form.watch("parent_category_id");
+  const currentLevel = getLevel(watchParentId);
 
   useEffect(() => {
     if (category) {
@@ -116,6 +147,7 @@ export function CategoryDialog({
         order_position: category.order_position,
         is_active: category.is_active,
         show_in_carousel: category.show_in_carousel,
+        parent_category_id: category.parent_category_id || null,
       });
       setSelectedColor(category.color);
     } else {
@@ -129,13 +161,16 @@ export function CategoryDialog({
         order_position: categories.length,
         is_active: true,
         show_in_carousel: true,
+        parent_category_id: initialParentId || null,
       });
       setSelectedColor("#3b82f6");
     }
-  }, [category, categories.length, form]);
+  }, [category, categories.length, form, initialParentId]);
 
   const saveMutation = useMutation({
     mutationFn: async (data: CategoryFormData) => {
+      const level = getLevel(data.parent_category_id);
+      
       if (isEditing && category) {
         const { error } = await supabase
           .from("marketplace_categories")
@@ -149,6 +184,8 @@ export function CategoryDialog({
             order_position: data.order_position,
             is_active: data.is_active,
             show_in_carousel: data.show_in_carousel,
+            parent_category_id: data.parent_category_id,
+            level,
           })
           .eq("id", category.id);
         if (error) throw error;
@@ -165,6 +202,8 @@ export function CategoryDialog({
             order_position: data.order_position,
             is_active: data.is_active,
             show_in_carousel: data.show_in_carousel,
+            parent_category_id: data.parent_category_id,
+            level,
           }]);
         if (error) throw error;
       }
@@ -233,11 +272,62 @@ export function CategoryDialog({
                 <span className="text-sm font-medium">
                   {form.watch("label") || "Label"}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  Preview
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Preview</span>
+                  {currentLevel > 0 && (
+                    <Badge variant="outline" className="text-[10px]">
+                      Nível {currentLevel}
+                    </Badge>
+                  )}
+                </div>
               </div>
             </div>
+
+            {/* Parent Category Selector */}
+            <FormField
+              control={form.control}
+              name="parent_category_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Categoria Pai (opcional)</FormLabel>
+                  <Select
+                    value={field.value || "none"}
+                    onValueChange={(value) => field.onChange(value === "none" ? null : value)}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma categoria pai" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">
+                        <span className="text-muted-foreground">Nenhuma (categoria raiz)</span>
+                      </SelectItem>
+                      {availableParents.map((parent) => (
+                        <SelectItem key={parent.id} value={parent.id}>
+                          <div className="flex items-center gap-2">
+                            {"—".repeat(parent.level ?? 0)}
+                            <span>{parent.label}</span>
+                            {(parent.level ?? 0) > 0 && (
+                              <Badge variant="outline" className="text-[10px] ml-1">
+                                Nível {parent.level}
+                              </Badge>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    {currentLevel === 0 
+                      ? "Esta será uma categoria principal"
+                      : `Esta será uma subcategoria de nível ${currentLevel}`
+                    }
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField

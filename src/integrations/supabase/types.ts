@@ -477,8 +477,10 @@ export type Database = {
           id: string
           is_active: boolean | null
           label: string
+          level: number
           name: string
           order_position: number | null
+          parent_category_id: string | null
           show_in_carousel: boolean | null
           slug: string
           stores_count: number | null
@@ -492,8 +494,10 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           label: string
+          level?: number
           name: string
           order_position?: number | null
+          parent_category_id?: string | null
           show_in_carousel?: boolean | null
           slug: string
           stores_count?: number | null
@@ -507,14 +511,24 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           label?: string
+          level?: number
           name?: string
           order_position?: number | null
+          parent_category_id?: string | null
           show_in_carousel?: boolean | null
           slug?: string
           stores_count?: number | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_categories_parent_category_id_fkey"
+            columns: ["parent_category_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       marketplace_cities: {
         Row: {
@@ -1293,6 +1307,12 @@ export type Database = {
       }
       generate_city_slug: { Args: { city_name: string }; Returns: string }
       generate_order_number: { Args: never; Returns: string }
+      get_marketplace_subcategory_ids: {
+        Args: { category_id: string }
+        Returns: {
+          id: string
+        }[]
+      }
       get_subcategory_ids: {
         Args: { category_id: string }
         Returns: {
