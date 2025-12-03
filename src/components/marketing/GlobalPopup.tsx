@@ -4,28 +4,83 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
+import { useMarketplace } from "@/contexts/MarketplaceContext";
 
 interface GlobalPopupProps {
   position: "marketplace" | "admin";
 }
 
+interface Popup {
+  id: string;
+  title: string;
+  content: string;
+  image_url: string | null;
+  button_text: string | null;
+  button_url: string | null;
+  display_frequency: string | null;
+  target_type: string | null;
+  target_states: string[] | null;
+  target_cities: string[] | null;
+}
+
 export function GlobalPopup({ position }: GlobalPopupProps) {
   const [open, setOpen] = useState(false);
-  const [currentPopup, setCurrentPopup] = useState<any>(null);
+  const [currentPopup, setCurrentPopup] = useState<Popup | null>(null);
+  const { selectedCitySlug } = useMarketplace();
+
+  // Get city state from marketplace_cities based on slug
+  const { data: cityData } = useQuery({
+    queryKey: ["popup-city-data", selectedCitySlug],
+    queryFn: async () => {
+      if (!selectedCitySlug) return null;
+      const { data, error } = await supabase
+        .from("marketplace_cities")
+        .select("state")
+        .eq("slug", selectedCitySlug)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedCitySlug,
+  });
 
   const { data: popups } = useQuery({
-    queryKey: ["marketing-popups", position],
+    queryKey: ["marketing-popups", position, selectedCitySlug, cityData?.state],
     queryFn: async () => {
+      const now = new Date().toISOString();
+      
       const { data, error } = await supabase
         .from("marketing_popups")
         .select("*")
         .in("position", [position, "both"])
         .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(1);
+        .or(`start_date.is.null,start_date.lte.${now}`)
+        .or(`end_date.is.null,end_date.gte.${now}`)
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data || [];
+
+      // Filter by geo-targeting on client side
+      const filtered = (data || []).filter((popup: Popup) => {
+        const targetType = popup.target_type || "all";
+        
+        if (targetType === "all") return true;
+        
+        if (targetType === "state" && cityData?.state) {
+          const states = popup.target_states || [];
+          return states.includes(cityData.state);
+        }
+        
+        if (targetType === "city" && selectedCitySlug) {
+          const cities = popup.target_cities || [];
+          return cities.includes(selectedCitySlug);
+        }
+        
+        // If targeting is specific but user has no location, don't show
+        return targetType === "all";
+      });
+
+      return filtered as Popup[];
     },
   });
 

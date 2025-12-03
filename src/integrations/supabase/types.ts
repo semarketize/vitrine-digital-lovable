@@ -424,6 +424,9 @@ export type Database = {
           is_active: boolean | null
           position: string | null
           start_date: string | null
+          target_cities: string[] | null
+          target_states: string[] | null
+          target_type: string | null
           title: string
           updated_at: string | null
         }
@@ -439,6 +442,9 @@ export type Database = {
           is_active?: boolean | null
           position?: string | null
           start_date?: string | null
+          target_cities?: string[] | null
+          target_states?: string[] | null
+          target_type?: string | null
           title: string
           updated_at?: string | null
         }
@@ -454,6 +460,9 @@ export type Database = {
           is_active?: boolean | null
           position?: string | null
           start_date?: string | null
+          target_cities?: string[] | null
+          target_states?: string[] | null
+          target_type?: string | null
           title?: string
           updated_at?: string | null
         }
