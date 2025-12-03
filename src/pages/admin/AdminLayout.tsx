@@ -1,7 +1,8 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -126,6 +127,65 @@ const AdminLayout = () => {
   const viewStore = () => {
     navigate("/admin/preview");
   };
+
+  const openSupportWhatsApp = () => {
+    window.open("https://wa.me/5575991234567?text=Olá! Preciso de ajuda com minha loja suspensa.", "_blank");
+  };
+
+  // Show blocked store screen
+  if (store?.is_blocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
+        <Card className="max-w-md w-full">
+          <CardHeader className="text-center pb-2">
+            <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+              <Ban className="w-8 h-8 text-destructive" />
+            </div>
+            <CardTitle className="text-xl text-destructive">Loja Suspensa</CardTitle>
+          </CardHeader>
+          <CardContent className="text-center space-y-4">
+            <p className="text-muted-foreground">
+              Sua loja foi temporariamente suspensa devido a pendências de pagamento.
+            </p>
+            
+            {store.blocked_reason && (
+              <div className="bg-muted/50 p-3 rounded-lg">
+                <p className="text-sm font-medium text-muted-foreground">Motivo:</p>
+                <p className="text-sm">{store.blocked_reason}</p>
+              </div>
+            )}
+
+            {store.blocked_at && (
+              <p className="text-xs text-muted-foreground">
+                Bloqueado em: {new Date(store.blocked_at).toLocaleDateString("pt-BR", {
+                  day: "2-digit",
+                  month: "long",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit"
+                })}
+              </p>
+            )}
+
+            <div className="border-t pt-4">
+              <p className="text-sm text-muted-foreground mb-3">
+                Para regularizar sua situação, entre em contato conosco:
+              </p>
+              <Button onClick={openSupportWhatsApp} className="w-full gap-2">
+                <MessageCircle className="w-4 h-4" />
+                Falar com Suporte
+              </Button>
+            </div>
+
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="w-full mt-2">
+              <LogOut className="w-4 h-4 mr-2" />
+              Sair da conta
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const SidebarContent = () => (
     <>

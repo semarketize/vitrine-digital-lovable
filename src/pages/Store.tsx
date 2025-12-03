@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Package } from "lucide-react";
+import { Package, StoreIcon } from "lucide-react";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
 import TrustSeals from "@/components/store/TrustSeals";
@@ -12,6 +12,7 @@ import FeaturedProducts from "@/components/store/FeaturedProducts";
 import ProductGrid from "@/components/store/ProductGrid";
 import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
 import { LoadingProductCard } from "@/components/ui/loading-skeleton";
+import { Card, CardContent } from "@/components/ui/card";
 
 const Store = () => {
   const { slug } = useParams();
@@ -33,7 +34,7 @@ const Store = () => {
     }
   }, [searchParams]);
 
-  // Fetch store data
+  // Fetch store data - owner can always see their store
   const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", slug],
     queryFn: async () => {
@@ -86,7 +87,7 @@ const Store = () => {
   // Fetch products
   const { data: products, isLoading: isLoadingProducts } = useQuery({
     queryKey: ["store-products", store?.id],
-    enabled: !!store?.id,
+    enabled: !!store?.id && !store?.is_blocked,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -114,7 +115,7 @@ const Store = () => {
   // Fetch categories with hierarchy
   const { data: categories } = useQuery({
     queryKey: ["store-categories", store?.id],
-    enabled: !!store?.id,
+    enabled: !!store?.id && !store?.is_blocked,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_categories")
@@ -200,6 +201,29 @@ const Store = () => {
   };
 
   const hasFilters = searchQuery || selectedCategory || genderFilters.length > 0;
+
+  // Show blocked store message
+  if (store?.is_blocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
+        <SEOHead
+          title="Loja Indisponível"
+          description="Esta loja está temporariamente indisponível."
+        />
+        <Card className="max-w-md w-full">
+          <CardContent className="text-center py-12">
+            <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+              <StoreIcon className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h2 className="text-xl font-bold mb-2">Loja Temporariamente Indisponível</h2>
+            <p className="text-muted-foreground">
+              Esta loja está temporariamente fora do ar. Por favor, tente novamente mais tarde.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <StoreLayout
