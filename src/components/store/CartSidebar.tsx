@@ -308,7 +308,7 @@ export const CartSidebar = ({
         total_amount: total,
         items: itemsPayload,
         order_number: data[0].order_number,
-        order_id: data[0].id
+        order_id: data[0].order_id
       };
 
       onCheckout(checkoutData);
