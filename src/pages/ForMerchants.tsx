@@ -27,12 +27,6 @@ const businessTypes = [
   "Academias"
 ];
 
-const stats = [
-  { number: "5000+", label: "Milhares de pessoas alcançadas todos os dias" },
-  { number: "200+", label: "Centenas de negócios locais já cadastrados" },
-  { number: "50+", label: "Presentes em diversas cidades do Brasil" },
-  { number: "1000+", label: "Pedidos gerados diariamente pelo WhatsApp" }
-];
 
 const benefits = [
   {
@@ -427,31 +421,6 @@ export default function ForMerchants() {
           </div>
         </section>
 
-        {/* Stats Section */}
-        <section className="py-24">
-          <div className="container px-4 mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {stats.map((stat, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                >
-                  <Card className="text-center">
-                    <CardHeader>
-                      <CardTitle className="text-4xl font-bold text-primary">{stat.number}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
 
         {/* Alcance Mais Clientes */}
         <section className="py-24 bg-muted/30">
