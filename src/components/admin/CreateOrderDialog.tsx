@@ -187,8 +187,42 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
       setCustomerData({ delivery_option: "pickup", type: "individual" });
       removeCoupon();
     } catch (error: any) {
-      console.error(error);
-      toast.error(error.message || "Erro ao criar pedido");
+      console.error("Erro ao criar pedido:", error);
+      
+      const errorMessage = error.message || "";
+      
+      // Map database errors to user-friendly messages
+      if (errorMessage.includes("Loja inválida")) {
+        toast.error("Loja não encontrada. Recarregue a página e tente novamente.");
+      } else if (errorMessage.includes("Dados do cliente excedem")) {
+        toast.error("Dados do cliente muito longos. Verifique nome, telefone ou documento.");
+      } else if (errorMessage.includes("Validação de preços falhou")) {
+        toast.error("Os preços dos produtos mudaram. Atualize a página e adicione os produtos novamente.", {
+          duration: 5000
+        });
+      } else if (errorMessage.includes("Subtotal não corresponde")) {
+        toast.error("Erro no cálculo do subtotal. Atualize a página e tente novamente.");
+      } else if (errorMessage.includes("Valor mínimo de compra")) {
+        toast.error(errorMessage, { duration: 5000 });
+      } else if (errorMessage.includes("Cupom inválido ou expirado")) {
+        toast.error("O cupom informado está inválido ou expirado. Remova o cupom e tente novamente.");
+        removeCoupon();
+      } else if (errorMessage.includes("Cupom inválido")) {
+        toast.error("Cupom não encontrado. Verifique o código e tente novamente.");
+        removeCoupon();
+      } else if (errorMessage.includes("Limite de uso do cupom")) {
+        toast.error("Este cupom já atingiu o limite de usos permitidos.");
+        removeCoupon();
+      } else if (errorMessage.includes("Valor de desconto inválido")) {
+        toast.error("Erro no cálculo do desconto. Remova o cupom e aplique novamente.");
+        removeCoupon();
+      } else if (errorMessage.includes("Estoque insuficiente")) {
+        toast.error("Um ou mais produtos não têm estoque suficiente. Verifique as quantidades.", {
+          duration: 5000
+        });
+      } else {
+        toast.error("Erro ao criar pedido. Tente novamente ou contate o suporte.");
+      }
     } finally {
       setIsCreating(false);
     }
