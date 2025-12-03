@@ -490,7 +490,7 @@ export default function ForMerchants() {
 
                   {/* Alcance mais Clientes - Esquerda (fora do círculo) */}
                   <motion.div
-                    className="absolute bottom-[30%] left-0 -translate-x-full"
+                    className="absolute bottom-[22%] -left-6 -translate-x-full"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.4 }}
                   >
