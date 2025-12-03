@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
 
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
@@ -57,10 +59,12 @@ export default function SuperAdminMarketing() {
   // Banner preview state
   const [bannerPreview, setBannerPreview] = useState({ title: "", imageUrl: "", linkUrl: "" });
   const [bannerFilePreview, setBannerFilePreview] = useState<string | null>(null);
+  const [bannerValidation, setBannerValidation] = useState<ImageValidationResult | null>(null);
   
   // Popup preview state
   const [popupPreview, setPopupPreview] = useState({ title: "", content: "", buttonText: "Entendi", imageUrl: "" });
   const [popupFilePreview, setPopupFilePreview] = useState<string | null>(null);
+  const [popupValidation, setPopupValidation] = useState<ImageValidationResult | null>(null);
   
   // Geo-targeting state for banners
   const [targetType, setTargetType] = useState<string>("all");
@@ -71,6 +75,38 @@ export default function SuperAdminMarketing() {
   const [popupTargetType, setPopupTargetType] = useState<string>("all");
   const [popupSelectedStates, setPopupSelectedStates] = useState<string[]>([]);
   const [popupSelectedCities, setPopupSelectedCities] = useState<string[]>([]);
+
+  // Handle banner file selection with validation
+  const handleBannerFileChange = async (file: File | null) => {
+    setBannerFile(file);
+    if (file) {
+      const result = await validateImage(file, IMAGE_REQUIREMENTS.marketingBanner);
+      setBannerValidation(result);
+      if (result.severity === 'error') {
+        toast.error(result.message);
+      } else if (result.severity === 'warning') {
+        toast.warning(result.message);
+      }
+    } else {
+      setBannerValidation(null);
+    }
+  };
+
+  // Handle popup file selection with validation
+  const handlePopupFileChange = async (file: File | null) => {
+    setPopupFile(file);
+    if (file) {
+      const result = await validateImage(file, IMAGE_REQUIREMENTS.marketingPopup);
+      setPopupValidation(result);
+      if (result.severity === 'error') {
+        toast.error(result.message);
+      } else if (result.severity === 'warning') {
+        toast.warning(result.message);
+      }
+    } else {
+      setPopupValidation(null);
+    }
+  };
 
   // Fetch marketplace cities
   const { data: cities } = useQuery({
@@ -438,6 +474,9 @@ export default function SuperAdminMarketing() {
                     </div>
                     <div>
                       <Label htmlFor="image">Imagem</Label>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBanner)}
+                      </p>
                       {(bannerFilePreview || bannerPreview.imageUrl) ? (
                         <div className="mt-2 space-y-2">
                           <div className="relative inline-block">
@@ -447,6 +486,20 @@ export default function SuperAdminMarketing() {
                               className="h-24 rounded border"
                             />
                           </div>
+                          {bannerValidation && (
+                            <Alert variant={bannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
+                              {bannerValidation.severity === 'error' ? (
+                                <AlertTriangle className="h-4 w-4" />
+                              ) : bannerValidation.severity === 'warning' ? (
+                                <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                              ) : (
+                                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                              )}
+                              <AlertDescription className="text-xs">
+                                {bannerValidation.message}
+                              </AlertDescription>
+                            </Alert>
+                          )}
                           <div className="flex gap-2">
                             <Button
                               type="button"
@@ -464,6 +517,7 @@ export default function SuperAdminMarketing() {
                               onClick={() => {
                                 setBannerFile(null);
                                 setBannerFilePreview(null);
+                                setBannerValidation(null);
                                 setBannerPreview(prev => ({ ...prev, imageUrl: "" }));
                                 if (selectedBanner) {
                                   setSelectedBanner({ ...selectedBanner, image_url: null });
@@ -479,7 +533,7 @@ export default function SuperAdminMarketing() {
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                            onChange={(e) => handleBannerFileChange(e.target.files?.[0] || null)}
                           />
                         </div>
                       ) : (
@@ -487,7 +541,7 @@ export default function SuperAdminMarketing() {
                           id="image"
                           type="file"
                           accept="image/*"
-                          onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                          onChange={(e) => handleBannerFileChange(e.target.files?.[0] || null)}
                         />
                       )}
                     </div>
@@ -803,6 +857,9 @@ export default function SuperAdminMarketing() {
                     </div>
                     <div>
                       <Label htmlFor="popup-image">Imagem (opcional)</Label>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingPopup)}
+                      </p>
                       {(popupFilePreview || popupPreview.imageUrl) ? (
                         <div className="mt-2 space-y-2">
                           <div className="relative inline-block">
@@ -812,6 +869,20 @@ export default function SuperAdminMarketing() {
                               className="h-24 rounded border"
                             />
                           </div>
+                          {popupValidation && (
+                            <Alert variant={popupValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
+                              {popupValidation.severity === 'error' ? (
+                                <AlertTriangle className="h-4 w-4" />
+                              ) : popupValidation.severity === 'warning' ? (
+                                <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                              ) : (
+                                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                              )}
+                              <AlertDescription className="text-xs">
+                                {popupValidation.message}
+                              </AlertDescription>
+                            </Alert>
+                          )}
                           <div className="flex gap-2">
                             <Button
                               type="button"
@@ -829,6 +900,7 @@ export default function SuperAdminMarketing() {
                               onClick={() => {
                                 setPopupFile(null);
                                 setPopupFilePreview(null);
+                                setPopupValidation(null);
                                 setPopupPreview(prev => ({ ...prev, imageUrl: "" }));
                                 if (selectedPopup) {
                                   setSelectedPopup({ ...selectedPopup, image_url: null });
@@ -844,7 +916,7 @@ export default function SuperAdminMarketing() {
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
+                            onChange={(e) => handlePopupFileChange(e.target.files?.[0] || null)}
                           />
                         </div>
                       ) : (
@@ -852,7 +924,7 @@ export default function SuperAdminMarketing() {
                           id="popup-image"
                           type="file"
                           accept="image/*"
-                          onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
+                          onChange={(e) => handlePopupFileChange(e.target.files?.[0] || null)}
                         />
                       )}
                     </div>
