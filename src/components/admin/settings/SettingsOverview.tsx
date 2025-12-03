@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { 
   Store, 
   MapPin, 
@@ -45,45 +44,45 @@ const SettingsSectionCard = ({
   return (
     <Card 
       className={cn(
-        "cursor-pointer transition-all duration-200 hover:shadow-md hover:border-primary/50 group",
+        "cursor-pointer transition-all duration-200 hover:shadow-md hover:border-primary/50 group overflow-hidden",
         isHighlighted && "border-amber-400 bg-amber-50/50 dark:bg-amber-950/20",
         status.complete && "border-green-200 dark:border-green-900"
       )}
       onClick={onClick}
     >
-      <CardContent className="p-4">
-        <div className="flex items-start gap-4">
+      <CardContent className="p-3 sm:p-4">
+        <div className="flex items-start gap-3">
           <div className={cn(
-            "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+            "w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 transition-colors",
             status.complete 
               ? "bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400" 
               : isHighlighted 
                 ? "bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400"
                 : "bg-muted text-muted-foreground"
           )}>
-            <Icon className="w-6 h-6" />
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
           
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold text-sm">{title}</h3>
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
+              <h3 className="font-semibold text-xs sm:text-sm">{title}</h3>
               {status.complete ? (
-                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[10px] px-1.5 py-0">
-                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap">
+                  <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5" />
                   Completo
                 </Badge>
               ) : (
-                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5 py-0">
-                  <AlertCircle className="w-3 h-3 mr-1" />
+                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap">
+                  <AlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5" />
                   Pendente
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mb-2">{description}</p>
-            <p className="text-xs font-medium truncate">{status.summary}</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground mb-1 sm:mb-2 line-clamp-2">{description}</p>
+            <p className="text-[10px] sm:text-xs font-medium truncate">{status.summary}</p>
           </div>
           
-          <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+          <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-1" />
         </div>
       </CardContent>
     </Card>
@@ -182,26 +181,26 @@ export const SettingsOverview = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 w-full overflow-hidden">
       {/* Progress Header */}
-      <Card className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5">
-        <CardContent className="p-4 md:p-6">
-          <div className="flex flex-col md:flex-row md:items-center gap-4">
+      <Card className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 overflow-hidden">
+        <CardContent className="p-3 sm:p-4 md:p-6">
+          <div className="flex flex-col gap-3 sm:gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-primary" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
               </div>
-              <div>
-                <h2 className="font-semibold">Configuração da Loja</h2>
-                <p className="text-sm text-muted-foreground">
+              <div className="flex-1 min-w-0">
+                <h2 className="font-semibold text-sm sm:text-base">Configuração da Loja</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">
                   {completedSections === totalSections 
-                    ? "Todas as seções estão configuradas!" 
+                    ? "Todas as seções configuradas!" 
                     : `${completedSections} de ${totalSections} seções completas`}
                 </p>
               </div>
             </div>
             
-            <div className="flex-1 md:max-w-xs ml-auto">
+            <div className="w-full">
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="text-muted-foreground">Progresso</span>
                 <span className="font-medium">{progressPercentage}%</span>
@@ -211,16 +210,18 @@ export const SettingsOverview = ({
           </div>
 
           {firstIncomplete && (
-            <div className="mt-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                <AlertCircle className="w-4 h-4" />
-                <span className="text-sm font-medium">
-                  Próximo passo: Configure "{sections.find(s => s.id === firstIncomplete)?.title}"
-                </span>
+            <div className="mt-3 sm:mt-4 p-2 sm:p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-amber-700 dark:text-amber-400">
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span className="text-xs sm:text-sm font-medium truncate">
+                    Próximo: {sections.find(s => s.id === firstIncomplete)?.title}
+                  </span>
+                </div>
                 <Button 
                   size="sm" 
                   variant="outline" 
-                  className="ml-auto h-7 text-xs"
+                  className="h-7 text-xs w-full sm:w-auto shrink-0"
                   onClick={() => onNavigate(firstIncomplete === 'location' ? 'contact' : firstIncomplete)}
                 >
                   Configurar
@@ -232,8 +233,8 @@ export const SettingsOverview = ({
         </CardContent>
       </Card>
 
-      {/* Section Cards Grid */}
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Section Cards - Single column on mobile */}
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2">
         {sections.map((section) => (
           <SettingsSectionCard
             key={section.id}

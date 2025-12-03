@@ -593,10 +593,10 @@ const Settings = () => {
   // Show overview when no tab is selected
   if (!activeTab) {
     return (
-      <div className="space-y-4 md:space-y-6 p-4 md:p-0">
+      <div className="space-y-4 md:space-y-6 p-2 sm:p-4 md:p-0 w-full max-w-full overflow-x-hidden">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold mb-1 md:mb-2">Configurações da Loja</h1>
-          <p className="text-sm md:text-base text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mb-1 md:mb-2">Configurações da Loja</h1>
+          <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
             Configure sua vitrine de forma simples e rápida
           </p>
         </div>
@@ -632,60 +632,57 @@ const Settings = () => {
   }
 
   return (
-    <div className="space-y-4 md:space-y-6 p-4 md:p-0">
+    <div className="space-y-4 md:space-y-6 p-2 sm:p-4 md:p-0 w-full max-w-full overflow-x-hidden">
       {/* Header with back button */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <Button 
           variant="ghost" 
           size="icon" 
           onClick={handleBackToOverview}
-          className="shrink-0"
+          className="shrink-0 h-8 w-8 sm:h-10 sm:w-10"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg sm:text-xl md:text-2xl font-bold truncate">
             {activeTab === 'basic' && 'Dados Básicos'}
             {activeTab === 'contact' && 'Localização e Contato'}
-            {activeTab === 'delivery' && 'Configurações de Entrega'}
-            {activeTab === 'appearance' && 'Aparência da Loja'}
-            {activeTab === 'marketing' && 'Marketing e Tracking'}
+            {activeTab === 'delivery' && 'Entrega'}
+            {activeTab === 'appearance' && 'Aparência'}
+            {activeTab === 'marketing' && 'Marketing'}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {activeTab === 'basic' && 'Nome, CNPJ, descrição e URL da sua loja'}
-            {activeTab === 'contact' && 'Endereço, CEP e informações de contato'}
-            {activeTab === 'delivery' && 'Zonas de frete, cidades e opções de retirada'}
-            {activeTab === 'appearance' && 'Logo, cores e banners promocionais'}
-            {activeTab === 'marketing' && 'Google Tag Manager e Facebook Pixel'}
+          <p className="text-xs sm:text-sm text-muted-foreground truncate">
+            {activeTab === 'basic' && 'Nome, CNPJ e URL'}
+            {activeTab === 'contact' && 'Endereço e contato'}
+            {activeTab === 'delivery' && 'Frete e retirada'}
+            {activeTab === 'appearance' && 'Logo e cores'}
+            {activeTab === 'marketing' && 'GTM e Pixel'}
           </p>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-        <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6 w-full">
+        <div className="overflow-x-auto -mx-2 sm:-mx-4 px-2 sm:px-4 md:mx-0 md:px-0 scrollbar-hide">
           <TabsList className="w-max md:w-auto">
-            <TabsTrigger value="basic" className="gap-1.5 text-xs md:text-sm">
-              <Store className="w-3.5 h-3.5 md:w-4 md:h-4" />
-              {!isMobile && "Dados Básicos"}
-              {isMobile && "Básico"}
+            <TabsTrigger value="basic" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Store className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Básico
             </TabsTrigger>
-            <TabsTrigger value="contact" className="gap-1.5 text-xs md:text-sm">
-              <Phone className="w-3.5 h-3.5 md:w-4 md:h-4" />
+            <TabsTrigger value="contact" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Contato
             </TabsTrigger>
-            <TabsTrigger value="delivery" className="gap-1.5 text-xs md:text-sm">
-              <Truck className="w-3.5 h-3.5 md:w-4 md:h-4" />
+            <TabsTrigger value="delivery" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Truck className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Entrega
             </TabsTrigger>
-            <TabsTrigger value="appearance" className="gap-1.5 text-xs md:text-sm">
-              <Palette className="w-3.5 h-3.5 md:w-4 md:h-4" />
-              {!isMobile && "Aparência"}
-              {isMobile && "Visual"}
+            <TabsTrigger value="appearance" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Visual
             </TabsTrigger>
-            <TabsTrigger value="marketing" className="gap-1.5 text-xs md:text-sm">
-              <BarChart3 className="w-3.5 h-3.5 md:w-4 md:h-4" />
-              {!isMobile && "Marketing"}
-              {isMobile && "Anúncios"}
+            <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Ads
             </TabsTrigger>
           </TabsList>
         </div>
