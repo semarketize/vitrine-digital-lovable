@@ -1,12 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Download, TrendingUp, TrendingDown, Users, Store, ShoppingCart, DollarSign } from "lucide-react";
+import { Download, TrendingUp, Users, ShoppingCart, DollarSign, Rocket, CheckCircle, XCircle, Clock, ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { LineChart, Line, BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { LineChart, Line, BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, FunnelChart, Funnel, LabelList, Cell } from "recharts";
 import { toast } from "sonner";
 import { useState } from "react";
+import { Progress } from "@/components/ui/progress";
 
 export default function SuperAdminReports() {
   const [period, setPeriod] = useState<7 | 30 | 90>(30);
@@ -137,6 +138,154 @@ export default function SuperAdminReports() {
     },
   });
 
+  // Fetch onboarding analytics
+  const { data: onboardingData } = useQuery({
+    queryKey: ["onboarding-analytics"],
+    queryFn: async () => {
+      // Get all stores with their setup status
+      const { data: stores, error: storesError } = await supabase
+        .from("stores")
+        .select("id, name, city, zip_code, created_at");
+
+      if (storesError) throw storesError;
+
+      // Get onboarding progress records
+      const { data: progressRecords, error: progressError } = await supabase
+        .from("store_onboarding_progress")
+        .select("*");
+
+      if (progressError) throw progressError;
+
+      // Get product counts per store
+      const { data: productCounts, error: productsError } = await supabase
+        .from("products")
+        .select("store_id");
+
+      if (productsError) throw productsError;
+
+      // Get delivery zone counts per store
+      const { data: deliveryZones, error: zonesError } = await supabase
+        .from("delivery_zones")
+        .select("store_id");
+
+      if (zonesError) throw zonesError;
+
+      // Get city fee counts per store
+      const { data: cityFees, error: feesError } = await supabase
+        .from("city_delivery_fees")
+        .select("store_id");
+
+      if (feesError) throw feesError;
+
+      // Count products per store
+      const productCountMap: Record<string, number> = {};
+      productCounts?.forEach((p) => {
+        productCountMap[p.store_id] = (productCountMap[p.store_id] || 0) + 1;
+      });
+
+      // Count delivery config per store
+      const deliveryConfigMap: Record<string, boolean> = {};
+      deliveryZones?.forEach((z) => {
+        deliveryConfigMap[z.store_id] = true;
+      });
+      cityFees?.forEach((f) => {
+        deliveryConfigMap[f.store_id] = true;
+      });
+
+      // Build progress map
+      const progressMap: Record<string, any> = {};
+      progressRecords?.forEach((p) => {
+        progressMap[p.store_id] = p;
+      });
+
+      // Calculate metrics per store
+      const storeMetrics = stores?.map((store) => {
+        const hasProducts = (productCountMap[store.id] || 0) > 0;
+        const hasLocation = !!(store.city && store.zip_code);
+        const hasDelivery = deliveryConfigMap[store.id] || false;
+        const progress = progressMap[store.id];
+
+        let completedSteps = 1; // Account always created
+        if (hasProducts) completedSteps++;
+        if (hasLocation) completedSteps++;
+        if (hasDelivery) completedSteps++;
+
+        const completionPercentage = (completedSteps / 4) * 100;
+        const isComplete = completedSteps === 4;
+        const wizardCompleted = progress?.wizard_completed || false;
+
+        return {
+          storeId: store.id,
+          storeName: store.name,
+          createdAt: store.created_at,
+          hasProducts,
+          hasLocation,
+          hasDelivery,
+          completedSteps,
+          completionPercentage,
+          isComplete,
+          wizardCompleted,
+          abandoned: !wizardCompleted && completedSteps < 4 && 
+            new Date(store.created_at) < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // Older than 7 days
+        };
+      }) || [];
+
+      // Calculate funnel data
+      const totalStores = storeMetrics.length;
+      const withProducts = storeMetrics.filter((s) => s.hasProducts).length;
+      const withLocation = storeMetrics.filter((s) => s.hasLocation).length;
+      const withDelivery = storeMetrics.filter((s) => s.hasDelivery).length;
+      const fullyComplete = storeMetrics.filter((s) => s.isComplete).length;
+      const abandoned = storeMetrics.filter((s) => s.abandoned).length;
+
+      const funnelData = [
+        { name: "Conta Criada", value: totalStores, fill: "#3b82f6" },
+        { name: "Produto Adicionado", value: withProducts, fill: "#8b5cf6" },
+        { name: "Localização Config.", value: withLocation, fill: "#a855f7" },
+        { name: "Entrega Config.", value: withDelivery, fill: "#d946ef" },
+        { name: "Completo", value: fullyComplete, fill: "#22c55e" },
+      ];
+
+      // Group by week for trend
+      const weeklyTrend = storeMetrics.reduce((acc: any, store) => {
+        const week = new Date(store.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+        if (!acc[week]) {
+          acc[week] = { week, total: 0, complete: 0, incomplete: 0 };
+        }
+        acc[week].total += 1;
+        if (store.isComplete) {
+          acc[week].complete += 1;
+        } else {
+          acc[week].incomplete += 1;
+        }
+        return acc;
+      }, {});
+
+      // Recent incomplete stores
+      const recentIncomplete = storeMetrics
+        .filter((s) => !s.isComplete)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 10);
+
+      return {
+        totalStores,
+        withProducts,
+        withLocation,
+        withDelivery,
+        fullyComplete,
+        abandoned,
+        completionRate: totalStores > 0 ? (fullyComplete / totalStores) * 100 : 0,
+        abandonmentRate: totalStores > 0 ? (abandoned / totalStores) * 100 : 0,
+        funnelData,
+        weeklyTrend: Object.values(weeklyTrend).slice(-10),
+        recentIncomplete,
+        avgCompletionPercentage: storeMetrics.length > 0 
+          ? storeMetrics.reduce((sum, s) => sum + s.completionPercentage, 0) / storeMetrics.length 
+          : 0,
+      };
+    },
+  });
+
   // Calculate metrics
   const totalRevenue = (salesData as any[] | undefined)?.reduce((sum: number, d: any) => sum + Number(d.revenue || 0), 0) || 0;
   const totalOrders = (salesData as any[] | undefined)?.reduce((sum: number, d: any) => sum + Number(d.orders || 0), 0) || 0;
@@ -178,11 +327,12 @@ export default function SuperAdminReports() {
       </div>
 
       <Tabs defaultValue="sales" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="sales">Vendas</TabsTrigger>
           <TabsTrigger value="cities">Cidades</TabsTrigger>
           <TabsTrigger value="stores">Lojas</TabsTrigger>
           <TabsTrigger value="growth">Crescimento</TabsTrigger>
+          <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
           <TabsTrigger value="export">Exportação</TabsTrigger>
         </TabsList>
 
@@ -350,6 +500,219 @@ export default function SuperAdminReports() {
           </Card>
         </TabsContent>
 
+        {/* Onboarding Tab */}
+        <TabsContent value="onboarding" className="space-y-4">
+          {/* KPI Cards */}
+          <div className="grid gap-4 md:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total de Lojas</CardTitle>
+                <Rocket className="h-4 w-4 text-blue-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{onboardingData?.totalStores || 0}</div>
+                <p className="text-xs text-muted-foreground">lojas cadastradas</p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-green-200 bg-green-50/50">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Taxa de Conclusão</CardTitle>
+                <CheckCircle className="h-4 w-4 text-green-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {onboardingData?.completionRate.toFixed(1) || 0}%
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {onboardingData?.fullyComplete || 0} lojas completas
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-amber-200 bg-amber-50/50">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Taxa de Abandono</CardTitle>
+                <XCircle className="h-4 w-4 text-amber-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-amber-600">
+                  {onboardingData?.abandonmentRate.toFixed(1) || 0}%
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {onboardingData?.abandoned || 0} lojas abandonadas
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Progresso Médio</CardTitle>
+                <Clock className="h-4 w-4 text-purple-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {onboardingData?.avgCompletionPercentage.toFixed(0) || 0}%
+                </div>
+                <Progress 
+                  value={onboardingData?.avgCompletionPercentage || 0} 
+                  className="mt-2 h-2"
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Funnel Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Rocket className="h-5 w-5" />
+                Funil de Onboarding
+              </CardTitle>
+              <CardDescription>
+                Progressão dos lojistas através das etapas de configuração
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-2">
+                {/* Visual Funnel */}
+                <div className="space-y-2">
+                  {onboardingData?.funnelData.map((step: any, index: number) => {
+                    const percentage = onboardingData?.totalStores > 0 
+                      ? (step.value / onboardingData.totalStores) * 100 
+                      : 0;
+                    const prevValue = index > 0 ? onboardingData.funnelData[index - 1].value : step.value;
+                    const dropoff = prevValue > 0 ? ((prevValue - step.value) / prevValue) * 100 : 0;
+                    
+                    return (
+                      <div key={step.name} className="space-y-1">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-medium">{step.name}</span>
+                          <span className="text-muted-foreground">
+                            {step.value} ({percentage.toFixed(1)}%)
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <div 
+                            className="h-8 rounded-md transition-all"
+                            style={{ 
+                              width: `${Math.max(percentage, 5)}%`,
+                              backgroundColor: step.fill,
+                            }}
+                          />
+                          {index > 0 && dropoff > 0 && (
+                            <span className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-red-500 font-medium">
+                              -{dropoff.toFixed(0)}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bar Chart */}
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={onboardingData?.funnelData} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" />
+                    <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="value" name="Lojas">
+                      {onboardingData?.funnelData.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Trend Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Tendência de Onboarding</CardTitle>
+              <CardDescription>Lojas completas vs incompletas por período</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={onboardingData?.weeklyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="week" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="complete" stackId="a" fill="#22c55e" name="Completo" />
+                  <Bar dataKey="incomplete" stackId="a" fill="#f59e0b" name="Incompleto" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Recent Incomplete Stores */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Lojas com Onboarding Incompleto
+              </CardTitle>
+              <CardDescription>
+                Últimas 10 lojas que ainda não completaram a configuração
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {onboardingData?.recentIncomplete.map((store: any) => (
+                  <div key={store.storeId} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex-1">
+                      <div className="font-medium">{store.storeName}</div>
+                      <div className="text-sm text-muted-foreground">
+                        Criada em {new Date(store.createdAt).toLocaleDateString("pt-BR")}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1 text-xs">
+                        {store.hasProducts ? (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-muted-foreground" />
+                        )}
+                        <span className="hidden sm:inline">Produto</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-xs">
+                        {store.hasLocation ? (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-muted-foreground" />
+                        )}
+                        <span className="hidden sm:inline">Local</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-xs">
+                        {store.hasDelivery ? (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-muted-foreground" />
+                        )}
+                        <span className="hidden sm:inline">Entrega</span>
+                      </div>
+                      <div className="text-right min-w-[60px]">
+                        <div className="font-bold text-sm">{store.completionPercentage.toFixed(0)}%</div>
+                        <Progress value={store.completionPercentage} className="h-1.5 w-12" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {(!onboardingData?.recentIncomplete || onboardingData.recentIncomplete.length === 0) && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Todas as lojas completaram o onboarding! 🎉
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Export Tab */}
         <TabsContent value="export" className="space-y-4">
           <Card>
@@ -380,6 +743,14 @@ export default function SuperAdminReports() {
               >
                 <Download className="mr-2 h-4 w-4" />
                 Exportar Ranking de Lojas
+              </Button>
+              <Button
+                onClick={() => exportToCSV(onboardingData?.recentIncomplete || [], "onboarding-incompleto.csv")}
+                className="w-full justify-start"
+                variant="outline"
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Exportar Onboarding Incompleto
               </Button>
             </CardContent>
           </Card>
