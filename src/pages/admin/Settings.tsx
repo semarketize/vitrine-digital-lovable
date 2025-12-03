@@ -145,6 +145,26 @@ const Settings = () => {
     }
   }, [store?.city, store?.state, store?.zip_code]);
 
+  const checkMarketplaceCoverage = async (cityName: string) => {
+    // Generate slug similar to database function
+    const slug = cityName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const { data } = await supabase
+      .from('marketplace_cities')
+      .select('name, stores_count')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    return data;
+  };
+
   const handleCepLookup = async () => {
     const cleaned = zipCodeValue.replace(/\D/g, '');
     if (cleaned.length !== 8) {
@@ -161,7 +181,17 @@ const Settings = () => {
       setCityValue(cityData.city);
       setStateValue(cityData.state);
       setIsCepVerified(true);
-      toast.success(`Localização encontrada: ${cityData.city}/${cityData.state}`);
+      
+      // Check marketplace coverage
+      const marketplaceCity = await checkMarketplaceCoverage(cityData.city);
+      
+      if (marketplaceCity && marketplaceCity.stores_count > 0) {
+        toast.success(`${cityData.city}/${cityData.state} - ${marketplaceCity.stores_count} loja(s) no marketplace`);
+      } else {
+        toast.info(`${cityData.city}/${cityData.state} - Cidade nova no marketplace!`, {
+          duration: 4000,
+        });
+      }
     } else {
       toast.error("CEP não encontrado. Verifique se digitou corretamente.");
       setIsCepVerified(false);

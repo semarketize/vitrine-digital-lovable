@@ -197,6 +197,26 @@ export default function ParaEmpresas() {
     // Navigation handled by onAuthStateChange
   };
 
+  const checkMarketplaceCoverage = async (cityName: string) => {
+    // Generate slug similar to database function
+    const slug = cityName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const { data } = await supabase
+      .from('marketplace_cities')
+      .select('name, stores_count')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    return data;
+  };
+
   const handleCepLookup = async (cepValue: string) => {
     const cleaned = cepValue.replace(/\D/g, '');
     if (cleaned.length !== 8) return;
@@ -210,7 +230,18 @@ export default function ParaEmpresas() {
       setCity(cityData.city);
       setStateValue(cityData.state);
       setIsCepVerified(true);
-      toast.success(`Localização encontrada: ${cityData.city}/${cityData.state}`);
+      
+      // Check marketplace coverage
+      const marketplaceCity = await checkMarketplaceCoverage(cityData.city);
+      
+      if (marketplaceCity && marketplaceCity.stores_count > 0) {
+        toast.success(`${cityData.city}/${cityData.state} - ${marketplaceCity.stores_count} loja(s) já no marketplace!`);
+      } else {
+        toast.info(`${cityData.city}/${cityData.state} - Você será a primeira loja nesta cidade!`, {
+          duration: 5000,
+          icon: '🎉',
+        });
+      }
     } else {
       toast.error("CEP não encontrado. Verifique se digitou corretamente.");
       setIsCepVerified(false);
