@@ -438,12 +438,38 @@ export default function SuperAdminMarketing() {
                     </div>
                     <div>
                       <Label htmlFor="image">Imagem</Label>
-                      <Input
-                        id="image"
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
-                      />
+                      {(bannerFilePreview || bannerPreview.imageUrl) ? (
+                        <div className="mt-2 relative inline-block">
+                          <img 
+                            src={bannerFilePreview || bannerPreview.imageUrl} 
+                            alt="Preview" 
+                            className="h-24 rounded border"
+                          />
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="destructive"
+                            className="absolute -top-2 -right-2 h-6 w-6"
+                            onClick={() => {
+                              setBannerFile(null);
+                              setBannerFilePreview(null);
+                              setBannerPreview(prev => ({ ...prev, imageUrl: "" }));
+                              if (selectedBanner) {
+                                setSelectedBanner({ ...selectedBanner, image_url: null });
+                              }
+                            }}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <Input
+                          id="image"
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                        />
+                      )}
                     </div>
                     <div>
                       <Label htmlFor="link_url">Link (opcional)</Label>
@@ -757,12 +783,38 @@ export default function SuperAdminMarketing() {
                     </div>
                     <div>
                       <Label htmlFor="popup-image">Imagem (opcional)</Label>
-                      <Input
-                        id="popup-image"
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
-                      />
+                      {(popupFilePreview || popupPreview.imageUrl) ? (
+                        <div className="mt-2 relative inline-block">
+                          <img 
+                            src={popupFilePreview || popupPreview.imageUrl} 
+                            alt="Preview" 
+                            className="h-24 rounded border"
+                          />
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="destructive"
+                            className="absolute -top-2 -right-2 h-6 w-6"
+                            onClick={() => {
+                              setPopupFile(null);
+                              setPopupFilePreview(null);
+                              setPopupPreview(prev => ({ ...prev, imageUrl: "" }));
+                              if (selectedPopup) {
+                                setSelectedPopup({ ...selectedPopup, image_url: null });
+                              }
+                            }}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <Input
+                          id="popup-image"
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
+                        />
+                      )}
                     </div>
                     <div>
                       <Label htmlFor="button_text">Texto do Botão</Label>
