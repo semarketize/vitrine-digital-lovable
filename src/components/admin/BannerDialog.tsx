@@ -6,8 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
 interface BannerDialogProps {
   open: boolean;
@@ -18,6 +19,7 @@ interface BannerDialogProps {
 
 export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [validation, setValidation] = useState<ImageValidationResult | null>(null);
@@ -28,6 +30,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       setSelectedFile(null);
       setFilePreview(null);
       setValidation(null);
+      setIsCompressing(false);
     }
   }, [open]);
 
@@ -43,18 +46,43 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
-    setSelectedFile(file);
     
-    if (file) {
-      const result = await validateImage(file, IMAGE_REQUIREMENTS.storeBanner);
-      setValidation(result);
-      if (result.severity === 'error') {
-        toast.error(result.message);
-      } else if (result.severity === 'warning') {
-        toast.warning(result.message);
-      }
-    } else {
+    if (!file) {
+      setSelectedFile(null);
       setValidation(null);
+      return;
+    }
+
+    setIsCompressing(true);
+    const toastId = toast.loading("Otimizando imagem...");
+
+    try {
+      const compressionResult = await compressImage(file, 'banner');
+      const compressedFile = compressionResult.file;
+      
+      setSelectedFile(compressedFile);
+      
+      // Validate compressed file
+      const validationResult = await validateImage(compressedFile, IMAGE_REQUIREMENTS.storeBanner);
+      setValidation(validationResult);
+      
+      toast.dismiss(toastId);
+      
+      if (compressionResult.savings > 0) {
+        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+      }
+      
+      if (validationResult.severity === 'error') {
+        toast.error(validationResult.message);
+      } else if (validationResult.severity === 'warning') {
+        toast.warning(validationResult.message);
+      }
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem");
+      console.error(error);
+    } finally {
+      setIsCompressing(false);
     }
   };
 
@@ -139,14 +167,22 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="banner_image">Imagem do Banner *</Label>
-            <Input 
-              id="banner_image" 
-              name="banner_image" 
-              type="file" 
-              accept="image/jpeg,image/jpg,image/png,image/webp"
-              onChange={handleFileChange}
-              required 
-            />
+            <div className="relative">
+              <Input 
+                id="banner_image" 
+                name="banner_image" 
+                type="file" 
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={handleFileChange}
+                required 
+                disabled={isCompressing}
+              />
+              {isCompressing && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                </div>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
               {formatDimensionsHint(IMAGE_REQUIREMENTS.storeBanner)}
             </p>
@@ -185,7 +221,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
             </Button>
             <Button 
               type="submit" 
-              disabled={isLoading || (validation?.severity === 'error')}
+              disabled={isLoading || isCompressing || (validation?.severity === 'error')}
             >
               {isLoading ? "Adicionando..." : "Adicionar"}
             </Button>

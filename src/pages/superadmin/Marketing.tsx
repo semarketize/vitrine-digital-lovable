@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
@@ -75,36 +76,84 @@ export default function SuperAdminMarketing() {
   const [popupTargetType, setPopupTargetType] = useState<string>("all");
   const [popupSelectedStates, setPopupSelectedStates] = useState<string[]>([]);
   const [popupSelectedCities, setPopupSelectedCities] = useState<string[]>([]);
+  
+  // Compression states
+  const [isCompressingBanner, setIsCompressingBanner] = useState(false);
+  const [isCompressingPopup, setIsCompressingPopup] = useState(false);
 
-  // Handle banner file selection with validation
+  // Handle banner file selection with compression and validation
   const handleBannerFileChange = async (file: File | null) => {
-    setBannerFile(file);
-    if (file) {
-      const result = await validateImage(file, IMAGE_REQUIREMENTS.marketingBanner);
+    if (!file) {
+      setBannerFile(null);
+      setBannerValidation(null);
+      return;
+    }
+    
+    setIsCompressingBanner(true);
+    const toastId = toast.loading("Otimizando imagem...");
+    
+    try {
+      const compressionResult = await compressImage(file, 'banner');
+      setBannerFile(compressionResult.file);
+      
+      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.marketingBanner);
       setBannerValidation(result);
+      
+      toast.dismiss(toastId);
+      
+      if (compressionResult.savings > 0) {
+        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+      }
+      
       if (result.severity === 'error') {
         toast.error(result.message);
       } else if (result.severity === 'warning') {
         toast.warning(result.message);
       }
-    } else {
-      setBannerValidation(null);
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem");
+      console.error(error);
+    } finally {
+      setIsCompressingBanner(false);
     }
   };
 
-  // Handle popup file selection with validation
+  // Handle popup file selection with compression and validation
   const handlePopupFileChange = async (file: File | null) => {
-    setPopupFile(file);
-    if (file) {
-      const result = await validateImage(file, IMAGE_REQUIREMENTS.marketingPopup);
+    if (!file) {
+      setPopupFile(null);
+      setPopupValidation(null);
+      return;
+    }
+    
+    setIsCompressingPopup(true);
+    const toastId = toast.loading("Otimizando imagem...");
+    
+    try {
+      const compressionResult = await compressImage(file, 'popup');
+      setPopupFile(compressionResult.file);
+      
+      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.marketingPopup);
       setPopupValidation(result);
+      
+      toast.dismiss(toastId);
+      
+      if (compressionResult.savings > 0) {
+        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+      }
+      
       if (result.severity === 'error') {
         toast.error(result.message);
       } else if (result.severity === 'warning') {
         toast.warning(result.message);
       }
-    } else {
-      setPopupValidation(null);
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem");
+      console.error(error);
+    } finally {
+      setIsCompressingPopup(false);
     }
   };
 

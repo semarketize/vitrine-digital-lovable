@@ -11,11 +11,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2 } from "lucide-react";
+import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { ProductVariantsManager } from "./ProductVariantsManager";
 import { AttributeType } from "./VariantAttributeTypeDialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
 interface ProductDialogProps {
   open: boolean;
@@ -133,21 +134,19 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     }
   }, [product, existingVariants]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isCompressing, setIsCompressing] = useState(false);
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    // Validate file size and type
-    const maxSize = 5 * 1024 * 1024; // 5MB
     const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
     
     const validFiles: File[] = [];
     const errors: string[] = [];
 
     files.forEach((file) => {
-      if (file.size > maxSize) {
-        errors.push(`${file.name}: Tamanho máximo 5MB`);
-      } else if (!allowedTypes.includes(file.type)) {
+      if (!allowedTypes.includes(file.type)) {
         errors.push(`${file.name}: Formato inválido (use JPG, PNG ou WEBP)`);
       } else {
         validFiles.push(file);
@@ -163,15 +162,47 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       return;
     }
 
-    setImageFiles((prev) => [...prev, ...validFiles]);
-    
-    validFiles.forEach((file) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreviews((prev) => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
+    setIsCompressing(true);
+    const toastId = toast.loading(`Otimizando ${validFiles.length} imagem(ns)...`);
+
+    try {
+      const compressedFiles: File[] = [];
+      let totalOriginal = 0;
+      let totalCompressed = 0;
+
+      for (const file of validFiles) {
+        const result = await compressImage(file, 'product');
+        compressedFiles.push(result.file);
+        totalOriginal += result.originalSize;
+        totalCompressed += result.compressedSize;
+
+        // Generate preview for compressed file
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setImagePreviews((prev) => [...prev, reader.result as string]);
+        };
+        reader.readAsDataURL(result.file);
+      }
+
+      setImageFiles((prev) => [...prev, ...compressedFiles]);
+
+      const savings = totalOriginal > 0 
+        ? Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100)
+        : 0;
+
+      toast.dismiss(toastId);
+      if (savings > 0) {
+        toast.success(`✓ Imagens otimizadas: ${formatFileSize(totalOriginal)} → ${formatFileSize(totalCompressed)} (${savings}% menor)`);
+      } else {
+        toast.success(`✓ ${validFiles.length} imagem(ns) adicionada(s)`);
+      }
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagens");
+      console.error(error);
+    } finally {
+      setIsCompressing(false);
+    }
 
     e.target.value = "";
   };

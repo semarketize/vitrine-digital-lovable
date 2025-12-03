@@ -30,7 +30,7 @@ export const IMAGE_REQUIREMENTS = {
     minHeight: 200,
     aspectRatio: 3, // 3:1
     aspectRatioTolerance: 0.3,
-    maxSizeBytes: 5 * 1024 * 1024, // 5MB
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   marketingPopup: {
     recommendedWidth: 600,
@@ -46,7 +46,7 @@ export const IMAGE_REQUIREMENTS = {
     minHeight: 200,
     aspectRatio: 3, // 3:1
     aspectRatioTolerance: 0.3,
-    maxSizeBytes: 5 * 1024 * 1024, // 5MB
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   productImage: {
     recommendedWidth: 800,
@@ -55,7 +55,7 @@ export const IMAGE_REQUIREMENTS = {
     minHeight: 400,
     aspectRatio: 1, // 1:1
     aspectRatioTolerance: 0.5,
-    maxSizeBytes: 5 * 1024 * 1024, // 5MB
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   storeLogo: {
     recommendedWidth: 400,
