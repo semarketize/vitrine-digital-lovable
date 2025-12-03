@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { SetupChecklist } from "@/components/admin/SetupChecklist";
 import { QuickSetupWizard } from "@/components/admin/QuickSetupWizard";
@@ -16,6 +16,7 @@ import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 import { Progress } from "@/components/ui/progress";
 import { motion, type Variants } from "framer-motion";
 import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/components/ui/animated-checkmark";
+import { CelebrationModal } from "@/components/ui/confetti-celebration";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -48,6 +49,8 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [newOrdersCount, setNewOrdersCount] = useState(0);
   const [dateRange, setDateRange] = useState("30");
+  const [showCelebration, setShowCelebration] = useState(false);
+  const celebrationShownRef = useRef(false);
 
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -143,6 +146,20 @@ const Dashboard = () => {
   const isNewStore = !orders || orders.length === 0;
   const hasCompletedSetup = setupStatus?.completionPercentage === 100;
 
+  // Show celebration when setup is completed for the first time
+  useEffect(() => {
+    if (hasCompletedSetup && !celebrationShownRef.current && store?.id) {
+      const celebrationKey = `celebration_shown_${store.id}`;
+      const alreadyShown = localStorage.getItem(celebrationKey);
+      
+      if (!alreadyShown) {
+        setShowCelebration(true);
+        localStorage.setItem(celebrationKey, 'true');
+        celebrationShownRef.current = true;
+      }
+    }
+  }, [hasCompletedSetup, store?.id]);
+
   // Sales chart data
   const salesChartData = orders
     ?.filter(o => o.status === "converted")
@@ -192,6 +209,12 @@ const Dashboard = () => {
         title="Dashboard - Admin"
         description="Visão geral das suas vendas e métricas"
         noindex={true}
+      />
+      
+      {/* Celebration Modal when setup is complete */}
+      <CelebrationModal 
+        show={showCelebration} 
+        onClose={() => setShowCelebration(false)} 
       />
       
       {/* Quick Setup Wizard for new stores */}
