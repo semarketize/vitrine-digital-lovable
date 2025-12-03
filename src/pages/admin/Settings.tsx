@@ -17,6 +17,7 @@ import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
 import { cn, generateCitySlug } from "@/lib/utils";
 import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -386,14 +387,6 @@ const Settings = () => {
 
     const file = e.target.files[0];
     
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast.error("Imagem muito grande. Tamanho máximo: 5MB");
-      e.target.value = "";
-      return;
-    }
-
     // Validate file type
     const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
     if (!allowedTypes.includes(file.type)) {
@@ -402,39 +395,52 @@ const Settings = () => {
       return;
     }
 
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${store.id}-${Date.now()}.${fileExt}`;
-
     setIsSaving(true);
-    toast.loading("Fazendo upload do logo...");
+    const toastId = toast.loading("Otimizando e fazendo upload do logo...");
 
-    const { error: uploadError } = await supabase.storage
-      .from('store-logos')
-      .upload(fileName, file, { upsert: true });
+    try {
+      // Compress image
+      const compressionResult = await compressImage(file, 'logo');
+      const compressedFile = compressionResult.file;
+      
+      const fileName = `${store.id}-${Date.now()}.webp`;
 
-    if (uploadError) {
-      toast.dismiss();
-      toast.error("Erro ao fazer upload: " + uploadError.message);
-      setIsSaving(false);
-      return;
-    }
+      const { error: uploadError } = await supabase.storage
+        .from('store-logos')
+        .upload(fileName, compressedFile, { upsert: true });
 
-    const { data: { publicUrl } } = supabase.storage
-      .from('store-logos')
-      .getPublicUrl(fileName);
+      if (uploadError) {
+        toast.dismiss(toastId);
+        toast.error("Erro ao fazer upload: " + uploadError.message);
+        setIsSaving(false);
+        return;
+      }
 
-    const { error } = await supabase
-      .from("stores")
-      .update({ logo_url: publicUrl })
-      .eq("id", store.id);
+      const { data: { publicUrl } } = supabase.storage
+        .from('store-logos')
+        .getPublicUrl(fileName);
 
-    toast.dismiss();
-    
-    if (error) {
-      toast.error("Erro ao atualizar logo: " + error.message);
-    } else {
-      toast.success("Logo atualizado com sucesso!");
-      refetchStore();
+      const { error } = await supabase
+        .from("stores")
+        .update({ logo_url: publicUrl })
+        .eq("id", store.id);
+
+      toast.dismiss(toastId);
+      
+      if (error) {
+        toast.error("Erro ao atualizar logo: " + error.message);
+      } else {
+        if (compressionResult.savings > 0) {
+          toast.success(`✓ Logo otimizado: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+        } else {
+          toast.success("Logo atualizado com sucesso!");
+        }
+        refetchStore();
+      }
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem");
+      console.error(error);
     }
 
     setIsSaving(false);
