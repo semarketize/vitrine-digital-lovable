@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -53,6 +53,14 @@ export default function SuperAdminMarketing() {
   const [selectedPopup, setSelectedPopup] = useState<any>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [popupFile, setPopupFile] = useState<File | null>(null);
+  
+  // Banner preview state
+  const [bannerPreview, setBannerPreview] = useState({ title: "", imageUrl: "", linkUrl: "" });
+  const [bannerFilePreview, setBannerFilePreview] = useState<string | null>(null);
+  
+  // Popup preview state
+  const [popupPreview, setPopupPreview] = useState({ title: "", content: "", buttonText: "Entendi", imageUrl: "" });
+  const [popupFilePreview, setPopupFilePreview] = useState<string | null>(null);
   
   // Geo-targeting state for banners
   const [targetType, setTargetType] = useState<string>("all");
@@ -118,31 +126,66 @@ export default function SuperAdminMarketing() {
     },
   });
 
-  // Reset geo-targeting when banner changes
+  // Reset geo-targeting and preview when banner changes
   useEffect(() => {
     if (selectedBanner) {
       setTargetType(selectedBanner.target_type || "all");
       setSelectedStates(selectedBanner.target_states || []);
       setSelectedCities(selectedBanner.target_cities || []);
+      setBannerPreview({
+        title: selectedBanner.title || "",
+        imageUrl: selectedBanner.image_url || "",
+        linkUrl: selectedBanner.link_url || ""
+      });
     } else {
       setTargetType("all");
       setSelectedStates([]);
       setSelectedCities([]);
+      setBannerPreview({ title: "", imageUrl: "", linkUrl: "" });
+      setBannerFilePreview(null);
     }
   }, [selectedBanner]);
 
-  // Reset geo-targeting when popup changes
+  // Reset geo-targeting and preview when popup changes
   useEffect(() => {
     if (selectedPopup) {
       setPopupTargetType(selectedPopup.target_type || "all");
       setPopupSelectedStates(selectedPopup.target_states || []);
       setPopupSelectedCities(selectedPopup.target_cities || []);
+      setPopupPreview({
+        title: selectedPopup.title || "",
+        content: selectedPopup.content || "",
+        buttonText: selectedPopup.button_text || "Entendi",
+        imageUrl: selectedPopup.image_url || ""
+      });
     } else {
       setPopupTargetType("all");
       setPopupSelectedStates([]);
       setPopupSelectedCities([]);
+      setPopupPreview({ title: "", content: "", buttonText: "Entendi", imageUrl: "" });
+      setPopupFilePreview(null);
     }
   }, [selectedPopup]);
+
+  // Handle banner file preview
+  useEffect(() => {
+    if (bannerFile) {
+      const url = URL.createObjectURL(bannerFile);
+      setBannerFilePreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setBannerFilePreview(null);
+  }, [bannerFile]);
+
+  // Handle popup file preview
+  useEffect(() => {
+    if (popupFile) {
+      const url = URL.createObjectURL(popupFile);
+      setPopupFilePreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setPopupFilePreview(null);
+  }, [popupFile]);
 
   // Upload image mutation
   const uploadImage = async (file: File, bucket: string) => {
@@ -357,50 +400,60 @@ export default function SuperAdminMarketing() {
                   Novo Banner
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{selectedBanner?.id ? "Editar" : "Novo"} Banner</DialogTitle>
                 </DialogHeader>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    const startDate = formData.get("start_date") as string;
-                    const endDate = formData.get("end_date") as string;
-                    saveBannerMutation.mutate({
-                      id: selectedBanner?.id,
-                      title: formData.get("title"),
-                      link_url: formData.get("link_url"),
-                      position: formData.get("position"),
-                      display_order: Number(formData.get("display_order")),
-                      is_active: formData.get("is_active") === "on",
-                      image_url: selectedBanner?.image_url,
-                      start_date: startDate ? new Date(startDate).toISOString() : null,
-                      end_date: endDate ? new Date(endDate).toISOString() : null,
-                    });
-                  }}
-                  className="space-y-4"
-                >
-                  <div>
-                    <Label htmlFor="title">Título</Label>
-                    <Input id="title" name="title" defaultValue={selectedBanner?.title} required />
-                  </div>
-                  <div>
-                    <Label htmlFor="image">Imagem</Label>
-                    <Input
-                      id="image"
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
-                    />
-                    {selectedBanner?.image_url && !bannerFile && (
-                      <img src={selectedBanner.image_url} alt="Preview" className="mt-2 h-24 rounded" />
-                    )}
-                  </div>
-                  <div>
-                    <Label htmlFor="link_url">Link (opcional)</Label>
-                    <Input id="link_url" name="link_url" defaultValue={selectedBanner?.link_url} />
-                  </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <form
+                    id="banner-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const formData = new FormData(e.currentTarget);
+                      const startDate = formData.get("start_date") as string;
+                      const endDate = formData.get("end_date") as string;
+                      saveBannerMutation.mutate({
+                        id: selectedBanner?.id,
+                        title: formData.get("title"),
+                        link_url: formData.get("link_url"),
+                        position: formData.get("position"),
+                        display_order: Number(formData.get("display_order")),
+                        is_active: formData.get("is_active") === "on",
+                        image_url: selectedBanner?.image_url,
+                        start_date: startDate ? new Date(startDate).toISOString() : null,
+                        end_date: endDate ? new Date(endDate).toISOString() : null,
+                      });
+                    }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <Label htmlFor="title">Título</Label>
+                      <Input 
+                        id="title" 
+                        name="title" 
+                        value={bannerPreview.title}
+                        onChange={(e) => setBannerPreview(prev => ({ ...prev, title: e.target.value }))}
+                        required 
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="image">Imagem</Label>
+                      <Input
+                        id="image"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setBannerFile(e.target.files?.[0] || null)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="link_url">Link (opcional)</Label>
+                      <Input 
+                        id="link_url" 
+                        name="link_url" 
+                        value={bannerPreview.linkUrl}
+                        onChange={(e) => setBannerPreview(prev => ({ ...prev, linkUrl: e.target.value }))}
+                      />
+                    </div>
                   <div>
                     <Label htmlFor="position">Onde exibir</Label>
                     <Select name="position" defaultValue={selectedBanner?.position || "marketplace"}>
@@ -545,7 +598,41 @@ export default function SuperAdminMarketing() {
                   <Button type="submit" className="w-full" disabled={saveBannerMutation.isPending}>
                     {saveBannerMutation.isPending ? "Salvando..." : "Salvar Banner"}
                   </Button>
-                </form>
+                  </form>
+
+                  {/* Banner Preview */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <Eye className="h-4 w-4" />
+                      Preview em tempo real
+                    </div>
+                    <div className="border rounded-lg overflow-hidden bg-muted/20">
+                      {(bannerFilePreview || bannerPreview.imageUrl) ? (
+                        <div className="relative">
+                          <img 
+                            src={bannerFilePreview || bannerPreview.imageUrl} 
+                            alt="Preview do banner"
+                            className="w-full h-48 object-cover"
+                          />
+                          {bannerPreview.title && (
+                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                              <p className="text-white font-medium truncate">{bannerPreview.title}</p>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="h-48 flex flex-col items-center justify-center text-muted-foreground gap-2">
+                          <ImageIcon className="h-12 w-12" />
+                          <p className="text-sm">Selecione uma imagem</p>
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p><strong>Título:</strong> {bannerPreview.title || "Não definido"}</p>
+                      <p><strong>Link:</strong> {bannerPreview.linkUrl || "Sem link"}</p>
+                    </div>
+                  </div>
+                </div>
               </DialogContent>
             </Dialog>
           </div>
@@ -620,205 +707,259 @@ export default function SuperAdminMarketing() {
                   Novo Pop-up
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{selectedPopup?.id ? "Editar" : "Novo"} Pop-up</DialogTitle>
                 </DialogHeader>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    const startDate = formData.get("popup_start_date") as string;
-                    const endDate = formData.get("popup_end_date") as string;
-                    savePopupMutation.mutate({
-                      id: selectedPopup?.id,
-                      title: formData.get("title"),
-                      content: formData.get("content"),
-                      button_text: formData.get("button_text"),
-                      button_url: formData.get("button_url"),
-                      position: formData.get("position"),
-                      display_frequency: formData.get("display_frequency"),
-                      is_active: formData.get("is_active") === "on",
-                      image_url: selectedPopup?.image_url,
-                      start_date: startDate ? new Date(startDate).toISOString() : null,
-                      end_date: endDate ? new Date(endDate).toISOString() : null,
-                    });
-                  }}
-                  className="space-y-4"
-                >
-                  <div>
-                    <Label htmlFor="popup-title">Título</Label>
-                    <Input id="popup-title" name="title" defaultValue={selectedPopup?.title} required />
-                  </div>
-                  <div>
-                    <Label htmlFor="content">Conteúdo</Label>
-                    <Textarea id="content" name="content" defaultValue={selectedPopup?.content} required />
-                  </div>
-                  <div>
-                    <Label htmlFor="popup-image">Imagem (opcional)</Label>
-                    <Input
-                      id="popup-image"
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="button_text">Texto do Botão</Label>
-                    <Input id="button_text" name="button_text" defaultValue={selectedPopup?.button_text || "Entendi"} />
-                  </div>
-                  <div>
-                    <Label htmlFor="button_url">Link do Botão (opcional)</Label>
-                    <Input id="button_url" name="button_url" defaultValue={selectedPopup?.button_url} />
-                  </div>
-                  <div>
-                    <Label htmlFor="popup-position">Onde exibir</Label>
-                    <Select name="position" defaultValue={selectedPopup?.position || "marketplace"}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="marketplace">Marketplace</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="both">Ambos</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="display_frequency">Frequência</Label>
-                    <Select name="display_frequency" defaultValue={selectedPopup?.display_frequency || "once"}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="once">Uma vez</SelectItem>
-                        <SelectItem value="session">Por sessão</SelectItem>
-                        <SelectItem value="always">Sempre</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <form
+                    id="popup-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const formData = new FormData(e.currentTarget);
+                      const startDate = formData.get("popup_start_date") as string;
+                      const endDate = formData.get("popup_end_date") as string;
+                      savePopupMutation.mutate({
+                        id: selectedPopup?.id,
+                        title: formData.get("title"),
+                        content: formData.get("content"),
+                        button_text: formData.get("button_text"),
+                        button_url: formData.get("button_url"),
+                        position: formData.get("position"),
+                        display_frequency: formData.get("display_frequency"),
+                        is_active: formData.get("is_active") === "on",
+                        image_url: selectedPopup?.image_url,
+                        start_date: startDate ? new Date(startDate).toISOString() : null,
+                        end_date: endDate ? new Date(endDate).toISOString() : null,
+                      });
+                    }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <Label htmlFor="popup-title">Título</Label>
+                      <Input 
+                        id="popup-title" 
+                        name="title" 
+                        value={popupPreview.title}
+                        onChange={(e) => setPopupPreview(prev => ({ ...prev, title: e.target.value }))}
+                        required 
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="content">Conteúdo</Label>
+                      <Textarea 
+                        id="content" 
+                        name="content" 
+                        value={popupPreview.content}
+                        onChange={(e) => setPopupPreview(prev => ({ ...prev, content: e.target.value }))}
+                        required 
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="popup-image">Imagem (opcional)</Label>
+                      <Input
+                        id="popup-image"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setPopupFile(e.target.files?.[0] || null)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="button_text">Texto do Botão</Label>
+                      <Input 
+                        id="button_text" 
+                        name="button_text" 
+                        value={popupPreview.buttonText}
+                        onChange={(e) => setPopupPreview(prev => ({ ...prev, buttonText: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="button_url">Link do Botão (opcional)</Label>
+                      <Input id="button_url" name="button_url" defaultValue={selectedPopup?.button_url} />
+                    </div>
+                    <div>
+                      <Label htmlFor="popup-position">Onde exibir</Label>
+                      <Select name="position" defaultValue={selectedPopup?.position || "marketplace"}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="marketplace">Marketplace</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="both">Ambos</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="display_frequency">Frequência</Label>
+                      <Select name="display_frequency" defaultValue={selectedPopup?.display_frequency || "once"}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="once">Uma vez</SelectItem>
+                          <SelectItem value="session">Por sessão</SelectItem>
+                          <SelectItem value="always">Sempre</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                  {/* Date Range Section for Popups */}
-                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
-                    <Label className="text-base font-medium">Período de Vigência</Label>
-                    <p className="text-xs text-muted-foreground">Deixe em branco para exibir indefinidamente</p>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="popup_start_date" className="text-sm">Data de início</Label>
-                        <Input
-                          id="popup_start_date"
-                          name="popup_start_date"
-                          type="datetime-local"
-                          defaultValue={selectedPopup?.start_date ? new Date(selectedPopup.start_date).toISOString().slice(0, 16) : ""}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="popup_end_date" className="text-sm">Data de término</Label>
-                        <Input
-                          id="popup_end_date"
-                          name="popup_end_date"
-                          type="datetime-local"
-                          defaultValue={selectedPopup?.end_date ? new Date(selectedPopup.end_date).toISOString().slice(0, 16) : ""}
-                        />
+                    {/* Date Range Section for Popups */}
+                    <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                      <Label className="text-base font-medium">Período de Vigência</Label>
+                      <p className="text-xs text-muted-foreground">Deixe em branco para exibir indefinidamente</p>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="popup_start_date" className="text-sm">Data de início</Label>
+                          <Input
+                            id="popup_start_date"
+                            name="popup_start_date"
+                            type="datetime-local"
+                            defaultValue={selectedPopup?.start_date ? new Date(selectedPopup.start_date).toISOString().slice(0, 16) : ""}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="popup_end_date" className="text-sm">Data de término</Label>
+                          <Input
+                            id="popup_end_date"
+                            name="popup_end_date"
+                            type="datetime-local"
+                            defaultValue={selectedPopup?.end_date ? new Date(selectedPopup.end_date).toISOString().slice(0, 16) : ""}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Geo-Targeting Section for Popups */}
-                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
-                    <Label className="text-base font-medium">Segmentação Geográfica</Label>
-                    <RadioGroup value={popupTargetType} onValueChange={setPopupTargetType} className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="all" id="popup-geo-all" />
-                        <Label htmlFor="popup-geo-all" className="flex items-center gap-2 cursor-pointer">
-                          <Globe className="h-4 w-4" /> Geral (todos veem)
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="state" id="popup-geo-state" />
-                        <Label htmlFor="popup-geo-state" className="flex items-center gap-2 cursor-pointer">
-                          <Map className="h-4 w-4" /> Por Estado
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="city" id="popup-geo-city" />
-                        <Label htmlFor="popup-geo-city" className="flex items-center gap-2 cursor-pointer">
-                          <MapPin className="h-4 w-4" /> Por Cidade
-                        </Label>
-                      </div>
-                    </RadioGroup>
+                    {/* Geo-Targeting Section for Popups */}
+                    <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                      <Label className="text-base font-medium">Segmentação Geográfica</Label>
+                      <RadioGroup value={popupTargetType} onValueChange={setPopupTargetType} className="space-y-2">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="all" id="popup-geo-all" />
+                          <Label htmlFor="popup-geo-all" className="flex items-center gap-2 cursor-pointer">
+                            <Globe className="h-4 w-4" /> Geral (todos veem)
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="state" id="popup-geo-state" />
+                          <Label htmlFor="popup-geo-state" className="flex items-center gap-2 cursor-pointer">
+                            <Map className="h-4 w-4" /> Por Estado
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="city" id="popup-geo-city" />
+                          <Label htmlFor="popup-geo-city" className="flex items-center gap-2 cursor-pointer">
+                            <MapPin className="h-4 w-4" /> Por Cidade
+                          </Label>
+                        </div>
+                      </RadioGroup>
 
-                    {/* State Selection */}
-                    {popupTargetType === "state" && (
-                      <div className="space-y-2">
-                        <Label className="text-sm text-muted-foreground">Selecione os estados:</Label>
-                        <ScrollArea className="h-48 border rounded-md p-3">
-                          <div className="grid grid-cols-2 gap-2">
-                            {BRAZILIAN_STATES.map((state) => (
-                              <div key={state.value} className="flex items-center space-x-2">
-                                <Checkbox
-                                  id={`popup-state-${state.value}`}
-                                  checked={popupSelectedStates.includes(state.value)}
-                                  onCheckedChange={() => togglePopupState(state.value)}
-                                />
-                                <Label htmlFor={`popup-state-${state.value}`} className="text-sm cursor-pointer">
-                                  {state.label} ({state.value})
-                                </Label>
-                              </div>
-                            ))}
-                          </div>
-                        </ScrollArea>
-                        {popupSelectedStates.length > 0 && (
-                          <p className="text-xs text-muted-foreground">
-                            {popupSelectedStates.length} estado{popupSelectedStates.length !== 1 ? "s" : ""} selecionado{popupSelectedStates.length !== 1 ? "s" : ""}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {/* City Selection */}
-                    {popupTargetType === "city" && (
-                      <div className="space-y-2">
-                        <Label className="text-sm text-muted-foreground">Selecione as cidades:</Label>
-                        {cities && cities.length > 0 ? (
+                      {/* State Selection */}
+                      {popupTargetType === "state" && (
+                        <div className="space-y-2">
+                          <Label className="text-sm text-muted-foreground">Selecione os estados:</Label>
                           <ScrollArea className="h-48 border rounded-md p-3">
-                            <div className="space-y-2">
-                              {cities.map((city) => (
-                                <div key={city.id} className="flex items-center space-x-2">
+                            <div className="grid grid-cols-2 gap-2">
+                              {BRAZILIAN_STATES.map((state) => (
+                                <div key={state.value} className="flex items-center space-x-2">
                                   <Checkbox
-                                    id={`popup-city-${city.slug}`}
-                                    checked={popupSelectedCities.includes(city.slug)}
-                                    onCheckedChange={() => togglePopupCity(city.slug)}
+                                    id={`popup-state-${state.value}`}
+                                    checked={popupSelectedStates.includes(state.value)}
+                                    onCheckedChange={() => togglePopupState(state.value)}
                                   />
-                                  <Label htmlFor={`popup-city-${city.slug}`} className="text-sm cursor-pointer">
-                                    {city.name} {city.state && `(${city.state})`}
+                                  <Label htmlFor={`popup-state-${state.value}`} className="text-sm cursor-pointer">
+                                    {state.label} ({state.value})
                                   </Label>
                                 </div>
                               ))}
                             </div>
                           </ScrollArea>
-                        ) : (
-                          <p className="text-sm text-muted-foreground p-3 border rounded-md">
-                            Nenhuma cidade cadastrada com lojas ativas.
-                          </p>
-                        )}
-                        {popupSelectedCities.length > 0 && (
-                          <p className="text-xs text-muted-foreground">
-                            {popupSelectedCities.length} cidade{popupSelectedCities.length !== 1 ? "s" : ""} selecionada{popupSelectedCities.length !== 1 ? "s" : ""}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                          {popupSelectedStates.length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              {popupSelectedStates.length} estado{popupSelectedStates.length !== 1 ? "s" : ""} selecionado{popupSelectedStates.length !== 1 ? "s" : ""}
+                            </p>
+                          )}
+                        </div>
+                      )}
 
-                  <div className="flex items-center space-x-2">
-                    <Switch id="popup-active" name="is_active" defaultChecked={selectedPopup?.is_active !== false} />
-                    <Label htmlFor="popup-active">Ativo</Label>
+                      {/* City Selection */}
+                      {popupTargetType === "city" && (
+                        <div className="space-y-2">
+                          <Label className="text-sm text-muted-foreground">Selecione as cidades:</Label>
+                          {cities && cities.length > 0 ? (
+                            <ScrollArea className="h-48 border rounded-md p-3">
+                              <div className="space-y-2">
+                                {cities.map((city) => (
+                                  <div key={city.id} className="flex items-center space-x-2">
+                                    <Checkbox
+                                      id={`popup-city-${city.slug}`}
+                                      checked={popupSelectedCities.includes(city.slug)}
+                                      onCheckedChange={() => togglePopupCity(city.slug)}
+                                    />
+                                    <Label htmlFor={`popup-city-${city.slug}`} className="text-sm cursor-pointer">
+                                      {city.name} {city.state && `(${city.state})`}
+                                    </Label>
+                                  </div>
+                                ))}
+                              </div>
+                            </ScrollArea>
+                          ) : (
+                            <p className="text-sm text-muted-foreground p-3 border rounded-md">
+                              Nenhuma cidade cadastrada com lojas ativas.
+                            </p>
+                          )}
+                          {popupSelectedCities.length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              {popupSelectedCities.length} cidade{popupSelectedCities.length !== 1 ? "s" : ""} selecionada{popupSelectedCities.length !== 1 ? "s" : ""}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Switch id="popup-active" name="is_active" defaultChecked={selectedPopup?.is_active !== false} />
+                      <Label htmlFor="popup-active">Ativo</Label>
+                    </div>
+                    <Button type="submit" className="w-full" disabled={savePopupMutation.isPending}>
+                      {savePopupMutation.isPending ? "Salvando..." : "Salvar Pop-up"}
+                    </Button>
+                  </form>
+
+                  {/* Popup Preview */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                      <Eye className="h-4 w-4" />
+                      Preview em tempo real
+                    </div>
+                    <div className="border rounded-lg overflow-hidden bg-background shadow-lg">
+                      <div className="p-4 border-b flex items-center justify-between bg-muted/30">
+                        <span className="text-xs text-muted-foreground">Simulação do Pop-up</span>
+                        <X className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <div className="p-6 space-y-4">
+                        {(popupFilePreview || popupPreview.imageUrl) && (
+                          <img 
+                            src={popupFilePreview || popupPreview.imageUrl} 
+                            alt="Preview"
+                            className="w-full h-32 object-cover rounded"
+                          />
+                        )}
+                        <div className="space-y-2">
+                          <h3 className="font-semibold text-lg">
+                            {popupPreview.title || "Título do pop-up"}
+                          </h3>
+                          <p className="text-muted-foreground text-sm">
+                            {popupPreview.content || "Conteúdo do pop-up aparecerá aqui..."}
+                          </p>
+                        </div>
+                        <Button className="w-full" size="sm">
+                          {popupPreview.buttonText || "Entendi"}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={savePopupMutation.isPending}>
-                    {savePopupMutation.isPending ? "Salvando..." : "Salvar Pop-up"}
-                  </Button>
-                </form>
+                </div>
               </DialogContent>
             </Dialog>
           </div>
