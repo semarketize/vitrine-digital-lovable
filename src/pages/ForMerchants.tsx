@@ -488,9 +488,9 @@ export default function ForMerchants() {
                     </div>
                   </motion.div>
 
-                  {/* Alcance mais Clientes - Esquerda (um pouco acima do centro) */}
+                  {/* Alcance mais Clientes - Esquerda (fora do círculo) */}
                   <motion.div
-                    className="absolute bottom-[35%] left-0 -translate-x-[45%]"
+                    className="absolute bottom-[30%] left-0 -translate-x-[85%]"
                     animate={{ y: [0, -5, 0] }}
                     transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.4 }}
                   >
