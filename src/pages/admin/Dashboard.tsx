@@ -1,9 +1,9 @@
-import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package, BarChart3 } from "lucide-react";
+import { Calendar, Copy, DollarSign, FileText, TrendingUp, Bell, Package, BarChart3, Rocket, Store, Tag, Settings, ExternalLink, Sparkles, Target, ArrowRight, ShoppingBag, MapPin, Truck, CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { SEOHead } from "@/components/SEOHead";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { SetupChecklist } from "@/components/admin/SetupChecklist";
 import { QuickSetupWizard } from "@/components/admin/QuickSetupWizard";
 import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
+import { Progress } from "@/components/ui/progress";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -108,6 +109,10 @@ const Dashboard = () => {
   const pendingValue = orders?.filter(o => o.status === "pending").reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
   const avgTicket = orders?.filter(o => o.status === "converted").length ? totalRevenue / orders.filter(o => o.status === "converted").length : 0;
   const conversionRate = orders?.length ? (orders.filter(o => o.status === "converted").length / orders.length) * 100 : 0;
+  
+  // Check if this is a new store (no orders yet)
+  const isNewStore = !orders || orders.length === 0;
+  const hasCompletedSetup = setupStatus?.completionPercentage === 100;
 
   // Sales chart data
   const salesChartData = orders
@@ -219,170 +224,385 @@ const Dashboard = () => {
           <LoadingCard />
           <LoadingCard />
         </div>
+      ) : isNewStore ? (
+        /* ========== ADAPTIVE DASHBOARD FOR NEW STORES ========== */
+        <div className="space-y-6">
+          {/* Welcome Hero Card */}
+          <Card className="border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/10 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2 text-primary mb-2">
+                <Rocket className="w-5 h-5" />
+                <span className="text-sm font-medium">Sua loja está quase pronta!</span>
+              </div>
+              <CardTitle className="text-xl sm:text-2xl">
+                Vamos configurar tudo para você começar a vender
+              </CardTitle>
+              <CardDescription className="text-base">
+                Complete os passos abaixo para sua loja aparecer no marketplace e começar a receber pedidos.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-4 mt-2">
+                <Progress value={setupStatus?.completionPercentage || 0} className="flex-1 h-2" />
+                <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
+                  {setupStatus?.completionPercentage || 0}% completo
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Quick Actions Grid */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card 
+              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 ${setupStatus?.hasProducts ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
+              onClick={() => navigate("/admin/products")}
+            >
+              <CardContent className="pt-6">
+                <div className="flex items-start justify-between mb-3">
+                  <div className={`p-2 rounded-lg ${setupStatus?.hasProducts ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
+                    <ShoppingBag className="w-5 h-5" />
+                  </div>
+                  {setupStatus?.hasProducts ? (
+                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  ) : (
+                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                  )}
+                </div>
+                <h3 className="font-semibold mb-1">Adicionar Produtos</h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {setupStatus?.hasProducts 
+                    ? "Seus produtos já estão cadastrados" 
+                    : "Cadastre seu primeiro produto para começar"}
+                </p>
+                <Button variant="ghost" size="sm" className="gap-1 p-0 h-auto text-primary">
+                  {setupStatus?.hasProducts ? "Gerenciar" : "Começar"} <ArrowRight className="w-3 h-3" />
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card 
+              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 ${setupStatus?.hasLocation ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
+              onClick={() => navigate("/admin/settings")}
+            >
+              <CardContent className="pt-6">
+                <div className="flex items-start justify-between mb-3">
+                  <div className={`p-2 rounded-lg ${setupStatus?.hasLocation ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  {setupStatus?.hasLocation ? (
+                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  ) : (
+                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                  )}
+                </div>
+                <h3 className="font-semibold mb-1">Configurar Localização</h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {setupStatus?.hasLocation 
+                    ? "Sua cidade está configurada" 
+                    : "Defina sua cidade para aparecer no marketplace"}
+                </p>
+                <Button variant="ghost" size="sm" className="gap-1 p-0 h-auto text-primary">
+                  {setupStatus?.hasLocation ? "Editar" : "Configurar"} <ArrowRight className="w-3 h-3" />
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card 
+              className={`cursor-pointer transition-all hover:shadow-md hover:border-primary/50 ${setupStatus?.hasDeliveryConfig ? 'border-green-500/50 bg-green-50/30' : 'border-amber-500/50 bg-amber-50/30'}`}
+              onClick={() => navigate("/admin/settings")}
+            >
+              <CardContent className="pt-6">
+                <div className="flex items-start justify-between mb-3">
+                  <div className={`p-2 rounded-lg ${setupStatus?.hasDeliveryConfig ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
+                    <Truck className="w-5 h-5" />
+                  </div>
+                  {setupStatus?.hasDeliveryConfig ? (
+                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  ) : (
+                    <span className="text-xs font-medium text-amber-600 bg-amber-100 px-2 py-1 rounded">Pendente</span>
+                  )}
+                </div>
+                <h3 className="font-semibold mb-1">Opções de Entrega</h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {setupStatus?.hasDeliveryConfig 
+                    ? "Entregas configuradas" 
+                    : "Configure frete ou retirada na loja"}
+                </p>
+                <Button variant="ghost" size="sm" className="gap-1 p-0 h-auto text-primary">
+                  {setupStatus?.hasDeliveryConfig ? "Editar" : "Configurar"} <ArrowRight className="w-3 h-3" />
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card 
+              className="cursor-pointer transition-all hover:shadow-md hover:border-primary/50 border-blue-500/30 bg-blue-50/30"
+              onClick={copyStoreLink}
+            >
+              <CardContent className="pt-6">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="p-2 rounded-lg bg-blue-100 text-blue-600">
+                    <ExternalLink className="w-5 h-5" />
+                  </div>
+                  <Sparkles className="w-5 h-5 text-blue-500" />
+                </div>
+                <h3 className="font-semibold mb-1">Compartilhar Loja</h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Copie o link da sua loja e envie para seus clientes
+                </p>
+                <Button variant="ghost" size="sm" className="gap-1 p-0 h-auto text-primary">
+                  Copiar Link <Copy className="w-3 h-3" />
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Tips Section */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Target className="w-4 h-4 text-primary" />
+                  Dicas para Começar
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <span className="text-sm font-bold text-primary">1</span>
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">Fotos de qualidade</p>
+                    <p className="text-xs text-muted-foreground">Produtos com boas fotos vendem até 3x mais</p>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <span className="text-sm font-bold text-primary">2</span>
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">Descrições completas</p>
+                    <p className="text-xs text-muted-foreground">Inclua tamanhos, cores e detalhes importantes</p>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <span className="text-sm font-bold text-primary">3</span>
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">Preços competitivos</p>
+                    <p className="text-xs text-muted-foreground">Pesquise a concorrência e ofereça valor justo</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-primary/30">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Tag className="w-4 h-4 text-primary" />
+                  Aumente suas Vendas
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div 
+                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                  onClick={() => navigate("/admin/coupons")}
+                >
+                  <Tag className="w-4 h-4 text-muted-foreground" />
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">Criar Cupom de Desconto</p>
+                    <p className="text-xs text-muted-foreground">Atraia novos clientes com promoções</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+                <div 
+                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                  onClick={() => navigate("/admin/products")}
+                >
+                  <Sparkles className="w-4 h-4 text-muted-foreground" />
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">Destacar Produtos</p>
+                    <p className="text-xs text-muted-foreground">Marque produtos como destaque na vitrine</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+                <div 
+                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted transition-colors"
+                  onClick={() => navigate("/admin/settings")}
+                >
+                  <Store className="w-4 h-4 text-muted-foreground" />
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">Personalizar Loja</p>
+                    <p className="text-xs text-muted-foreground">Adicione logo, cores e banners</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-4">
-          <Card className="border-border">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                FATURAMENTO TOTAL
-              </CardTitle>
-              <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">R$ {totalRevenue.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {orders?.filter(o => o.status === "converted").length || 0} vendas
-              </p>
-            </CardContent>
-          </Card>
+        /* ========== REGULAR DASHBOARD WITH DATA ========== */
+        <>
+          <div className="grid gap-4 md:grid-cols-4">
+            <Card className="border-border">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                  FATURAMENTO TOTAL
+                </CardTitle>
+                <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">R$ {totalRevenue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {orders?.filter(o => o.status === "converted").length || 0} vendas
+                </p>
+              </CardContent>
+            </Card>
 
-          <Card className="border-primary/50 bg-primary/5">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                OPORTUNIDADES
-              </CardTitle>
-              <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{pendingOrders}</div>
-              <p className="text-xs text-primary mt-1 font-medium">
-                Valor total: R$ {pendingValue.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
+            <Card className="border-primary/50 bg-primary/5">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                  OPORTUNIDADES
+                </CardTitle>
+                <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{pendingOrders}</div>
+                <p className="text-xs text-primary mt-1 font-medium">
+                  Valor total: R$ {pendingValue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </CardContent>
+            </Card>
 
-          <Card className="border-border">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                TICKET MÉDIO
-              </CardTitle>
-              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">R$ {avgTicket.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
-              </p>
-            </CardContent>
-          </Card>
+            <Card className="border-border">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                  TICKET MÉDIO
+                </CardTitle>
+                <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">R$ {avgTicket.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
+                </p>
+              </CardContent>
+            </Card>
 
-          <Card className="border-border">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                TAXA DE CONVERSÃO
-              </CardTitle>
-              <Package className="w-3.5 h-3.5 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{conversionRate.toFixed(1)}%</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {orders?.filter(o => o.status === "converted").length || 0} de {orders?.length || 0} pedidos
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            <Card className="border-border">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
+                  TAXA DE CONVERSÃO
+                </CardTitle>
+                <Package className="w-3.5 h-3.5 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{conversionRate.toFixed(1)}%</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {orders?.filter(o => o.status === "converted").length || 0} de {orders?.length || 0} pedidos
+                </p>
+              </CardContent>
+            </Card>
+          </div>
 
-      {!isLoadingOrders && salesChartData.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <TrendingUp className="w-4 h-4" />
-                Vendas dos Últimos 7 Dias
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={salesChartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip formatter={(value: number) => `R$ ${value.toFixed(2)}`} />
-                  <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+          {salesChartData.length > 0 && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <TrendingUp className="w-4 h-4" />
+                    Vendas dos Últimos 7 Dias
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <LineChart data={salesChartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`} />
+                      <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Package className="w-4 h-4" />
-                Top 5 Produtos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={topProducts}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                  <YAxis />
-                  <Tooltip formatter={(value: number) => `R$ ${value.toFixed(2)}`} />
-                  <Bar dataKey="revenue" fill="hsl(var(--primary))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Package className="w-4 h-4" />
+                    Top 5 Produtos
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={topProducts}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                      <YAxis />
+                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`} />
+                      <Bar dataKey="revenue" fill="hsl(var(--primary))" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileText className="w-4 h-4" />
-              Últimos Pedidos
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {orders && orders.length > 0 ? (
-              <div className="space-y-3">
-                {orders.slice(0, 5).map((order) => (
-                  <div key={order.id} className="flex items-center justify-between border-b pb-2.5 last:border-0">
-                    <div>
-                      <div className="font-semibold text-sm">{order.order_number}</div>
-                      <div className="text-xs text-muted-foreground">{order.customer_name}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-semibold text-sm">R$ {Number(order.total_amount).toFixed(2)}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {order.status === "pending" && "Pendente"}
-                        {order.status === "converted" && "Convertido"}
-                        {order.status === "cancelled" && "Cancelado"}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <FileText className="w-4 h-4" />
+                  Últimos Pedidos
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {orders?.slice(0, 5).map((order) => (
+                    <div key={order.id} className="flex items-center justify-between border-b pb-2.5 last:border-0">
+                      <div>
+                        <div className="font-semibold text-sm">{order.order_number}</div>
+                        <div className="text-xs text-muted-foreground">{order.customer_name}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-semibold text-sm">R$ {Number(order.total_amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {order.status === "pending" && "Pendente"}
+                          {order.status === "converted" && "Convertido"}
+                          {order.status === "cancelled" && "Cancelado"}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-6 text-sm text-muted-foreground">
-                Nenhum pedido encontrado
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow border-primary/50 bg-gradient-to-br from-primary/5 to-primary/10"
-          onClick={() => navigate("/admin/reports")}
-        >
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <BarChart3 className="w-4 h-4" />
-              Relatórios Financeiros
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-muted-foreground mb-4">
-              Análise detalhada de custos, lucros e produtos mais rentáveis
-            </div>
-            <Button variant="outline" className="w-full">
-              Ver Relatório Completo
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-primary/50 bg-gradient-to-br from-primary/5 to-primary/10"
+              onClick={() => navigate("/admin/reports")}
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <BarChart3 className="w-4 h-4" />
+                  Relatórios Financeiros
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground mb-4">
+                  Análise detalhada de custos, lucros e produtos mais rentáveis
+                </div>
+                <Button variant="outline" className="w-full">
+                  Ver Relatório Completo
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 };
