@@ -8,12 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Store, ArrowLeft, Check, ChevronsUpDown, ShoppingBag, TrendingUp, BarChart3, Zap } from "lucide-react";
+import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { SEOHead } from "@/components/SEOHead";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { cn, normalizeCity } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { getCityFromZipCode, formatZipCode, isValidZipCode } from "@/lib/shipping";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -59,6 +58,10 @@ const signupSchema = z.object({
     .trim()
     .min(10, "WhatsApp deve ter no mínimo 10 caracteres")
     .regex(/^[0-9]+$/, "WhatsApp deve conter apenas números"),
+  zipCode: z.string()
+    .trim()
+    .min(8, "CEP é obrigatório")
+    .regex(/^\d{5}-?\d{3}$/, "CEP inválido"),
   state: z.string().min(2, "Estado é obrigatório"),
   city: z.string()
     .trim()
@@ -97,11 +100,13 @@ export default function ParaEmpresas() {
   const [signupPassword, setSignupPassword] = useState("");
   const [storeName, setStoreName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [zipCode, setZipCode] = useState("");
   const [stateValue, setStateValue] = useState("");
-  const [stateOpen, setStateOpen] = useState(false);
   const [city, setCity] = useState("");
   const [businessSegment, setBusinessSegment] = useState("");
   const [description, setDescription] = useState("");
+  const [isLoadingCep, setIsLoadingCep] = useState(false);
+  const [isCepVerified, setIsCepVerified] = useState(false);
 
   useEffect(() => {
     // Check if user is already logged in
@@ -192,6 +197,39 @@ export default function ParaEmpresas() {
     // Navigation handled by onAuthStateChange
   };
 
+  const handleCepLookup = async (cepValue: string) => {
+    const cleaned = cepValue.replace(/\D/g, '');
+    if (cleaned.length !== 8) return;
+    
+    setIsLoadingCep(true);
+    setIsCepVerified(false);
+    
+    const cityData = await getCityFromZipCode(cleaned);
+    
+    if (cityData) {
+      setCity(cityData.city);
+      setStateValue(cityData.state);
+      setIsCepVerified(true);
+      toast.success(`Localização encontrada: ${cityData.city}/${cityData.state}`);
+    } else {
+      toast.error("CEP não encontrado. Verifique se digitou corretamente.");
+      setIsCepVerified(false);
+    }
+    
+    setIsLoadingCep(false);
+  };
+
+  const handleZipCodeChange = (value: string) => {
+    const formatted = formatZipCode(value);
+    setZipCode(formatted);
+    setIsCepVerified(false);
+    
+    // Auto-lookup when CEP is complete
+    if (value.replace(/\D/g, '').length === 8) {
+      handleCepLookup(value);
+    }
+  };
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -199,6 +237,7 @@ export default function ParaEmpresas() {
     const result = signupSchema.safeParse({
       storeName,
       whatsapp,
+      zipCode,
       state: stateValue,
       city,
       businessSegment,
@@ -263,6 +302,7 @@ export default function ParaEmpresas() {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
 
+    // Usar cidade diretamente da API (já normalizada)
     const { error: storeError } = await supabase
       .from("stores")
       .insert({
@@ -271,7 +311,8 @@ export default function ParaEmpresas() {
         slug: slug,
         whatsapp: result.data.whatsapp,
         state: result.data.state,
-        city: normalizeCity(result.data.city),
+        city: result.data.city,
+        zip_code: result.data.zipCode.replace(/\D/g, ''),
         business_segment: result.data.businessSegment,
         description: result.data.description || null,
         primary_color: "#2253dd",
@@ -370,74 +411,62 @@ export default function ParaEmpresas() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Estado *</Label>
-                    <Popover open={stateOpen} onOpenChange={setStateOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={stateOpen}
-                          className="w-full justify-between"
-                        >
-                          {stateValue 
-                            ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
-                            : "Selecione o estado..."}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0" align="start">
-                        <Command>
-                          <CommandInput placeholder="Buscar estado..." />
-                          <CommandList>
-                            <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
-                            <CommandGroup>
-                              {BRAZILIAN_STATES.map((state) => (
-                                <CommandItem
-                                  key={state.uf}
-                                  value={`${state.uf} ${state.name}`}
-                                  onSelect={() => {
-                                    setStateValue(state.uf);
-                                    setStateOpen(false);
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 h-4 w-4",
-                                      stateValue === state.uf ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                  {state.uf} - {state.name}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                    <Label htmlFor="zipCode" className="flex items-center gap-2">
+                      CEP *
+                      {isLoadingCep && <Loader2 className="h-3 w-3 animate-spin" />}
+                      {isCepVerified && <CheckCircle2 className="h-3 w-3 text-green-500" />}
+                    </Label>
+                    <Input
+                      id="zipCode"
+                      value={zipCode}
+                      onChange={(e) => handleZipCodeChange(e.target.value)}
+                      placeholder="00000-000"
+                      maxLength={9}
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Digite o CEP para preencher automaticamente cidade e estado
+                    </p>
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="city">Cidade *</Label>
+                      <Label htmlFor="city" className="flex items-center gap-2">
+                        Cidade *
+                        {isCepVerified && <span className="text-xs text-green-600">✓ Verificada</span>}
+                      </Label>
                       <Input
                         id="city"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder="Ex: Feira de Santana"
-                        required
+                        readOnly
+                        className={cn("bg-muted/50", !city && "text-muted-foreground")}
+                        placeholder="Preenchido pelo CEP"
                       />
                     </div>
-
                     <div className="space-y-2">
-                      <Label htmlFor="businessSegment">Segmento *</Label>
+                      <Label htmlFor="state" className="flex items-center gap-2">
+                        Estado *
+                        {isCepVerified && <span className="text-xs text-green-600">✓ Verificado</span>}
+                      </Label>
                       <Input
-                        id="businessSegment"
-                        value={businessSegment}
-                        onChange={(e) => setBusinessSegment(e.target.value)}
-                        placeholder="Ex: Moda, Alimentação..."
-                        required
+                        id="state"
+                        value={stateValue ? BRAZILIAN_STATES.find(s => s.uf === stateValue)?.name || stateValue : ""}
+                        readOnly
+                        className={cn("bg-muted/50", !stateValue && "text-muted-foreground")}
+                        placeholder="Preenchido pelo CEP"
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="businessSegment">Segmento *</Label>
+                    <Input
+                      id="businessSegment"
+                      value={businessSegment}
+                      onChange={(e) => setBusinessSegment(e.target.value)}
+                      placeholder="Ex: Moda, Alimentação..."
+                      required
+                    />
                   </div>
 
                   <div className="space-y-2">
@@ -657,62 +686,43 @@ export default function ParaEmpresas() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label>Estado</Label>
-                        <Popover open={stateOpen} onOpenChange={setStateOpen}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              role="combobox"
-                              aria-expanded={stateOpen}
-                              className="w-full justify-between h-10 font-normal"
-                            >
-                              {stateValue 
-                                ? BRAZILIAN_STATES.find((state) => state.uf === stateValue)?.name 
-                                : "Selecione o estado..."}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-full p-0" align="start">
-                            <Command>
-                              <CommandInput placeholder="Buscar estado..." />
-                              <CommandList>
-                                <CommandEmpty>Nenhum estado encontrado.</CommandEmpty>
-                                <CommandGroup>
-                                  {BRAZILIAN_STATES.map((state) => (
-                                    <CommandItem
-                                      key={state.uf}
-                                      value={`${state.uf} ${state.name}`}
-                                      onSelect={() => {
-                                        setStateValue(state.uf);
-                                        setStateOpen(false);
-                                      }}
-                                    >
-                                      <Check
-                                        className={cn(
-                                          "mr-2 h-4 w-4",
-                                          stateValue === state.uf ? "opacity-100" : "opacity-0"
-                                        )}
-                                      />
-                                      {state.uf} - {state.name}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="city">Cidade</Label>
+                        <Label htmlFor="signup-zipCode" className="flex items-center gap-2">
+                          CEP
+                          {isLoadingCep && <Loader2 className="h-3 w-3 animate-spin" />}
+                          {isCepVerified && <CheckCircle2 className="h-3 w-3 text-green-500" />}
+                        </Label>
                         <Input
-                          id="city"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          placeholder="Ex: Feira de Santana"
+                          id="signup-zipCode"
+                          value={zipCode}
+                          onChange={(e) => handleZipCodeChange(e.target.value)}
+                          placeholder="00000-000"
+                          maxLength={9}
                           className="h-10"
                           required
                         />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="signup-city">Cidade</Label>
+                          <Input
+                            id="signup-city"
+                            value={city}
+                            readOnly
+                            className={cn("h-10 bg-muted/50", !city && "text-muted-foreground")}
+                            placeholder="Via CEP"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="signup-state">Estado</Label>
+                          <Input
+                            id="signup-state"
+                            value={stateValue}
+                            readOnly
+                            className={cn("h-10 bg-muted/50", !stateValue && "text-muted-foreground")}
+                            placeholder="Via CEP"
+                          />
+                        </div>
                       </div>
 
                       <div className="space-y-1.5">
