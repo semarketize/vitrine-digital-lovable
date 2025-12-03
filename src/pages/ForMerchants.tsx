@@ -455,109 +455,88 @@ export default function ForMerchants() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5 }}
-                className="relative aspect-square max-w-md mx-auto"
+                className="relative flex items-center justify-center py-8"
               >
-                {/* Círculos decorativos */}
-                <div className="absolute inset-0 rounded-full border-2 border-dashed border-primary/10" />
-                <div className="absolute inset-8 rounded-full border-2 border-dashed border-primary/15" />
-                <div className="absolute inset-16 rounded-full border-2 border-dashed border-primary/20" />
-                
-                {/* Ícone central com pulse */}
-                <motion.div 
-                  className="absolute inset-0 flex items-center justify-center"
-                  animate={{ scale: [1, 1.05, 1] }}
-                  transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-                >
-                  <div className="bg-primary/10 rounded-full p-8 shadow-lg">
-                    <ShoppingBag className="h-16 w-16 text-primary" />
-                  </div>
-                </motion.div>
+                {/* Container principal com padding para os cards */}
+                <div className="relative w-72 h-72 md:w-80 md:h-80">
+                  {/* Círculos decorativos */}
+                  <div className="absolute inset-0 rounded-full border-2 border-dashed border-primary/10" />
+                  <div className="absolute inset-6 rounded-full border-2 border-dashed border-primary/15" />
+                  <div className="absolute inset-12 rounded-full border-2 border-dashed border-primary/20" />
+                  
+                  {/* Ícone central com pulse */}
+                  <motion.div 
+                    className="absolute inset-0 flex items-center justify-center"
+                    animate={{ scale: [1, 1.05, 1] }}
+                    transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                  >
+                    <div className="bg-primary/10 rounded-full p-6 shadow-lg">
+                      <ShoppingBag className="h-14 w-14 text-primary" />
+                    </div>
+                  </motion.div>
 
-                {/* Mini-cards flutuantes */}
-                {/* Clientes Locais - Topo */}
-                <motion.div
-                  className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2"
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
-                >
-                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
-                    <MapPin className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">Clientes Locais</span>
-                  </div>
-                </motion.div>
+                  {/* Badge de destaque - centro superior */}
+                  <motion.div
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[140%]"
+                    initial={{ scale: 0 }}
+                    whileInView={{ scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ type: "spring", stiffness: 200, delay: 0.3 }}
+                  >
+                    <div className="bg-green-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg whitespace-nowrap">
+                      100% GRÁTIS
+                    </div>
+                  </motion.div>
 
-                {/* WhatsApp - Direita Superior */}
-                <motion.div
-                  className="absolute top-1/4 right-0 translate-x-2"
-                  animate={{ y: [0, -8, 0] }}
-                  transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut", delay: 0.3 }}
-                >
-                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
-                    <MessageCircle className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">WhatsApp</span>
-                  </div>
-                </motion.div>
+                  {/* Cards em grid ao redor - 4 cards nos cantos */}
+                  {/* WhatsApp - Superior Direito */}
+                  <motion.div
+                    className="absolute -top-4 -right-8"
+                    animate={{ y: [0, -6, 0] }}
+                    transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
+                  >
+                    <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
+                      <MessageCircle className="h-4 w-4 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium whitespace-nowrap">WhatsApp</span>
+                    </div>
+                  </motion.div>
 
-                {/* Avaliações - Direita Inferior */}
-                <motion.div
-                  className="absolute bottom-1/4 right-0 translate-x-4"
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.6 }}
-                >
-                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
-                    <Star className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">Avaliações</span>
-                  </div>
-                </motion.div>
+                  {/* Avaliações - Inferior Direito */}
+                  <motion.div
+                    className="absolute -bottom-4 -right-6"
+                    animate={{ y: [0, -5, 0] }}
+                    transition={{ repeat: Infinity, duration: 3.1, ease: "easeInOut", delay: 0.4 }}
+                  >
+                    <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
+                      <Star className="h-4 w-4 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium whitespace-nowrap">Avaliações</span>
+                    </div>
+                  </motion.div>
 
-                {/* Pedidos - Baixo */}
-                <motion.div
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-2"
-                  animate={{ y: [0, -7, 0] }}
-                  transition={{ repeat: Infinity, duration: 2.6, ease: "easeInOut", delay: 0.9 }}
-                >
-                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
-                    <Package className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">Pedidos</span>
-                  </div>
-                </motion.div>
+                  {/* Relatórios - Inferior Esquerdo */}
+                  <motion.div
+                    className="absolute -bottom-4 -left-6"
+                    animate={{ y: [0, -7, 0] }}
+                    transition={{ repeat: Infinity, duration: 2.6, ease: "easeInOut", delay: 0.8 }}
+                  >
+                    <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
+                      <TrendingUp className="h-4 w-4 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium whitespace-nowrap">Relatórios</span>
+                    </div>
+                  </motion.div>
 
-                {/* Relatórios - Esquerda Inferior */}
-                <motion.div
-                  className="absolute bottom-1/4 left-0 -translate-x-4"
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ repeat: Infinity, duration: 2.9, ease: "easeInOut", delay: 1.2 }}
-                >
-                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
-                    <TrendingUp className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">Relatórios</span>
-                  </div>
-                </motion.div>
-
-                {/* 0% Taxas - Esquerda Superior */}
-                <motion.div
-                  className="absolute top-1/4 left-0 -translate-x-2"
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut", delay: 1.5 }}
-                >
-                  <div className="bg-card rounded-xl shadow-lg px-3 py-2 flex items-center gap-2 border">
-                    <Percent className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-medium">0% Taxas</span>
-                  </div>
-                </motion.div>
-
-                {/* Badge de destaque */}
-                <motion.div
-                  className="absolute -top-4 -right-4"
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ type: "spring", stiffness: 200, delay: 0.5 }}
-                >
-                  <div className="bg-green-500 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
-                    100% GRÁTIS
-                  </div>
-                </motion.div>
+                  {/* 0% Taxas - Superior Esquerdo */}
+                  <motion.div
+                    className="absolute -top-4 -left-4"
+                    animate={{ y: [0, -5, 0] }}
+                    transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut", delay: 1.2 }}
+                  >
+                    <div className="bg-card rounded-xl shadow-lg px-4 py-2.5 flex items-center gap-2 border">
+                      <Percent className="h-4 w-4 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium whitespace-nowrap">0% Taxas</span>
+                    </div>
+                  </motion.div>
+                </div>
               </motion.div>
             </div>
           </div>
