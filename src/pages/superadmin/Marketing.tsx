@@ -628,6 +628,8 @@ export default function SuperAdminMarketing() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     const formData = new FormData(e.currentTarget);
+                    const startDate = formData.get("popup_start_date") as string;
+                    const endDate = formData.get("popup_end_date") as string;
                     savePopupMutation.mutate({
                       id: selectedPopup?.id,
                       title: formData.get("title"),
@@ -638,6 +640,8 @@ export default function SuperAdminMarketing() {
                       display_frequency: formData.get("display_frequency"),
                       is_active: formData.get("is_active") === "on",
                       image_url: selectedPopup?.image_url,
+                      start_date: startDate ? new Date(startDate).toISOString() : null,
+                      end_date: endDate ? new Date(endDate).toISOString() : null,
                     });
                   }}
                   className="space-y-4"
@@ -692,6 +696,32 @@ export default function SuperAdminMarketing() {
                         <SelectItem value="always">Sempre</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* Date Range Section for Popups */}
+                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                    <Label className="text-base font-medium">Período de Vigência</Label>
+                    <p className="text-xs text-muted-foreground">Deixe em branco para exibir indefinidamente</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="popup_start_date" className="text-sm">Data de início</Label>
+                        <Input
+                          id="popup_start_date"
+                          name="popup_start_date"
+                          type="datetime-local"
+                          defaultValue={selectedPopup?.start_date ? new Date(selectedPopup.start_date).toISOString().slice(0, 16) : ""}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="popup_end_date" className="text-sm">Data de término</Label>
+                        <Input
+                          id="popup_end_date"
+                          name="popup_end_date"
+                          type="datetime-local"
+                          defaultValue={selectedPopup?.end_date ? new Date(selectedPopup.end_date).toISOString().slice(0, 16) : ""}
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Geo-Targeting Section for Popups */}
@@ -794,36 +824,62 @@ export default function SuperAdminMarketing() {
           </div>
 
           <div className="space-y-4">
-            {popups?.map((popup) => (
-              <Card key={popup.id}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle>{popup.title}</CardTitle>
-                    <Badge variant={popup.is_active ? "default" : "secondary"}>
-                      {popup.is_active ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </div>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    <Badge variant="outline">{popup.position}</Badge>
-                    <Badge variant="outline">{popup.display_frequency}</Badge>
-                    {getGeoTargetBadge(popup)}
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm mb-4 line-clamp-2">{popup.content}</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setSelectedPopup(popup)}>
-                      <Edit className="h-4 w-4 mr-2" />
-                      Editar
-                    </Button>
-                    <Button size="sm" variant="destructive" onClick={() => deletePopupMutation.mutate(popup.id)}>
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Excluir
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            {popups?.map((popup) => {
+              const now = new Date();
+              const startDate = popup.start_date ? new Date(popup.start_date) : null;
+              const endDate = popup.end_date ? new Date(popup.end_date) : null;
+              const isScheduled = startDate && startDate > now;
+              const isExpired = endDate && endDate < now;
+              
+              const formatDate = (date: Date) => date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+              
+              return (
+                <Card key={popup.id} className={isExpired ? "opacity-60" : ""}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <CardTitle>{popup.title}</CardTitle>
+                        {isScheduled && <Badge className="bg-yellow-500">Agendado</Badge>}
+                        {isExpired && <Badge className="bg-red-500">Expirado</Badge>}
+                      </div>
+                      <Badge variant={popup.is_active ? "default" : "secondary"}>
+                        {popup.is_active ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      <Badge variant="outline">{popup.position}</Badge>
+                      <Badge variant="outline">{popup.display_frequency}</Badge>
+                      {getGeoTargetBadge(popup)}
+                    </div>
+                    {(startDate || endDate) && (
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                        <Calendar className="h-3 w-3" />
+                        {startDate && endDate ? (
+                          <span>{formatDate(startDate)} até {formatDate(endDate)}</span>
+                        ) : startDate ? (
+                          <span>A partir de {formatDate(startDate)}</span>
+                        ) : endDate ? (
+                          <span>Até {formatDate(endDate)}</span>
+                        ) : null}
+                      </div>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm mb-4 line-clamp-2">{popup.content}</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setSelectedPopup(popup)}>
+                        <Edit className="h-4 w-4 mr-2" />
+                        Editar
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => deletePopupMutation.mutate(popup.id)}>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Excluir
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </TabsContent>
 
