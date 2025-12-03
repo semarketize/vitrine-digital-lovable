@@ -19,6 +19,7 @@ import { AddressSelector } from "./AddressSelector";
 interface CartItem {
   product: any;
   quantity: number;
+  variant?: any;
 }
 
 interface CartSidebarProps {
@@ -362,12 +363,17 @@ export const CartSidebar = ({
               const minQty = item.product.minimum_order_quantity || 1;
               const hasInsufficientQty = item.quantity < minQty;
               
+              const variantId = item.variant?.id || null;
+              const itemImage = item.variant?.image_url || item.product.product_images?.[0]?.image_url;
+              const priceAdjustment = item.variant?.price_adjustment || 0;
+              const displayPrice = itemPrice + priceAdjustment;
+              
               return (
-                <div key={item.product.id} className={`flex gap-4 p-4 bg-white rounded-lg border-2 transition-colors ${hasInsufficientQty ? 'border-orange-400 bg-orange-50/30' : 'border-slate-100 hover:border-slate-200'}`}>
+                <div key={`${item.product.id}-${variantId || 'no-variant'}`} className={`flex gap-4 p-4 bg-white rounded-lg border-2 transition-colors ${hasInsufficientQty ? 'border-orange-400 bg-orange-50/30' : 'border-slate-100 hover:border-slate-200'}`}>
                   <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                    {item.product.product_images?.[0] ? (
+                    {itemImage ? (
                       <img
-                        src={item.product.product_images[0].image_url}
+                        src={itemImage}
                         alt={item.product.name}
                         className="w-full h-full object-cover"
                       />
@@ -377,7 +383,10 @@ export const CartSidebar = ({
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
-                    <p className="text-sm font-bold mt-1">R$ {itemPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    {item.variant && (
+                      <p className="text-xs text-muted-foreground">{item.variant.variant_name}</p>
+                    )}
+                    <p className="text-sm font-bold mt-1">R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                     
                     {hasInsufficientQty && (
                       <p className="text-xs text-orange-600 font-medium mt-1">
@@ -390,7 +399,13 @@ export const CartSidebar = ({
                         variant="outline"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)}
+                        onClick={() => {
+                          if (item.quantity <= 1) {
+                            onRemoveItem(item.product.id, variantId);
+                          } else {
+                            onUpdateQuantity(item.product.id, item.quantity - 1, variantId);
+                          }
+                        }}
                       >
                         <Minus className="h-3 w-3" />
                       </Button>
@@ -399,7 +414,7 @@ export const CartSidebar = ({
                         variant="outline"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
+                        onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1, variantId)}
                       >
                         <Plus className="h-3 w-3" />
                       </Button>
@@ -407,7 +422,7 @@ export const CartSidebar = ({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 ml-auto"
-                        onClick={() => onRemoveItem(item.product.id)}
+                        onClick={() => onRemoveItem(item.product.id, variantId)}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
