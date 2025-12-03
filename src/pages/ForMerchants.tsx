@@ -367,66 +367,6 @@ export default function ForMerchants() {
           </div>
         </section>
 
-        {/* Video Demo Section */}
-        <section className="py-24 bg-muted/30">
-          <div className="container px-4 mx-auto">
-            <div className="max-w-4xl mx-auto space-y-12">
-              <div className="text-center space-y-6">
-                <h2 className="text-3xl md:text-4xl font-bold">Veja como funciona</h2>
-                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                  Assista ao vídeo e descubra como é fácil criar sua loja e começar a vender.
-                </p>
-              </div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5 }}
-                className="relative aspect-video rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-primary/20 to-primary/5 border"
-              >
-                {/* Video Placeholder - Replace with actual video embed */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-6">
-                  <div className="w-20 h-20 rounded-full bg-primary/90 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-xl">
-                    <svg 
-                      className="w-8 h-8 text-primary-foreground ml-1" 
-                      fill="currentColor" 
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  </div>
-                  <p className="text-muted-foreground font-medium">Clique para assistir ao vídeo</p>
-                </div>
-                
-                {/* Decorative elements */}
-                <div className="absolute top-4 left-4 flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-400" />
-                  <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                  <div className="w-3 h-3 rounded-full bg-green-400" />
-                </div>
-                
-                {/* Gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
-              </motion.div>
-              
-              <div className="flex flex-wrap justify-center gap-8 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-primary" />
-                  <span>Sem conhecimento técnico</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-primary" />
-                  <span>Configuração em minutos</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-primary" />
-                  <span>Suporte incluso</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Stats Section */}
         <section className="py-24">
           <div className="container px-4 mx-auto">
