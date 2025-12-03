@@ -19,6 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
+import NotificationsManager from "@/components/superadmin/NotificationsManager";
 
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
@@ -1239,18 +1240,7 @@ export default function SuperAdminMarketing() {
 
         {/* Notifications Tab */}
         <TabsContent value="notifications" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Sistema de Notificações</CardTitle>
-              <CardDescription>Em breve: criar e gerenciar notificações in-app</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
-                <Bell className="h-12 w-12 mr-4" />
-                <p>Funcionalidade em desenvolvimento</p>
-              </div>
-            </CardContent>
-          </Card>
+          <NotificationsManager />
         </TabsContent>
       </Tabs>
     </div>
