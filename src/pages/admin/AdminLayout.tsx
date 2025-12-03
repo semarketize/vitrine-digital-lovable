@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Store, Copy, Eye, LogOut, User, Menu, Shield } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
+import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
@@ -38,6 +39,8 @@ const AdminLayout = () => {
     },
   });
 
+  const { setupStatus } = useOnboardingProgress(store?.id);
+
   const { data: isAdmin } = useQuery({
     queryKey: ["is-admin", user?.id],
     queryFn: async () => {
@@ -55,6 +58,19 @@ const AdminLayout = () => {
     },
     enabled: !!user?.id,
   });
+
+  // Define badges based on setup status
+  const getBadge = (href: string) => {
+    if (!setupStatus || setupStatus.isComplete) return null;
+    
+    if (href === "/admin/products" && !setupStatus.hasProducts) {
+      return <AlertCircle className="w-3.5 h-3.5 text-amber-500" />;
+    }
+    if (href === "/admin/settings" && (!setupStatus.hasLocation || !setupStatus.hasDeliveryConfig)) {
+      return <AlertCircle className="w-3.5 h-3.5 text-amber-500" />;
+    }
+    return null;
+  };
 
   const navigation = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -96,24 +112,28 @@ const AdminLayout = () => {
 
       <nav className="flex-1 px-3">
         <div className="space-y-0.5">
-          {navigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.href}
-              end={item.href === "/admin"}
-              onClick={() => isMobile && setMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
-                  isActive
-                    ? "bg-primary text-primary-foreground font-medium"
-                    : "text-foreground hover:bg-muted"
-                }`
-              }
-            >
-              <item.icon className="w-4 h-4" />
-              {item.name}
-            </NavLink>
-          ))}
+          {navigation.map((item) => {
+            const badge = getBadge(item.href);
+            return (
+              <NavLink
+                key={item.name}
+                to={item.href}
+                end={item.href === "/admin"}
+                onClick={() => isMobile && setMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
+                    isActive
+                      ? "bg-primary text-primary-foreground font-medium"
+                      : "text-foreground hover:bg-muted"
+                  }`
+                }
+              >
+                <item.icon className="w-4 h-4" />
+                <span className="flex-1">{item.name}</span>
+                {badge}
+              </NavLink>
+            );
+          })}
         </div>
 
         {store && (
