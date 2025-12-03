@@ -10,6 +10,7 @@ import {
   Star, TrendingUp, Percent, Banknote, Users
 } from "lucide-react";
 import logoImage from "@/assets/vitrine-digital-logo.png";
+import vitrineIcon from "@/assets/icone-vitrine-digital.webp";
 import { motion, useScroll } from "framer-motion";
 import { useState, useEffect } from "react";
 
@@ -470,8 +471,12 @@ export default function ForMerchants() {
                     animate={{ scale: [1, 1.05, 1] }}
                     transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
                   >
-                    <div className="bg-primary/10 rounded-full p-6 shadow-lg">
-                      <ShoppingBag className="h-14 w-14 text-primary" />
+                    <div className="bg-primary rounded-2xl p-4 shadow-lg">
+                      <img 
+                        src={vitrineIcon} 
+                        alt="Vitrine Digital" 
+                        className="h-16 w-16 md:h-20 md:w-20 object-contain"
+                      />
                     </div>
                   </motion.div>
 
