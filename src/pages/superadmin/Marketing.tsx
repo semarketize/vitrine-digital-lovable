@@ -58,6 +58,11 @@ export default function SuperAdminMarketing() {
   const [targetType, setTargetType] = useState<string>("all");
   const [selectedStates, setSelectedStates] = useState<string[]>([]);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  
+  // Geo-targeting state for popups
+  const [popupTargetType, setPopupTargetType] = useState<string>("all");
+  const [popupSelectedStates, setPopupSelectedStates] = useState<string[]>([]);
+  const [popupSelectedCities, setPopupSelectedCities] = useState<string[]>([]);
 
   // Fetch marketplace cities
   const { data: cities } = useQuery({
@@ -125,6 +130,19 @@ export default function SuperAdminMarketing() {
       setSelectedCities([]);
     }
   }, [selectedBanner]);
+
+  // Reset geo-targeting when popup changes
+  useEffect(() => {
+    if (selectedPopup) {
+      setPopupTargetType(selectedPopup.target_type || "all");
+      setPopupSelectedStates(selectedPopup.target_states || []);
+      setPopupSelectedCities(selectedPopup.target_cities || []);
+    } else {
+      setPopupTargetType("all");
+      setPopupSelectedStates([]);
+      setPopupSelectedCities([]);
+    }
+  }, [selectedPopup]);
 
   // Upload image mutation
   const uploadImage = async (file: File, bucket: string) => {
@@ -214,16 +232,24 @@ export default function SuperAdminMarketing() {
         imageUrl = await uploadImage(popupFile, "marketing-assets");
       }
 
+      const popupData = {
+        ...data,
+        image_url: imageUrl,
+        target_type: popupTargetType,
+        target_states: popupTargetType === "state" ? popupSelectedStates : [],
+        target_cities: popupTargetType === "city" ? popupSelectedCities : [],
+      };
+
       if (data.id) {
         const { error } = await supabase
           .from("marketing_popups")
-          .update({ ...data, image_url: imageUrl })
+          .update(popupData)
           .eq("id", data.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from("marketing_popups")
-          .insert({ ...data, image_url: imageUrl });
+          .insert(popupData);
         if (error) throw error;
       }
     },
@@ -232,6 +258,9 @@ export default function SuperAdminMarketing() {
       toast.success("Pop-up salvo com sucesso!");
       setSelectedPopup(null);
       setPopupFile(null);
+      setPopupTargetType("all");
+      setPopupSelectedStates([]);
+      setPopupSelectedCities([]);
     },
     onError: (error) => {
       toast.error("Erro ao salvar pop-up");
@@ -280,6 +309,22 @@ export default function SuperAdminMarketing() {
 
   const toggleCity = (citySlug: string) => {
     setSelectedCities(prev => 
+      prev.includes(citySlug) 
+        ? prev.filter(c => c !== citySlug)
+        : [...prev, citySlug]
+    );
+  };
+
+  const togglePopupState = (state: string) => {
+    setPopupSelectedStates(prev => 
+      prev.includes(state) 
+        ? prev.filter(s => s !== state)
+        : [...prev, state]
+    );
+  };
+
+  const togglePopupCity = (citySlug: string) => {
+    setPopupSelectedCities(prev => 
       prev.includes(citySlug) 
         ? prev.filter(c => c !== citySlug)
         : [...prev, citySlug]
@@ -517,7 +562,7 @@ export default function SuperAdminMarketing() {
                   Novo Pop-up
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{selectedPopup?.id ? "Editar" : "Novo"} Pop-up</DialogTitle>
                 </DialogHeader>
@@ -590,11 +635,101 @@ export default function SuperAdminMarketing() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {/* Geo-Targeting Section for Popups */}
+                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                    <Label className="text-base font-medium">Segmentação Geográfica</Label>
+                    <RadioGroup value={popupTargetType} onValueChange={setPopupTargetType} className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="all" id="popup-geo-all" />
+                        <Label htmlFor="popup-geo-all" className="flex items-center gap-2 cursor-pointer">
+                          <Globe className="h-4 w-4" /> Geral (todos veem)
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="state" id="popup-geo-state" />
+                        <Label htmlFor="popup-geo-state" className="flex items-center gap-2 cursor-pointer">
+                          <Map className="h-4 w-4" /> Por Estado
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="city" id="popup-geo-city" />
+                        <Label htmlFor="popup-geo-city" className="flex items-center gap-2 cursor-pointer">
+                          <MapPin className="h-4 w-4" /> Por Cidade
+                        </Label>
+                      </div>
+                    </RadioGroup>
+
+                    {/* State Selection */}
+                    {popupTargetType === "state" && (
+                      <div className="space-y-2">
+                        <Label className="text-sm text-muted-foreground">Selecione os estados:</Label>
+                        <ScrollArea className="h-48 border rounded-md p-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            {BRAZILIAN_STATES.map((state) => (
+                              <div key={state.value} className="flex items-center space-x-2">
+                                <Checkbox
+                                  id={`popup-state-${state.value}`}
+                                  checked={popupSelectedStates.includes(state.value)}
+                                  onCheckedChange={() => togglePopupState(state.value)}
+                                />
+                                <Label htmlFor={`popup-state-${state.value}`} className="text-sm cursor-pointer">
+                                  {state.label} ({state.value})
+                                </Label>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                        {popupSelectedStates.length > 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            {popupSelectedStates.length} estado{popupSelectedStates.length !== 1 ? "s" : ""} selecionado{popupSelectedStates.length !== 1 ? "s" : ""}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* City Selection */}
+                    {popupTargetType === "city" && (
+                      <div className="space-y-2">
+                        <Label className="text-sm text-muted-foreground">Selecione as cidades:</Label>
+                        {cities && cities.length > 0 ? (
+                          <ScrollArea className="h-48 border rounded-md p-3">
+                            <div className="space-y-2">
+                              {cities.map((city) => (
+                                <div key={city.id} className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id={`popup-city-${city.slug}`}
+                                    checked={popupSelectedCities.includes(city.slug)}
+                                    onCheckedChange={() => togglePopupCity(city.slug)}
+                                  />
+                                  <Label htmlFor={`popup-city-${city.slug}`} className="text-sm cursor-pointer">
+                                    {city.name} {city.state && `(${city.state})`}
+                                  </Label>
+                                </div>
+                              ))}
+                            </div>
+                          </ScrollArea>
+                        ) : (
+                          <p className="text-sm text-muted-foreground p-3 border rounded-md">
+                            Nenhuma cidade cadastrada com lojas ativas.
+                          </p>
+                        )}
+                        {popupSelectedCities.length > 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            {popupSelectedCities.length} cidade{popupSelectedCities.length !== 1 ? "s" : ""} selecionada{popupSelectedCities.length !== 1 ? "s" : ""}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex items-center space-x-2">
                     <Switch id="popup-active" name="is_active" defaultChecked={selectedPopup?.is_active !== false} />
                     <Label htmlFor="popup-active">Ativo</Label>
                   </div>
-                  <Button type="submit" className="w-full">Salvar Pop-up</Button>
+                  <Button type="submit" className="w-full" disabled={savePopupMutation.isPending}>
+                    {savePopupMutation.isPending ? "Salvando..." : "Salvar Pop-up"}
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>
@@ -610,10 +745,14 @@ export default function SuperAdminMarketing() {
                       {popup.is_active ? "Ativo" : "Inativo"}
                     </Badge>
                   </div>
-                  <CardDescription>{popup.position} • {popup.display_frequency}</CardDescription>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                    <Badge variant="outline">{popup.position}</Badge>
+                    <Badge variant="outline">{popup.display_frequency}</Badge>
+                    {getGeoTargetBadge(popup)}
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm mb-4">{popup.content}</p>
+                  <p className="text-sm mb-4 line-clamp-2">{popup.content}</p>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => setSelectedPopup(popup)}>
                       <Edit className="h-4 w-4 mr-2" />
