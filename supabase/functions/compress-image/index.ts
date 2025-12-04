@@ -23,6 +23,15 @@ serve(async (req) => {
 
     const { image_data, file_name, bucket } = await req.json();
     
+    // Validate bucket against allowlist (security: prevent uploads to unauthorized buckets)
+    const ALLOWED_BUCKETS = ['store-logos', 'store-banners', 'product-images', 'marketing-assets'];
+    if (!bucket || !ALLOWED_BUCKETS.includes(bucket)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid or unauthorized bucket' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
     // Create Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;

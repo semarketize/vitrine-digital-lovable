@@ -48,12 +48,16 @@ const Store = () => {
     },
   });
 
+  // Validation patterns for tracking IDs (security: prevent XSS injection)
+  const isValidGtmId = (id: string) => /^GTM-[A-Z0-9]+$/.test(id);
+  const isValidPixelId = (id: string) => /^\d+$/.test(id);
+
   // Load GTM and Facebook Pixel
   useEffect(() => {
     if (!store) return;
 
-    // Google Tag Manager
-    if (store.google_tag_manager_id) {
+    // Google Tag Manager - only load if ID matches expected format
+    if (store.google_tag_manager_id && isValidGtmId(store.google_tag_manager_id)) {
       const script = document.createElement('script');
       script.innerHTML = `
         (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -65,8 +69,8 @@ const Store = () => {
       document.head.appendChild(script);
     }
 
-    // Facebook Pixel
-    if (store.facebook_pixel_id) {
+    // Facebook Pixel - only load if ID is numeric
+    if (store.facebook_pixel_id && isValidPixelId(store.facebook_pixel_id)) {
       const script = document.createElement('script');
       script.innerHTML = `
         !function(f,b,e,v,n,t,s)
