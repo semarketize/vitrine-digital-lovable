@@ -39,29 +39,34 @@ export function AdminBannerCarousel() {
         onMouseLeave={() => plugin.current.reset()}
       >
         <CarouselContent>
-          {banners.map((banner) => (
-            <CarouselItem key={banner.id}>
-              {banner.link_url ? (
-                <Link to={banner.link_url}>
+          {banners.map((banner) => {
+            // Use admin-specific image if available, otherwise fallback to main image
+            const imageUrl = banner.admin_image_url || banner.image_url;
+            
+            return (
+              <CarouselItem key={banner.id}>
+                {banner.link_url ? (
+                  <Link to={banner.link_url}>
+                    <Card className="overflow-hidden border-0 shadow-md">
+                      <img
+                        src={imageUrl}
+                        alt={banner.title}
+                        className="w-full h-[120px] md:h-[160px] object-cover hover:scale-105 transition-transform duration-300"
+                      />
+                    </Card>
+                  </Link>
+                ) : (
                   <Card className="overflow-hidden border-0 shadow-md">
                     <img
-                      src={banner.image_url}
+                      src={imageUrl}
                       alt={banner.title}
-                      className="w-full h-[120px] md:h-[160px] object-cover hover:scale-105 transition-transform duration-300"
+                      className="w-full h-[120px] md:h-[160px] object-cover"
                     />
                   </Card>
-                </Link>
-              ) : (
-                <Card className="overflow-hidden border-0 shadow-md">
-                  <img
-                    src={banner.image_url}
-                    alt={banner.title}
-                    className="w-full h-[120px] md:h-[160px] object-cover"
-                  />
-                </Card>
-              )}
-            </CarouselItem>
-          ))}
+                )}
+              </CarouselItem>
+            );
+          })}
         </CarouselContent>
         {banners.length > 1 && (
           <>
