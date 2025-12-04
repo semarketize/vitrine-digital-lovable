@@ -15,7 +15,6 @@ import { GuidedTour } from "@/components/admin/GuidedTour";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { NotificationBell } from "@/components/marketing/NotificationBell";
-import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
 const AdminLayout = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -368,7 +367,6 @@ const AdminLayout = () => {
 
       {/* Main Content */}
       <main className={`p-6 ${isMobile ? 'pt-20' : 'lg:ml-56'}`}>
-        <AdminBannerCarousel />
         <Outlet />
       </main>
 
