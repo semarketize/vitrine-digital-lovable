@@ -68,9 +68,16 @@ export default function SuperAdminMarketing() {
   const [bannerPosition, setBannerPosition] = useState<string>("marketplace");
   
   // Popup preview state
-  const [popupPreview, setPopupPreview] = useState({ title: "", content: "", buttonText: "Entendi", imageUrl: "" });
+  const [popupPreview, setPopupPreview] = useState({ title: "", content: "", buttonText: "Entendi", imageUrl: "", imageHeight: "h-48" });
   const [popupFilePreview, setPopupFilePreview] = useState<string | null>(null);
   const [popupValidation, setPopupValidation] = useState<ImageValidationResult | null>(null);
+  
+  // Image height options for popup
+  const IMAGE_HEIGHT_OPTIONS = [
+    { value: "h-32", label: "Pequena (128px)" },
+    { value: "h-48", label: "Média (192px)" },
+    { value: "h-64", label: "Grande (256px)" },
+  ];
   
   // Geo-targeting state for banners
   const [targetType, setTargetType] = useState<string>("all");
@@ -290,13 +297,14 @@ export default function SuperAdminMarketing() {
         title: selectedPopup.title || "",
         content: selectedPopup.content || "",
         buttonText: selectedPopup.button_text || "Entendi",
-        imageUrl: selectedPopup.image_url || ""
+        imageUrl: selectedPopup.image_url || "",
+        imageHeight: selectedPopup.image_height || "h-48"
       });
     } else {
       setPopupTargetType("all");
       setPopupSelectedStates([]);
       setPopupSelectedCities([]);
-      setPopupPreview({ title: "", content: "", buttonText: "Entendi", imageUrl: "" });
+      setPopupPreview({ title: "", content: "", buttonText: "Entendi", imageUrl: "", imageHeight: "h-48" });
       setPopupFilePreview(null);
     }
   }, [selectedPopup]);
@@ -1035,6 +1043,7 @@ export default function SuperAdminMarketing() {
                         display_frequency: formData.get("display_frequency"),
                         is_active: formData.get("is_active") === "on",
                         image_url: selectedPopup?.image_url,
+                        image_height: popupPreview.imageHeight,
                         start_date: startDate ? new Date(startDate).toISOString() : null,
                         end_date: endDate ? new Date(endDate).toISOString() : null,
                       });
@@ -1134,6 +1143,28 @@ export default function SuperAdminMarketing() {
                         />
                       )}
                     </div>
+                    
+                    {/* Image height selector - only show if image exists */}
+                    {(popupFilePreview || popupPreview.imageUrl) && (
+                      <div>
+                        <Label htmlFor="image_height">Altura da Imagem</Label>
+                        <Select 
+                          value={popupPreview.imageHeight} 
+                          onValueChange={(value) => setPopupPreview(prev => ({ ...prev, imageHeight: value }))}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {IMAGE_HEIGHT_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                     <div>
                       <Label htmlFor="button_text">Texto do Botão</Label>
                       <Input 
@@ -1317,7 +1348,7 @@ export default function SuperAdminMarketing() {
                           <img 
                             src={popupFilePreview || popupPreview.imageUrl} 
                             alt="Preview"
-                            className="w-full h-48 object-cover"
+                            className={`w-full object-cover ${popupPreview.imageHeight}`}
                           />
                         </div>
                       )}

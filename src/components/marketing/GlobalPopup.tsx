@@ -15,6 +15,7 @@ interface Popup {
   title: string;
   content: string;
   image_url: string | null;
+  image_height: string | null;
   button_text: string | null;
   button_url: string | null;
   display_frequency: string | null;
@@ -22,6 +23,12 @@ interface Popup {
   target_states: string[] | null;
   target_cities: string[] | null;
 }
+
+const IMAGE_HEIGHT_CLASSES: Record<string, string> = {
+  "h-32": "h-32",
+  "h-48": "h-48",
+  "h-64": "h-64",
+};
 
 export function GlobalPopup({ position }: GlobalPopupProps) {
   const [open, setOpen] = useState(false);
@@ -142,7 +149,7 @@ export function GlobalPopup({ position }: GlobalPopupProps) {
             <img
               src={currentPopup.image_url}
               alt={currentPopup.title}
-              className="w-full h-48 object-cover"
+              className={`w-full object-cover ${IMAGE_HEIGHT_CLASSES[currentPopup.image_height || "h-48"] || "h-48"}`}
             />
           </div>
         )}
