@@ -195,7 +195,7 @@ const AdminLayout = () => {
           <img 
             src={vitrineLogo} 
             alt="Vitrine Digital" 
-            className="h-10 w-auto"
+            className="h-14 w-auto"
           />
         </div>
       </div>
@@ -347,7 +347,7 @@ const AdminLayout = () => {
                 </div>
               </SheetContent>
             </Sheet>
-            <img src={vitrineLogo} alt="Vitrine Digital" className="h-8 w-auto" />
+            <img src={vitrineLogo} alt="Vitrine Digital" className="h-10 w-auto" />
           </div>
           <NotificationBell />
         </header>
