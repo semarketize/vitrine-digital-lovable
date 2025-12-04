@@ -16,10 +16,11 @@ import { toast } from "sonner";
 import { 
   Megaphone, MapPin, Settings2, Shield, Mail, Plus, Pencil, Trash2, 
   Search, Download, Users, AlertTriangle, CheckCircle, XCircle,
-  Image, HardDrive, Building2, Loader2, RefreshCw
+  Image, HardDrive, Building2, Loader2, RefreshCw, FileText
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { exportCitiesToPDF } from "@/lib/exports";
 
 // ============ ANNOUNCEMENTS TAB ============
 const AnnouncementsTab = () => {
@@ -236,18 +237,10 @@ const CitiesTab = () => {
     city.state?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const exportCSV = () => {
+  const exportPDF = () => {
     if (!cities) return;
-    const csv = [
-      ["Cidade", "Estado", "Slug", "Lojas", "Ativo"].join(","),
-      ...cities.map((c) => [c.name, c.state || "", c.slug, c.stores_count, c.is_active ? "Sim" : "Não"].join(","))
-    ].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `cidades-marketplace-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
+    exportCitiesToPDF(cities, `cidades-marketplace-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    toast.success("PDF gerado com sucesso!");
   };
 
   const totalStores = cities?.reduce((acc, c) => acc + (c.stores_count || 0), 0) || 0;
@@ -274,7 +267,7 @@ const CitiesTab = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Buscar cidade ou estado..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
           </div>
-          <Button variant="outline" onClick={exportCSV}><Download className="h-4 w-4 mr-2" />Exportar</Button>
+          <Button variant="outline" onClick={exportPDF}><FileText className="h-4 w-4 mr-2" />Exportar PDF</Button>
         </div>
       </CardHeader>
       <CardContent>
