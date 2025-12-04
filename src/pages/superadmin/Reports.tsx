@@ -1,13 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Download, TrendingUp, Users, ShoppingCart, DollarSign, Rocket, CheckCircle, XCircle, Clock, ArrowRight } from "lucide-react";
+import { Download, TrendingUp, Users, ShoppingCart, DollarSign, Rocket, CheckCircle, XCircle, Clock, ArrowRight, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LineChart, Line, BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, FunnelChart, Funnel, LabelList, Cell } from "recharts";
 import { toast } from "sonner";
 import { useState } from "react";
 import { Progress } from "@/components/ui/progress";
+import { exportReportToPDF } from "@/lib/exports";
 
 export default function SuperAdminReports() {
   const [period, setPeriod] = useState<7 | 30 | 90>(30);
@@ -291,28 +292,13 @@ export default function SuperAdminReports() {
   const totalOrders = (salesData as any[] | undefined)?.reduce((sum: number, d: any) => sum + Number(d.orders || 0), 0) || 0;
   const avgTicket = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
-  const exportToCSV = (data: any[], filename: string) => {
+  const exportToPDF = (data: any[], columns: { header: string; key: string; format?: (value: any) => string }[], title: string, filename: string) => {
     if (!data || data.length === 0) {
       toast.error("Sem dados para exportar");
       return;
     }
-
-    const headers = Object.keys(data[0]);
-    const csvContent = [
-      headers.join(","),
-      ...data.map((row) => headers.map((h) => `"${row[h] || 0}"`).join(",")),
-    ].join("\n");
-
-    const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", filename);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("Exportado com sucesso!");
+    exportReportToPDF(data, columns, title, filename);
+    toast.success("PDF gerado com sucesso!");
   };
 
   return (
@@ -718,38 +704,75 @@ export default function SuperAdminReports() {
           <Card>
             <CardHeader>
               <CardTitle>Exportar Dados</CardTitle>
-              <CardDescription>Baixe relatórios em formato CSV</CardDescription>
+              <CardDescription>Baixe relatórios em formato PDF</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <Button
-                onClick={() => exportToCSV(salesData as any[] || [], "vendas.csv")}
+                onClick={() => exportToPDF(
+                  salesData as any[] || [],
+                  [
+                    { header: 'Data', key: 'date' },
+                    { header: 'Receita', key: 'revenue', format: (v) => `R$ ${Number(v || 0).toFixed(2)}` },
+                    { header: 'Pedidos', key: 'orders' },
+                  ],
+                  `Relatório de Vendas - Últimos ${period} dias`,
+                  "vendas.pdf"
+                )}
                 className="w-full justify-start"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <FileText className="mr-2 h-4 w-4" />
                 Exportar Vendas ({period} dias)
               </Button>
               <Button
-                onClick={() => exportToCSV(cityRanking as any[] || [], "cidades.csv")}
+                onClick={() => exportToPDF(
+                  cityRanking as any[] || [],
+                  [
+                    { header: 'Cidade', key: 'city' },
+                    { header: 'Estado', key: 'state' },
+                    { header: 'Receita', key: 'revenue', format: (v) => `R$ ${Number(v || 0).toFixed(2)}` },
+                    { header: 'Pedidos', key: 'orders' },
+                  ],
+                  'Ranking de Cidades',
+                  "cidades.pdf"
+                )}
                 className="w-full justify-start"
                 variant="outline"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <FileText className="mr-2 h-4 w-4" />
                 Exportar Ranking de Cidades
               </Button>
               <Button
-                onClick={() => exportToCSV(storeRanking as any[] || [], "lojas.csv")}
+                onClick={() => exportToPDF(
+                  storeRanking as any[] || [],
+                  [
+                    { header: 'Loja', key: 'store_name' },
+                    { header: 'Receita', key: 'revenue', format: (v) => `R$ ${Number(v || 0).toFixed(2)}` },
+                    { header: 'Pedidos', key: 'orders' },
+                  ],
+                  'Ranking de Lojas',
+                  "lojas.pdf"
+                )}
                 className="w-full justify-start"
                 variant="outline"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <FileText className="mr-2 h-4 w-4" />
                 Exportar Ranking de Lojas
               </Button>
               <Button
-                onClick={() => exportToCSV(onboardingData?.recentIncomplete || [], "onboarding-incompleto.csv")}
+                onClick={() => exportToPDF(
+                  onboardingData?.recentIncomplete || [],
+                  [
+                    { header: 'Loja', key: 'name' },
+                    { header: 'Cidade', key: 'city' },
+                    { header: 'Progresso', key: 'completionPercentage', format: (v) => `${Number(v || 0).toFixed(0)}%` },
+                  ],
+                  'Onboarding Incompleto',
+                  "onboarding-incompleto.pdf"
+                )}
                 className="w-full justify-start"
                 variant="outline"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <FileText className="mr-2 h-4 w-4" />
                 Exportar Onboarding Incompleto
               </Button>
             </CardContent>

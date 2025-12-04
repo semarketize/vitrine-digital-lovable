@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Eye, Download, Plus, Phone, Calendar, DollarSign, Trash2 } from "lucide-react";
+import { Search, Eye, Download, Plus, Phone, Calendar, DollarSign, Trash2, FileText } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -37,6 +37,7 @@ import { ptBR } from "date-fns/locale";
 import { OrderDetailsDialog } from "@/components/admin/OrderDetailsDialog";
 import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
 import { toast } from "sonner";
+import { exportOrdersToPDF } from "@/lib/exports";
 
 const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -133,37 +134,14 @@ const Orders = () => {
     }
   };
 
-  const exportToCSV = () => {
+  const exportToPDF = () => {
     if (!orders || orders.length === 0) {
       toast.error("Não há pedidos para exportar");
       return;
     }
 
-    const csvContent = [
-      ["Número", "Cliente", "Telefone", "Data", "Total", "Status", "Endereço", "Opção de Entrega"].join(","),
-      ...orders.map(order => [
-        order.order_number,
-        order.customer_name,
-        order.customer_phone,
-        format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }),
-        order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-        order.status === "pending" ? "Pendente" : order.status === "converted" ? "Convertido" : "Cancelado",
-        order.delivery_address || "N/A",
-        order.delivery_option === "delivery" ? "Entrega" : "Retirada"
-      ].join(","))
-    ].join("\n");
-
-    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `pedidos_${format(new Date(), "dd-MM-yyyy")}.csv`);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    toast.success("Pedidos exportados com sucesso!");
+    exportOrdersToPDF(orders, `pedidos_${format(new Date(), "dd-MM-yyyy")}.pdf`, store?.name);
+    toast.success("PDF gerado com sucesso!");
   };
 
   return (
@@ -178,9 +156,9 @@ const Orders = () => {
             <Plus className="w-4 h-4" />
             {!isMobile && "Lançar Pedido"}
           </Button>
-          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial" onClick={exportToCSV}>
-            <Download className="w-4 h-4" />
-            {!isMobile ? "Exportar CSV" : "CSV"}
+          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial" onClick={exportToPDF}>
+            <FileText className="w-4 h-4" />
+            {!isMobile ? "Exportar PDF" : "PDF"}
           </Button>
         </div>
       </div>
