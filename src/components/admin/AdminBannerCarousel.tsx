@@ -6,17 +6,20 @@ import { Link } from "react-router-dom";
 import Autoplay from "embla-carousel-autoplay";
 import { useRef } from "react";
 
-export function MarketplaceBanners() {
+export function AdminBannerCarousel() {
   const plugin = useRef(Autoplay({ delay: 5000, stopOnInteraction: true }));
 
   const { data: banners } = useQuery({
-    queryKey: ["marketplace-banners"],
+    queryKey: ["admin-banners"],
     queryFn: async () => {
+      const now = new Date().toISOString();
       const { data, error } = await supabase
         .from("marketing_banners")
         .select("*")
-        .in("position", ["marketplace", "both"])
+        .in("position", ["admin", "both"])
         .eq("is_active", true)
+        .or(`start_date.is.null,start_date.lte.${now}`)
+        .or(`end_date.is.null,end_date.gte.${now}`)
         .order("display_order", { ascending: true });
 
       if (error) throw error;
@@ -27,7 +30,7 @@ export function MarketplaceBanners() {
   if (!banners || banners.length === 0) return null;
 
   return (
-    <div className="my-8">
+    <div className="mb-6">
       <Carousel
         opts={{ align: "start", loop: true }}
         plugins={[plugin.current]}
@@ -40,20 +43,20 @@ export function MarketplaceBanners() {
             <CarouselItem key={banner.id}>
               {banner.link_url ? (
                 <Link to={banner.link_url}>
-                  <Card className="overflow-hidden border-0 shadow-lg">
+                  <Card className="overflow-hidden border-0 shadow-md">
                     <img
                       src={banner.image_url}
                       alt={banner.title}
-                      className="w-full h-[200px] md:h-[300px] lg:h-[400px] object-cover hover:scale-105 transition-transform duration-300"
+                      className="w-full h-[120px] md:h-[160px] object-cover hover:scale-105 transition-transform duration-300"
                     />
                   </Card>
                 </Link>
               ) : (
-                <Card className="overflow-hidden border-0 shadow-lg">
+                <Card className="overflow-hidden border-0 shadow-md">
                   <img
                     src={banner.image_url}
                     alt={banner.title}
-                    className="w-full h-[200px] md:h-[300px] lg:h-[400px] object-cover"
+                    className="w-full h-[120px] md:h-[160px] object-cover"
                   />
                 </Card>
               )}
@@ -62,8 +65,8 @@ export function MarketplaceBanners() {
         </CarouselContent>
         {banners.length > 1 && (
           <>
-            <CarouselPrevious className="left-4" />
-            <CarouselNext className="right-4" />
+            <CarouselPrevious className="left-2" />
+            <CarouselNext className="right-2" />
           </>
         )}
       </Carousel>
