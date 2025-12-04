@@ -153,24 +153,24 @@ export function NotificationBell() {
               return (
                 <DropdownMenuItem 
                   key={notification.id} 
-                  className={`flex items-start gap-3 p-3 cursor-pointer ${read ? "opacity-60" : ""}`}
+                  className={`group flex items-start gap-3 p-3 cursor-pointer ${read ? "opacity-60" : ""}`}
                   onClick={() => handleNotificationClick(notification)}
                 >
-                  <TypeIcon className={`h-5 w-5 mt-0.5 flex-shrink-0 ${type.color}`} />
+                  <TypeIcon className={`h-5 w-5 mt-0.5 flex-shrink-0 ${type.color} group-focus:text-white group-data-[highlighted]:text-white`} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className={`font-medium text-sm ${read ? "" : "font-semibold"}`}>
                         {notification.title}
                       </span>
                       {!read && (
-                        <span className="h-2 w-2 rounded-full bg-primary flex-shrink-0" />
+                        <span className="h-2 w-2 rounded-full bg-primary group-focus:bg-white group-data-[highlighted]:bg-white flex-shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                    <p className="text-xs text-muted-foreground group-focus:text-white/80 group-data-[highlighted]:text-white/80 line-clamp-2 mt-0.5">
                       {notification.message}
                     </p>
                     {notification.link_url && (
-                      <span className="text-xs text-primary flex items-center gap-1 mt-1">
+                      <span className="text-xs text-primary group-focus:text-white group-data-[highlighted]:text-white flex items-center gap-1 mt-1">
                         <ExternalLink className="h-3 w-3" />
                         Ver mais
                       </span>
