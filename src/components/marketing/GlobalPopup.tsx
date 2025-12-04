@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -126,43 +126,50 @@ export function GlobalPopup({ position }: GlobalPopupProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-lg">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute right-4 top-4"
+      <DialogContent className="sm:max-w-md p-0 overflow-hidden gap-0 [&>button]:hidden">
+        {/* Close button */}
+        <button
           onClick={handleClose}
+          className="absolute right-3 top-3 z-10 rounded-full bg-background/80 backdrop-blur-sm p-1.5 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
         >
           <X className="h-4 w-4" />
-        </Button>
-        <DialogHeader>
-          <DialogTitle>{currentPopup.title}</DialogTitle>
-        </DialogHeader>
+          <span className="sr-only">Fechar</span>
+        </button>
+
+        {/* Hero image */}
         {currentPopup.image_url && (
-          <div className="my-4">
+          <div className="w-full">
             <img
               src={currentPopup.image_url}
               alt={currentPopup.title}
-              className="w-full rounded-lg"
+              className="w-full h-48 object-cover"
             />
           </div>
         )}
-        <DialogDescription className="text-base">
-          {currentPopup.content}
-        </DialogDescription>
-        <DialogFooter>
+
+        {/* Content */}
+        <div className="p-6 space-y-4">
+          <h2 className="text-xl font-semibold tracking-tight">
+            {currentPopup.title}
+          </h2>
+          
+          <p className="text-muted-foreground leading-relaxed">
+            {currentPopup.content}
+          </p>
+
+          {/* Action button */}
           {currentPopup.button_url ? (
-            <Button onClick={handleClose} asChild>
+            <Button onClick={handleClose} className="w-full" asChild>
               <a href={currentPopup.button_url} target="_blank" rel="noopener noreferrer">
                 {currentPopup.button_text || "Entendi"}
               </a>
             </Button>
           ) : (
-            <Button onClick={handleClose}>
+            <Button onClick={handleClose} className="w-full">
               {currentPopup.button_text || "Entendi"}
             </Button>
           )}
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );
