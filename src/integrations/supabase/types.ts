@@ -309,6 +309,7 @@ export type Database = {
       }
       marketing_banners: {
         Row: {
+          admin_image_url: string | null
           created_at: string | null
           display_order: number | null
           end_date: string | null
@@ -325,6 +326,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          admin_image_url?: string | null
           created_at?: string | null
           display_order?: number | null
           end_date?: string | null
@@ -341,6 +343,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          admin_image_url?: string | null
           created_at?: string | null
           display_order?: number | null
           end_date?: string | null

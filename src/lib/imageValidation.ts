@@ -23,12 +23,33 @@ export interface ImageRequirements {
 }
 
 export const IMAGE_REQUIREMENTS = {
+  // Legacy - kept for backwards compatibility
   marketingBanner: {
+    recommendedWidth: 1920,
+    recommendedHeight: 300,
+    minWidth: 1200,
+    minHeight: 180,
+    aspectRatio: 6.4, // ~6:1
+    aspectRatioTolerance: 0.3,
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+  },
+  // Marketplace banners (larger, more prominent display)
+  marketingBannerMarketplace: {
+    recommendedWidth: 1920,
+    recommendedHeight: 300,
+    minWidth: 1200,
+    minHeight: 180,
+    aspectRatio: 6.4, // ~6:1
+    aspectRatioTolerance: 0.3,
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+  },
+  // Admin panel banners (smaller, compact display)
+  marketingBannerAdmin: {
     recommendedWidth: 1200,
-    recommendedHeight: 400,
+    recommendedHeight: 180,
     minWidth: 800,
-    minHeight: 200,
-    aspectRatio: 3, // 3:1
+    minHeight: 120,
+    aspectRatio: 6.7, // ~7:1
     aspectRatioTolerance: 0.3,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
