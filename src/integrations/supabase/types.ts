@@ -423,6 +423,7 @@ export type Database = {
           display_frequency: string | null
           end_date: string | null
           id: string
+          image_height: string | null
           image_url: string | null
           is_active: boolean | null
           position: string | null
@@ -441,6 +442,7 @@ export type Database = {
           display_frequency?: string | null
           end_date?: string | null
           id?: string
+          image_height?: string | null
           image_url?: string | null
           is_active?: boolean | null
           position?: string | null
@@ -459,6 +461,7 @@ export type Database = {
           display_frequency?: string | null
           end_date?: string | null
           id?: string
+          image_height?: string | null
           image_url?: string | null
           is_active?: boolean | null
           position?: string | null
