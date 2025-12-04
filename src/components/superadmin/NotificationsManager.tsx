@@ -164,7 +164,7 @@ export default function NotificationsManager() {
       message: formData.get("message") as string,
       type: formData.get("type") as string,
       target_audience: formData.get("target_audience") as string,
-      target_store_id: formData.get("target_store_id") as string || null,
+      target_store_id: formData.get("target_store_id") === "none" ? null : formData.get("target_store_id") as string || null,
       link_url: formData.get("link_url") as string || null,
       is_active: formData.get("is_active") === "on",
       start_date: formData.get("start_date") as string || null,
@@ -357,12 +357,12 @@ export default function NotificationsManager() {
 
               <div className="space-y-2">
                 <Label htmlFor="target_store_id">Loja específica (opcional)</Label>
-                <Select name="target_store_id" defaultValue={selectedNotification?.target_store_id || ""}>
+                <Select name="target_store_id" defaultValue={selectedNotification?.target_store_id || "none"}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione uma loja (opcional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Nenhuma (todos do público)</SelectItem>
+                    <SelectItem value="none">Nenhuma (todos do público)</SelectItem>
                     {stores?.map(store => (
                       <SelectItem key={store.id} value={store.id}>
                         {store.name}
