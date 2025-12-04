@@ -242,7 +242,7 @@ const Dashboard = () => {
       
       <div className="flex flex-col gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
         </div>
         
         {/* Banner Carousel - positioned after greeting */}
