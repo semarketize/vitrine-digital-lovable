@@ -1296,34 +1296,43 @@ export default function SuperAdminMarketing() {
                     </Button>
                   </form>
 
-                  {/* Popup Preview */}
+                  {/* Popup Preview - Identical to GlobalPopup */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                       <Eye className="h-4 w-4" />
                       Preview em tempo real
                     </div>
-                    <div className="border rounded-lg overflow-hidden bg-background shadow-lg">
-                      <div className="p-4 border-b flex items-center justify-between bg-muted/30">
-                        <span className="text-xs text-muted-foreground">Simulação do Pop-up</span>
-                        <X className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                      <div className="p-6 space-y-4">
-                        {(popupFilePreview || popupPreview.imageUrl) && (
+                    <div className="relative border rounded-lg overflow-hidden bg-background shadow-lg sm:max-w-md mx-auto">
+                      {/* Close button - same style as GlobalPopup */}
+                      <button
+                        type="button"
+                        className="absolute right-3 top-3 z-10 rounded-full bg-background/80 backdrop-blur-sm p-1.5 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+
+                      {/* Hero image - same as GlobalPopup */}
+                      {(popupFilePreview || popupPreview.imageUrl) && (
+                        <div className="w-full">
                           <img 
                             src={popupFilePreview || popupPreview.imageUrl} 
                             alt="Preview"
-                            className="w-full h-32 object-cover rounded"
+                            className="w-full h-48 object-cover"
                           />
-                        )}
-                        <div className="space-y-2">
-                          <h3 className="font-semibold text-lg">
-                            {popupPreview.title || "Título do pop-up"}
-                          </h3>
-                          <p className="text-muted-foreground text-sm">
-                            {popupPreview.content || "Conteúdo do pop-up aparecerá aqui..."}
-                          </p>
                         </div>
-                        <Button className="w-full" size="sm">
+                      )}
+
+                      {/* Content - same as GlobalPopup */}
+                      <div className="p-6 space-y-4">
+                        <h2 className="text-xl font-semibold tracking-tight">
+                          {popupPreview.title || "Título do pop-up"}
+                        </h2>
+                        
+                        <p className="text-muted-foreground leading-relaxed">
+                          {popupPreview.content || "Conteúdo do pop-up aparecerá aqui..."}
+                        </p>
+
+                        <Button className="w-full">
                           {popupPreview.buttonText || "Entendi"}
                         </Button>
                       </div>
