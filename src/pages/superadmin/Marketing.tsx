@@ -68,9 +68,23 @@ export default function SuperAdminMarketing() {
   const [bannerPosition, setBannerPosition] = useState<string>("marketplace");
   
   // Popup preview state
-  const [popupPreview, setPopupPreview] = useState({ title: "", content: "", buttonText: "Entendi", imageUrl: "", imageHeight: "h-48" });
+  const [popupPreview, setPopupPreview] = useState({ 
+    popupType: "standard", 
+    title: "", 
+    content: "", 
+    buttonText: "Entendi", 
+    imageUrl: "", 
+    imageHeight: "h-48",
+    imageLinkUrl: ""
+  });
   const [popupFilePreview, setPopupFilePreview] = useState<string | null>(null);
   const [popupValidation, setPopupValidation] = useState<ImageValidationResult | null>(null);
+  
+  // Popup type options
+  const POPUP_TYPE_OPTIONS = [
+    { value: "standard", label: "Padrão (título, texto e botão)" },
+    { value: "image_only", label: "Apenas Imagem (imagem clicável)" },
+  ];
   
   // Image height options for popup
   const IMAGE_HEIGHT_OPTIONS = [
@@ -294,17 +308,19 @@ export default function SuperAdminMarketing() {
       setPopupSelectedStates(selectedPopup.target_states || []);
       setPopupSelectedCities(selectedPopup.target_cities || []);
       setPopupPreview({
+        popupType: selectedPopup.popup_type || "standard",
         title: selectedPopup.title || "",
         content: selectedPopup.content || "",
         buttonText: selectedPopup.button_text || "Entendi",
         imageUrl: selectedPopup.image_url || "",
-        imageHeight: selectedPopup.image_height || "h-48"
+        imageHeight: selectedPopup.image_height || "h-48",
+        imageLinkUrl: selectedPopup.image_link_url || ""
       });
     } else {
       setPopupTargetType("all");
       setPopupSelectedStates([]);
       setPopupSelectedCities([]);
-      setPopupPreview({ title: "", content: "", buttonText: "Entendi", imageUrl: "", imageHeight: "h-48" });
+      setPopupPreview({ popupType: "standard", title: "", content: "", buttonText: "Entendi", imageUrl: "", imageHeight: "h-48", imageLinkUrl: "" });
       setPopupFilePreview(null);
     }
   }, [selectedPopup]);
@@ -1033,45 +1049,77 @@ export default function SuperAdminMarketing() {
                       const formData = new FormData(e.currentTarget);
                       const startDate = formData.get("popup_start_date") as string;
                       const endDate = formData.get("popup_end_date") as string;
+                      const isImageOnly = popupPreview.popupType === "image_only";
+                      
                       savePopupMutation.mutate({
                         id: selectedPopup?.id,
-                        title: formData.get("title"),
-                        content: formData.get("content"),
-                        button_text: formData.get("button_text"),
-                        button_url: formData.get("button_url"),
+                        popup_type: popupPreview.popupType,
+                        title: isImageOnly ? null : (formData.get("title") || null),
+                        content: isImageOnly ? null : (formData.get("content") || null),
+                        button_text: isImageOnly ? null : formData.get("button_text"),
+                        button_url: isImageOnly ? null : formData.get("button_url"),
+                        image_link_url: isImageOnly ? popupPreview.imageLinkUrl || null : null,
                         position: formData.get("position"),
                         display_frequency: formData.get("display_frequency"),
                         is_active: formData.get("is_active") === "on",
                         image_url: selectedPopup?.image_url,
-                        image_height: popupPreview.imageHeight,
+                        image_height: isImageOnly ? null : popupPreview.imageHeight,
                         start_date: startDate ? new Date(startDate).toISOString() : null,
                         end_date: endDate ? new Date(endDate).toISOString() : null,
                       });
                     }}
                     className="space-y-4"
                   >
+                    {/* Popup Type Selector */}
                     <div>
-                      <Label htmlFor="popup-title">Título</Label>
-                      <Input 
-                        id="popup-title" 
-                        name="title" 
-                        value={popupPreview.title}
-                        onChange={(e) => setPopupPreview(prev => ({ ...prev, title: e.target.value }))}
-                        required 
-                      />
+                      <Label htmlFor="popup-type">Tipo de Pop-up</Label>
+                      <Select 
+                        value={popupPreview.popupType} 
+                        onValueChange={(value) => setPopupPreview(prev => ({ ...prev, popupType: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {POPUP_TYPE_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
+
+                    {/* Standard popup fields */}
+                    {popupPreview.popupType === "standard" && (
+                      <>
+                        <div>
+                          <Label htmlFor="popup-title">Título</Label>
+                          <Input 
+                            id="popup-title" 
+                            name="title" 
+                            value={popupPreview.title}
+                            onChange={(e) => setPopupPreview(prev => ({ ...prev, title: e.target.value }))}
+                            required 
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="content">Conteúdo</Label>
+                          <Textarea 
+                            id="content" 
+                            name="content" 
+                            value={popupPreview.content}
+                            onChange={(e) => setPopupPreview(prev => ({ ...prev, content: e.target.value }))}
+                            required 
+                          />
+                        </div>
+                      </>
+                    )}
+                    {/* Image field - required for image_only, optional for standard */}
                     <div>
-                      <Label htmlFor="content">Conteúdo</Label>
-                      <Textarea 
-                        id="content" 
-                        name="content" 
-                        value={popupPreview.content}
-                        onChange={(e) => setPopupPreview(prev => ({ ...prev, content: e.target.value }))}
-                        required 
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="popup-image">Imagem (opcional)</Label>
+                      <Label htmlFor="popup-image">
+                        Imagem {popupPreview.popupType === "image_only" ? "(obrigatório)" : "(opcional)"}
+                      </Label>
                       <p className="text-xs text-muted-foreground mb-2">
                         {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingPopup)}
                       </p>
@@ -1144,8 +1192,22 @@ export default function SuperAdminMarketing() {
                       )}
                     </div>
                     
-                    {/* Image height selector - only show if image exists */}
-                    {(popupFilePreview || popupPreview.imageUrl) && (
+                    {/* Image link URL - only for image_only type */}
+                    {popupPreview.popupType === "image_only" && (
+                      <div>
+                        <Label htmlFor="image_link_url">Link da Imagem (opcional)</Label>
+                        <p className="text-xs text-muted-foreground mb-1">Se preenchido, a imagem será clicável</p>
+                        <Input 
+                          id="image_link_url" 
+                          value={popupPreview.imageLinkUrl}
+                          onChange={(e) => setPopupPreview(prev => ({ ...prev, imageLinkUrl: e.target.value }))}
+                          placeholder="https://exemplo.com/pagina"
+                        />
+                      </div>
+                    )}
+                    
+                    {/* Image height selector - only for standard type with image */}
+                    {popupPreview.popupType === "standard" && (popupFilePreview || popupPreview.imageUrl) && (
                       <div>
                         <Label htmlFor="image_height">Altura da Imagem</Label>
                         <Select 
@@ -1165,19 +1227,25 @@ export default function SuperAdminMarketing() {
                         </Select>
                       </div>
                     )}
-                    <div>
-                      <Label htmlFor="button_text">Texto do Botão</Label>
-                      <Input 
-                        id="button_text" 
-                        name="button_text" 
-                        value={popupPreview.buttonText}
-                        onChange={(e) => setPopupPreview(prev => ({ ...prev, buttonText: e.target.value }))}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="button_url">Link do Botão (opcional)</Label>
-                      <Input id="button_url" name="button_url" defaultValue={selectedPopup?.button_url} />
-                    </div>
+                    
+                    {/* Button fields - only for standard type */}
+                    {popupPreview.popupType === "standard" && (
+                      <>
+                        <div>
+                          <Label htmlFor="button_text">Texto do Botão</Label>
+                          <Input 
+                            id="button_text" 
+                            name="button_text" 
+                            value={popupPreview.buttonText}
+                            onChange={(e) => setPopupPreview(prev => ({ ...prev, buttonText: e.target.value }))}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="button_url">Link do Botão (opcional)</Label>
+                          <Input id="button_url" name="button_url" defaultValue={selectedPopup?.button_url} />
+                        </div>
+                      </>
+                    )}
                     <div>
                       <Label htmlFor="popup-position">Onde exibir</Label>
                       <Select name="position" defaultValue={selectedPopup?.position || "marketplace"}>
@@ -1334,39 +1402,69 @@ export default function SuperAdminMarketing() {
                       Preview em tempo real
                     </div>
                     <div className="relative border rounded-lg overflow-hidden bg-background shadow-lg sm:max-w-md mx-auto">
-                      {/* Close button - same style as GlobalPopup */}
+                      {/* Close button - style changes based on popup type */}
                       <button
                         type="button"
-                        className="absolute right-3 top-3 z-10 rounded-full bg-background/80 backdrop-blur-sm p-1.5 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+                        className={`absolute right-3 top-3 z-10 rounded-full p-1.5 transition-colors ${
+                          popupPreview.popupType === "image_only"
+                            ? "bg-black/50 text-white hover:bg-black/70"
+                            : "bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-foreground hover:bg-background"
+                        }`}
                       >
                         <X className="h-4 w-4" />
                       </button>
 
-                      {/* Hero image - same as GlobalPopup */}
-                      {(popupFilePreview || popupPreview.imageUrl) && (
-                        <div className="w-full">
-                          <img 
-                            src={popupFilePreview || popupPreview.imageUrl} 
-                            alt="Preview"
-                            className={`w-full object-cover ${popupPreview.imageHeight}`}
-                          />
-                        </div>
+                      {popupPreview.popupType === "image_only" ? (
+                        /* Image-only preview */
+                        (popupFilePreview || popupPreview.imageUrl) ? (
+                          <div className="relative">
+                            <img 
+                              src={popupFilePreview || popupPreview.imageUrl} 
+                              alt="Preview"
+                              className="w-full h-auto"
+                            />
+                            {popupPreview.imageLinkUrl && (
+                              <div className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded flex items-center gap-1">
+                                🔗 Clicável
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="h-48 flex flex-col items-center justify-center text-muted-foreground gap-2">
+                            <ImageIcon className="h-12 w-12" />
+                            <p className="text-sm">Selecione uma imagem</p>
+                          </div>
+                        )
+                      ) : (
+                        /* Standard popup preview */
+                        <>
+                          {/* Hero image - same as GlobalPopup */}
+                          {(popupFilePreview || popupPreview.imageUrl) && (
+                            <div className="w-full">
+                              <img 
+                                src={popupFilePreview || popupPreview.imageUrl} 
+                                alt="Preview"
+                                className={`w-full object-cover ${popupPreview.imageHeight}`}
+                              />
+                            </div>
+                          )}
+
+                          {/* Content - same as GlobalPopup */}
+                          <div className="p-6 space-y-4">
+                            <h2 className="text-xl font-semibold tracking-tight">
+                              {popupPreview.title || "Título do pop-up"}
+                            </h2>
+                            
+                            <p className="text-muted-foreground leading-relaxed">
+                              {popupPreview.content || "Conteúdo do pop-up aparecerá aqui..."}
+                            </p>
+
+                            <Button className="w-full">
+                              {popupPreview.buttonText || "Entendi"}
+                            </Button>
+                          </div>
+                        </>
                       )}
-
-                      {/* Content - same as GlobalPopup */}
-                      <div className="p-6 space-y-4">
-                        <h2 className="text-xl font-semibold tracking-tight">
-                          {popupPreview.title || "Título do pop-up"}
-                        </h2>
-                        
-                        <p className="text-muted-foreground leading-relaxed">
-                          {popupPreview.content || "Conteúdo do pop-up aparecerá aqui..."}
-                        </p>
-
-                        <Button className="w-full">
-                          {popupPreview.buttonText || "Entendi"}
-                        </Button>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -1389,7 +1487,7 @@ export default function SuperAdminMarketing() {
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <CardTitle>{popup.title}</CardTitle>
+                        <CardTitle>{popup.popup_type === "image_only" ? "Pop-up de Imagem" : popup.title || "Sem título"}</CardTitle>
                         {isScheduled && <Badge className="bg-yellow-500">Agendado</Badge>}
                         {isExpired && <Badge className="bg-red-500">Expirado</Badge>}
                       </div>
@@ -1398,6 +1496,9 @@ export default function SuperAdminMarketing() {
                       </Badge>
                     </div>
                     <div className="flex flex-wrap gap-2 mt-1">
+                      <Badge variant={popup.popup_type === "image_only" ? "secondary" : "outline"}>
+                        {popup.popup_type === "image_only" ? "🖼️ Apenas Imagem" : "📄 Padrão"}
+                      </Badge>
                       <Badge variant="outline">{popup.position}</Badge>
                       <Badge variant="outline">{popup.display_frequency}</Badge>
                       {getGeoTargetBadge(popup)}
@@ -1416,7 +1517,18 @@ export default function SuperAdminMarketing() {
                     )}
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm mb-4 line-clamp-2">{popup.content}</p>
+                    {popup.popup_type === "image_only" ? (
+                      <div className="space-y-2 mb-4">
+                        {popup.image_url && (
+                          <img src={popup.image_url} alt="Pop-up" className="h-20 rounded border object-cover" />
+                        )}
+                        {popup.image_link_url && (
+                          <p className="text-xs text-muted-foreground">🔗 Link: {popup.image_link_url}</p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm mb-4 line-clamp-2">{popup.content || "Sem conteúdo"}</p>
+                    )}
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => setSelectedPopup(popup)}>
                         <Edit className="h-4 w-4 mr-2" />
