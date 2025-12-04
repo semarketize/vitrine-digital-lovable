@@ -288,13 +288,6 @@ export function CategoryCarousel({
               >
                 {category.label}
               </span>
-
-              {/* Count badge */}
-              {count !== undefined && count > 0 && (
-                <span className="text-[10px] text-muted-foreground -mt-1">
-                  {count}
-                </span>
-              )}
             </button>
           );
         })}
