@@ -57,6 +57,7 @@ const Settings = () => {
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
   const [isCityFeeDialogOpen, setIsCityFeeDialogOpen] = useState(false);
   const [minimumOrderEnabled, setMinimumOrderEnabled] = useState(false);
+  const [freeShippingEnabled, setFreeShippingEnabled] = useState(false);
   const [stateValue, setStateValue] = useState("");
   const [cityValue, setCityValue] = useState("");
   const [zipCodeValue, setZipCodeValue] = useState("");
@@ -87,9 +88,10 @@ const Settings = () => {
         .single();
       if (error) throw error;
       
-      // Initialize minimumOrderEnabled state
+      // Initialize minimumOrderEnabled and freeShippingEnabled states
       if (data) {
         setMinimumOrderEnabled(data.minimum_order_enabled || false);
+        setFreeShippingEnabled(data.free_shipping_threshold != null && data.free_shipping_threshold > 0);
       }
       
       return data;
@@ -376,6 +378,50 @@ const Settings = () => {
       toast.error("Erro ao salvar");
     } else {
       toast.success("Valor mínimo salvo!");
+      refetchStore();
+    }
+    
+    setIsSaving(false);
+  };
+
+  const handleToggleFreeShipping = async (checked: boolean) => {
+    if (!store) return;
+    
+    setFreeShippingEnabled(checked);
+    
+    const { error } = await supabase
+      .from("stores")
+      .update({ 
+        free_shipping_threshold: checked ? store.free_shipping_threshold : null
+      })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar");
+      setFreeShippingEnabled(!checked);
+    } else {
+      toast.success(checked ? "Frete grátis ativado" : "Frete grátis desativado");
+      refetchStore();
+    }
+  };
+
+  const handleSaveFreeShippingValue = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!store) return;
+    
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+    const value = formData.get("free_shipping_threshold");
+    
+    const { error } = await supabase
+      .from("stores")
+      .update({ free_shipping_threshold: value ? parseFloat(value as string) : null })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar");
+    } else {
+      toast.success("Valor para frete grátis salvo!");
       refetchStore();
     }
     
@@ -915,6 +961,46 @@ const Settings = () => {
 
                     <Button type="submit" disabled={isSaving}>
                       {isSaving ? "Salvando..." : "Salvar Valor Mínimo"}
+                    </Button>
+                  </form>
+                )}
+              </div>
+
+              <div className="space-y-4 border rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Frete Grátis</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Oferecer frete grátis para compras acima de um valor mínimo
+                    </p>
+                  </div>
+                  <Switch
+                    checked={freeShippingEnabled}
+                    onCheckedChange={handleToggleFreeShipping}
+                  />
+                </div>
+
+                {freeShippingEnabled && (
+                  <form onSubmit={handleSaveFreeShippingValue} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="free_shipping_threshold">Valor Mínimo para Frete Grátis (R$) *</Label>
+                      <Input
+                        id="free_shipping_threshold"
+                        name="free_shipping_threshold"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="Ex: 150.00"
+                        defaultValue={store?.free_shipping_threshold || ""}
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Clientes com compras acima deste valor terão frete gratuito
+                      </p>
+                    </div>
+
+                    <Button type="submit" disabled={isSaving}>
+                      {isSaving ? "Salvando..." : "Salvar Valor de Frete Grátis"}
                     </Button>
                   </form>
                 )}
