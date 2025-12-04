@@ -1,4 +1,6 @@
-import { Bell, Info, AlertTriangle, CheckCircle, XCircle, ExternalLink, CheckCheck } from "lucide-react";
+import { Bell, Info, AlertTriangle, CheckCircle, XCircle, ExternalLink, CheckCheck, Clock } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -169,12 +171,18 @@ export function NotificationBell() {
                     <p className="text-xs text-muted-foreground group-focus:text-white/80 group-data-[highlighted]:text-white/80 line-clamp-2 mt-0.5">
                       {notification.message}
                     </p>
-                    {notification.link_url && (
-                      <span className="text-xs text-primary group-focus:text-white group-data-[highlighted]:text-white flex items-center gap-1 mt-1">
-                        <ExternalLink className="h-3 w-3" />
-                        Ver mais
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-[10px] text-muted-foreground/70 group-focus:text-white/60 group-data-[highlighted]:text-white/60 flex items-center gap-1">
+                        <Clock className="h-2.5 w-2.5" />
+                        {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
                       </span>
-                    )}
+                      {notification.link_url && (
+                        <span className="text-xs text-primary group-focus:text-white group-data-[highlighted]:text-white flex items-center gap-1">
+                          <ExternalLink className="h-3 w-3" />
+                          Ver mais
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </DropdownMenuItem>
               );
