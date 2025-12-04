@@ -13,7 +13,9 @@ import { useState, useEffect } from "react";
 import { useOnboardingProgress } from "@/hooks/useOnboardingProgress";
 import { GuidedTour } from "@/components/admin/GuidedTour";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-
+import { GlobalPopup } from "@/components/marketing/GlobalPopup";
+import { NotificationBell } from "@/components/marketing/NotificationBell";
+import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
 const AdminLayout = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -332,20 +334,23 @@ const AdminLayout = () => {
 
       {/* Mobile Header */}
       {isMobile && (
-        <header className="fixed top-0 left-0 right-0 h-14 bg-background border-b border-border z-50 flex items-center px-4">
-          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="mr-3">
-                <Menu className="h-5 w-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0">
-              <div className="h-full flex flex-col">
-                <SidebarContent />
-              </div>
-            </SheetContent>
-          </Sheet>
-          <img src={vitrineLogo} alt="Vitrine Digital" className="h-8 w-auto" />
+        <header className="fixed top-0 left-0 right-0 h-14 bg-background border-b border-border z-50 flex items-center justify-between px-4">
+          <div className="flex items-center">
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="mr-3">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 p-0">
+                <div className="h-full flex flex-col">
+                  <SidebarContent />
+                </div>
+              </SheetContent>
+            </Sheet>
+            <img src={vitrineLogo} alt="Vitrine Digital" className="h-8 w-auto" />
+          </div>
+          <NotificationBell />
         </header>
       )}
 
@@ -354,10 +359,21 @@ const AdminLayout = () => {
         <SidebarContent />
       </aside>
 
+      {/* Desktop Notification Bell */}
+      {!isMobile && (
+        <div className="hidden lg:block fixed top-4 right-6 z-40">
+          <NotificationBell />
+        </div>
+      )}
+
       {/* Main Content */}
       <main className={`p-6 ${isMobile ? 'pt-20' : 'lg:ml-56'}`}>
+        <AdminBannerCarousel />
         <Outlet />
       </main>
+
+      {/* Global Popup for Admin */}
+      <GlobalPopup position="admin" />
     </div>
   );
 };

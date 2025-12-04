@@ -9,6 +9,7 @@ import { NewProductsSection } from "@/components/marketplace/NewProductsSection"
 import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { GeoBannerCarousel } from "@/components/marketplace/GeoBannerCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
+import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { Store as StoreIcon, TrendingUp, Clock } from "lucide-react";
@@ -297,6 +298,9 @@ export default function MarketplaceCity() {
 
       {/* Mobile Bottom Navigation */}
       <BottomNavigation />
+
+      {/* Global Popup for Marketplace */}
+      <GlobalPopup position="marketplace" />
     </>
   );
 }
