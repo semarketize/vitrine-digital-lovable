@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { motion, type Variants } from "framer-motion";
 import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/components/ui/animated-checkmark";
 import { CelebrationModal } from "@/components/ui/confetti-celebration";
+import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -243,6 +244,9 @@ const Dashboard = () => {
         <div>
           <h1 className="text-2xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
         </div>
+        
+        {/* Banner Carousel - positioned after greeting */}
+        <AdminBannerCarousel />
         <div className="flex flex-wrap items-center gap-3">
           {newOrdersCount > 0 && (
             <Button variant="default" size="sm" className="gap-2 animate-pulse" onClick={() => setNewOrdersCount(0)}>
