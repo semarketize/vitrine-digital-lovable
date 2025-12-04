@@ -418,58 +418,64 @@ export type Database = {
         Row: {
           button_text: string | null
           button_url: string | null
-          content: string
+          content: string | null
           created_at: string | null
           display_frequency: string | null
           end_date: string | null
           id: string
           image_height: string | null
+          image_link_url: string | null
           image_url: string | null
           is_active: boolean | null
+          popup_type: string | null
           position: string | null
           start_date: string | null
           target_cities: string[] | null
           target_states: string[] | null
           target_type: string | null
-          title: string
+          title: string | null
           updated_at: string | null
         }
         Insert: {
           button_text?: string | null
           button_url?: string | null
-          content: string
+          content?: string | null
           created_at?: string | null
           display_frequency?: string | null
           end_date?: string | null
           id?: string
           image_height?: string | null
+          image_link_url?: string | null
           image_url?: string | null
           is_active?: boolean | null
+          popup_type?: string | null
           position?: string | null
           start_date?: string | null
           target_cities?: string[] | null
           target_states?: string[] | null
           target_type?: string | null
-          title: string
+          title?: string | null
           updated_at?: string | null
         }
         Update: {
           button_text?: string | null
           button_url?: string | null
-          content?: string
+          content?: string | null
           created_at?: string | null
           display_frequency?: string | null
           end_date?: string | null
           id?: string
           image_height?: string | null
+          image_link_url?: string | null
           image_url?: string | null
           is_active?: boolean | null
+          popup_type?: string | null
           position?: string | null
           start_date?: string | null
           target_cities?: string[] | null
           target_states?: string[] | null
           target_type?: string | null
-          title?: string
+          title?: string | null
           updated_at?: string | null
         }
         Relationships: []

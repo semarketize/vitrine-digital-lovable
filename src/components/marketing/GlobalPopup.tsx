@@ -12,12 +12,14 @@ interface GlobalPopupProps {
 
 interface Popup {
   id: string;
-  title: string;
-  content: string;
+  popup_type: string | null;
+  title: string | null;
+  content: string | null;
   image_url: string | null;
   image_height: string | null;
   button_text: string | null;
   button_url: string | null;
+  image_link_url: string | null;
   display_frequency: string | null;
   target_type: string | null;
   target_states: string[] | null;
@@ -131,52 +133,92 @@ export function GlobalPopup({ position }: GlobalPopupProps) {
 
   if (!currentPopup) return null;
 
+  const isImageOnly = currentPopup.popup_type === "image_only";
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-md p-0 overflow-hidden gap-0 [&>button]:hidden">
-        {/* Close button */}
+        {/* Close button - different style for image-only */}
         <button
           onClick={handleClose}
-          className="absolute right-3 top-3 z-10 rounded-full bg-background/80 backdrop-blur-sm p-1.5 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+          className={`absolute right-3 top-3 z-10 rounded-full p-1.5 transition-colors ${
+            isImageOnly 
+              ? "bg-black/50 text-white hover:bg-black/70" 
+              : "bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-foreground hover:bg-background"
+          }`}
         >
           <X className="h-4 w-4" />
           <span className="sr-only">Fechar</span>
         </button>
 
-        {/* Hero image */}
-        {currentPopup.image_url && (
-          <div className="w-full">
-            <img
-              src={currentPopup.image_url}
-              alt={currentPopup.title}
-              className={`w-full object-cover ${IMAGE_HEIGHT_CLASSES[currentPopup.image_height || "h-48"] || "h-48"}`}
-            />
-          </div>
-        )}
-
-        {/* Content */}
-        <div className="p-6 space-y-4">
-          <h2 className="text-xl font-semibold tracking-tight">
-            {currentPopup.title}
-          </h2>
-          
-          <p className="text-muted-foreground leading-relaxed">
-            {currentPopup.content}
-          </p>
-
-          {/* Action button */}
-          {currentPopup.button_url ? (
-            <Button onClick={handleClose} className="w-full" asChild>
-              <a href={currentPopup.button_url} target="_blank" rel="noopener noreferrer">
-                {currentPopup.button_text || "Entendi"}
+        {isImageOnly ? (
+          /* Image-only popup */
+          currentPopup.image_url && (
+            currentPopup.image_link_url ? (
+              <a 
+                href={currentPopup.image_link_url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                onClick={handleClose}
+                className="block cursor-pointer"
+              >
+                <img
+                  src={currentPopup.image_url}
+                  alt="Pop-up promocional"
+                  className="w-full h-auto"
+                />
               </a>
-            </Button>
-          ) : (
-            <Button onClick={handleClose} className="w-full">
-              {currentPopup.button_text || "Entendi"}
-            </Button>
-          )}
-        </div>
+            ) : (
+              <img
+                src={currentPopup.image_url}
+                alt="Pop-up promocional"
+                className="w-full h-auto"
+              />
+            )
+          )
+        ) : (
+          /* Standard popup */
+          <>
+            {/* Hero image */}
+            {currentPopup.image_url && (
+              <div className="w-full">
+                <img
+                  src={currentPopup.image_url}
+                  alt={currentPopup.title || "Pop-up"}
+                  className={`w-full object-cover ${IMAGE_HEIGHT_CLASSES[currentPopup.image_height || "h-48"] || "h-48"}`}
+                />
+              </div>
+            )}
+
+            {/* Content */}
+            <div className="p-6 space-y-4">
+              {currentPopup.title && (
+                <h2 className="text-xl font-semibold tracking-tight">
+                  {currentPopup.title}
+                </h2>
+              )}
+              
+              {currentPopup.content && (
+                <p className="text-muted-foreground leading-relaxed">
+                  {currentPopup.content}
+                </p>
+              )}
+
+              {/* Action button */}
+              {currentPopup.button_url ? (
+                <Button onClick={handleClose} className="w-full" asChild>
+                  <a href={currentPopup.button_url} target="_blank" rel="noopener noreferrer">
+                    {currentPopup.button_text || "Entendi"}
+                  </a>
+                </Button>
+              ) : (
+                <Button onClick={handleClose} className="w-full">
+                  {currentPopup.button_text || "Entendi"}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
