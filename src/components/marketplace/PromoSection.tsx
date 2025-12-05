@@ -111,25 +111,25 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
   }
 
   return (
-    <section className="py-6">
+    <section className="py-4 sm:py-6">
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <div className="p-2 bg-destructive/10 rounded-full">
-            <Flame className="h-5 w-5 text-destructive" />
+      <div className="flex items-center justify-between mb-4 sm:mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 sm:p-3 bg-gradient-to-br from-destructive/20 to-orange-500/20 rounded-xl shadow-sm">
+            <Flame className="h-5 w-5 sm:h-6 sm:w-6 text-destructive" />
           </div>
           <div>
-            <h2 className="text-lg font-bold flex items-center gap-1">
+            <h2 className="text-base sm:text-xl font-bold flex items-center gap-1.5">
               Promoções do Dia
-              <Sparkles className="h-4 w-4 text-yellow-500" />
+              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Ofertas especiais em {cityName}
             </p>
           </div>
         </div>
         <Link to={`/${citySlug}/promocoes`}>
-          <Button variant="ghost" size="sm" className="text-primary hover:text-primary">
+          <Button variant="outline" size="sm" className="text-primary hover:text-primary hover:bg-primary/5 rounded-full px-4">
             Ver todas
             <ArrowRight className="h-4 w-4 ml-1" />
           </Button>
@@ -137,7 +137,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
       </div>
 
       {/* Products Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
         {products.map((product) => (
           <MarketplaceProductCard
             key={product.id}

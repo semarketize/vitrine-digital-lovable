@@ -245,7 +245,7 @@ export function CategoryCarousel({
       <Button
         variant="outline"
         size="icon"
-        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-background/95 shadow-md opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex"
+        className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-background shadow-lg border-border/50 opacity-0 group-hover:opacity-100 transition-all duration-200 hidden md:flex hover:scale-110"
         onClick={() => scroll("left")}
       >
         <ChevronLeft className="h-4 w-4" />
@@ -254,7 +254,7 @@ export function CategoryCarousel({
       {/* Categories container */}
       <div
         ref={scrollRef}
-        className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 px-1 scroll-smooth"
+        className="flex gap-2 sm:gap-4 overflow-x-auto scrollbar-hide py-2 px-1 scroll-smooth"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {rootCategories?.map((category) => {
@@ -281,31 +281,31 @@ export function CategoryCarousel({
                 }
               }}
               className={cn(
-                "flex flex-col items-center gap-2 min-w-[72px] transition-all duration-200",
-                "hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg p-2",
-                isSelected && "scale-105"
+                "flex flex-col items-center gap-1.5 sm:gap-2 min-w-[64px] sm:min-w-[80px] transition-all duration-200",
+                "hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl p-2 sm:p-3",
+                isSelected && "scale-105 bg-primary/5"
               )}
             >
               {/* Icon circle or image */}
               <div
                 className={cn(
-                  "relative transition-all duration-200",
+                  "relative transition-all duration-300",
                   isSelected 
-                    ? "ring-2 ring-offset-2 ring-primary shadow-lg rounded-full" 
-                    : "opacity-80 hover:opacity-100"
+                    ? "ring-[3px] ring-offset-2 ring-primary shadow-lg rounded-full transform scale-105" 
+                    : "opacity-85 hover:opacity-100 hover:shadow-md rounded-full"
                 )}
               >
                 {renderCategoryIcon(category, "lg")}
                 {categoryHasSubcategories && (
-                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full border-2 border-background" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-primary rounded-full border-2 border-background shadow-sm" />
                 )}
               </div>
 
               {/* Label */}
               <span
                 className={cn(
-                  "text-xs font-medium text-center line-clamp-1 transition-colors",
-                  isSelected ? "text-foreground" : "text-muted-foreground"
+                  "text-[11px] sm:text-xs font-medium text-center line-clamp-1 transition-colors max-w-[70px]",
+                  isSelected ? "text-foreground font-semibold" : "text-muted-foreground"
                 )}
               >
                 {category.label}
@@ -319,7 +319,7 @@ export function CategoryCarousel({
       <Button
         variant="outline"
         size="icon"
-        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full bg-background/95 shadow-md opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex"
+        className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-background shadow-lg border-border/50 opacity-0 group-hover:opacity-100 transition-all duration-200 hidden md:flex hover:scale-110"
         onClick={() => scroll("right")}
       >
         <ChevronRight className="h-4 w-4" />

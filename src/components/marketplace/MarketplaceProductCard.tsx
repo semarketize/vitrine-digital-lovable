@@ -40,27 +40,30 @@ export function MarketplaceProductCard({
   return (
     <Link
       to={`/${citySlug}/store/${storeSlug}?product=${productId}`}
-      className="group block bg-card border border-border rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 hover:border-primary/50 hover:-translate-y-1"
+      className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40"
     >
       {/* Product Image */}
-      <div className="relative aspect-square bg-muted overflow-hidden">
+      <div className="relative aspect-[4/3] bg-muted overflow-hidden">
         {productImage ? (
           <img
             src={productImage}
             alt={productName}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/5 to-primary/10">
-            <Tag className="h-12 w-12 text-primary/30" />
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
+            <Tag className="h-10 w-10 text-muted-foreground/30" />
           </div>
         )}
 
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
         {/* Discount Badge */}
         {hasDiscount && (
-          <div className="absolute top-2 left-2">
-            <Badge className="bg-destructive text-destructive-foreground font-bold px-2 py-1 text-xs shadow-md">
+          <div className="absolute top-2.5 left-2.5">
+            <Badge className="bg-destructive text-destructive-foreground font-bold px-2.5 py-1 text-xs shadow-lg rounded-lg">
               <Percent className="h-3 w-3 mr-1" />
               -{discountPercent}%
             </Badge>
@@ -69,48 +72,39 @@ export function MarketplaceProductCard({
 
         {/* New Badge */}
         {isNew && !hasDiscount && (
-          <div className="absolute top-2 left-2">
-            <Badge className="bg-blue-500 text-white font-bold px-2 py-1 text-xs shadow-md">
+          <div className="absolute top-2.5 left-2.5">
+            <Badge className="bg-blue-500 text-white font-bold px-2.5 py-1 text-xs shadow-lg rounded-lg">
               Novo
-            </Badge>
-          </div>
-        )}
-
-        {/* Category Badge */}
-        {categoryName && (
-          <div className="absolute top-2 right-2">
-            <Badge variant="secondary" className="text-xs bg-background/90 backdrop-blur-sm">
-              {categoryName}
             </Badge>
           </div>
         )}
       </div>
 
       {/* Product Info */}
-      <div className="p-3 space-y-2">
-        <h3 className="font-medium text-sm line-clamp-2 min-h-[2.5rem] group-hover:text-primary transition-colors">
+      <div className="p-3 sm:p-4 space-y-2">
+        <h3 className="font-medium text-sm sm:text-base line-clamp-2 min-h-[2.5rem] group-hover:text-primary transition-colors leading-tight">
           {productName}
         </h3>
 
         {/* Price */}
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-baseline gap-2 flex-wrap">
           {hasDiscount && (
             <span className="text-xs text-muted-foreground line-through">
-              R$ {formatCurrency(originalPrice)}
+              {formatCurrency(originalPrice)}
             </span>
           )}
-          <span className={`font-bold ${hasDiscount ? 'text-destructive' : 'text-foreground'}`}>
-            R$ {formatCurrency(currentPrice)}
+          <span className={`text-base sm:text-lg font-bold ${hasDiscount ? 'text-destructive' : 'text-foreground'}`}>
+            {formatCurrency(currentPrice)}
           </span>
         </div>
 
         {/* Store Info */}
-        <div className="flex items-center gap-2 pt-2 border-t border-border/50">
+        <div className="flex items-center gap-2 pt-2 border-t border-border/30">
           {storeLogo ? (
             <img
               src={storeLogo}
               alt={storeName}
-              className="h-5 w-5 rounded-full object-cover"
+              className="h-5 w-5 rounded-full object-cover ring-1 ring-border/50"
             />
           ) : (
             <div className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center">
