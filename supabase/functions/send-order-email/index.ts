@@ -23,6 +23,14 @@ serve(async (req) => {
 
     const { event, order_id } = await req.json();
     
+    // Validate input
+    if (!order_id || typeof order_id !== 'string') {
+      return new Response(
+        JSON.stringify({ error: 'Invalid order_id' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
     // Create Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -51,7 +59,20 @@ serve(async (req) => {
       .single();
     
     if (orderError || !order) {
-      throw new Error('Order not found');
+      console.error('Order fetch error:', orderError);
+      return new Response(
+        JSON.stringify({ error: 'Order not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // SECURITY: Verify that the authenticated user is the store owner
+    if (order.stores.user_id !== user.id) {
+      console.warn(`Unauthorized email attempt: user ${user.id} tried to send email for order ${order_id} owned by ${order.stores.user_id}`);
+      return new Response(
+        JSON.stringify({ error: 'You do not have permission to send emails for this order' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // TODO: Implement Resend integration
