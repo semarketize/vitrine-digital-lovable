@@ -89,7 +89,7 @@ interface Category {
 export default function MarketplaceCategory() {
   const { city: citySlug, categorySlug } = useParams<{ city: string; categorySlug: string }>();
   const navigate = useNavigate();
-  const { setSelectedCity } = useMarketplace();
+  const { updateSelectedCity } = useMarketplace();
   const [city, setCity] = useState<City | null>(null);
   const [stores, setStores] = useState<StoreData[]>([]);
   const [cityLoading, setCityLoading] = useState(true);
@@ -147,7 +147,7 @@ export default function MarketplaceCategory() {
     }
 
     setCity(cityData);
-    setSelectedCity(cityData.name, cityData.slug);
+    updateSelectedCity(cityData.name, cityData.slug);
 
     // Load stores for this city
     const { data: storesData } = await supabase

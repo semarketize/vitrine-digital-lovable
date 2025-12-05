@@ -36,7 +36,7 @@ interface City {
 export default function MarketplaceCity() {
   const { city: citySlug } = useParams<{ city: string }>();
   const navigate = useNavigate();
-  const { setSelectedCity } = useMarketplace();
+  const { updateSelectedCity } = useMarketplace();
   const [city, setCity] = useState<City | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,7 +67,7 @@ export default function MarketplaceCity() {
     }
 
     setCity(cityData);
-    setSelectedCity(cityData.name, cityData.slug);
+    updateSelectedCity(cityData.name, cityData.slug);
 
     // Filter out blocked stores
     const { data: storesData, error: storesError } = await supabase
