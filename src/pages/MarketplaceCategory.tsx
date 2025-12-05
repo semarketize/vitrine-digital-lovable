@@ -97,7 +97,7 @@ export default function MarketplaceCategory() {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 
   // Fetch category and subcategories
-  const { data: allCategories = [] } = useQuery({
+  const { data: allCategories = [], isLoading: categoriesLoading } = useQuery({
     queryKey: ["marketplace-categories-page"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -199,11 +199,11 @@ export default function MarketplaceCategory() {
     );
   };
 
-  if (notFound || (!isLoading && !currentCategory)) {
+  if (notFound || (!isLoading && !categoriesLoading && !currentCategory)) {
     return <Navigate to={citySlug ? `/${citySlug}` : "/"} replace />;
   }
 
-  if (isLoading) {
+  if (isLoading || categoriesLoading) {
     return (
       <>
         <MarketplaceHeader />
