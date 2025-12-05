@@ -129,14 +129,6 @@ export function SubcategoryCarousel({
             >
               {renderSubcategoryIcon(sub)}
               {sub.label}
-              {sub.stores_count !== undefined && sub.stores_count > 0 && (
-                <span className={cn(
-                  "text-[10px] ml-0.5",
-                  isSelected ? "opacity-80" : "opacity-60"
-                )}>
-                  ({sub.stores_count})
-                </span>
-              )}
             </Badge>
           );
         })}
