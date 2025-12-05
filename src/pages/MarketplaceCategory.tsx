@@ -87,14 +87,13 @@ interface Category {
 }
 
 export default function MarketplaceCategory() {
-  const { city: citySlug, categorySlug } = useParams<{ city: string; categorySlug: string }>();
+  const { city: citySlug, categorySlug, subcategorySlug } = useParams<{ city: string; categorySlug: string; subcategorySlug?: string }>();
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
   const [city, setCity] = useState<City | null>(null);
   const [stores, setStores] = useState<StoreData[]>([]);
   const [cityLoading, setCityLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 
   // Fetch category and subcategories
   const { data: allCategories = [], isLoading: categoriesLoading, isFetched: categoriesFetched } = useQuery({
@@ -121,6 +120,12 @@ export default function MarketplaceCategory() {
   const subcategories = useMemo(() => 
     allCategories.filter(c => c.parent_category_id === currentCategory?.id),
     [allCategories, currentCategory]
+  );
+
+  // Find selected subcategory from URL slug
+  const selectedSubcategory = useMemo(() => 
+    subcategorySlug ? subcategories.find(s => s.slug === subcategorySlug) : null,
+    [subcategorySlug, subcategories]
   );
 
   useEffect(() => {
@@ -162,12 +167,13 @@ export default function MarketplaceCategory() {
   }
 
   // Filter stores by category and subcategory
+  // Filter stores by category and subcategory
   const filteredStores = useMemo(() => {
     if (!currentCategory) return [];
 
     // If subcategory is selected, filter by subcategory only
     if (selectedSubcategory) {
-      return stores.filter(s => s.business_segment === selectedSubcategory);
+      return stores.filter(s => s.business_segment === selectedSubcategory.name);
     }
 
     // Include stores with main category or any of its subcategories
@@ -301,10 +307,29 @@ export default function MarketplaceCategory() {
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage className="text-sm font-medium">
-                  {currentCategory?.label}
-                </BreadcrumbPage>
+                {selectedSubcategory ? (
+                  <BreadcrumbLink 
+                    href={`/${citySlug}/categoria/${categorySlug}`}
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    {currentCategory?.label}
+                  </BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage className="text-sm font-medium">
+                    {currentCategory?.label}
+                  </BreadcrumbPage>
+                )}
               </BreadcrumbItem>
+              {selectedSubcategory && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage className="text-sm font-medium">
+                      {selectedSubcategory.label}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              )}
             </BreadcrumbList>
           </Breadcrumb>
         </div>
@@ -328,12 +353,13 @@ export default function MarketplaceCategory() {
         </section>
 
         {/* Subcategory Carousel - Only shows if there are subcategories */}
-        {subcategories.length > 0 && currentCategory && (
+        {subcategories.length > 0 && currentCategory && citySlug && (
           <SubcategoryCarousel
             parentCategory={currentCategory}
             subcategories={subcategories}
-            selectedSubcategory={selectedSubcategory}
-            onSelectSubcategory={setSelectedSubcategory}
+            selectedSubcategorySlug={subcategorySlug || null}
+            citySlug={citySlug}
+            categorySlug={categorySlug || ""}
           />
         )}
 
@@ -371,7 +397,7 @@ export default function MarketplaceCategory() {
                   variant="outline"
                   size="sm"
                   className="mt-4"
-                  onClick={() => setSelectedSubcategory(null)}
+                  onClick={() => navigate(`/${citySlug}/categoria/${categorySlug}`)}
                 >
                   Ver todas em {currentCategory?.label}
                 </Button>

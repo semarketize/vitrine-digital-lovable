@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ interface Category {
   id: string;
   name: string;
   label: string;
+  slug: string;
   icon: string;
   color: string;
   display_type?: string;
@@ -38,17 +40,20 @@ interface Category {
 interface SubcategoryCarouselProps {
   parentCategory: Category;
   subcategories: Category[];
-  selectedSubcategory: string | null;
-  onSelectSubcategory: (subcategory: string | null) => void;
+  selectedSubcategorySlug: string | null;
+  citySlug: string;
+  categorySlug: string;
 }
 
 export function SubcategoryCarousel({
   parentCategory,
   subcategories,
-  selectedSubcategory,
-  onSelectSubcategory,
+  selectedSubcategorySlug,
+  citySlug,
+  categorySlug,
 }: SubcategoryCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
@@ -95,21 +100,21 @@ export function SubcategoryCarousel({
       >
         {/* "All" badge - always first */}
         <Badge
-          variant={!selectedSubcategory ? "default" : "outline"}
+          variant={!selectedSubcategorySlug ? "default" : "outline"}
           className={cn(
             "cursor-pointer shrink-0 py-1.5 px-3 text-sm font-medium transition-all",
-            !selectedSubcategory 
+            !selectedSubcategorySlug 
               ? "bg-primary hover:bg-primary/90 shadow-sm" 
               : "hover:bg-muted"
           )}
-          onClick={() => onSelectSubcategory(null)}
+          onClick={() => navigate(`/${citySlug}/categoria/${categorySlug}`)}
         >
           Todas em {parentCategory.label}
         </Badge>
 
         {/* Subcategory badges */}
         {subcategories.map((sub) => {
-          const isSelected = selectedSubcategory === sub.name;
+          const isSelected = selectedSubcategorySlug === sub.slug;
           return (
             <Badge
               key={sub.id}
@@ -120,7 +125,7 @@ export function SubcategoryCarousel({
                   ? "bg-primary hover:bg-primary/90 shadow-sm" 
                   : "hover:bg-muted"
               )}
-              onClick={() => onSelectSubcategory(sub.name)}
+              onClick={() => navigate(`/${citySlug}/categoria/${categorySlug}/${sub.slug}`)}
             >
               {renderSubcategoryIcon(sub)}
               {sub.label}
