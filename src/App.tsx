@@ -134,11 +134,11 @@ const App = () => (
               
               {/* Marketplace routes (dynamic, must be last) */}
               <Route path="/" element={<Marketplace />} />
-              <Route path="/:city" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCity /></Suspense>} />
               <Route path="/:city/categoria/:categorySlug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCategory /></Suspense>} />
               <Route path="/:city/promocoes" element={<Suspense fallback={<LoadingFallback />}><MarketplacePromotions /></Suspense>} />
               <Route path="/:city/store/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceStore /></Suspense>} />
               <Route path="/:city/store/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><MarketplaceProduct /></Suspense>} />
+              <Route path="/:city" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCity /></Suspense>} />
               
               {/* 404 catch-all */}
               <Route path="*" element={<Suspense fallback={<LoadingFallback />}><NotFound /></Suspense>} />
