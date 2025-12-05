@@ -15,7 +15,7 @@ import Marketplace from "./pages/Marketplace";
 
 // Lazy load all other pages for better initial load performance
 const MarketplaceCity = lazy(() => import("./pages/MarketplaceCity"));
-const MarketplaceCategory = lazy(() => import("./pages/MarketplaceCategory"));
+import MarketplaceCategory from "./pages/MarketplaceCategory";
 const MarketplaceStore = lazy(() => import("./pages/MarketplaceStore"));
 const MarketplaceProduct = lazy(() => import("./pages/MarketplaceProduct"));
 const MarketplacePromotions = lazy(() => import("./pages/MarketplacePromotions"));
@@ -132,13 +132,13 @@ const App = () => (
                 <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><SuperAdminSettings /></Suspense>} />
               </Route>
               
-              {/* Marketplace routes (dynamic, must be last) */}
-              <Route path="/" element={<Marketplace />} />
-              <Route path="/:city/categoria/:categorySlug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCategory /></Suspense>} />
+              {/* Marketplace routes - specific paths before generic :city */}
+              <Route path="/:city/categoria/:categorySlug" element={<MarketplaceCategory />} />
               <Route path="/:city/promocoes" element={<Suspense fallback={<LoadingFallback />}><MarketplacePromotions /></Suspense>} />
-              <Route path="/:city/store/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceStore /></Suspense>} />
               <Route path="/:city/store/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><MarketplaceProduct /></Suspense>} />
+              <Route path="/:city/store/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceStore /></Suspense>} />
               <Route path="/:city" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCity /></Suspense>} />
+              <Route path="/" element={<Marketplace />} />
               
               {/* 404 catch-all */}
               <Route path="*" element={<Suspense fallback={<LoadingFallback />}><NotFound /></Suspense>} />
