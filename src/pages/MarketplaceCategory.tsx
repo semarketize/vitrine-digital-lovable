@@ -346,7 +346,7 @@ export default function MarketplaceCategory() {
                 </p>
               )}
               <p className="text-xs text-muted-foreground mt-1">
-                {filteredStores.length} {filteredStores.length === 1 ? "loja" : "lojas"} em {city?.name}
+                em {city?.name}
               </p>
             </div>
           </div>
