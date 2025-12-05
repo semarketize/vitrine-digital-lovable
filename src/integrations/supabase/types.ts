@@ -485,8 +485,10 @@ export type Database = {
           color: string
           created_at: string | null
           description: string | null
+          display_type: string
           icon: string
           id: string
+          image_url: string | null
           is_active: boolean | null
           label: string
           level: number
@@ -502,8 +504,10 @@ export type Database = {
           color?: string
           created_at?: string | null
           description?: string | null
+          display_type?: string
           icon?: string
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           label: string
           level?: number
@@ -519,8 +523,10 @@ export type Database = {
           color?: string
           created_at?: string | null
           description?: string | null
+          display_type?: string
           icon?: string
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           label?: string
           level?: number

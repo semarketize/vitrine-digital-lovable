@@ -71,6 +71,8 @@ interface Category {
   stores_count: number;
   parent_category_id: string | null;
   level: number;
+  display_type?: string;
+  image_url?: string | null;
 }
 
 const SuperAdminMarketplace = () => {

@@ -34,7 +34,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { IconPicker, getIconComponent } from "./IconPicker";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload, X, Image as ImageIcon } from "lucide-react";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
 const categorySchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -48,6 +49,8 @@ const categorySchema = z.object({
   is_active: z.boolean(),
   show_in_carousel: z.boolean(),
   parent_category_id: z.string().nullable(),
+  display_type: z.enum(["icon", "image"]),
+  image_url: z.string().nullable(),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -66,6 +69,8 @@ interface Category {
   stores_count: number;
   parent_category_id?: string | null;
   level?: number;
+  display_type?: string;
+  image_url?: string | null;
 }
 
 interface CategoryDialogProps {
@@ -101,6 +106,8 @@ export function CategoryDialog({
   const queryClient = useQueryClient();
   const isEditing = !!category;
   const [selectedColor, setSelectedColor] = useState(category?.color || "#3b82f6");
+  const [isUploading, setIsUploading] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   // Get available parent categories (only root level or one level up)
   const availableParents = categories.filter(c => 
@@ -129,10 +136,14 @@ export function CategoryDialog({
       is_active: true,
       show_in_carousel: true,
       parent_category_id: null,
+      display_type: "icon",
+      image_url: null,
     },
   });
 
   const watchParentId = form.watch("parent_category_id");
+  const watchDisplayType = form.watch("display_type");
+  const watchImageUrl = form.watch("image_url");
   const currentLevel = getLevel(watchParentId);
 
   useEffect(() => {
@@ -148,8 +159,11 @@ export function CategoryDialog({
         is_active: category.is_active,
         show_in_carousel: category.show_in_carousel,
         parent_category_id: category.parent_category_id || null,
+        display_type: (category.display_type as "icon" | "image") || "icon",
+        image_url: category.image_url || null,
       });
       setSelectedColor(category.color);
+      setImagePreview(category.image_url || null);
     } else {
       form.reset({
         name: "",
@@ -162,10 +176,62 @@ export function CategoryDialog({
         is_active: true,
         show_in_carousel: true,
         parent_category_id: initialParentId || null,
+        display_type: "icon",
+        image_url: null,
       });
       setSelectedColor("#3b82f6");
+      setImagePreview(null);
     }
   }, [category, categories.length, form, initialParentId]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Por favor, selecione uma imagem válida");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      // Compress image
+      const result = await compressImage(file, "logo");
+      
+      // Show compression feedback
+      if (result.savings > 0) {
+        toast.success(`Imagem otimizada: ${formatFileSize(result.originalSize)} → ${formatFileSize(result.compressedSize)}`);
+      }
+
+      // Upload to storage
+      const fileName = `category-${Date.now()}.webp`;
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from("marketing-assets")
+        .upload(fileName, result.file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from("marketing-assets")
+        .getPublicUrl(fileName);
+
+      form.setValue("image_url", publicUrl);
+      setImagePreview(publicUrl);
+      toast.success("Imagem enviada com sucesso");
+    } catch (error) {
+      console.error("Error uploading image:", error);
+      toast.error("Erro ao enviar imagem");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    form.setValue("image_url", null);
+    setImagePreview(null);
+  };
 
   const saveMutation = useMutation({
     mutationFn: async (data: CategoryFormData) => {
@@ -186,6 +252,8 @@ export function CategoryDialog({
             show_in_carousel: data.show_in_carousel,
             parent_category_id: data.parent_category_id,
             level,
+            display_type: data.display_type,
+            image_url: data.image_url,
           })
           .eq("id", category.id);
         if (error) throw error;
@@ -204,6 +272,8 @@ export function CategoryDialog({
             show_in_carousel: data.show_in_carousel,
             parent_category_id: data.parent_category_id,
             level,
+            display_type: data.display_type,
+            image_url: data.image_url,
           }]);
         if (error) throw error;
       }
@@ -263,12 +333,20 @@ export function CategoryDialog({
             {/* Preview */}
             <div className="flex items-center justify-center p-6 bg-muted/50 rounded-lg">
               <div className="flex flex-col items-center gap-2">
-                <div
-                  className="w-14 h-14 rounded-full flex items-center justify-center transition-colors"
-                  style={{ backgroundColor: selectedColor }}
-                >
-                  <IconPreview className="h-6 w-6 text-white" />
-                </div>
+                {watchDisplayType === "image" && imagePreview ? (
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview"
+                    className="w-14 h-14 rounded-full object-cover ring-2 ring-offset-2 ring-muted"
+                  />
+                ) : (
+                  <div
+                    className="w-14 h-14 rounded-full flex items-center justify-center transition-colors"
+                    style={{ backgroundColor: selectedColor }}
+                  >
+                    <IconPreview className="h-6 w-6 text-white" />
+                  </div>
+                )}
                 <span className="text-sm font-medium">
                   {form.watch("label") || "Label"}
                 </span>
@@ -282,6 +360,164 @@ export function CategoryDialog({
                 </div>
               </div>
             </div>
+
+            {/* Display Type Toggle */}
+            <FormField
+              control={form.control}
+              name="display_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tipo de Exibição</FormLabel>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant={field.value === "icon" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => field.onChange("icon")}
+                      className="flex-1"
+                    >
+                      <IconPreview className="h-4 w-4 mr-2" />
+                      Ícone
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={field.value === "image" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => field.onChange("image")}
+                      className="flex-1"
+                    >
+                      <ImageIcon className="h-4 w-4 mr-2" />
+                      Imagem
+                    </Button>
+                  </div>
+                  <FormDescription>
+                    {field.value === "icon" 
+                      ? "Use um ícone com cor de fundo" 
+                      : "Use uma imagem personalizada circular"
+                    }
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+
+            {/* Conditional: Image Upload or Icon/Color Picker */}
+            {watchDisplayType === "image" ? (
+              <div className="space-y-3">
+                <FormLabel>Imagem da Categoria</FormLabel>
+                {imagePreview ? (
+                  <div className="relative inline-block">
+                    <img 
+                      src={imagePreview} 
+                      alt="Categoria"
+                      className="w-24 h-24 rounded-full object-cover border-2 border-muted"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                      onClick={handleRemoveImage}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-24 h-24 rounded-full border-2 border-dashed border-muted-foreground/25 hover:border-primary cursor-pointer transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImageUpload}
+                      disabled={isUploading}
+                    />
+                    {isUploading ? (
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    ) : (
+                      <>
+                        <Upload className="h-6 w-6 text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground mt-1">Upload</span>
+                      </>
+                    )}
+                  </label>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Recomendado: 200x200px, formato quadrado para melhor resultado circular
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Color Picker */}
+                <FormField
+                  control={form.control}
+                  name="color"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cor</FormLabel>
+                      <FormControl>
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap gap-2">
+                            {defaultColors.map((color) => (
+                              <button
+                                key={color}
+                                type="button"
+                                onClick={() => {
+                                  field.onChange(color);
+                                  setSelectedColor(color);
+                                }}
+                                className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${
+                                  field.value === color ? 'ring-2 ring-offset-2 ring-primary' : ''
+                                }`}
+                                style={{ backgroundColor: color }}
+                              />
+                            ))}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="color"
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e.target.value);
+                                setSelectedColor(e.target.value);
+                              }}
+                              className="w-12 h-10 p-1 cursor-pointer"
+                            />
+                            <Input
+                              value={field.value}
+                              onChange={(e) => {
+                                field.onChange(e.target.value);
+                                setSelectedColor(e.target.value);
+                              }}
+                              placeholder="#3b82f6"
+                              className="flex-1"
+                            />
+                          </div>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Icon Picker */}
+                <FormField
+                  control={form.control}
+                  name="icon"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ícone</FormLabel>
+                      <FormControl>
+                        <IconPicker 
+                          value={field.value} 
+                          onChange={field.onChange}
+                          color={selectedColor}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
 
             {/* Parent Category Selector */}
             <FormField
@@ -403,75 +639,6 @@ export function CategoryDialog({
                 )}
               />
             </div>
-
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cor</FormLabel>
-                  <FormControl>
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap gap-2">
-                        {defaultColors.map((color) => (
-                          <button
-                            key={color}
-                            type="button"
-                            onClick={() => {
-                              field.onChange(color);
-                              setSelectedColor(color);
-                            }}
-                            className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${
-                              field.value === color ? 'ring-2 ring-offset-2 ring-primary' : ''
-                            }`}
-                            style={{ backgroundColor: color }}
-                          />
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="color"
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(e.target.value);
-                            setSelectedColor(e.target.value);
-                          }}
-                          className="w-12 h-10 p-1 cursor-pointer"
-                        />
-                        <Input
-                          value={field.value}
-                          onChange={(e) => {
-                            field.onChange(e.target.value);
-                            setSelectedColor(e.target.value);
-                          }}
-                          placeholder="#3b82f6"
-                          className="flex-1"
-                        />
-                      </div>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="icon"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ícone</FormLabel>
-                  <FormControl>
-                    <IconPicker 
-                      value={field.value} 
-                      onChange={field.onChange}
-                      color={selectedColor}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <FormField
               control={form.control}
