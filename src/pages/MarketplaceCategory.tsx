@@ -1,0 +1,346 @@
+import { useEffect, useState, useMemo } from "react";
+import { useParams, Navigate, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { SEOHead } from "@/components/SEOHead";
+import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
+import { MarketplaceStoreCard } from "@/components/marketplace/MarketplaceStoreCard";
+import { SubcategoryCarousel } from "@/components/marketplace/SubcategoryCarousel";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
+import { GlobalPopup } from "@/components/marketing/GlobalPopup";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { 
+  Store as StoreIcon, 
+  ChevronLeft,
+  LayoutGrid,
+  Store,
+  Utensils,
+  ShoppingCart,
+  Shirt,
+  Sparkles,
+  Wrench,
+  Pill,
+  Dumbbell,
+  PawPrint,
+  Gift,
+  BookOpen,
+  Car,
+  Home,
+  Coffee,
+  Pizza,
+  Cake,
+  Wine,
+  ShoppingBasket,
+  ShoppingBag,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// Icon map for dynamic icon rendering
+const iconMap: Record<string, LucideIcon> = {
+  LayoutGrid, Store, Utensils, ShoppingCart, Shirt, Sparkles, Wrench, Pill,
+  Dumbbell, PawPrint, Gift, BookOpen, Car, Home, Coffee, Pizza, Cake, Wine,
+  ShoppingBasket, ShoppingBag,
+};
+
+interface StoreData {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  logo_url: string | null;
+  business_segment: string | null;
+  city: string;
+  created_at: string | null;
+}
+
+interface City {
+  id: string;
+  name: string;
+  slug: string;
+  state: string | null;
+}
+
+interface Category {
+  id: string;
+  name: string;
+  label: string;
+  slug: string;
+  icon: string;
+  color: string;
+  description: string | null;
+  display_type: string;
+  image_url: string | null;
+  parent_category_id: string | null;
+  level: number;
+  stores_count: number;
+}
+
+export default function MarketplaceCategory() {
+  const { city: citySlug, categorySlug } = useParams<{ city: string; categorySlug: string }>();
+  const navigate = useNavigate();
+  const { setSelectedCity } = useMarketplace();
+  const [city, setCity] = useState<City | null>(null);
+  const [stores, setStores] = useState<StoreData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
+
+  // Fetch category and subcategories
+  const { data: allCategories = [] } = useQuery({
+    queryKey: ["marketplace-categories-page"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_categories")
+        .select("*")
+        .eq("is_active", true)
+        .order("order_position");
+      if (error) throw error;
+      return data as Category[];
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Find current category by slug
+  const currentCategory = useMemo(() => 
+    allCategories.find(c => c.slug === categorySlug),
+    [allCategories, categorySlug]
+  );
+
+  // Get subcategories for current category
+  const subcategories = useMemo(() => 
+    allCategories.filter(c => c.parent_category_id === currentCategory?.id),
+    [allCategories, currentCategory]
+  );
+
+  useEffect(() => {
+    if (citySlug && categorySlug) {
+      loadCityAndStores();
+    }
+  }, [citySlug, categorySlug]);
+
+  async function loadCityAndStores() {
+    setIsLoading(true);
+    
+    // Load city
+    const { data: cityData, error: cityError } = await supabase
+      .from("marketplace_cities")
+      .select("id, name, slug, state")
+      .eq("slug", citySlug)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (cityError || !cityData) {
+      setNotFound(true);
+      setIsLoading(false);
+      return;
+    }
+
+    setCity(cityData);
+    setSelectedCity(cityData.name, cityData.slug);
+
+    // Load stores for this city
+    const { data: storesData } = await supabase
+      .from("stores")
+      .select("id, slug, name, description, logo_url, business_segment, city, created_at")
+      .eq("city", cityData.name)
+      .eq("is_blocked", false)
+      .order("created_at", { ascending: false });
+
+    setStores(storesData || []);
+    setIsLoading(false);
+  }
+
+  // Filter stores by category and subcategory
+  const filteredStores = useMemo(() => {
+    if (!currentCategory) return [];
+
+    // If subcategory is selected, filter by subcategory only
+    if (selectedSubcategory) {
+      return stores.filter(s => s.business_segment === selectedSubcategory);
+    }
+
+    // Include stores with main category or any of its subcategories
+    const subcategoryNames = subcategories.map(s => s.name);
+    const validSegments = [currentCategory.name, ...subcategoryNames];
+    return stores.filter(s => validSegments.includes(s.business_segment || ""));
+  }, [stores, currentCategory, selectedSubcategory, subcategories]);
+
+  // Render category icon
+  const renderCategoryIcon = (category: Category) => {
+    if (category.display_type === "image" && category.image_url) {
+      return (
+        <img
+          src={category.image_url}
+          alt={category.label}
+          className="w-12 h-12 rounded-full object-cover"
+        />
+      );
+    }
+    
+    const Icon = iconMap[category.icon] || Store;
+    return (
+      <div
+        className="w-12 h-12 rounded-full flex items-center justify-center"
+        style={{ backgroundColor: category.color }}
+      >
+        <Icon className="h-6 w-6 text-white" />
+      </div>
+    );
+  };
+
+  if (notFound || (!isLoading && !currentCategory)) {
+    return <Navigate to={citySlug ? `/${citySlug}` : "/"} replace />;
+  }
+
+  if (isLoading) {
+    return (
+      <>
+        <MarketplaceHeader />
+        <div className="container py-6 pb-24 md:pb-6">
+          <Skeleton className="h-6 w-48 mb-4" />
+          <Skeleton className="h-16 w-full mb-6" />
+          <Skeleton className="h-10 w-full max-w-md mb-6" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <BottomNavigation />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SEOHead
+        title={`${currentCategory?.label} em ${city?.name} - Vitrine Digital`}
+        description={`Encontre ${filteredStores.length} lojas de ${currentCategory?.label} em ${city?.name}. ${currentCategory?.description || ""}`}
+      />
+      
+      <MarketplaceHeader />
+      
+      <main className="container py-4 pb-24 md:pb-6 space-y-4">
+        {/* Back button and Breadcrumb */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 shrink-0"
+            onClick={() => navigate(`/${citySlug}`)}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink 
+                  href={`/${citySlug}`}
+                  className="text-sm hover:text-primary transition-colors"
+                >
+                  {city?.name}
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="text-sm font-medium">
+                  {currentCategory?.label}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+
+        {/* Category Header */}
+        <section className="bg-card rounded-xl p-4 shadow-sm">
+          <div className="flex items-center gap-4">
+            {currentCategory && renderCategoryIcon(currentCategory)}
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-bold truncate">{currentCategory?.label}</h1>
+              {currentCategory?.description && (
+                <p className="text-sm text-muted-foreground line-clamp-2">
+                  {currentCategory.description}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground mt-1">
+                {filteredStores.length} {filteredStores.length === 1 ? "loja" : "lojas"} em {city?.name}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Subcategory Carousel - Only shows if there are subcategories */}
+        {subcategories.length > 0 && currentCategory && (
+          <SubcategoryCarousel
+            parentCategory={currentCategory}
+            subcategories={subcategories}
+            selectedSubcategory={selectedSubcategory}
+            onSelectSubcategory={setSelectedSubcategory}
+          />
+        )}
+
+        {/* Stores Grid */}
+        <section>
+          {filteredStores.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+              {filteredStores.map((store) => (
+                <MarketplaceStoreCard
+                  key={store.id}
+                  slug={store.slug}
+                  name={store.name}
+                  description={store.description || undefined}
+                  logo_url={store.logo_url || undefined}
+                  business_segment={store.business_segment || undefined}
+                  city={store.city}
+                  citySlug={citySlug || ""}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16 bg-muted/30 rounded-xl">
+              <StoreIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-muted-foreground font-medium">
+                Nenhuma loja encontrada
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {selectedSubcategory 
+                  ? `Não há lojas de "${selectedSubcategory}" nesta categoria`
+                  : `Não há lojas de "${currentCategory?.label}" em ${city?.name}`
+                }
+              </p>
+              {selectedSubcategory && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => setSelectedSubcategory(null)}
+                >
+                  Ver todas em {currentCategory?.label}
+                </Button>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <BottomNavigation />
+      <GlobalPopup position="marketplace" />
+    </>
+  );
+}

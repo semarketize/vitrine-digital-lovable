@@ -1,6 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Navigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
@@ -34,36 +33,15 @@ interface City {
   stores_count: number;
 }
 
-interface MarketplaceCategory {
-  id: string;
-  name: string;
-  parent_category_id: string | null;
-  level: number;
-}
-
 export default function MarketplaceCity() {
   const { city: citySlug } = useParams<{ city: string }>();
+  const navigate = useNavigate();
   const { setSelectedCity } = useMarketplace();
   const [city, setCity] = useState<City | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [selectedSegment, setSelectedSegment] = useState("all");
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
-
-  // Fetch marketplace categories for hierarchical filtering
-  const { data: categories = [] } = useQuery({
-    queryKey: ["marketplace-categories-filter"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("marketplace_categories")
-        .select("id, name, parent_category_id, level")
-        .eq("is_active", true);
-      if (error) throw error;
-      return data as MarketplaceCategory[];
-    },
-    staleTime: 1000 * 60 * 5,
-  });
 
   useEffect(() => {
     if (citySlug) {
@@ -106,34 +84,14 @@ export default function MarketplaceCity() {
     setIsLoading(false);
   }
 
-  // Filter stores by segment and subcategory (hierarchical)
+  // When "all" is selected, show all stores; otherwise this page just shows all stores
+  // Category-specific filtering now happens on the dedicated category page
   const filteredStores = useMemo(() => {
-    if (selectedSegment === "all") return stores;
+    // On the city page, we always show all stores (category navigation goes to dedicated page)
+    return stores;
+  }, [stores]);
 
-    // If subcategory is selected, filter by subcategory only
-    if (selectedSubcategory) {
-      return stores.filter((s) => s.business_segment === selectedSubcategory);
-    }
-
-    // Find selected main category
-    const selectedCategory = categories.find((c) => c.name === selectedSegment);
-    
-    if (selectedCategory && selectedCategory.level === 0) {
-      // Get all subcategory names under this main category
-      const childNames = categories
-        .filter((c) => c.parent_category_id === selectedCategory.id)
-        .map((c) => c.name);
-      
-      // Include stores with main category or any subcategory
-      const validSegments = [selectedSegment, ...childNames];
-      return stores.filter((s) => validSegments.includes(s.business_segment || ""));
-    }
-
-    // Direct match for subcategory or category without children
-    return stores.filter((s) => s.business_segment === selectedSegment);
-  }, [stores, selectedSegment, selectedSubcategory, categories]);
-
-  // Get segment counts
+  // Get segment counts for the carousel
   const segmentCounts = useMemo(() => {
     const counts: Record<string, number> = { all: stores.length };
     stores.forEach((s) => {
@@ -143,6 +101,11 @@ export default function MarketplaceCity() {
     });
     return counts;
   }, [stores]);
+
+  // Navigate to category page
+  const handleNavigateToCategory = (categorySlug: string) => {
+    navigate(`/${citySlug}/categoria/${categorySlug}`);
+  };
 
   // Separate featured and recent stores
   const featuredStores = useMemo(() => {
@@ -192,17 +155,14 @@ export default function MarketplaceCity() {
       <MarketplaceHeader />
       
       <main className="container py-4 pb-24 md:pb-6 space-y-6">
-        {/* Category Carousel */}
+        {/* Category Carousel - Now navigates to dedicated category pages */}
         <section className="bg-card rounded-xl p-4 shadow-sm">
           <CategoryCarousel
             selectedSegment={selectedSegment}
-            onSelectSegment={(segment) => {
-              setSelectedSegment(segment);
-              setSelectedSubcategory(null);
-            }}
+            onSelectSegment={setSelectedSegment}
             counts={segmentCounts}
-            selectedSubcategory={selectedSubcategory}
-            onSelectSubcategory={setSelectedSubcategory}
+            citySlug={citySlug}
+            onNavigateToCategory={handleNavigateToCategory}
           />
         </section>
 
@@ -296,10 +256,7 @@ export default function MarketplaceCity() {
             </div>
             <div>
               <h2 className="text-lg font-bold">
-                {selectedSegment === "all" 
-                  ? `Todas as lojas em ${city?.name}`
-                  : `${selectedSegment} em ${city?.name}`
-                }
+                Todas as lojas em {city?.name}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {filteredStores.length} {filteredStores.length === 1 ? "loja" : "lojas"}
@@ -326,7 +283,7 @@ export default function MarketplaceCity() {
             <div className="text-center py-12 bg-muted/30 rounded-xl">
               <StoreIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground">
-                Nenhuma loja de "{selectedSegment}" encontrada
+                Nenhuma loja encontrada em {city?.name}
               </p>
             </div>
           )}
