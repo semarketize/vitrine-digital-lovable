@@ -199,17 +199,39 @@ export default function MarketplaceCategory() {
     );
   };
 
+  // DEBUG: Banner visível para confirmar que o componente está sendo renderizado
+  // Remover após resolver o problema
+  const debugBanner = (
+    <div className="fixed top-0 left-0 right-0 z-[9999] bg-red-600 text-white text-center py-2 text-sm font-bold">
+      🔴 DEBUG: MarketplaceCategory ESTÁ SENDO RENDERIZADO - citySlug: {citySlug} | categorySlug: {categorySlug}
+    </div>
+  );
+
   // Validação de parâmetros - redireciona se faltar parâmetros obrigatórios
   if (!citySlug || !categorySlug) {
     return <Navigate to="/" replace />;
   }
 
-  // Mostrar skeleton enquanto carrega
-  if (cityLoading || categoriesLoading || allCategories.length === 0) {
+  // Debug log para diagnóstico
+  console.log("MarketplaceCategory render:", {
+    citySlug,
+    categorySlug,
+    cityLoading,
+    categoriesLoading,
+    allCategoriesCount: allCategories.length,
+    currentCategoryName: currentCategory?.name,
+    currentCategorySlug: currentCategory?.slug,
+    notFound,
+    categoriesFetched
+  });
+
+  // Mostrar skeleton APENAS enquanto está carregando (sem verificar allCategories.length)
+  if (cityLoading || categoriesLoading) {
     return (
       <>
+        {debugBanner}
         <MarketplaceHeader />
-        <div className="container py-6 pb-24 md:pb-6">
+        <div className="container py-6 pb-24 md:pb-6 pt-12">
           <Skeleton className="h-6 w-48 mb-4" />
           <Skeleton className="h-16 w-full mb-6" />
           <Skeleton className="h-10 w-full max-w-md mb-6" />
@@ -228,17 +250,51 @@ export default function MarketplaceCategory() {
     );
   }
 
-  // Só redirecionar DEPOIS que terminou de carregar e categoria não existe
+  // Cidade não encontrada - mostrar UI ao invés de redirect
   if (notFound) {
-    return <Navigate to="/" replace />;
+    return (
+      <>
+        {debugBanner}
+        <MarketplaceHeader />
+        <div className="container py-16 text-center pt-12">
+          <StoreIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Cidade não encontrada</h1>
+          <p className="text-muted-foreground mb-6">
+            A cidade "{citySlug}" não existe ou não está ativa.
+          </p>
+          <Button onClick={() => navigate("/")}>
+            Voltar para o início
+          </Button>
+        </div>
+        <BottomNavigation />
+      </>
+    );
   }
   
+  // Categoria não encontrada - mostrar UI ao invés de redirect
   if (!currentCategory) {
-    return <Navigate to={`/${citySlug}`} replace />;
+    return (
+      <>
+        {debugBanner}
+        <MarketplaceHeader />
+        <div className="container py-16 text-center pt-12">
+          <StoreIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Categoria não encontrada</h1>
+          <p className="text-muted-foreground mb-6">
+            A categoria "{categorySlug}" não existe.
+          </p>
+          <Button onClick={() => navigate(`/${citySlug}`)}>
+            Voltar para {city?.name || "a cidade"}
+          </Button>
+        </div>
+        <BottomNavigation />
+      </>
+    );
   }
 
   return (
     <>
+      {debugBanner}
       <SEOHead
         title={`${currentCategory?.label} em ${city?.name} - Vitrine Digital`}
         description={`Encontre ${filteredStores.length} lojas de ${currentCategory?.label} em ${city?.name}. ${currentCategory?.description || ""}`}
