@@ -94,18 +94,18 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
   }
 
   return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-full">
-          <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+    <section className="py-4 sm:py-6">
+      <div className="flex items-center gap-3 mb-4 sm:mb-6">
+        <div className="p-2.5 sm:p-3 bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30 rounded-xl shadow-sm">
+          <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
         </div>
         <div>
-          <h2 className="text-lg font-bold">Novidades</h2>
-          <p className="text-xs text-muted-foreground">Produtos recém-adicionados</p>
+          <h2 className="text-base sm:text-xl font-bold">Novidades</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">Produtos recém-adicionados</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
         {products.map((product) => (
           <MarketplaceProductCard
             key={product.id}

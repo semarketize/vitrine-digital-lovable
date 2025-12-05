@@ -45,27 +45,30 @@ export function MarketplaceStoreCard({
   return (
     <Link
       to={`/${citySlug}/store/${slug}`}
-      className="group block bg-card border border-border rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 hover:border-primary/50 hover:-translate-y-1"
+      className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40"
     >
       {/* Store Logo/Image */}
-      <div className="relative aspect-[16/10] bg-gradient-to-br from-primary/5 to-primary/10 overflow-hidden">
+      <div className="relative aspect-[16/10] bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
         {logo_url ? (
           <img
             src={logo_url}
             alt={name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
             loading="lazy"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Store className="h-14 w-14 text-primary/30" />
+            <Store className="h-12 w-12 text-muted-foreground/30" />
           </div>
         )}
 
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
         {/* Badges */}
-        <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
           {isNew && (
-            <Badge className="bg-primary text-primary-foreground text-xs px-2 py-0.5 shadow-md">
+            <Badge className="bg-primary text-primary-foreground text-xs px-2.5 py-0.5 shadow-lg rounded-lg">
               <Sparkles className="h-3 w-3 mr-1" />
               Novo
             </Badge>
@@ -73,8 +76,8 @@ export function MarketplaceStoreCard({
         </div>
 
         {/* Rating Badge */}
-        <div className="absolute top-2 right-2">
-          <Badge variant="secondary" className="bg-background/95 backdrop-blur-sm text-xs shadow-md">
+        <div className="absolute top-2.5 right-2.5">
+          <Badge variant="secondary" className="bg-background/95 backdrop-blur-sm text-xs shadow-lg rounded-lg px-2">
             <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
             {displayRating}
           </Badge>
@@ -82,35 +85,35 @@ export function MarketplaceStoreCard({
       </div>
 
       {/* Store Info */}
-      <div className="p-3 space-y-2">
+      <div className="p-3 sm:p-4 space-y-2">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold text-base line-clamp-1 group-hover:text-primary transition-colors">
+          <h3 className="font-semibold text-sm sm:text-base line-clamp-1 group-hover:text-primary transition-colors">
             {name}
           </h3>
         </div>
 
         {/* Segment Badge */}
         {business_segment && (
-          <Badge variant="outline" className={`text-xs font-normal ${segmentColor}`}>
+          <Badge variant="outline" className={`text-[10px] sm:text-xs font-medium ${segmentColor} border-0`}>
             {business_segment}
           </Badge>
         )}
 
         {description && (
-          <p className="text-xs text-muted-foreground line-clamp-2">
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             {description}
           </p>
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-2 border-t border-border/50">
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between pt-2 border-t border-border/30">
+          <div className="flex items-center gap-1 text-[10px] sm:text-xs text-muted-foreground">
             <MapPin className="h-3 w-3" />
-            <span>{city}</span>
+            <span className="truncate max-w-[80px]">{city}</span>
           </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1 text-[10px] sm:text-xs text-green-600 dark:text-green-400 font-medium">
             <Clock className="h-3 w-3" />
-            <span>Aberto agora</span>
+            <span>Aberto</span>
           </div>
         </div>
       </div>

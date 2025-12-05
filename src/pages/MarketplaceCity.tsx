@@ -154,9 +154,9 @@ export default function MarketplaceCity() {
       
       <MarketplaceHeader />
       
-      <main className="container py-4 pb-24 md:pb-6 space-y-6">
+      <main className="container py-4 pb-24 md:pb-8 space-y-5 sm:space-y-8">
         {/* Category Carousel - Now navigates to dedicated category pages */}
-        <section className="bg-card rounded-xl p-4 shadow-sm">
+        <section className="bg-card rounded-2xl p-3 sm:p-5 shadow-sm border border-border/30">
           <CategoryCarousel
             selectedSegment={selectedSegment}
             onSelectSegment={setSelectedSegment}
@@ -193,13 +193,16 @@ export default function MarketplaceCity() {
         {/* Featured Stores */}
         {featuredStores.length > 0 && selectedSegment === "all" && (
           <section>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-full">
-                <TrendingUp className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+            <div className="flex items-center gap-3 mb-4 sm:mb-6">
+              <div className="p-2.5 sm:p-3 bg-gradient-to-br from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 rounded-xl shadow-sm">
+                <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600 dark:text-yellow-400" />
               </div>
-              <h2 className="text-lg font-bold">Destaques</h2>
+              <div>
+                <h2 className="text-base sm:text-xl font-bold">Destaques</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">Lojas mais populares</p>
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               {featuredStores.map((store) => (
                 <MarketplaceStoreCard
                   key={store.id}
@@ -219,13 +222,16 @@ export default function MarketplaceCity() {
         {/* Recent Stores */}
         {recentStores.length > 0 && selectedSegment === "all" && (
           <section>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-full">
-                <Clock className="h-4 w-4 text-green-600 dark:text-green-400" />
+            <div className="flex items-center gap-3 mb-4 sm:mb-6">
+              <div className="p-2.5 sm:p-3 bg-gradient-to-br from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded-xl shadow-sm">
+                <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 dark:text-green-400" />
               </div>
-              <h2 className="text-lg font-bold">Novidades</h2>
+              <div>
+                <h2 className="text-base sm:text-xl font-bold">Novidades</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">Lojas recém chegadas</p>
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               {recentStores.slice(0, 4).map((store) => (
                 <MarketplaceStoreCard
                   key={store.id}
@@ -245,27 +251,27 @@ export default function MarketplaceCity() {
 
         {/* Divider when showing all sections */}
         {selectedSegment === "all" && filteredStores.length > 4 && (
-          <div className="border-t border-border" />
+          <div className="border-t border-border/50" />
         )}
 
         {/* All Stores */}
         <section>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="p-2 bg-primary/10 rounded-full">
-              <StoreIcon className="h-4 w-4 text-primary" />
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="p-2.5 sm:p-3 bg-gradient-to-br from-primary/10 to-primary/20 rounded-xl shadow-sm">
+              <StoreIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">
+              <h2 className="text-base sm:text-xl font-bold">
                 Todas as lojas em {city?.name}
               </h2>
-              <p className="text-xs text-muted-foreground">
-                {filteredStores.length} {filteredStores.length === 1 ? "loja" : "lojas"}
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {filteredStores.length} {filteredStores.length === 1 ? "loja disponível" : "lojas disponíveis"}
               </p>
             </div>
           </div>
 
           {filteredStores.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               {filteredStores.map((store) => (
                 <MarketplaceStoreCard
                   key={store.id}
@@ -280,10 +286,13 @@ export default function MarketplaceCity() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-12 bg-muted/30 rounded-xl">
-              <StoreIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">
+            <div className="text-center py-16 bg-muted/20 rounded-2xl border border-dashed border-border">
+              <StoreIcon className="h-14 w-14 text-muted-foreground/50 mx-auto mb-4" />
+              <p className="text-muted-foreground font-medium">
                 Nenhuma loja encontrada em {city?.name}
+              </p>
+              <p className="text-sm text-muted-foreground/70 mt-1">
+                Novas lojas serão adicionadas em breve
               </p>
             </div>
           )}
