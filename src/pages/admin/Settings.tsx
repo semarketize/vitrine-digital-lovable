@@ -18,6 +18,7 @@ import { cn, generateCitySlug } from "@/lib/utils";
 import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
+import { SegmentSelector } from "@/components/shared/SegmentSelector";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -67,6 +68,7 @@ const Settings = () => {
   const [complementValue, setComplementValue] = useState("");
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
+  const [segmentValue, setSegmentValue] = useState("");
 
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -159,6 +161,13 @@ const Settings = () => {
       setIsCepVerified(true);
     }
   }, [store?.city, store?.state, store?.zip_code, store?.street, store?.neighborhood, store?.street_number, store?.complement]);
+
+  // Initialize segment value from store
+  useEffect(() => {
+    if (store?.business_segment) {
+      setSegmentValue(store.business_segment);
+    }
+  }, [store?.business_segment]);
 
   // Auto-fetch CEP data when store has zip_code but no state (legacy data)
   useEffect(() => {
@@ -309,7 +318,7 @@ const Settings = () => {
         neighborhood: neighborhoodValue || null,
         street_number: streetNumberValue || null,
         complement: complementValue || null,
-        business_segment: formData.get("business_segment") as string || null,
+        business_segment: segmentValue || null,
       })
       .eq("id", store.id);
 
@@ -893,15 +902,13 @@ const Settings = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="business_segment">Segmento do Negócio</Label>
-                  <Input 
-                    id="business_segment" 
-                    name="business_segment" 
-                    defaultValue={store?.business_segment || ""} 
-                    placeholder="Ex: Moda, Eletrônicos, Alimentos" 
+                  <Label>Segmento do Negócio</Label>
+                  <SegmentSelector
+                    value={segmentValue}
+                    onChange={setSegmentValue}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Descreva o tipo de produto que você vende
+                    Selecione a categoria e subcategoria da sua loja
                   </p>
                 </div>
 

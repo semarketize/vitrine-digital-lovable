@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
+import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { SEOHead } from "@/components/SEOHead";
 import { cn, generateCitySlug } from "@/lib/utils";
@@ -539,13 +540,12 @@ export default function ParaEmpresas() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="businessSegment">Segmento *</Label>
-                    <Input
-                      id="businessSegment"
+                    <Label>Segmento do Negócio *</Label>
+                    <SegmentSelector
                       value={businessSegment}
-                      onChange={(e) => setBusinessSegment(e.target.value)}
-                      placeholder="Ex: Moda, Alimentação..."
+                      onChange={setBusinessSegment}
                       required
+                      showLabels={false}
                     />
                   </div>
 
@@ -855,14 +855,12 @@ export default function ParaEmpresas() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="businessSegment">Segmento</Label>
-                        <Input
-                          id="businessSegment"
+                        <Label>Segmento do Negócio *</Label>
+                        <SegmentSelector
                           value={businessSegment}
-                          onChange={(e) => setBusinessSegment(e.target.value)}
-                          placeholder="Ex: Moda, Alimentação..."
-                          className="h-10"
+                          onChange={setBusinessSegment}
                           required
+                          showLabels={false}
                         />
                       </div>
 
