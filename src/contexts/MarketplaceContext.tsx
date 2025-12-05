@@ -6,6 +6,7 @@ interface MarketplaceContextType {
   selectedCity: string | null;
   selectedCitySlug: string | null;
   setSelectedCity: (city: string, slug: string) => void;
+  updateSelectedCity: (city: string, slug: string) => void;
   clearSelectedCity: () => void;
   userZipCode: string | null;
   setUserZipCode: (zipCode: string) => Promise<void>;
@@ -36,11 +37,19 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Updates city state AND navigates to city page
   const setSelectedCity = (city: string, slug: string) => {
     setSelectedCityState(city);
     setSelectedCitySlug(slug);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ city, slug }));
     navigate(`/${slug}`);
+  };
+
+  // Updates city state WITHOUT navigating (for use in subpages like category)
+  const updateSelectedCity = (city: string, slug: string) => {
+    setSelectedCityState(city);
+    setSelectedCitySlug(slug);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ city, slug }));
   };
 
   const clearSelectedCity = () => {
@@ -55,7 +64,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
       value={{ 
         selectedCity, 
         selectedCitySlug, 
-        setSelectedCity, 
+        setSelectedCity,
+        updateSelectedCity,
         clearSelectedCity,
         userZipCode,
         setUserZipCode,

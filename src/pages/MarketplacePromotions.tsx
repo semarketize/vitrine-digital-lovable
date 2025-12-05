@@ -41,7 +41,7 @@ type SortOption = "newest" | "discount" | "price_asc" | "price_desc";
 
 export default function MarketplacePromotions() {
   const { city: citySlug } = useParams<{ city: string }>();
-  const { setSelectedCity } = useMarketplace();
+  const { updateSelectedCity } = useMarketplace();
   const [city, setCity] = useState<City | null>(null);
   const [products, setProducts] = useState<PromoProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -73,7 +73,7 @@ export default function MarketplacePromotions() {
     }
 
     setCity(cityData);
-    setSelectedCity(cityData.name, cityData.slug);
+    updateSelectedCity(cityData.name, cityData.slug);
 
     // Load promo products
     const { data, error } = await supabase
