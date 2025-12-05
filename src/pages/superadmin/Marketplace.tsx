@@ -85,6 +85,7 @@ const SuperAdminMarketplace = () => {
   const [storeFilter, setStoreFilter] = useState<string>("all");
   const [storeSearch, setStoreSearch] = useState("");
   const [parentCategoryId, setParentCategoryId] = useState<string | null>(null);
+  const [parentCategoryName, setParentCategoryName] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"tree" | "grid">("tree");
 
   // Fetch categories
@@ -235,18 +236,21 @@ const SuperAdminMarketplace = () => {
   const handleEdit = (category: Category | CategoryTreeNode) => {
     setSelectedCategory(category as Category);
     setParentCategoryId(null);
+    setParentCategoryName(null);
     setDialogOpen(true);
   };
 
   const handleCreate = () => {
     setSelectedCategory(null);
     setParentCategoryId(null);
+    setParentCategoryName(null);
     setDialogOpen(true);
   };
 
   const handleAddSubcategory = (parentCategory: Category | CategoryTreeNode) => {
     setSelectedCategory(null);
     setParentCategoryId(parentCategory.id);
+    setParentCategoryName(parentCategory.label);
     setDialogOpen(true);
   };
 
@@ -319,7 +323,7 @@ const SuperAdminMarketplace = () => {
             <div className="flex items-center gap-2">
               <Button onClick={handleCreate} className="gap-2">
                 <Plus className="h-4 w-4" />
-                Nova Categoria
+                Nova Categoria Principal
               </Button>
               <div className="flex items-center border rounded-lg p-1">
                 <Button
@@ -799,11 +803,15 @@ const SuperAdminMarketplace = () => {
         open={dialogOpen}
         onOpenChange={(open) => {
           setDialogOpen(open);
-          if (!open) setParentCategoryId(null);
+          if (!open) {
+            setParentCategoryId(null);
+            setParentCategoryName(null);
+          }
         }}
         category={selectedCategory}
         categories={categories || []}
         parentCategoryId={parentCategoryId}
+        parentCategoryName={parentCategoryName}
       />
 
       {/* Delete Confirmation Dialog */}
