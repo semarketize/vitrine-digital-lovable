@@ -92,12 +92,12 @@ export default function MarketplaceCategory() {
   const { setSelectedCity } = useMarketplace();
   const [city, setCity] = useState<City | null>(null);
   const [stores, setStores] = useState<StoreData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [cityLoading, setCityLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
 
   // Fetch category and subcategories
-  const { data: allCategories = [], isLoading: categoriesLoading } = useQuery({
+  const { data: allCategories = [], isLoading: categoriesLoading, isFetched: categoriesFetched } = useQuery({
     queryKey: ["marketplace-categories-page"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -130,7 +130,7 @@ export default function MarketplaceCategory() {
   }, [citySlug, categorySlug]);
 
   async function loadCityAndStores() {
-    setIsLoading(true);
+    setCityLoading(true);
     
     // Load city
     const { data: cityData, error: cityError } = await supabase
@@ -142,7 +142,7 @@ export default function MarketplaceCategory() {
 
     if (cityError || !cityData) {
       setNotFound(true);
-      setIsLoading(false);
+      setCityLoading(false);
       return;
     }
 
@@ -158,7 +158,7 @@ export default function MarketplaceCategory() {
       .order("created_at", { ascending: false });
 
     setStores(storesData || []);
-    setIsLoading(false);
+    setCityLoading(false);
   }
 
   // Filter stores by category and subcategory
@@ -199,11 +199,13 @@ export default function MarketplaceCategory() {
     );
   };
 
-  if (notFound || (!isLoading && !categoriesLoading && !currentCategory)) {
-    return <Navigate to={citySlug ? `/${citySlug}` : "/"} replace />;
+  // Validação de parâmetros - redireciona se faltar parâmetros obrigatórios
+  if (!citySlug || !categorySlug) {
+    return <Navigate to="/" replace />;
   }
 
-  if (isLoading || categoriesLoading) {
+  // Mostrar skeleton enquanto carrega
+  if (cityLoading || categoriesLoading || allCategories.length === 0) {
     return (
       <>
         <MarketplaceHeader />
@@ -224,6 +226,15 @@ export default function MarketplaceCategory() {
         <BottomNavigation />
       </>
     );
+  }
+
+  // Só redirecionar DEPOIS que terminou de carregar e categoria não existe
+  if (notFound) {
+    return <Navigate to="/" replace />;
+  }
+  
+  if (!currentCategory) {
+    return <Navigate to={`/${citySlug}`} replace />;
   }
 
   return (
