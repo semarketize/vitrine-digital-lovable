@@ -19,6 +19,8 @@ export interface CategoryTreeNode {
   stores_count: number;
   parent_category_id: string | null;
   level: number;
+  display_type?: string;
+  image_url?: string | null;
   children?: CategoryTreeNode[];
 }
 
@@ -41,6 +43,26 @@ export function MarketplaceCategoryTreeItem({
   const hasChildren = category.children && category.children.length > 0;
   const canAddSubcategory = category.level < maxLevel;
   const IconComponent = getIconComponent(category.icon);
+
+  const renderCategoryIcon = () => {
+    if (category.display_type === "image" && category.image_url) {
+      return (
+        <img
+          src={category.image_url}
+          alt={category.label}
+          className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+        />
+      );
+    }
+    return (
+      <div
+        className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+        style={{ backgroundColor: category.color }}
+      >
+        <IconComponent className="h-4 w-4 text-white" />
+      </div>
+    );
+  };
 
   return (
     <div className="select-none">
@@ -71,13 +93,8 @@ export function MarketplaceCategoryTreeItem({
         {/* Drag handle */}
         <GripVertical className="h-4 w-4 text-muted-foreground/50 opacity-0 group-hover:opacity-100 cursor-grab" />
 
-        {/* Icon */}
-        <div
-          className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-          style={{ backgroundColor: category.color }}
-        >
-          <IconComponent className="h-4 w-4 text-white" />
-        </div>
+        {/* Icon or Image */}
+        {renderCategoryIcon()}
 
         {/* Name & Info */}
         <div className="flex-1 min-w-0">
@@ -86,6 +103,11 @@ export function MarketplaceCategoryTreeItem({
             {category.level > 0 && (
               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                 Nível {category.level}
+              </Badge>
+            )}
+            {category.display_type === "image" && (
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                Imagem
               </Badge>
             )}
           </div>

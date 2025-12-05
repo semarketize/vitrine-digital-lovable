@@ -151,6 +151,8 @@ interface Category {
   stores_count: number;
   parent_category_id: string | null;
   level: number;
+  display_type?: string;
+  image_url?: string | null;
 }
 
 export function CategoryCarousel({ 
@@ -213,6 +215,31 @@ export function CategoryCarousel({
     }
   };
 
+  const renderCategoryIcon = (category: Category, size: "sm" | "lg" = "lg") => {
+    const sizeClasses = size === "lg" ? "w-14 h-14" : "w-8 h-8";
+    const iconSizeClasses = size === "lg" ? "h-6 w-6" : "h-4 w-4";
+    
+    if (category.display_type === "image" && category.image_url) {
+      return (
+        <img
+          src={category.image_url}
+          alt={category.label}
+          className={cn(sizeClasses, "rounded-full object-cover")}
+        />
+      );
+    }
+    
+    const Icon = iconMap[category.icon] || Store;
+    return (
+      <div
+        className={cn(sizeClasses, "rounded-full flex items-center justify-center")}
+        style={{ backgroundColor: category.color }}
+      >
+        <Icon className={cn(iconSizeClasses, "text-white")} />
+      </div>
+    );
+  };
+
   if (isLoading) {
     return (
       <div className="flex gap-4 overflow-hidden pb-2 px-1">
@@ -245,7 +272,6 @@ export function CategoryCarousel({
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {rootCategories?.map((category) => {
-          const Icon = iconMap[category.icon] || Store;
           const isSelected = selectedSegment === category.name;
           const count = category.name === "all" ? counts.all : (counts[category.name] ?? category.stores_count);
           const hasSubcategories = allCategories?.some(c => c.parent_category_id === category.id);
@@ -263,17 +289,16 @@ export function CategoryCarousel({
                 isSelected && "scale-105"
               )}
             >
-              {/* Icon circle */}
+              {/* Icon circle or image */}
               <div
                 className={cn(
-                  "w-14 h-14 rounded-full flex items-center justify-center transition-all duration-200 relative",
+                  "relative transition-all duration-200",
                   isSelected 
-                    ? "ring-2 ring-offset-2 ring-primary shadow-lg" 
+                    ? "ring-2 ring-offset-2 ring-primary shadow-lg rounded-full" 
                     : "opacity-80 hover:opacity-100"
                 )}
-                style={{ backgroundColor: category.color }}
               >
-                <Icon className="h-6 w-6 text-white" />
+                {renderCategoryIcon(category, "lg")}
                 {hasSubcategories && (
                   <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full border-2 border-background" />
                 )}
@@ -314,7 +339,6 @@ export function CategoryCarousel({
             Todos em {selectedRootCategory.label}
           </Badge>
           {currentSubcategories.map((sub) => {
-            const SubIcon = iconMap[sub.icon] || Store;
             const isSubSelected = selectedSubcategory === sub.name;
             return (
               <Badge
@@ -323,7 +347,18 @@ export function CategoryCarousel({
                 className="cursor-pointer shrink-0 gap-1.5 hover:bg-primary/90"
                 onClick={() => onSelectSubcategory?.(sub.name)}
               >
-                <SubIcon className="h-3 w-3" />
+                {sub.display_type === "image" && sub.image_url ? (
+                  <img 
+                    src={sub.image_url} 
+                    alt={sub.label}
+                    className="w-3 h-3 rounded-full object-cover"
+                  />
+                ) : (
+                  (() => {
+                    const SubIcon = iconMap[sub.icon] || Store;
+                    return <SubIcon className="h-3 w-3" />;
+                  })()
+                )}
                 {sub.label}
                 {sub.stores_count > 0 && (
                   <span className="text-[10px] opacity-70">({sub.stores_count})</span>
