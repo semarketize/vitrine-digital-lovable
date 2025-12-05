@@ -199,37 +199,15 @@ export default function MarketplaceCategory() {
     );
   };
 
-  // DEBUG: Banner visível para confirmar que o componente está sendo renderizado
-  // Remover após resolver o problema
-  const debugBanner = (
-    <div className="fixed top-0 left-0 right-0 z-[9999] bg-red-600 text-white text-center py-2 text-sm font-bold">
-      🔴 DEBUG: MarketplaceCategory ESTÁ SENDO RENDERIZADO - citySlug: {citySlug} | categorySlug: {categorySlug}
-    </div>
-  );
-
   // Validação de parâmetros - redireciona se faltar parâmetros obrigatórios
   if (!citySlug || !categorySlug) {
     return <Navigate to="/" replace />;
   }
 
-  // Debug log para diagnóstico
-  console.log("MarketplaceCategory render:", {
-    citySlug,
-    categorySlug,
-    cityLoading,
-    categoriesLoading,
-    allCategoriesCount: allCategories.length,
-    currentCategoryName: currentCategory?.name,
-    currentCategorySlug: currentCategory?.slug,
-    notFound,
-    categoriesFetched
-  });
-
   // Mostrar skeleton APENAS enquanto está carregando (sem verificar allCategories.length)
   if (cityLoading || categoriesLoading) {
     return (
       <>
-        {debugBanner}
         <MarketplaceHeader />
         <div className="container py-6 pb-24 md:pb-6 pt-12">
           <Skeleton className="h-6 w-48 mb-4" />
@@ -254,7 +232,6 @@ export default function MarketplaceCategory() {
   if (notFound) {
     return (
       <>
-        {debugBanner}
         <MarketplaceHeader />
         <div className="container py-16 text-center pt-12">
           <StoreIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
@@ -275,7 +252,6 @@ export default function MarketplaceCategory() {
   if (!currentCategory) {
     return (
       <>
-        {debugBanner}
         <MarketplaceHeader />
         <div className="container py-16 text-center pt-12">
           <StoreIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
@@ -294,7 +270,6 @@ export default function MarketplaceCategory() {
 
   return (
     <>
-      {debugBanner}
       <SEOHead
         title={`${currentCategory?.label} em ${city?.name} - Vitrine Digital`}
         description={`Encontre ${filteredStores.length} lojas de ${currentCategory?.label} em ${city?.name}. ${currentCategory?.description || ""}`}
