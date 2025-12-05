@@ -79,6 +79,7 @@ interface CategoryDialogProps {
   category: Category | null;
   categories: Category[];
   parentCategoryId?: string | null;
+  parentCategoryName?: string | null;
 }
 
 const defaultColors = [
@@ -101,7 +102,8 @@ export function CategoryDialog({
   onOpenChange, 
   category,
   categories,
-  parentCategoryId: initialParentId
+  parentCategoryId: initialParentId,
+  parentCategoryName
 }: CategoryDialogProps) {
   const queryClient = useQueryClient();
   const isEditing = !!category;
@@ -313,18 +315,40 @@ export function CategoryDialog({
 
   const IconPreview = getIconComponent(form.watch("icon"));
 
+  // Determine dialog title and description based on context
+  const getDialogTitle = () => {
+    if (isEditing) {
+      return category?.level === 0 ? "Editar Categoria Principal" : "Editar Subcategoria";
+    }
+    if (initialParentId && parentCategoryName) {
+      return `Nova Subcategoria`;
+    }
+    return "Nova Categoria Principal";
+  };
+
+  const getDialogDescription = () => {
+    if (isEditing) {
+      return "Atualize as informações da categoria";
+    }
+    if (initialParentId && parentCategoryName) {
+      return (
+        <span>
+          Criando subcategoria dentro de <strong className="text-foreground">"{parentCategoryName}"</strong>
+        </span>
+      );
+    }
+    return "Crie uma categoria principal que aparecerá no carrossel do marketplace";
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Editar Categoria" : "Nova Categoria"}
+            {getDialogTitle()}
           </DialogTitle>
-          <DialogDescription>
-            {isEditing 
-              ? "Atualize as informações da categoria"
-              : "Crie uma nova categoria para o marketplace"
-            }
+          <DialogDescription asChild>
+            <div>{getDialogDescription()}</div>
           </DialogDescription>
         </DialogHeader>
 

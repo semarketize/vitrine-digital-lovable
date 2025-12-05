@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { MarketplaceCategoryTreeItem, CategoryTreeNode } from "./MarketplaceCategoryTreeItem";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FolderTree, Info } from "lucide-react";
 
 interface MarketplaceCategoryTreeProps {
   categories: CategoryTreeNode[];
@@ -57,14 +58,16 @@ export function MarketplaceCategoryTree({
 
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="flex items-center gap-3 py-2 px-3">
-            <Skeleton className="h-5 w-5" />
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <div className="flex-1 space-y-1">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-24" />
+      <div className="space-y-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="rounded-lg border p-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <Skeleton className="h-8 w-24" />
             </div>
           </div>
         ))}
@@ -74,14 +77,32 @@ export function MarketplaceCategoryTree({
 
   if (tree.length === 0) {
     return (
-      <div className="text-center py-12 text-muted-foreground">
-        Nenhuma categoria encontrada
+      <div className="text-center py-16 space-y-4">
+        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto">
+          <FolderTree className="h-8 w-8 text-muted-foreground" />
+        </div>
+        <div>
+          <h3 className="font-medium text-lg">Nenhuma categoria encontrada</h3>
+          <p className="text-muted-foreground text-sm mt-1">
+            Crie sua primeira categoria principal para começar a organizar o marketplace.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
+      {/* Help tooltip */}
+      <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 text-sm mb-4">
+        <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
+        <div>
+          <strong>Dica:</strong> Categorias principais aparecem no carrossel do marketplace. 
+          Subcategorias ajudam a organizar melhor as lojas dentro de cada categoria.
+        </div>
+      </div>
+
+      {/* Category Tree */}
       {tree.map((category) => (
         <MarketplaceCategoryTreeItem
           key={category.id}
