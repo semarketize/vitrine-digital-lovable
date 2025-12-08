@@ -12,9 +12,7 @@ import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { Store as StoreIcon, TrendingUp, Clock, Sparkles, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Store as StoreIcon, TrendingUp, Clock } from "lucide-react";
 
 interface Store {
   id: string;
@@ -71,6 +69,7 @@ export default function MarketplaceCity() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
+    // Filter out blocked stores
     const { data: storesData, error: storesError } = await supabase
       .from("stores")
       .select("id, slug, name, description, logo_url, business_segment, city, created_at")
@@ -85,10 +84,14 @@ export default function MarketplaceCity() {
     setIsLoading(false);
   }
 
+  // When "all" is selected, show all stores; otherwise this page just shows all stores
+  // Category-specific filtering now happens on the dedicated category page
   const filteredStores = useMemo(() => {
+    // On the city page, we always show all stores (category navigation goes to dedicated page)
     return stores;
   }, [stores]);
 
+  // Get segment counts for the carousel
   const segmentCounts = useMemo(() => {
     const counts: Record<string, number> = { all: stores.length };
     stores.forEach((s) => {
@@ -99,12 +102,14 @@ export default function MarketplaceCity() {
     return counts;
   }, [stores]);
 
+  // Navigate to category page
   const handleNavigateToCategory = (categorySlug: string) => {
     navigate(`/${citySlug}/categoria/${categorySlug}`);
   };
 
+  // Separate featured and recent stores
   const featuredStores = useMemo(() => {
-    return filteredStores.slice(0, 6);
+    return filteredStores.slice(0, 4);
   }, [filteredStores]);
 
   const recentStores = useMemo(() => {
@@ -123,27 +128,14 @@ export default function MarketplaceCity() {
     return (
       <>
         <MarketplaceHeader />
-        <div className="container py-4 pb-24 md:pb-6 space-y-6">
-          {/* Category skeleton */}
-          <div className="flex gap-3 overflow-hidden pb-2">
+        <div className="container py-6 pb-24 md:pb-6">
+          <Skeleton className="h-10 w-full max-w-md mb-6" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="flex flex-col items-center gap-2 min-w-[72px]">
-                <Skeleton className="w-14 h-14 rounded-full" />
-                <Skeleton className="w-12 h-3" />
-              </div>
-            ))}
-          </div>
-          
-          {/* Store cards skeleton */}
-          <div className="space-y-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex gap-4 p-4 rounded-xl border">
-                <Skeleton className="w-20 h-20 rounded-full flex-shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-5 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
+              <div key={i} className="space-y-2">
+                <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
               </div>
             ))}
           </div>
@@ -162,68 +154,55 @@ export default function MarketplaceCity() {
       
       <MarketplaceHeader />
       
-      <main className="min-h-screen bg-muted/30 pb-24 md:pb-8">
-        {/* Category Carousel */}
-        <section className="bg-background py-3 sm:py-4 border-b border-border/30">
-          <div className="container">
-            <CategoryCarousel
-              selectedSegment={selectedSegment}
-              onSelectSegment={setSelectedSegment}
-              counts={segmentCounts}
-              citySlug={citySlug}
-              onNavigateToCategory={handleNavigateToCategory}
-            />
-          </div>
-        </section>
-
-        {/* Geo-Targeted Banner Carousel */}
-        <section className="container py-4">
-          <GeoBannerCarousel 
-            citySlug={citySlug} 
-            cityState={city?.state || undefined}
+      <main className="container py-4 pb-24 md:pb-8 space-y-5 sm:space-y-8">
+        {/* Category Carousel - Now navigates to dedicated category pages */}
+        <section className="bg-card rounded-2xl p-3 sm:p-5 shadow-sm border border-border/30">
+          <CategoryCarousel
+            selectedSegment={selectedSegment}
+            onSelectSegment={setSelectedSegment}
+            counts={segmentCounts}
+            citySlug={citySlug}
+            onNavigateToCategory={handleNavigateToCategory}
           />
         </section>
 
-        {/* Promo Section - with subtle background */}
+        {/* Geo-Targeted Banner Carousel */}
+        <GeoBannerCarousel 
+          citySlug={citySlug} 
+          cityState={city?.state || undefined}
+        />
+
+        {/* Promo Section */}
         {city && selectedSegment === "all" && (
-          <section className="bg-gradient-to-b from-destructive/5 to-transparent py-4 sm:py-6">
-            <div className="container">
-              <PromoSection 
-                cityName={city.name} 
-                citySlug={citySlug || ""} 
-                maxItems={8}
-              />
-            </div>
-          </section>
+          <PromoSection 
+            cityName={city.name} 
+            citySlug={citySlug || ""} 
+            maxItems={8}
+          />
         )}
 
         {/* New Products Section */}
         {city && selectedSegment === "all" && (
-          <section className="container py-4 sm:py-6">
-            <NewProductsSection
-              cityName={city.name}
-              citySlug={citySlug || ""}
-              maxItems={8}
-            />
-          </section>
+          <NewProductsSection
+            cityName={city.name}
+            citySlug={citySlug || ""}
+            maxItems={8}
+          />
         )}
 
-        {/* Featured Stores - Horizontal layout */}
+        {/* Featured Stores */}
         {featuredStores.length > 0 && selectedSegment === "all" && (
-          <section className="container py-4 sm:py-6">
-            <div className="flex items-center justify-between mb-4 sm:mb-5">
-              <div className="flex items-center gap-3">
-                <div className="p-2 sm:p-2.5 bg-gradient-to-br from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 rounded-xl">
-                  <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-600 dark:text-yellow-400" />
-                </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold">Lojas em Destaque</h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">As mais populares da região</p>
-                </div>
+          <section>
+            <div className="flex items-center gap-3 mb-4 sm:mb-6">
+              <div className="p-2.5 sm:p-3 bg-gradient-to-br from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 rounded-xl shadow-sm">
+                <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600 dark:text-yellow-400" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-xl font-bold">Destaques</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">Lojas mais populares</p>
               </div>
             </div>
-            
-            <div className="space-y-2 sm:space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               {featuredStores.map((store) => (
                 <MarketplaceStoreCard
                   key={store.id}
@@ -242,20 +221,17 @@ export default function MarketplaceCity() {
 
         {/* Recent Stores */}
         {recentStores.length > 0 && selectedSegment === "all" && (
-          <section className="container py-4 sm:py-6">
-            <div className="flex items-center justify-between mb-4 sm:mb-5">
-              <div className="flex items-center gap-3">
-                <div className="p-2 sm:p-2.5 bg-gradient-to-br from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded-xl">
-                  <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold">Novidades na Cidade</h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">Lojas recém-chegadas</p>
-                </div>
+          <section>
+            <div className="flex items-center gap-3 mb-4 sm:mb-6">
+              <div className="p-2.5 sm:p-3 bg-gradient-to-br from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 rounded-xl shadow-sm">
+                <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 dark:text-green-400" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-xl font-bold">Novidades</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground">Lojas recém chegadas</p>
               </div>
             </div>
-            
-            <div className="space-y-2 sm:space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               {recentStores.slice(0, 4).map((store) => (
                 <MarketplaceStoreCard
                   key={store.id}
@@ -273,27 +249,30 @@ export default function MarketplaceCity() {
           </section>
         )}
 
-        {/* All Stores Section */}
-        {filteredStores.length > 6 && (
-          <section className="container py-4 sm:py-6">
-            <div className="flex items-center justify-between mb-4 sm:mb-5">
-              <div className="flex items-center gap-3">
-                <div className="p-2 sm:p-2.5 bg-gradient-to-br from-primary/10 to-primary/20 rounded-xl">
-                  <StoreIcon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold">
-                    Todas as Lojas
-                  </h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    {filteredStores.length} lojas em {city?.name}
-                  </p>
-                </div>
-              </div>
-            </div>
+        {/* Divider when showing all sections */}
+        {selectedSegment === "all" && filteredStores.length > 4 && (
+          <div className="border-t border-border/50" />
+        )}
 
-            <div className="space-y-2 sm:space-y-3">
-              {filteredStores.slice(6).map((store) => (
+        {/* All Stores */}
+        <section>
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="p-2.5 sm:p-3 bg-gradient-to-br from-primary/10 to-primary/20 rounded-xl shadow-sm">
+              <StoreIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-xl font-bold">
+                Todas as lojas em {city?.name}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {filteredStores.length} {filteredStores.length === 1 ? "loja disponível" : "lojas disponíveis"}
+              </p>
+            </div>
+          </div>
+
+          {filteredStores.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+              {filteredStores.map((store) => (
                 <MarketplaceStoreCard
                   key={store.id}
                   slug={store.slug}
@@ -306,13 +285,8 @@ export default function MarketplaceCity() {
                 />
               ))}
             </div>
-          </section>
-        )}
-
-        {/* Empty state */}
-        {filteredStores.length === 0 && (
-          <section className="container py-8">
-            <div className="text-center py-16 bg-background rounded-2xl border border-dashed border-border">
+          ) : (
+            <div className="text-center py-16 bg-muted/20 rounded-2xl border border-dashed border-border">
               <StoreIcon className="h-14 w-14 text-muted-foreground/50 mx-auto mb-4" />
               <p className="text-muted-foreground font-medium">
                 Nenhuma loja encontrada em {city?.name}
@@ -321,11 +295,14 @@ export default function MarketplaceCity() {
                 Novas lojas serão adicionadas em breve
               </p>
             </div>
-          </section>
-        )}
+          )}
+        </section>
       </main>
 
+      {/* Mobile Bottom Navigation */}
       <BottomNavigation />
+
+      {/* Global Popup for Marketplace */}
       <GlobalPopup position="marketplace" />
     </>
   );

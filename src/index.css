@@ -55,11 +55,6 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 220 13% 13%;
     --sidebar-border: 220 13% 88%;
     --sidebar-ring: 221 69% 49%;
-    
-    /* Marketplace specific tokens */
-    --marketplace-promo: 0 84% 60%;
-    --marketplace-new: 221 69% 49%;
-    --marketplace-featured: 45 93% 47%;
   }
   .dark {
     --radius: 0.75rem;
@@ -213,19 +208,4 @@ All colors MUST be HSL.
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari and Opera */
-}
-
-/* Card hover effects */
-.card-hover {
-  @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5;
-}
-
-/* Glass effect */
-.glass {
-  @apply bg-background/80 backdrop-blur-sm;
-}
-
-/* Gradient text */
-.gradient-text {
-  @apply bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent;
 }
