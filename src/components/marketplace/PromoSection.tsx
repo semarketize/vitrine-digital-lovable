@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Flame, ArrowRight, Sparkles } from "lucide-react";
+import { Flame, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ interface PromoSectionProps {
 export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionProps) {
   const [products, setProducts] = useState<PromoProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadPromoProducts();
@@ -86,23 +87,36 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     setIsLoading(false);
   }
 
+  const scroll = (direction: "left" | "right") => {
+    if (scrollRef.current) {
+      const scrollAmount = 280;
+      scrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
+      });
+    }
+  };
+
   if (isLoading) {
     return (
-      <section className="py-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Skeleton className="h-6 w-6 rounded-full" />
-          <Skeleton className="h-6 w-40" />
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-10 w-10 rounded-xl" />
+          <div className="space-y-1">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-3 w-24" />
+          </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="flex gap-3 overflow-hidden">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="space-y-2">
+            <div key={i} className="min-w-[160px] space-y-2">
               <Skeleton className="aspect-square w-full rounded-xl" />
               <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-5 w-1/2" />
             </div>
           ))}
         </div>
-      </section>
+      </div>
     );
   }
 
@@ -111,50 +125,79 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
   }
 
   return (
-    <section className="py-4 sm:py-6">
+    <div className="space-y-4">
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-4 sm:mb-6">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-br from-destructive/20 to-orange-500/20 rounded-xl shadow-sm">
-            <Flame className="h-5 w-5 sm:h-6 sm:w-6 text-destructive" />
+          <div className="p-2 sm:p-2.5 bg-gradient-to-br from-destructive/20 to-orange-500/20 rounded-xl">
+            <Flame className="h-4 w-4 sm:h-5 sm:w-5 text-destructive" />
           </div>
           <div>
-            <h2 className="text-base sm:text-xl font-bold flex items-center gap-1.5">
-              Promoções do Dia
-              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
+            <h2 className="text-base sm:text-lg font-bold flex items-center gap-1.5">
+              Ofertas Imperdíveis
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Ofertas especiais em {cityName}
+              Descontos especiais em {cityName}
             </p>
           </div>
         </div>
-        <Link to={`/${citySlug}/promocoes`}>
-          <Button variant="outline" size="sm" className="text-primary hover:text-primary hover:bg-primary/5 rounded-full px-4">
-            Ver todas
-            <ArrowRight className="h-4 w-4 ml-1" />
-          </Button>
-        </Link>
+        
+        <div className="flex items-center gap-2">
+          {/* Scroll buttons - Desktop */}
+          <div className="hidden sm:flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              onClick={() => scroll("left")}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              onClick={() => scroll("right")}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          
+          <Link to={`/${citySlug}/promocoes`}>
+            <Button variant="ghost" size="sm" className="text-primary hover:text-primary rounded-full px-3 gap-1">
+              Ver todas
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+        </div>
       </div>
 
-      {/* Products Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
-        {products.map((product) => (
-          <MarketplaceProductCard
-            key={product.id}
-            productId={product.id}
-            productName={product.name}
-            productImage={product.image_url || undefined}
-            currentPrice={product.current_price}
-            originalPrice={product.original_price || undefined}
-            discountActive={product.discount_active || false}
-            storeName={product.store_name}
-            storeSlug={product.store_slug}
-            storeLogo={product.store_logo || undefined}
-            citySlug={citySlug}
-            categoryName={product.category_name || undefined}
-          />
-        ))}
+      {/* Products Carousel */}
+      <div className="relative group">
+        <div
+          ref={scrollRef}
+          className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 -mx-1 px-1"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          {products.map((product) => (
+            <div key={product.id} className="min-w-[150px] sm:min-w-[180px] max-w-[180px] flex-shrink-0">
+              <MarketplaceProductCard
+                productId={product.id}
+                productName={product.name}
+                productImage={product.image_url || undefined}
+                currentPrice={product.current_price}
+                originalPrice={product.original_price || undefined}
+                discountActive={product.discount_active || false}
+                storeName={product.store_name}
+                storeSlug={product.store_slug}
+                storeLogo={product.store_logo || undefined}
+                citySlug={citySlug}
+                categoryName={product.category_name || undefined}
+              />
+            </div>
+          ))}
+        </div>
       </div>
-    </section>
+    </div>
   );
 }
