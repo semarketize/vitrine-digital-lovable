@@ -94,11 +94,15 @@ const ProductDetails = () => {
     allAttributesSelected,
     handleAttributeChange,
     resetSelection,
+    effectiveAttributeTypes,
   } = useProductVariants({
     productHasVariants: product?.has_variants || false,
     variants,
     attributeTypes,
   });
+
+  // Use effective types (auto-derived from variants if there's inconsistency)
+  const displayAttributeTypes = effectiveAttributeTypes || attributeTypes;
 
   useEffect(() => {
     if (product) {
@@ -353,9 +357,9 @@ const ProductDetails = () => {
             )}
 
             {/* Seletores de Variantes */}
-            {product.has_variants && attributeTypes.length > 0 && (
+            {product.has_variants && displayAttributeTypes.length > 0 && (
               <div className="space-y-4 border-t border-border pt-4">
-                {attributeTypes.map((type: any) => {
+                {displayAttributeTypes.map((type: any) => {
                   const attributeKey = type.name.toLowerCase();
                   return (
                     <div key={type.name}>
