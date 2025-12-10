@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MapPin, Search, Navigation, Store, Loader2, CheckCircle } from "lucide-react";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
-import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { lazy, Suspense } from "react";
+
+// Lazy load GlobalPopup to defer Dialog (Radix UI) loading
+const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -424,7 +427,9 @@ export default function Marketplace() {
         </footer>
       </div>
       
-      <GlobalPopup position="marketplace" />
+      <Suspense fallback={null}>
+        <GlobalPopup position="marketplace" />
+      </Suspense>
     </>
   );
 }
