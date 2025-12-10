@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { Flame, ArrowRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -110,30 +111,35 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     return null;
   }
 
+  const navigate = useNavigate();
+
   return (
-    <section className="py-4 sm:py-6">
+    <section className="space-y-4">
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-4 sm:mb-6">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2.5 sm:p-3 bg-gradient-to-br from-destructive/20 to-orange-500/20 rounded-xl shadow-sm">
             <Flame className="h-5 w-5 sm:h-6 sm:w-6 text-destructive" />
           </div>
           <div>
             <h2 className="text-base sm:text-xl font-bold flex items-center gap-1.5">
-              Promoções do Dia
+              Ofertas do Dia
               <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Ofertas especiais em {cityName}
+              Os melhores descontos
             </p>
           </div>
         </div>
-        <Link to={`/${citySlug}/promocoes`}>
-          <Button variant="outline" size="sm" className="text-primary hover:text-primary hover:bg-primary/5 rounded-full px-4">
-            Ver todas
-            <ArrowRight className="h-4 w-4 ml-1" />
-          </Button>
-        </Link>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="text-primary gap-1"
+          onClick={() => navigate(`/${citySlug}/promocoes`)}
+        >
+          Ver mais
+          <ArrowRight className="h-4 w-4" />
+        </Button>
       </div>
 
       {/* Products Grid */}

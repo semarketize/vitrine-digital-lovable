@@ -103,64 +103,104 @@ export function MarketplaceHeader() {
     setSearchTerm("");
   };
 
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      // Navigate to search results - will be implemented later
+      toast.info(`Buscando por "${searchQuery}"...`);
+    }
+  };
+
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center space-x-2">
-            <img src={logoImage} alt="Vitrine Digital" className="h-8" />
+        <div className="container flex h-16 items-center gap-4">
+          {/* Logo */}
+          <Link to="/" className="flex-shrink-0">
+            <img src={logoImage} alt="Vitrine Digital" className="h-8" width={120} height={32} />
           </Link>
 
-          <div className="flex items-center gap-4">
-            <NotificationBell />
-            
-            <Popover open={isOpen} onOpenChange={setIsOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <MapPin className="h-4 w-4" />
-                  <span className="hidden sm:inline">
-                    {selectedCity || "Selecione sua cidade"}
-                  </span>
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-80 p-0" align="start">
-                <div className="p-3 border-b">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      type="text"
-                      placeholder="Buscar cidade..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-9 h-9"
-                    />
+          {/* City Selector */}
+          <Popover open={isOpen} onOpenChange={setIsOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5 flex-shrink-0">
+                <MapPin className="h-4 w-4" />
+                <span className="hidden sm:inline max-w-[120px] truncate">
+                  {selectedCity || "Cidade"}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="start">
+              <div className="p-3 border-b">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="Buscar cidade..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-9 h-9"
+                  />
+                </div>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {filteredCities.length > 0 ? (
+                  <div className="p-2">
+                    {filteredCities.map((city) => (
+                      <button
+                        key={city.id}
+                        onClick={() => handleCitySelect(city.name, city.slug)}
+                        className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
+                      >
+                        <div className="font-medium">{city.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
+                        </div>
+                      </button>
+                    ))}
                   </div>
-                </div>
-                <div className="max-h-80 overflow-y-auto">
-                  {filteredCities.length > 0 ? (
-                    <div className="p-2">
-                      {filteredCities.map((city) => (
-                        <button
-                          key={city.id}
-                          onClick={() => handleCitySelect(city.name, city.slug)}
-                          className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
-                        >
-                          <div className="font-medium">{city.name}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-8 text-center text-sm text-muted-foreground">
-                      {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
-                    </div>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+                ) : (
+                  <div className="p-8 text-center text-sm text-muted-foreground">
+                    {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
+                  </div>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* Search Bar - Visible on desktop */}
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md">
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Buscar lojas e produtos..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-10 w-full bg-muted/50 border-0 focus-visible:ring-1"
+              />
+            </div>
+          </form>
+
+          {/* Mobile Search Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden flex-shrink-0"
+            onClick={() => toast.info("Busca em desenvolvimento")}
+          >
+            <Search className="h-5 w-5" />
+          </Button>
+
+          {/* Spacer */}
+          <div className="flex-1 md:hidden" />
+
+          {/* Right side actions */}
+          <div className="flex items-center gap-2">
+            <NotificationBell />
 
             {/* User menu - Dynamic based on user type */}
             {isAuthenticated ? (
