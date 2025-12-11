@@ -154,12 +154,11 @@ export default function MarketplaceCategory() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
-    // Load stores for this city
+    // Load stores for this city using stores_public view for security
     const { data: storesData } = await supabase
-      .from("stores")
+      .from("stores_public")
       .select("id, slug, name, description, logo_url, business_segment, city, created_at")
       .eq("city", cityData.name)
-      .eq("is_blocked", false)
       .order("created_at", { ascending: false });
 
     setStores(storesData || []);
