@@ -202,8 +202,8 @@ export function CategoryCarousel({
   };
 
   const renderCategoryIcon = (category: Category, size: "sm" | "lg" = "lg") => {
-    const sizeClasses = size === "lg" ? "w-14 h-14" : "w-8 h-8";
-    const iconSizeClasses = size === "lg" ? "h-6 w-6" : "h-4 w-4";
+    const sizeClasses = size === "lg" ? "w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14" : "w-8 h-8";
+    const iconSizeClasses = size === "lg" ? "h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6" : "h-4 w-4";
     
     if (category.display_type === "image" && category.image_url) {
       return (
@@ -240,12 +240,12 @@ export function CategoryCarousel({
   }
 
   return (
-    <div className="relative group">
+    <div className="relative group overflow-hidden">
       {/* Left scroll button */}
       <Button
         variant="outline"
         size="icon"
-        className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-background shadow-lg border-border/50 opacity-0 group-hover:opacity-100 transition-all duration-200 hidden md:flex hover:scale-110"
+        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-background shadow-lg border-border/50 opacity-0 group-hover:opacity-100 transition-all duration-200 hidden md:flex hover:scale-110"
         onClick={() => scroll("left")}
       >
         <ChevronLeft className="h-4 w-4" />
@@ -254,7 +254,7 @@ export function CategoryCarousel({
       {/* Categories container */}
       <div
         ref={scrollRef}
-        className="flex gap-2 sm:gap-4 overflow-x-auto scrollbar-hide py-2 px-1 scroll-smooth"
+        className="flex gap-1 sm:gap-2 lg:gap-4 overflow-x-auto scrollbar-hide py-2 scroll-smooth -mx-3 px-3 sm:mx-0 sm:px-1"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {rootCategories?.map((category) => {
@@ -281,8 +281,8 @@ export function CategoryCarousel({
                 }
               }}
               className={cn(
-                "flex flex-col items-center gap-1.5 sm:gap-2 min-w-[64px] sm:min-w-[80px] transition-all duration-200",
-                "hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl p-2 sm:p-3",
+                "flex flex-col items-center gap-1 sm:gap-1.5 lg:gap-2 min-w-[56px] sm:min-w-[64px] lg:min-w-[80px] flex-shrink-0 transition-all duration-200",
+                "hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl p-1.5 sm:p-2 lg:p-3",
                 isSelected && "scale-105 bg-primary/5"
               )}
             >
@@ -319,7 +319,7 @@ export function CategoryCarousel({
       <Button
         variant="outline"
         size="icon"
-        className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-background shadow-lg border-border/50 opacity-0 group-hover:opacity-100 transition-all duration-200 hidden md:flex hover:scale-110"
+        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-background shadow-lg border-border/50 opacity-0 group-hover:opacity-100 transition-all duration-200 hidden md:flex hover:scale-110"
         onClick={() => scroll("right")}
       >
         <ChevronRight className="h-4 w-4" />
