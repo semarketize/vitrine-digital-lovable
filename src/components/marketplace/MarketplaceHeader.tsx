@@ -119,7 +119,11 @@ export function MarketplaceHeader() {
         <div className="container flex h-14 sm:h-16 items-center gap-3 sm:gap-6">
           {/* Logo */}
           <Link to="/" className="flex-shrink-0">
-            <img src={logoImage} alt="Vitrine Digital" className="h-7 sm:h-8" width={120} height={32} />
+            <img 
+              src={logoImage} 
+              alt="Vitrine Digital" 
+              className="h-8 sm:h-10 w-auto object-contain" 
+            />
           </Link>
 
           {/* City Selector */}
