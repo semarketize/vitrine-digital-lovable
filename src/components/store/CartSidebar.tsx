@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Minus, Plus, Trash2, ShoppingBag, Info } from "lucide-react";
+import { ShoppingBag, Info } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -15,12 +15,8 @@ import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
 import { Link } from "react-router-dom";
 import { AddressSelector } from "./AddressSelector";
-
-interface CartItem {
-  product: any;
-  quantity: number;
-  variant?: any;
-}
+import { CartItem } from "@/contexts/CartContext";
+import { CartItemCard, formatVariantAttributes } from "./CartItemCard";
 
 interface CartSidebarProps {
   open: boolean;
@@ -263,14 +259,26 @@ export const CartSidebar = ({
     toast.loading("Processando pedido...");
 
     try {
-      // Preparar itens para a RPC
-      const itemsPayload = items.map(item => ({
-        product_id: item.product.id,
-        product_name: item.product.name,
-        quantity: item.quantity,
-        unit_price: item.product.current_price,
-        total_price: item.product.current_price * item.quantity,
-      }));
+      // Preparar itens para a RPC com suporte a variantes
+      const itemsPayload = items.map(item => {
+        const priceAdjustment = item.variant?.price_adjustment || 0;
+        const unitPrice = item.product.current_price + priceAdjustment;
+        const variantAttributes = formatVariantAttributes(item.variant);
+        
+        return {
+          product_id: item.product.id,
+          product_name: item.variant 
+            ? `${item.product.name} (${item.variant.variant_name})` 
+            : item.product.name,
+          variant_id: item.variant?.id || null,
+          variant_name: item.variant?.variant_name || null,
+          variant_sku: item.variant?.sku || null,
+          variant_attributes: variantAttributes || null,
+          quantity: item.quantity,
+          unit_price: unitPrice,
+          total_price: unitPrice * item.quantity,
+        };
+      });
 
       // Chamar função RPC para criar pedido (transacional e seguro)
       const { data, error } = await supabase.rpc('create_order', {
@@ -283,7 +291,7 @@ export const CartSidebar = ({
         p_delivery_address: deliveryOption === "delivery" ? result.data.delivery_address : null,
         p_delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
         p_subtotal: subtotal,
-        p_shipping_fee: shippingFee || 0, // 0 quando "A combinar"
+        p_shipping_fee: shippingFee || 0,
         p_discount_amount: appliedDiscount,
         p_coupon_code: appliedCouponCode || null,
         p_total_amount: total,
@@ -295,7 +303,7 @@ export const CartSidebar = ({
       toast.dismiss();
       toast.success("Pedido criado com sucesso!");
 
-      // Preparar dados para o callback
+      // Preparar dados para o callback com informações de variantes
       const checkoutData = {
         ...result.data,
         customer_type: customerType,
@@ -351,86 +359,17 @@ export const CartSidebar = ({
           <SheetTitle className="text-xl">Carrinho de Compras</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-6 py-6">
-          <div className="space-y-4">
-            {items.map((item) => {
-              if (!item.product || typeof item.product.current_price !== 'number') {
-                console.error('CartSidebar: Item inválido', item);
-                return null;
-              }
-
-              const itemPrice = item.product.current_price;
-              const minQty = item.product.minimum_order_quantity || 1;
-              const hasInsufficientQty = item.quantity < minQty;
-              
-              const variantId = item.variant?.id || null;
-              const itemImage = item.variant?.image_url || item.product.product_images?.[0]?.image_url;
-              const priceAdjustment = item.variant?.price_adjustment || 0;
-              const displayPrice = itemPrice + priceAdjustment;
-              
-              return (
-                <div key={`${item.product.id}-${variantId || 'no-variant'}`} className={`flex gap-4 p-4 bg-white rounded-lg border-2 transition-colors ${hasInsufficientQty ? 'border-orange-400 bg-orange-50/30' : 'border-slate-100 hover:border-slate-200'}`}>
-                  <div className="w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                    {itemImage ? (
-                      <img
-                        src={itemImage}
-                        alt={item.product.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-sm line-clamp-2">{item.product.name}</h4>
-                    {item.variant && (
-                      <p className="text-xs text-muted-foreground">{item.variant.variant_name}</p>
-                    )}
-                    <p className="text-sm font-bold mt-1">R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                    
-                    {hasInsufficientQty && (
-                      <p className="text-xs text-orange-600 font-medium mt-1">
-                        ⚠️ Mín: {minQty} {minQty === 1 ? 'unidade' : 'unidades'}
-                      </p>
-                    )}
-                    
-                    <div className="flex items-center gap-2 mt-2">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => {
-                          if (item.quantity <= 1) {
-                            onRemoveItem(item.product.id, variantId);
-                          } else {
-                            onUpdateQuantity(item.product.id, item.quantity - 1, variantId);
-                          }
-                        }}
-                      >
-                        <Minus className="h-3 w-3" />
-                      </Button>
-                      <span className="text-sm w-8 text-center">{item.quantity}</span>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1, variantId)}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 ml-auto"
-                        onClick={() => onRemoveItem(item.product.id, variantId)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+        <div className="space-y-4 sm:space-y-6 py-4 sm:py-6">
+          {/* Cart Items */}
+          <div className="space-y-3 sm:space-y-4">
+            {items.map((item) => (
+              <CartItemCard
+                key={`${item.product?.id}-${item.variant?.id || 'no-variant'}`}
+                item={item}
+                onUpdateQuantity={onUpdateQuantity}
+                onRemoveItem={onRemoveItem}
+              />
+            ))}
           </div>
 
           <Separator />
