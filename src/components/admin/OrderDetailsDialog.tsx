@@ -2,12 +2,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useQuery } from "@tanstack/react-query";
+import { Textarea } from "@/components/ui/textarea";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Trash2 } from "lucide-react";
+import { Trash2, StickyNote, Save } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface OrderDetailsDialogProps {
   orderId: string | null;
@@ -18,6 +20,10 @@ interface OrderDetailsDialogProps {
 }
 
 export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onDelete }: OrderDetailsDialogProps) => {
+  const queryClient = useQueryClient();
+  const [internalNotes, setInternalNotes] = useState("");
+  const [isSavingNotes, setIsSavingNotes] = useState(false);
+
   const { data: order } = useQuery({
     queryKey: ["order", orderId],
     enabled: !!orderId,
@@ -31,6 +37,34 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
       return data;
     },
   });
+
+  useEffect(() => {
+    if (order?.internal_notes) {
+      setInternalNotes(order.internal_notes);
+    } else {
+      setInternalNotes("");
+    }
+  }, [order?.internal_notes]);
+
+  const handleSaveNotes = async () => {
+    if (!orderId) return;
+    setIsSavingNotes(true);
+
+    const { error } = await supabase
+      .from("orders")
+      .update({ internal_notes: internalNotes || null })
+      .eq("id", orderId);
+
+    setIsSavingNotes(false);
+
+    if (error) {
+      toast.error("Erro ao salvar observação");
+      return;
+    }
+
+    toast.success("Observação salva com sucesso");
+    queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+  };
 
   const handleUpdateStatus = async (status: "pending" | "converted" | "cancelled") => {
     if (!orderId) return;
@@ -137,6 +171,33 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
                 onClick={() => handleUpdateStatus("cancelled")}
               >
                 Cancelado
+              </Button>
+            </div>
+          </div>
+
+          <Separator />
+
+          <div>
+            <h3 className="font-semibold mb-2 flex items-center gap-2">
+              <StickyNote className="h-4 w-4" />
+              Observações Internas
+            </h3>
+            <div className="space-y-2">
+              <Textarea
+                placeholder="Adicione observações internas sobre este pedido..."
+                value={internalNotes}
+                onChange={(e) => setInternalNotes(e.target.value)}
+                rows={3}
+                className="resize-none"
+              />
+              <Button
+                size="sm"
+                onClick={handleSaveNotes}
+                disabled={isSavingNotes}
+                className="gap-2"
+              >
+                <Save className="h-4 w-4" />
+                {isSavingNotes ? "Salvando..." : "Salvar Observação"}
               </Button>
             </div>
           </div>

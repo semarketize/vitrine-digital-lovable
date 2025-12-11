@@ -700,6 +700,7 @@ export type Database = {
           delivery_zip_code: string | null
           discount_amount: number | null
           id: string
+          internal_notes: string | null
           order_number: string
           shipping_fee: number | null
           status: Database["public"]["Enums"]["order_status"] | null
@@ -721,6 +722,7 @@ export type Database = {
           delivery_zip_code?: string | null
           discount_amount?: number | null
           id?: string
+          internal_notes?: string | null
           order_number: string
           shipping_fee?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
@@ -742,6 +744,7 @@ export type Database = {
           delivery_zip_code?: string | null
           discount_amount?: number | null
           id?: string
+          internal_notes?: string | null
           order_number?: string
           shipping_fee?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
