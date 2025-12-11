@@ -15,7 +15,7 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
+import { useIsMobile } from "@/hooks/use-mobile";
 interface TourStep {
   id: string;
   targetSelector: string;
@@ -75,12 +75,20 @@ interface GuidedTourProps {
 }
 
 export const GuidedTour = ({ isOpen, onComplete, onSkip }: GuidedTourProps) => {
+  const isMobile = useIsMobile();
   const [currentStep, setCurrentStep] = useState(0);
   const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
 
   const step = TOUR_STEPS[currentStep];
   const isLastStep = currentStep === TOUR_STEPS.length - 1;
   const isFirstStep = currentStep === 0;
+
+  // Disable tour on mobile devices
+  useEffect(() => {
+    if (isMobile && isOpen) {
+      onSkip();
+    }
+  }, [isMobile, isOpen, onSkip]);
 
   // Calculate tooltip position
   useEffect(() => {
@@ -167,7 +175,8 @@ export const GuidedTour = ({ isOpen, onComplete, onSkip }: GuidedTourProps) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
-  if (!isOpen || !step) return null;
+  // Don't render on mobile or when closed
+  if (isMobile || !isOpen || !step) return null;
 
   const Icon = step.icon;
 
