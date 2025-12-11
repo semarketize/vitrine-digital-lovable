@@ -74,6 +74,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "city_delivery_fees_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       customer_addresses: {
@@ -195,6 +202,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "delivery_zones_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       discount_coupons: {
@@ -257,6 +271,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "discount_coupons_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       email_logs: {
@@ -303,6 +324,13 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_logs_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
             referencedColumns: ["id"]
           },
         ]
@@ -410,6 +438,13 @@ export type Database = {
             columns: ["target_store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_notifications_target_store_id_fkey"
+            columns: ["target_store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
             referencedColumns: ["id"]
           },
         ]
@@ -730,6 +765,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       product_categories: {
@@ -773,6 +815,13 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_categories_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
             referencedColumns: ["id"]
           },
         ]
@@ -953,6 +1002,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       profiles: {
@@ -1027,6 +1083,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "store_analytics_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       store_banners: {
@@ -1060,6 +1123,13 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_banners_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1103,6 +1173,13 @@ export type Database = {
             referencedRelation: "stores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "store_onboarding_progress_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       store_users: {
@@ -1136,6 +1213,13 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_users_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1298,7 +1382,75 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      stores_public: {
+        Row: {
+          business_hours: Json | null
+          business_segment: string | null
+          city: string | null
+          created_at: string | null
+          default_shipping_fee: number | null
+          description: string | null
+          enable_gender_filter: boolean | null
+          free_shipping_threshold: number | null
+          id: string | null
+          is_blocked: boolean | null
+          logo_url: string | null
+          minimum_order_enabled: boolean | null
+          minimum_order_value: number | null
+          name: string | null
+          pickup_enabled: boolean | null
+          primary_color: string | null
+          secondary_color: string | null
+          slug: string | null
+          state: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          business_hours?: Json | null
+          business_segment?: string | null
+          city?: string | null
+          created_at?: string | null
+          default_shipping_fee?: number | null
+          description?: string | null
+          enable_gender_filter?: boolean | null
+          free_shipping_threshold?: number | null
+          id?: string | null
+          is_blocked?: boolean | null
+          logo_url?: string | null
+          minimum_order_enabled?: boolean | null
+          minimum_order_value?: number | null
+          name?: string | null
+          pickup_enabled?: boolean | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          slug?: string | null
+          state?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          business_hours?: Json | null
+          business_segment?: string | null
+          city?: string | null
+          created_at?: string | null
+          default_shipping_fee?: number | null
+          description?: string | null
+          enable_gender_filter?: boolean | null
+          free_shipping_threshold?: number | null
+          id?: string | null
+          is_blocked?: boolean | null
+          logo_url?: string | null
+          minimum_order_enabled?: boolean | null
+          minimum_order_value?: number | null
+          name?: string | null
+          pickup_enabled?: boolean | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          slug?: string | null
+          state?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       create_order: {
