@@ -18,15 +18,18 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
+import type { DuplicateProductData } from "@/pages/admin/Products";
+
 interface ProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   productId: string | null;
   storeId?: string;
   onSuccess: () => void;
+  duplicateData?: DuplicateProductData | null;
 }
 
-export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSuccess }: ProductDialogProps) => {
+export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSuccess, duplicateData }: ProductDialogProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -94,6 +97,33 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       return data;
     },
   });
+
+  // Reset form when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setImageFiles([]);
+      setImagePreviews([]);
+      setExistingImages([]);
+      setTrackStock(true);
+      setDiscountActive(false);
+      setMinimumQuantityEnabled(false);
+      setHasVariants(false);
+      setAttributeTypes([]);
+      setVariants([]);
+    }
+  }, [open]);
+
+  // Load duplicate data when provided
+  useEffect(() => {
+    if (duplicateData && !productId) {
+      setDiscountActive(duplicateData.discount_active);
+      setMinimumQuantityEnabled(duplicateData.minimum_order_quantity > 1);
+      setHasVariants(duplicateData.has_variants);
+      setAttributeTypes(duplicateData.variant_attribute_types || []);
+      setVariants(duplicateData.variants || []);
+      setTrackStock(false); // Start with no stock tracking for duplicates
+    }
+  }, [duplicateData, productId]);
 
   useEffect(() => {
     if (product?.product_images) {
@@ -400,7 +430,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>{productId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
+          <DialogTitle>
+            {productId ? "Editar Produto" : duplicateData ? "Duplicar Produto" : "Novo Produto"}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
           <Tabs defaultValue="basic" className="flex-1 flex flex-col min-h-0">
@@ -415,12 +447,12 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Produto *</Label>
-            <Input id="name" name="name" defaultValue={product?.name} required />
+            <Input id="name" name="name" defaultValue={duplicateData?.name || product?.name} required />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
-            <Textarea id="description" name="description" defaultValue={product?.description || ""} rows={4} />
+            <Textarea id="description" name="description" defaultValue={duplicateData?.description || product?.description || ""} rows={4} />
           </div>
 
           <div className="space-y-4 border rounded-lg p-4">
@@ -447,7 +479,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                     name="original_price"
                     type="number"
                     step="0.01"
-                    defaultValue={product?.original_price || ""}
+                    defaultValue={duplicateData?.original_price || product?.original_price || ""}
                     required={discountActive}
                   />
                 </div>
@@ -458,7 +490,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                     name="current_price"
                     type="number"
                     step="0.01"
-                    defaultValue={product?.current_price}
+                    defaultValue={duplicateData?.current_price || product?.current_price}
                     required
                   />
                 </div>
@@ -471,7 +503,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                   name="current_price"
                   type="number"
                   step="0.01"
-                  defaultValue={product?.current_price}
+                  defaultValue={duplicateData?.current_price || product?.current_price}
                   required
                 />
               </div>
@@ -485,7 +517,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               name="cost_price"
               type="number"
               step="0.01"
-              defaultValue={(product as any)?.cost_price || ""}
+              defaultValue={duplicateData?.cost_price || (product as any)?.cost_price || ""}
               placeholder="Ex: 50.00"
             />
             <p className="text-xs text-muted-foreground">
@@ -534,7 +566,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                   name="minimum_order_quantity"
                   type="number"
                   min="1"
-                  defaultValue={(product as any)?.minimum_order_quantity || 1}
+                  defaultValue={duplicateData?.minimum_order_quantity || (product as any)?.minimum_order_quantity || 1}
                   placeholder="1"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -546,7 +578,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
           <div className="space-y-2">
             <Label htmlFor="category_id">Categoria</Label>
-            <Select name="category_id" defaultValue={product?.category_id || ""}>
+            <Select name="category_id" defaultValue={duplicateData?.category_id || product?.category_id || ""}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione" />
               </SelectTrigger>
@@ -561,7 +593,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           {(store as any)?.enable_gender_filter && (
             <div className="space-y-2">
               <Label htmlFor="gender">Gênero</Label>
-              <Select name="gender" defaultValue={product?.gender || "unisex"}>
+              <Select name="gender" defaultValue={duplicateData?.gender || product?.gender || "unisex"}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -579,18 +611,18 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             <Input
               id="payment_conditions"
               name="payment_conditions"
-              defaultValue={product?.payment_conditions || ""}
+              defaultValue={duplicateData?.payment_conditions || product?.payment_conditions || ""}
               placeholder="Ex: 3x sem juros"
             />
           </div>
 
           <div className="flex items-center gap-4 pt-4 border-t">
             <div className="flex items-center gap-2">
-              <Switch id="is_active" name="is_active" defaultChecked={product?.is_active ?? true} />
+              <Switch id="is_active" name="is_active" defaultChecked={duplicateData ? false : (product?.is_active ?? true)} />
               <Label htmlFor="is_active">Produto Ativo</Label>
             </div>
             <div className="flex items-center gap-2">
-              <Switch id="is_featured" name="is_featured" defaultChecked={product?.is_featured ?? false} />
+              <Switch id="is_featured" name="is_featured" defaultChecked={duplicateData ? false : (product?.is_featured ?? false)} />
               <Label htmlFor="is_featured">Produto em Destaque</Label>
             </div>
           </div>

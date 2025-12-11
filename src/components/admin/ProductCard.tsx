@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Edit, Trash2, Package } from "lucide-react";
+import { Edit, Trash2, Package, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -10,10 +10,11 @@ import { useQuery } from "@tanstack/react-query";
 interface ProductCardProps {
   product: any;
   onEdit: () => void;
+  onDuplicate: () => void;
   onRefetch: () => void;
 }
 
-export const ProductCard = ({ product, onEdit, onRefetch }: ProductCardProps) => {
+export const ProductCard = ({ product, onEdit, onDuplicate, onRefetch }: ProductCardProps) => {
   const mainImage = product.product_images?.[0]?.image_url;
 
   const { data: variantsCount } = useQuery({
@@ -107,10 +108,13 @@ export const ProductCard = ({ product, onEdit, onRefetch }: ProductCardProps) =>
             <span className="text-sm">{product.is_active ? "Ativo" : "Inativo"}</span>
           </div>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" onClick={onEdit}>
+            <Button variant="ghost" size="icon" onClick={onEdit} title="Editar">
               <Edit className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={handleDelete}>
+            <Button variant="ghost" size="icon" onClick={onDuplicate} title="Duplicar">
+              <Copy className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleDelete} title="Excluir">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>

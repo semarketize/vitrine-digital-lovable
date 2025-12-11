@@ -19,12 +19,29 @@ import { ProductCard } from "@/components/admin/ProductCard";
 import { ProductDialog } from "@/components/admin/ProductDialog";
 import { CategoryManager } from "@/components/admin/CategoryManager";
 
+export interface DuplicateProductData {
+  name: string;
+  description: string | null;
+  current_price: number;
+  original_price: number | null;
+  cost_price: number | null;
+  category_id: string | null;
+  gender: "unisex" | "male" | "female" | null;
+  payment_conditions: string | null;
+  discount_active: boolean;
+  minimum_order_quantity: number;
+  has_variants: boolean;
+  variant_attribute_types: any[];
+  variants: any[];
+}
+
 const Products = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [duplicateData, setDuplicateData] = useState<DuplicateProductData | null>(null);
 
   const { data: store } = useQuery({
     queryKey: ["store"],
@@ -78,6 +95,60 @@ const Products = () => {
     const matchesCategory = categoryFilter === "all" || product.category_id === categoryFilter;
     return matchesSearch && matchesCategory;
   });
+
+  const handleDuplicate = async (product: any) => {
+    // Fetch variants if product has variants
+    let variants: any[] = [];
+    if (product.has_variants) {
+      const { data: variantsData } = await supabase
+        .from("product_variants")
+        .select("*")
+        .eq("product_id", product.id)
+        .order("order_position");
+      
+      if (variantsData) {
+        // Map variants with new SKUs
+        variants = variantsData.map((v: any) => ({
+          sku: `${v.sku?.split('-')[0] || 'VAR'}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+          variant_name: v.variant_name,
+          attributes: v.attributes,
+          stock_quantity: null, // Reset stock
+          price_adjustment: v.price_adjustment || 0,
+          image_url: null, // Don't copy variant images
+          is_active: true,
+          track_stock: false,
+        }));
+      }
+    }
+
+    const duplicateProductData: DuplicateProductData = {
+      name: `Cópia de ${product.name}`,
+      description: product.description,
+      current_price: product.current_price,
+      original_price: product.original_price,
+      cost_price: product.cost_price,
+      category_id: product.category_id,
+      gender: product.gender,
+      payment_conditions: product.payment_conditions,
+      discount_active: product.discount_active || false,
+      minimum_order_quantity: product.minimum_order_quantity || 1,
+      has_variants: product.has_variants || false,
+      variant_attribute_types: product.variant_attribute_types || [],
+      variants,
+    };
+
+    setDuplicateData(duplicateProductData);
+    setSelectedProductId(null);
+    setIsDialogOpen(true);
+  };
+
+  const handleDialogClose = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      setDuplicateData(null);
+      setSelectedProductId(null);
+    }
+  };
 
   const activeProducts = products?.filter((p) => p.is_active).length || 0;
   const inactiveProducts = products?.filter((p) => !p.is_active).length || 0;
@@ -161,7 +232,8 @@ const Products = () => {
             <ProductCard
               key={product.id}
               product={product}
-              onEdit={() => { setSelectedProductId(product.id); setIsDialogOpen(true); }}
+              onEdit={() => { setDuplicateData(null); setSelectedProductId(product.id); setIsDialogOpen(true); }}
+              onDuplicate={() => handleDuplicate(product)}
               onRefetch={refetch}
             />
           ))}
@@ -182,10 +254,11 @@ const Products = () => {
 
       <ProductDialog
         open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
+        onOpenChange={handleDialogClose}
         productId={selectedProductId}
         storeId={store?.id}
         onSuccess={refetch}
+        duplicateData={duplicateData}
       />
 
       <CategoryManager
