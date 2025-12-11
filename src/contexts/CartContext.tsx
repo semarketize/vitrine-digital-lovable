@@ -1,10 +1,20 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { toast } from "sonner";
 
-interface CartItem {
+export interface CartVariant {
+  id: string;
+  variant_name: string;
+  sku?: string | null;
+  price_adjustment?: number | null;
+  stock_quantity?: number | null;
+  image_url?: string | null;
+  attributes?: Record<string, string>;
+}
+
+export interface CartItem {
   product: any;
   quantity: number;
-  variant?: any;
+  variant?: CartVariant;
 }
 
 interface CartContextType {

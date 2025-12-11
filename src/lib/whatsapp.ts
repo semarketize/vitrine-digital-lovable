@@ -16,6 +16,15 @@ export function normalizePhoneBR(raw: string): string {
   return cleaned;
 }
 
+export interface OrderItemForWhatsApp {
+  product_name: string;
+  variant_name?: string;
+  variant_attributes?: string; // "Tamanho: M, Cor: Azul"
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+}
+
 export interface OrderForWhatsApp {
   order_number: string;
   customer_name: string;
@@ -23,25 +32,38 @@ export interface OrderForWhatsApp {
   delivery_option: string;
   delivery_address?: string;
   subtotal: number;
-  shipping_fee: number;
+  shipping_fee: number | null;
   discount_amount: number;
   total_amount: number;
-  order_items: Array<{
-    product_name: string;
-    quantity: number;
-    unit_price: number;
-    total_price: number;
-  }>;
+  order_items: OrderItemForWhatsApp[];
 }
 
 export function formatOrderMessage(order: OrderForWhatsApp, storeName: string): string {
+  const formatCurrency = (value: number) => 
+    value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   const items = order.order_items
-    .map(item => `• ${item.product_name} (${item.quantity}x) - R$ ${item.total_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+    .map(item => {
+      let line = `• ${item.product_name} (${item.quantity}x) - R$ ${formatCurrency(item.total_price)}`;
+      
+      // Adicionar detalhes da variante se existir
+      if (item.variant_attributes) {
+        line += `\n   ↳ ${item.variant_attributes}`;
+      } else if (item.variant_name) {
+        line += `\n   ↳ ${item.variant_name}`;
+      }
+      
+      return line;
+    })
     .join('\n');
 
   const deliveryInfo = order.delivery_option === 'delivery'
     ? `📍 *Endereço de Entrega:*\n${order.delivery_address}\n\n`
     : '📍 *Forma de Retirada:* Retirada na loja\n\n';
+
+  const shippingText = order.shipping_fee === null 
+    ? 'A combinar'
+    : `R$ ${formatCurrency(order.shipping_fee)}`;
 
   return `
 🛍️ *Novo Pedido - ${storeName}*
@@ -54,9 +76,9 @@ export function formatOrderMessage(order: OrderForWhatsApp, storeName: string): 
 ${items}
 
 💵 *Valores:*
-Subtotal: R$ ${order.subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-Frete: R$ ${order.shipping_fee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-${order.discount_amount > 0 ? `Desconto: -R$ ${order.discount_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` : ''}*Total: R$ ${order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}*
+Subtotal: R$ ${formatCurrency(order.subtotal)}
+Frete: ${shippingText}
+${order.discount_amount > 0 ? `Desconto: -R$ ${formatCurrency(order.discount_amount)}\n` : ''}*Total: R$ ${formatCurrency(order.total_amount)}*
 
 ${deliveryInfo}✅ *Aguardando confirmação!*
 

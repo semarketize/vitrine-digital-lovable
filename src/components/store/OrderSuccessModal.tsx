@@ -2,9 +2,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle, Info } from "lucide-react";
+import { CheckCircle, Info, Truck, Store as StoreIcon } from "lucide-react";
 import { motion } from "framer-motion";
-import { normalizePhoneBR } from "@/lib/whatsapp";
+import { formatOrderMessage, generateWhatsAppURL, OrderItemForWhatsApp } from "@/lib/whatsapp";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { useNavigate } from "react-router-dom";
 
@@ -26,9 +26,31 @@ export const OrderSuccessModal = ({
 
   if (!orderData) return null;
 
-  const whatsappUrl = `https://wa.me/${normalizePhoneBR(store?.whatsapp || "")}?text=${encodeURIComponent(
-    `Olá! Realizei um pedido (#${orderData.order_number})`
-  )}`;
+  // Build order items with variant info for WhatsApp message
+  const orderItemsForWhatsApp: OrderItemForWhatsApp[] = (orderData.items || []).map((item: any) => ({
+    product_name: item.product_name,
+    variant_name: item.variant_name || undefined,
+    variant_attributes: item.variant_attributes || undefined,
+    quantity: item.quantity,
+    unit_price: item.unit_price,
+    total_price: item.total_price,
+  }));
+
+  // Format complete WhatsApp message
+  const whatsappMessage = formatOrderMessage({
+    order_number: orderData.order_number,
+    customer_name: orderData.customer_name,
+    customer_phone: orderData.customer_phone,
+    delivery_option: orderData.delivery_option,
+    delivery_address: orderData.delivery_address,
+    subtotal: orderData.subtotal,
+    shipping_fee: orderData.shipping_fee,
+    discount_amount: orderData.discount_amount || 0,
+    total_amount: orderData.total_amount,
+    order_items: orderItemsForWhatsApp,
+  }, store?.name || "Loja");
+
+  const whatsappUrl = generateWhatsAppURL(store?.whatsapp || "", whatsappMessage);
 
   const handleCreateAccount = () => {
     const searchParams = new URLSearchParams({
@@ -41,9 +63,12 @@ export const OrderSuccessModal = ({
     onClose();
   };
 
+  const formatCurrency = (value: number) => 
+    value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-[90%] sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white border-slate-200 rounded-xl">
+      <DialogContent className="max-w-[95%] sm:max-w-lg max-h-[90vh] overflow-y-auto bg-card border-border rounded-xl">
         <DialogHeader className="space-y-2">
           <div className="flex flex-col items-center text-center space-y-2">
             {/* Success icon */}
@@ -56,27 +81,26 @@ export const OrderSuccessModal = ({
               <CheckCircle className="w-9 h-9 text-white" />
             </motion.div>
 
-            <DialogTitle className="text-xl md:text-2xl font-bold text-slate-900">
+            <DialogTitle className="text-xl md:text-2xl font-bold">
               Pedido Enviado!
             </DialogTitle>
 
-            <DialogDescription className="text-slate-600 text-sm">
-              Seu pedido #{orderData.order_number} foi enviado para o WhatsApp da
-              loja
+            <DialogDescription className="text-muted-foreground text-sm">
+              Seu pedido #{orderData.order_number} foi registrado
             </DialogDescription>
           </div>
         </DialogHeader>
 
-        {/* Oferecer criação de conta se não autenticado */}
+        {/* Account creation prompt */}
         {!isAuthenticated && (
-          <Alert className="bg-blue-50 border-blue-200">
-            <Info className="h-4 w-4 text-blue-600" />
+          <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800">
+            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <AlertDescription className="text-sm">
-              <p className="font-semibold text-blue-900 mb-2">
+              <p className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
                 💡 Quer acompanhar seu pedido?
               </p>
-              <p className="text-blue-700 mb-3">
-                Crie uma conta agora (rápido e grátis). Seus dados já estão preenchidos, basta criar uma senha.
+              <p className="text-blue-700 dark:text-blue-300 mb-3 text-xs sm:text-sm">
+                Crie uma conta agora (rápido e grátis). Seus dados já estão preenchidos.
               </p>
               <Button
                 size="sm"
@@ -93,32 +117,86 @@ export const OrderSuccessModal = ({
         <div className="space-y-3 py-2">
           <Separator />
 
-          <div className="space-y-2">
-            <h4 className="font-semibold text-slate-900 text-sm">Resumo do Pedido</h4>
+          {/* Delivery info */}
+          <div className="flex items-start gap-2 p-2 bg-muted/50 rounded-lg">
+            {orderData.delivery_option === 'delivery' ? (
+              <>
+                <Truck className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="text-xs">
+                  <p className="font-medium">Entrega</p>
+                  <p className="text-muted-foreground line-clamp-2">{orderData.delivery_address}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <StoreIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="text-xs">
+                  <p className="font-medium">Retirada na loja</p>
+                </div>
+              </>
+            )}
+          </div>
 
-            <div className="bg-slate-50 rounded-lg p-3 space-y-2">
-              {orderData.items?.map((item: any) => (
-                <div key={item.product_id} className="flex justify-between text-xs">
-                  <span className="text-slate-600">
-                    {item.quantity}x {item.product_name}
-                  </span>
-                  <span className="font-medium text-slate-900">
-                    R$ {Number(item?.total_price ?? (item?.unit_price ?? 0) * (item?.quantity ?? 0)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
+          <div className="space-y-2">
+            <h4 className="font-semibold text-sm">Resumo do Pedido</h4>
+
+            <div className="bg-muted/30 rounded-lg p-3 space-y-2">
+              {orderData.items?.map((item: any, index: number) => (
+                <div key={`${item.product_id}-${index}`} className="space-y-0.5">
+                  <div className="flex justify-between text-xs gap-2">
+                    <span className="text-foreground font-medium flex-1 min-w-0">
+                      {item.quantity}x {item.product_name}
+                    </span>
+                    <span className="font-semibold flex-shrink-0">
+                      R$ {formatCurrency(item.total_price)}
+                    </span>
+                  </div>
+                  {/* Variant info */}
+                  {(item.variant_attributes || item.variant_name) && (
+                    <p className="text-[10px] text-muted-foreground pl-4">
+                      ↳ {item.variant_attributes || item.variant_name}
+                    </p>
+                  )}
                 </div>
               ))}
 
-              <Separator />
+              <Separator className="my-2" />
 
+              {/* Subtotal */}
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Subtotal</span>
+                <span>R$ {formatCurrency(orderData.subtotal)}</span>
+              </div>
+
+              {/* Shipping */}
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Frete</span>
+                <span>
+                  {orderData.shipping_fee === null 
+                    ? 'A combinar' 
+                    : `R$ ${formatCurrency(orderData.shipping_fee)}`}
+                </span>
+              </div>
+
+              {/* Discount */}
+              {orderData.discount_amount > 0 && (
+                <div className="flex justify-between text-xs text-red-500">
+                  <span>Desconto</span>
+                  <span>-R$ {formatCurrency(orderData.discount_amount)}</span>
+                </div>
+              )}
+
+              <Separator className="my-2" />
+
+              {/* Total */}
               <div className="flex justify-between text-sm font-bold">
                 <span>Total</span>
                 <span className="text-green-600">
-                  R$ {Number(orderData?.total_amount ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  R$ {formatCurrency(orderData.total_amount)}
                 </span>
               </div>
             </div>
           </div>
-
         </div>
 
         <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-3 mt-2">
