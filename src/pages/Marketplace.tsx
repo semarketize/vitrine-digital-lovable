@@ -1,20 +1,18 @@
-import { SEOHead } from "@/components/SEOHead";
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState, lazy, Suspense } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { MapPin, Search, Navigation, Store, Loader2, CheckCircle } from "lucide-react";
-import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
-import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { lazy, Suspense } from "react";
-
-// Lazy load GlobalPopup to defer Dialog (Radix UI) loading
-const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { getCurrentPosition, reverseGeocode, matchCityWithMarketplace, ReverseGeocodeResult } from "@/lib/geolocation";
 import { getCityFromZipCode, formatZipCode, CityData } from "@/lib/shipping";
+import { SEOHead } from "@/components/SEOHead";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
+import { useMarketplace } from "@/contexts/MarketplaceContext";
+
+// Lazy load GlobalPopup to defer Dialog (Radix UI) loading
+const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
 
 interface City {
   id: string;
