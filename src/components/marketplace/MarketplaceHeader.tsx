@@ -116,7 +116,7 @@ export function MarketplaceHeader() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-background shadow-sm">
-        <div className="container flex h-14 sm:h-16 items-center gap-4 sm:gap-6 lg:gap-8">
+        <div className="w-full max-w-[1040px] mx-auto px-4 flex h-14 sm:h-16 items-center gap-4 sm:gap-6 lg:gap-8">
           {/* Logo */}
           <Link to="/" className="flex-shrink-0">
             <img 
