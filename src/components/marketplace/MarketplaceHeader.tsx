@@ -115,25 +115,29 @@ export function MarketplaceHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center gap-4">
+      <header className="sticky top-0 z-50 w-full bg-background shadow-sm">
+        <div className="container flex h-14 sm:h-16 items-center gap-3 sm:gap-6">
           {/* Logo */}
           <Link to="/" className="flex-shrink-0">
-            <img src={logoImage} alt="Vitrine Digital" className="h-8" width={120} height={32} />
+            <img src={logoImage} alt="Vitrine Digital" className="h-7 sm:h-8" width={120} height={32} />
           </Link>
 
           {/* City Selector */}
           <Popover open={isOpen} onOpenChange={setIsOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 flex-shrink-0">
-                <MapPin className="h-4 w-4" />
-                <span className="hidden sm:inline max-w-[120px] truncate">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="gap-1.5 flex-shrink-0 h-9 px-3 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
+              >
+                <MapPin className="h-4 w-4 text-primary" />
+                <span className="max-w-[100px] sm:max-w-[140px] truncate text-sm font-medium">
                   {selectedCity || "Cidade"}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0" align="start">
+            <PopoverContent className="w-80 p-0 bg-background border shadow-lg" align="start">
               <div className="p-3 border-b">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -171,50 +175,50 @@ export function MarketplaceHeader() {
             </PopoverContent>
           </Popover>
 
-          {/* Search Bar - Visible on desktop */}
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md">
+          {/* Search Bar - Desktop */}
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xl">
             <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 type="text"
                 placeholder="Buscar lojas e produtos..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-10 w-full bg-muted/50 border-0 focus-visible:ring-1"
+                className="pl-10 h-10 w-full bg-muted/40 border-border/50 rounded-full focus-visible:ring-1 focus-visible:ring-primary"
               />
             </div>
           </form>
 
-          {/* Mobile Search Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden flex-shrink-0"
-            onClick={() => toast.info("Busca em desenvolvimento")}
-          >
-            <Search className="h-5 w-5" />
-          </Button>
-
-          {/* Spacer */}
+          {/* Spacer for mobile */}
           <div className="flex-1 md:hidden" />
 
           {/* Right side actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            {/* Mobile Search Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-9 w-9"
+              onClick={() => toast.info("Busca em desenvolvimento")}
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+
             <NotificationBell />
 
-            {/* User menu - Dynamic based on user type */}
+            {/* User menu */}
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar>
-                      <AvatarFallback>
+                  <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                    <Avatar className="h-9 w-9">
+                      <AvatarFallback className="bg-primary text-primary-foreground text-sm">
                         {displayName ? getInitials(displayName) : "?"}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="bg-background border shadow-lg">
                   {/* Store owner options */}
                   {isStoreOwner && (
                     <>
@@ -256,7 +260,11 @@ export function MarketplaceHeader() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button onClick={() => navigate("/cliente/auth")}>
+              <Button 
+                onClick={() => navigate("/cliente/auth")} 
+                size="sm"
+                className="h-9 px-4 rounded-full"
+              >
                 Entrar
               </Button>
             )}

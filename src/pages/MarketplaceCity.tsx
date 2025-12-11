@@ -119,17 +119,15 @@ export default function MarketplaceCity() {
     return (
       <>
         <MarketplaceHeader />
-        <div className="container py-6 pb-24 md:pb-6 space-y-6">
-          {/* Category skeleton */}
-          <div className="bg-card rounded-2xl p-4 shadow-sm border border-border/30">
-            <div className="flex gap-4 overflow-hidden">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="flex flex-col items-center gap-2 min-w-[72px]">
-                  <Skeleton className="w-14 h-14 rounded-full" />
-                  <Skeleton className="w-12 h-3" />
-                </div>
-              ))}
-            </div>
+        <div className="container py-4 pb-24 md:pb-6 space-y-6">
+          {/* Category skeleton - seamless */}
+          <div className="flex gap-4 overflow-hidden px-1">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="flex flex-col items-center gap-2 min-w-[72px]">
+                <Skeleton className="w-14 h-14 rounded-full" />
+                <Skeleton className="w-12 h-3" />
+              </div>
+            ))}
           </div>
           
           {/* Banner skeleton */}
@@ -166,8 +164,8 @@ export default function MarketplaceCity() {
       <MarketplaceHeader />
       
       <main className="container py-4 pb-24 md:pb-8 space-y-5 sm:space-y-6">
-        {/* Category Carousel */}
-        <section className="bg-card rounded-2xl p-3 sm:p-4 shadow-sm border border-border/30">
+        {/* Category Carousel - Seamless integration with header */}
+        <div className="-mt-4 pt-2">
           <CategoryCarousel
             selectedSegment={selectedSegment}
             onSelectSegment={setSelectedSegment}
@@ -175,7 +173,7 @@ export default function MarketplaceCity() {
             citySlug={citySlug}
             onNavigateToCategory={handleNavigateToCategory}
           />
-        </section>
+        </div>
 
         {/* Geo-Targeted Banner Carousel */}
         <GeoBannerCarousel 
