@@ -198,16 +198,6 @@ export function MarketplaceHeader() {
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Mobile Search Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden h-9 w-9"
-              onClick={() => toast.info("Busca em desenvolvimento")}
-            >
-              <Search className="h-5 w-5" />
-            </Button>
-
             <NotificationBell />
 
             {/* User menu */}
