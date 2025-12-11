@@ -34,12 +34,11 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
   const { data: coupons, isLoading } = useQuery({
     queryKey: ["marketplace-coupons", cityName],
     queryFn: async () => {
-      // First get stores in the city
+      // First get stores in the city using stores_public view for security
       const { data: stores, error: storesError } = await supabase
-        .from("stores")
+        .from("stores_public")
         .select("id, name, slug, logo_url")
-        .eq("city", cityName)
-        .eq("is_blocked", false);
+        .eq("city", cityName);
 
       if (storesError || !stores?.length) return [];
 

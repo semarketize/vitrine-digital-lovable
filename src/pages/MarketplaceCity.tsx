@@ -71,12 +71,11 @@ export default function MarketplaceCity() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
-    // Filter out blocked stores
+    // Use stores_public view for security - only exposes public-facing fields
     const { data: storesData, error: storesError } = await supabase
-      .from("stores")
+      .from("stores_public")
       .select("id, slug, name, description, logo_url, business_segment, city, created_at")
       .eq("city", cityData.name)
-      .eq("is_blocked", false)
       .order("created_at", { ascending: false });
 
     if (!storesError) {

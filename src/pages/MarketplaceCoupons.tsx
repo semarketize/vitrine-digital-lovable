@@ -55,12 +55,11 @@ export default function MarketplaceCoupons() {
     queryFn: async () => {
       if (!city?.name) return [];
 
-      // Get stores in the city
+      // Get stores in the city using stores_public view for security
       const { data: stores, error: storesError } = await supabase
-        .from("stores")
+        .from("stores_public")
         .select("id, name, slug, logo_url")
-        .eq("city", city.name)
-        .eq("is_blocked", false);
+        .eq("city", city.name);
 
       if (storesError || !stores?.length) return [];
 
