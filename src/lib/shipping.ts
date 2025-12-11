@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { z } from 'zod';
 
 export interface ShippingResult {
   success: boolean;
@@ -17,6 +18,40 @@ export interface CityData {
   complement: string;
 }
 
+// Zod schema for ViaCEP API response validation
+const viaCepResponseSchema = z.object({
+  cep: z.string().optional(),
+  logradouro: z.string().max(300).optional().default(''),
+  complemento: z.string().max(200).optional().default(''),
+  bairro: z.string().max(200).optional().default(''),
+  localidade: z.string().max(200),
+  uf: z.string().length(2),
+  erro: z.boolean().optional(),
+}).passthrough();
+
+// Fetch with timeout utility
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs: number = 10000): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await fetch(url, { 
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+// Sanitize string from external API - remove potential XSS vectors
+function sanitizeApiString(value: string | null | undefined): string {
+  if (!value || typeof value !== 'string') return '';
+  // Remove HTML tags and limit length
+  return value.replace(/<[^>]*>/g, '').trim().slice(0, 200);
+}
+
 export function isValidZipCode(zipCode: string): boolean {
   const cleaned = zipCode.replace(/\D/g, '');
   return cleaned.length === 8;
@@ -25,16 +60,25 @@ export function isValidZipCode(zipCode: string): boolean {
 export async function getCityFromZipCode(zipCode: string): Promise<CityData | null> {
   try {
     const cleaned = zipCode.replace(/\D/g, '');
+    
+    // Validate CEP format before making request
+    if (!/^\d{8}$/.test(cleaned)) {
+      console.log('[CEP Lookup] CEP inválido:', cleaned);
+      return null;
+    }
+    
     console.log('[CEP Lookup] Buscando CEP:', cleaned);
     
-    // Add cache-busting and explicit headers to bypass SW issues
-    const response = await fetch(`https://viacep.com.br/ws/${cleaned}/json/`, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
+    // Add timeout and explicit headers
+    const response = await fetchWithTimeout(
+      `https://viacep.com.br/ws/${cleaned}/json/`,
+      {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store',
       },
-      cache: 'no-store', // Bypass any caching
-    });
+      10000 // 10 second timeout
+    );
     
     console.log('[CEP Lookup] Response status:', response.status);
     
@@ -43,26 +87,40 @@ export async function getCityFromZipCode(zipCode: string): Promise<CityData | nu
       return null;
     }
     
-    const data = await response.json();
-    console.log('[CEP Lookup] Dados recebidos:', data);
+    const rawData = await response.json();
+    console.log('[CEP Lookup] Dados recebidos:', rawData);
     
-    if (data.erro) {
+    // Check for error response
+    if (rawData.erro) {
       console.log('[CEP Lookup] CEP não encontrado');
       return null;
     }
     
+    // Validate response structure with zod
+    const parseResult = viaCepResponseSchema.safeParse(rawData);
+    if (!parseResult.success) {
+      console.warn('[CEP Lookup] Resposta inválida:', parseResult.error);
+      return null;
+    }
+    
+    const data = parseResult.data;
+    
     const result = {
-      city: data.localidade,
-      state: data.uf,
-      neighborhood: data.bairro || '',
-      street: data.logradouro || '',
-      complement: data.complemento || '',
+      city: sanitizeApiString(data.localidade),
+      state: sanitizeApiString(data.uf),
+      neighborhood: sanitizeApiString(data.bairro),
+      street: sanitizeApiString(data.logradouro),
+      complement: sanitizeApiString(data.complemento),
     };
     
     console.log('[CEP Lookup] Resultado:', result);
     return result;
   } catch (error) {
-    console.error('[CEP Lookup] Erro:', error);
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error('[CEP Lookup] Timeout na requisição');
+    } else {
+      console.error('[CEP Lookup] Erro:', error);
+    }
     return null;
   }
 }

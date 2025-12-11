@@ -48,43 +48,83 @@ const Store = () => {
     },
   });
 
-  // Validation patterns for tracking IDs (security: prevent XSS injection)
-  const isValidGtmId = (id: string) => /^GTM-[A-Z0-9]+$/.test(id);
-  const isValidPixelId = (id: string) => /^\d+$/.test(id);
+  // Security: Strict validation patterns for tracking IDs (prevent XSS injection)
+  // GTM IDs must be exactly GTM-[A-Z0-9]+ format
+  const isValidGtmId = (id: string): boolean => {
+    if (!id || typeof id !== 'string') return false;
+    return /^GTM-[A-Z0-9]{6,10}$/.test(id);
+  };
+  
+  // Facebook Pixel IDs must be numeric only (typically 15-16 digits)
+  const isValidPixelId = (id: string): boolean => {
+    if (!id || typeof id !== 'string') return false;
+    return /^\d{10,20}$/.test(id);
+  };
 
-  // Load GTM and Facebook Pixel
+  // Security: Sanitize tracking IDs - only allow alphanumeric and hyphens
+  const sanitizeTrackingId = (id: string, allowedPattern: RegExp): string => {
+    if (!id || typeof id !== 'string') return '';
+    // Remove any characters that don't match the allowed pattern
+    const sanitized = id.replace(/[^A-Z0-9-]/gi, '').toUpperCase();
+    return allowedPattern.test(sanitized) ? sanitized : '';
+  };
+
+  // Load GTM and Facebook Pixel with enhanced security
   useEffect(() => {
     if (!store) return;
 
-    // Google Tag Manager - only load if ID matches expected format
-    if (store.google_tag_manager_id && isValidGtmId(store.google_tag_manager_id)) {
-      const script = document.createElement('script');
-      script.innerHTML = `
-        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-        })(window,document,'script','dataLayer','${store.google_tag_manager_id}');
-      `;
-      document.head.appendChild(script);
+    // Google Tag Manager - validate, sanitize, and load
+    if (store.google_tag_manager_id) {
+      const gtmId = sanitizeTrackingId(store.google_tag_manager_id, /^GTM-[A-Z0-9]{6,10}$/);
+      if (gtmId && isValidGtmId(gtmId)) {
+        // Create script using DOM methods instead of innerHTML for security
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
+        
+        // Initialize dataLayer safely
+        (window as any).dataLayer = (window as any).dataLayer || [];
+        (window as any).dataLayer.push({
+          'gtm.start': new Date().getTime(),
+          event: 'gtm.js'
+        });
+        
+        document.head.appendChild(script);
+      }
     }
 
-    // Facebook Pixel - only load if ID is numeric
-    if (store.facebook_pixel_id && isValidPixelId(store.facebook_pixel_id)) {
-      const script = document.createElement('script');
-      script.innerHTML = `
-        !function(f,b,e,v,n,t,s)
-        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-        n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s)}(window, document,'script',
-        'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '${store.facebook_pixel_id}');
-        fbq('track', 'PageView');
-      `;
-      document.head.appendChild(script);
+    // Facebook Pixel - validate, sanitize, and load
+    if (store.facebook_pixel_id) {
+      const pixelId = store.facebook_pixel_id.replace(/\D/g, ''); // Keep only digits
+      if (pixelId && isValidPixelId(pixelId)) {
+        // Create Facebook Pixel script using DOM methods
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        
+        script.onload = () => {
+          // Initialize fbq safely after script loads
+          if ((window as any).fbq) {
+            (window as any).fbq('init', pixelId);
+            (window as any).fbq('track', 'PageView');
+          }
+        };
+        
+        // Initialize fbq function safely
+        if (!(window as any).fbq) {
+          const fbq = function(...args: any[]) {
+            (fbq as any).callMethod ? (fbq as any).callMethod.apply(fbq, args) : (fbq as any).queue.push(args);
+          };
+          (fbq as any).push = fbq;
+          (fbq as any).loaded = true;
+          (fbq as any).version = '2.0';
+          (fbq as any).queue = [];
+          (window as any).fbq = fbq;
+          (window as any)._fbq = fbq;
+        }
+        
+        document.head.appendChild(script);
+      }
     }
   }, [store]);
 
