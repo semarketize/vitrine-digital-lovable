@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Eye, Download, Plus, Phone, Calendar, DollarSign, Trash2, FileText } from "lucide-react";
+import { Search, Info, Download, Plus, Phone, Calendar, DollarSign, Trash2, FileText } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -246,7 +246,7 @@ const Orders = () => {
                   size="sm"
                   onClick={() => setSelectedOrderId(order.id)}
                 >
-                  <Eye className="h-4 w-4" />
+                  <Info className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
@@ -319,7 +319,7 @@ const Orders = () => {
                         onClick={() => setSelectedOrderId(order.id)}
                         title="Ver detalhes"
                       >
-                        <Eye className="h-4 w-4" />
+                        <Info className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
