@@ -11,13 +11,13 @@ export default {
   	container: {
   		center: true,
   		padding: {
-  			DEFAULT: '0.625rem',
+  			DEFAULT: '1rem',
   			sm: '1rem',
   			md: '1.5rem',
   			lg: '2rem'
   		},
   		screens: {
-  			'2xl': '1400px'
+  			'2xl': '1440px'
   		}
   	},
   	extend: {

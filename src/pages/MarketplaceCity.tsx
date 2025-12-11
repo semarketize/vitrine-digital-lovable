@@ -119,7 +119,7 @@ export default function MarketplaceCity() {
     return (
       <>
         <MarketplaceHeader />
-        <div className="w-full max-w-[1440px] mx-auto px-4 py-4 pb-24 md:pb-6 space-y-6">
+        <div className="container py-4 pb-24 md:pb-6 space-y-6">
           {/* Category skeleton - seamless */}
           <div className="flex gap-4 overflow-hidden px-1">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -163,7 +163,7 @@ export default function MarketplaceCity() {
       
       <MarketplaceHeader />
       
-      <main className="w-full max-w-[1440px] mx-auto px-4 py-4 pb-24 md:pb-8 space-y-5 sm:space-y-6">
+      <main className="container py-4 pb-24 md:pb-8 space-y-5 sm:space-y-6">
         {/* Category Carousel - Seamless integration with header */}
         <div className="-mt-4 pt-2">
           <CategoryCarousel
