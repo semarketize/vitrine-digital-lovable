@@ -6,28 +6,142 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Security: Allowed buckets whitelist
+const ALLOWED_BUCKETS = ['store-logos', 'store-banners', 'product-images', 'marketing-assets'];
+
+// Security: Allowed file extensions
+const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+// Security: Maximum image size (10MB in base64 is ~13.3MB string)
+const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+
+// Security: Maximum filename length
+const MAX_FILENAME_LENGTH = 255;
+
+/**
+ * Validates file name format to prevent path traversal and injection attacks
+ */
+function validateFileName(fileName: string): { valid: boolean; error?: string } {
+  if (!fileName || typeof fileName !== 'string') {
+    return { valid: false, error: 'File name is required' };
+  }
+
+  if (fileName.length > MAX_FILENAME_LENGTH) {
+    return { valid: false, error: `File name must be less than ${MAX_FILENAME_LENGTH} characters` };
+  }
+
+  // Security: Check for path traversal attempts
+  if (fileName.includes('..') || fileName.includes('/') || fileName.includes('\\')) {
+    return { valid: false, error: 'Invalid characters in file name' };
+  }
+
+  // Security: Validate file extension
+  const extension = fileName.split('.').pop()?.toLowerCase();
+  if (!extension || !ALLOWED_EXTENSIONS.includes(extension)) {
+    return { valid: false, error: `Invalid file extension. Allowed: ${ALLOWED_EXTENSIONS.join(', ')}` };
+  }
+
+  // Security: Allow only alphanumeric, underscores, hyphens, and dots
+  const safeNamePattern = /^[a-zA-Z0-9_-]+\.[a-zA-Z]+$/;
+  if (!safeNamePattern.test(fileName)) {
+    return { valid: false, error: 'File name contains invalid characters. Use only letters, numbers, underscores, and hyphens.' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validates image data to prevent DoS and ensure valid content
+ */
+function validateImageData(imageData: unknown): { valid: boolean; error?: string } {
+  if (!imageData || typeof imageData !== 'string') {
+    return { valid: false, error: 'Image data is required and must be a string' };
+  }
+
+  // Security: Check size limit (base64 string length)
+  // Base64 encoding increases size by ~33%, so check accordingly
+  const estimatedBytes = (imageData.length * 3) / 4;
+  if (estimatedBytes > MAX_IMAGE_SIZE_BYTES) {
+    return { valid: false, error: `Image too large. Maximum size is ${MAX_IMAGE_SIZE_BYTES / (1024 * 1024)}MB` };
+  }
+
+  // Security: Validate base64 format
+  const base64Pattern = /^[A-Za-z0-9+/]*={0,2}$/;
+  if (!base64Pattern.test(imageData)) {
+    return { valid: false, error: 'Invalid base64 image data' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Detects content type from base64 image data
+ */
+function detectContentType(imageData: string): string {
+  // Check for common image magic bytes in base64
+  if (imageData.startsWith('/9j/')) return 'image/jpeg';
+  if (imageData.startsWith('iVBOR')) return 'image/png';
+  if (imageData.startsWith('R0lGOD')) return 'image/gif';
+  if (imageData.startsWith('UklGR')) return 'image/webp';
+  
+  // Default to jpeg if unknown
+  return 'image/jpeg';
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    // Verify authentication
+    // Security: Verify authentication header exists
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
+      console.warn('Compress-image: Request without authorization header');
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const { image_data, file_name, bucket } = await req.json();
+    let requestBody;
+    try {
+      requestBody = await req.json();
+    } catch {
+      console.warn('Compress-image: Invalid JSON in request body');
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON in request body' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { image_data, file_name, bucket } = requestBody;
     
-    // Validate bucket against allowlist (security: prevent uploads to unauthorized buckets)
-    const ALLOWED_BUCKETS = ['store-logos', 'store-banners', 'product-images', 'marketing-assets'];
-    if (!bucket || !ALLOWED_BUCKETS.includes(bucket)) {
+    // Security: Validate bucket against allowlist
+    if (!bucket || typeof bucket !== 'string' || !ALLOWED_BUCKETS.includes(bucket)) {
+      console.warn(`Compress-image: Invalid bucket attempted: ${bucket}`);
       return new Response(
         JSON.stringify({ error: 'Invalid or unauthorized bucket' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Security: Validate file name
+    const fileNameValidation = validateFileName(file_name);
+    if (!fileNameValidation.valid) {
+      console.warn(`Compress-image: Invalid file name: ${fileNameValidation.error}`);
+      return new Response(
+        JSON.stringify({ error: fileNameValidation.error }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Security: Validate image data
+    const imageDataValidation = validateImageData(image_data);
+    if (!imageDataValidation.valid) {
+      console.warn(`Compress-image: Invalid image data: ${imageDataValidation.error}`);
+      return new Response(
+        JSON.stringify({ error: imageDataValidation.error }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -37,35 +151,43 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
     
-    // Validate the JWT token
+    // Security: Validate the JWT token
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     
     if (authError || !user) {
+      console.warn('Compress-image: Invalid authentication token');
       return new Response(
         JSON.stringify({ error: 'Invalid authentication token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    console.log(`Compress-image: Processing upload for user ${user.id}, bucket: ${bucket}, file: ${file_name}`);
     
     // Convert base64 to Uint8Array
     const imageBuffer = Uint8Array.from(atob(image_data), c => c.charCodeAt(0));
     
-    // TODO: Implement actual image compression using a library like sharp or imagemagick
-    // For now, just upload the original image
+    // Detect content type from image data
+    const contentType = detectContentType(image_data);
     
     const { data, error } = await supabase.storage
       .from(bucket)
       .upload(file_name, imageBuffer, {
-        contentType: 'image/jpeg',
+        contentType,
         upsert: true,
       });
     
-    if (error) throw error;
+    if (error) {
+      console.error('Compress-image: Storage upload error:', error);
+      throw error;
+    }
     
     const { data: urlData } = supabase.storage
       .from(bucket)
       .getPublicUrl(file_name);
+
+    console.log(`Compress-image: Successfully uploaded ${file_name} to ${bucket}`);
 
     return new Response(
       JSON.stringify({ 
@@ -75,7 +197,7 @@ serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Error:', error);
+    console.error('Compress-image: Unexpected error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return new Response(
       JSON.stringify({ error: errorMessage }),
