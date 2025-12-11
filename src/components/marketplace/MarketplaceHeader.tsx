@@ -116,71 +116,74 @@ export function MarketplaceHeader() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-background shadow-sm">
-        <div className="w-[95%] max-w-[1800px] mx-auto flex h-14 sm:h-16 items-center justify-between gap-4 sm:gap-6 lg:gap-8">
-          {/* Logo */}
-          <Link to="/" className="flex-shrink-0">
-            <img 
-              src={logoImage} 
-              alt="Vitrine Digital" 
-              className="h-9 sm:h-11 w-auto object-contain" 
-            />
-          </Link>
+        <div className="w-[95%] max-w-[1800px] mx-auto flex h-14 sm:h-16 items-center justify-between gap-4">
+          {/* Left section - Logo + City */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            {/* Logo */}
+            <Link to="/" className="flex-shrink-0">
+              <img 
+                src={logoImage} 
+                alt="Vitrine Digital" 
+                className="h-9 sm:h-11 w-auto object-contain" 
+              />
+            </Link>
 
-          {/* City Selector */}
-          <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="gap-2 flex-shrink-0 h-10 px-4 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
-              >
-                <MapPin className="h-4 w-4 text-primary" />
-                <span className="max-w-[120px] sm:max-w-[160px] truncate text-sm font-medium">
-                  {selectedCity || "Cidade"}
-                </span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 bg-background border shadow-lg" align="start">
-              <div className="p-3 border-b">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    placeholder="Buscar cidade..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9 h-9"
-                  />
+            {/* City Selector */}
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+              <PopoverTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="gap-2 flex-shrink-0 h-10 px-4 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
+                >
+                  <MapPin className="h-4 w-4 text-primary" />
+                  <span className="max-w-[120px] sm:max-w-[160px] truncate text-sm font-medium">
+                    {selectedCity || "Cidade"}
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0 bg-background border shadow-lg" align="start">
+                <div className="p-3 border-b">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="Buscar cidade..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 h-9"
+                    />
+                  </div>
                 </div>
-              </div>
-              <div className="max-h-80 overflow-y-auto">
-                {filteredCities.length > 0 ? (
-                  <div className="p-2">
-                    {filteredCities.map((city) => (
-                      <button
-                        key={city.id}
-                        onClick={() => handleCitySelect(city.name, city.slug)}
-                        className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
-                      >
-                        <div className="font-medium">{city.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-8 text-center text-sm text-muted-foreground">
-                    {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
-                  </div>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+                <div className="max-h-80 overflow-y-auto">
+                  {filteredCities.length > 0 ? (
+                    <div className="p-2">
+                      {filteredCities.map((city) => (
+                        <button
+                          key={city.id}
+                          onClick={() => handleCitySelect(city.name, city.slug)}
+                          className="w-full p-3 text-left hover:bg-accent rounded-md transition-colors"
+                        >
+                          <div className="font-medium">{city.name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center text-sm text-muted-foreground">
+                      {searchTerm ? `Nenhuma cidade encontrada para "${searchTerm}"` : "Carregando..."}
+                    </div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
 
-          {/* Search Bar - Desktop */}
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl mx-4">
+          {/* Center section - Search Bar */}
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl justify-center">
             <div className="relative w-full">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -192,9 +195,6 @@ export function MarketplaceHeader() {
               />
             </div>
           </form>
-
-          {/* Spacer for mobile */}
-          <div className="flex-1 md:hidden" />
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 sm:gap-3">
