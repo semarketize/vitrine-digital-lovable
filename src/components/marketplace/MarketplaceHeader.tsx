@@ -116,13 +116,13 @@ export function MarketplaceHeader() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-background shadow-sm">
-        <div className="container flex h-14 sm:h-16 items-center gap-3 sm:gap-6">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex h-14 sm:h-16 items-center gap-4 sm:gap-6 lg:gap-8">
           {/* Logo */}
           <Link to="/" className="flex-shrink-0">
             <img 
               src={logoImage} 
               alt="Vitrine Digital" 
-              className="h-8 sm:h-10 w-auto object-contain" 
+              className="h-9 sm:h-11 w-auto object-contain" 
             />
           </Link>
 
@@ -132,13 +132,13 @@ export function MarketplaceHeader() {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="gap-1.5 flex-shrink-0 h-9 px-3 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
+                className="gap-2 flex-shrink-0 h-10 px-4 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
               >
                 <MapPin className="h-4 w-4 text-primary" />
-                <span className="max-w-[100px] sm:max-w-[140px] truncate text-sm font-medium">
+                <span className="max-w-[120px] sm:max-w-[160px] truncate text-sm font-medium">
                   {selectedCity || "Cidade"}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80 p-0 bg-background border shadow-lg" align="start">
@@ -180,15 +180,15 @@ export function MarketplaceHeader() {
           </Popover>
 
           {/* Search Bar - Desktop */}
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-xl">
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl mx-4">
             <div className="relative w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 type="text"
                 placeholder="Buscar lojas e produtos..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-10 w-full bg-muted/40 border-border/50 rounded-full focus-visible:ring-1 focus-visible:ring-primary"
+                className="pl-11 h-11 w-full bg-muted/40 border-border/50 rounded-full focus-visible:ring-1 focus-visible:ring-primary text-sm"
               />
             </div>
           </form>
@@ -197,7 +197,7 @@ export function MarketplaceHeader() {
           <div className="flex-1 md:hidden" />
 
           {/* Right side actions */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Mobile Search Button */}
             <Button
               variant="ghost"
