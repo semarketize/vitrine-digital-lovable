@@ -28,6 +28,7 @@ interface PromoSectionProps {
 }
 
 export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionProps) {
+  const navigate = useNavigate();
   const [products, setProducts] = useState<PromoProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -107,11 +108,6 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     );
   }
 
-  if (products.length === 0) {
-    return null;
-  }
-
-  const navigate = useNavigate();
 
   return (
     <section className="space-y-4">
