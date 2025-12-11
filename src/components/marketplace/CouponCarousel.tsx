@@ -117,14 +117,14 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
 
       {/* Coupons Carousel */}
       <div 
-        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
+        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-3 px-3 sm:mx-0 sm:px-0"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {coupons.map((coupon) => (
           <Link
             key={coupon.id}
             to={`/${citySlug}/store/${coupon.store.slug}`}
-            className="group min-w-[280px] sm:min-w-[320px] bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/30 dark:to-violet-950/30 rounded-xl p-4 border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+            className="group min-w-[240px] sm:min-w-[280px] lg:min-w-[320px] flex-shrink-0 bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/30 dark:to-violet-950/30 rounded-xl p-3 sm:p-4 border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
           >
             <div className="flex items-start gap-3">
               {/* Store Logo */}

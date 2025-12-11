@@ -115,16 +115,16 @@ export function MarketplaceHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full bg-background shadow-sm">
-        <div className="w-[95%] max-w-[1800px] mx-auto flex h-14 sm:h-16 items-center justify-between gap-4">
+      <header className="sticky top-0 z-50 w-full bg-background shadow-sm overflow-x-hidden">
+        <div className="container mx-auto px-3 sm:px-4 flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
           {/* Left section - Logo + City */}
-          <div className="flex items-center gap-6 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 flex-shrink-0 min-w-0">
             {/* Logo */}
             <Link to="/" className="flex-shrink-0">
               <img 
                 src={logoImage} 
                 alt="Vitrine Digital" 
-                className="h-9 sm:h-11 w-auto object-contain" 
+                className="h-8 sm:h-10 lg:h-11 w-auto object-contain" 
               />
             </Link>
 
@@ -134,13 +134,13 @@ export function MarketplaceHeader() {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="gap-2 flex-shrink-0 h-10 px-4 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
+                  className="gap-1 sm:gap-2 flex-shrink-0 h-8 sm:h-10 px-2 sm:px-4 bg-muted/50 hover:bg-muted border border-border/50 rounded-full"
                 >
-                  <MapPin className="h-4 w-4 text-primary" />
-                  <span className="max-w-[120px] sm:max-w-[160px] truncate text-sm font-medium">
+                  <MapPin className="h-4 w-4 text-primary flex-shrink-0" />
+                  <span className="max-w-[80px] sm:max-w-[120px] lg:max-w-[160px] truncate text-xs sm:text-sm font-medium">
                     {selectedCity || "Cidade"}
                   </span>
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80 p-0 bg-background border shadow-lg" align="start">
