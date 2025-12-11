@@ -118,7 +118,7 @@ export function MarketplaceHeader() {
       <header className="sticky top-0 z-50 w-full bg-background shadow-sm">
         <div className="w-[95%] max-w-[1800px] mx-auto flex h-14 sm:h-16 items-center justify-between gap-4">
           {/* Left section - Logo + City */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <div className="flex items-center gap-6 flex-shrink-0">
             {/* Logo */}
             <Link to="/" className="flex-shrink-0">
               <img 
