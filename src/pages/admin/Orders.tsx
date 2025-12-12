@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Search, Info, Plus, Phone, Calendar, DollarSign, Trash2, FileText, LayoutGrid, List, ShoppingCart } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Search, Info, Plus, Phone, Calendar, DollarSign, Trash2, FileText, LayoutGrid, List, ShoppingCart, Filter } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
+import { format, subDays, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrderDetailsDialog } from "@/components/admin/OrderDetailsDialog";
 import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
@@ -43,6 +43,32 @@ import { AbandonedCartsTable } from "@/components/admin/abandoned-carts/Abandone
 import { toast } from "sonner";
 import { exportOrdersToPDF } from "@/lib/exports";
 
+type PeriodFilter = "today" | "7days" | "30days" | "90days" | "all";
+
+const periodOptions: { value: PeriodFilter; label: string }[] = [
+  { value: "today", label: "Hoje" },
+  { value: "7days", label: "7 dias" },
+  { value: "30days", label: "30 dias" },
+  { value: "90days", label: "90 dias" },
+  { value: "all", label: "Máximo" },
+];
+
+const getDateFromPeriod = (period: PeriodFilter): Date | null => {
+  const now = new Date();
+  switch (period) {
+    case "today":
+      return startOfDay(now);
+    case "7days":
+      return subDays(now, 7);
+    case "30days":
+      return subDays(now, 30);
+    case "90days":
+      return subDays(now, 90);
+    case "all":
+      return null;
+  }
+};
+
 const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -50,6 +76,7 @@ const Orders = () => {
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"pipeline" | "list">("pipeline");
   const [activeTab, setActiveTab] = useState("orders");
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30days");
   const isMobile = useIsMobile();
 
   const { data: store } = useQuery({
@@ -100,7 +127,21 @@ const Orders = () => {
     },
   });
 
-  const filteredOrders = orders?.filter((order) => {
+  // Filter data by period
+  const filterByPeriod = <T extends { created_at: string | null }>(items: T[]): T[] => {
+    const startDate = getDateFromPeriod(periodFilter);
+    if (!startDate) return items;
+    
+    return items.filter(item => {
+      if (!item.created_at) return false;
+      return new Date(item.created_at) >= startDate;
+    });
+  };
+
+  const filteredOrdersByPeriod = useMemo(() => filterByPeriod(orders), [orders, periodFilter]);
+  const filteredCartsByPeriod = useMemo(() => filterByPeriod(abandonedCarts), [abandonedCarts, periodFilter]);
+
+  const filteredOrders = filteredOrdersByPeriod.filter((order) => {
     const query = searchQuery.toLowerCase();
     return (
       order.order_number.toLowerCase().includes(query) ||
@@ -191,8 +232,27 @@ const Orders = () => {
         </div>
       </div>
 
+      {/* Period Filter */}
+      <div className="flex items-center gap-2">
+        <Filter className="w-4 h-4 text-muted-foreground" />
+        <span className="text-sm text-muted-foreground">Período:</span>
+        <div className="flex gap-1 flex-wrap">
+          {periodOptions.map((option) => (
+            <Button
+              key={option.value}
+              variant={periodFilter === option.value ? "default" : "outline"}
+              size="sm"
+              onClick={() => setPeriodFilter(option.value)}
+              className="h-8"
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       {/* Metrics */}
-      <PipelineMetrics orders={orders} abandonedCarts={abandonedCarts} />
+      <PipelineMetrics orders={filteredOrdersByPeriod} abandonedCarts={filteredCartsByPeriod} />
 
       {/* Tabs: Orders vs Abandoned Carts */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -404,7 +464,7 @@ const Orders = () => {
 
         <TabsContent value="abandoned" className="mt-4">
           <AbandonedCartsTable
-            carts={abandonedCarts}
+            carts={filteredCartsByPeriod}
             storeWhatsapp={store?.whatsapp || ""}
             onRefetch={refetchCarts}
           />
