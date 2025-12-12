@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -107,6 +107,7 @@ const AdminLayout = () => {
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard, tourId: "dashboard" },
     { name: "Produtos", href: "/admin/products", icon: Package, tourId: "products" },
     { name: "Vendas", href: "/admin/orders", icon: ShoppingBag, tourId: "orders" },
+    { name: "Avaliações", href: "/admin/reviews", icon: Star, tourId: "reviews" },
     { name: "Cupons", href: "/admin/coupons", icon: Tag, tourId: "coupons" },
     { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
     { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
