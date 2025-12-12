@@ -14,6 +14,7 @@ import { StockInfo } from "@/components/store/StockInfo";
 import { useProductVariants } from "@/hooks/use-product-variants";
 import { useCart } from "@/contexts/CartContext";
 import { RelatedProducts } from "@/components/store/RelatedProducts";
+import { ProductReviews } from "@/components/store/ProductReviews";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -542,6 +543,15 @@ const ProductDetails = () => {
         {/* Produtos Relacionados */}
         {relatedProducts && relatedProducts.length > 0 && (
           <RelatedProducts products={relatedProducts} store={store} />
+        )}
+
+        {/* Avaliações dos Clientes */}
+        {product && (
+          <ProductReviews
+            productId={product.id}
+            ratingAverage={Number(product.rating_average) || 0}
+            ratingCount={product.rating_count || 0}
+          />
         )}
       </main>
     </StoreLayout>

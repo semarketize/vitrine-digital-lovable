@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Package } from "lucide-react";
+import { Package, Star } from "lucide-react";
 
 interface ProductCardProps {
   product: any;
@@ -105,6 +103,19 @@ export const ProductCard = ({
         <h3 className="font-bold text-slate-900 leading-tight line-clamp-2 text-base">
           {product.name}
         </h3>
+
+        {/* Rating */}
+        {product.rating_count > 0 && (
+          <div className="flex items-center gap-1 text-sm">
+            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+            <span className="font-medium text-slate-700">
+              {Number(product.rating_average).toFixed(1)}
+            </span>
+            <span className="text-slate-400 text-xs">
+              ({product.rating_count})
+            </span>
+          </div>
+        )}
 
         {/* Available colors */}
         {product.colors && product.colors.length > 0 && (
