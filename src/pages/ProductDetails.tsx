@@ -3,17 +3,17 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SEOHead } from "@/components/SEOHead";
-import { ArrowLeft, Minus, Plus, Share2, AlertCircle } from "lucide-react";
+import { Minus, Plus, Share2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import TrustSeals from "@/components/store/TrustSeals";
 import { StockInfo } from "@/components/store/StockInfo";
 import { useProductVariants } from "@/hooks/use-product-variants";
 import { useCart } from "@/contexts/CartContext";
+import { RelatedProducts } from "@/components/store/RelatedProducts";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -81,6 +81,41 @@ const ProductDetails = () => {
       return data || [];
     },
     enabled: !!product?.id && product?.has_variants,
+  });
+
+  // Fetch related products from same category or same store
+  const { data: relatedProducts } = useQuery({
+    queryKey: ["related-products", product?.id, product?.category_id, product?.store_id],
+    enabled: !!product?.id,
+    queryFn: async () => {
+      // First try to get products from the same category
+      if (product?.category_id) {
+        const { data, error } = await supabase
+          .from("products")
+          .select("*, product_images(*)")
+          .eq("store_id", product.store_id)
+          .eq("category_id", product.category_id)
+          .eq("is_active", true)
+          .neq("id", product.id)
+          .limit(8);
+        
+        if (!error && data && data.length > 0) {
+          return data;
+        }
+      }
+      
+      // Fallback: get other products from the same store
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from("products")
+        .select("*, product_images(*)")
+        .eq("store_id", product?.store_id)
+        .eq("is_active", true)
+        .neq("id", product?.id)
+        .limit(8);
+      
+      if (fallbackError) throw fallbackError;
+      return fallbackData || [];
+    },
   });
 
   const attributeTypes = (product?.variant_attribute_types || []) as Array<{name: string, values: string[]}>;
@@ -503,6 +538,11 @@ const ProductDetails = () => {
             </div>
           </div>
         </div>
+
+        {/* Produtos Relacionados */}
+        {relatedProducts && relatedProducts.length > 0 && (
+          <RelatedProducts products={relatedProducts} store={store} />
+        )}
       </main>
     </StoreLayout>
   );
