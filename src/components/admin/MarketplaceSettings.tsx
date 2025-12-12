@@ -1,0 +1,410 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import { Upload, Trash2, Plus, GripVertical, Pencil } from "lucide-react";
+import { MarketplaceHighlightDialog } from "./MarketplaceHighlightDialog";
+import { compressImage } from "@/lib/imageCompression";
+
+interface MarketplaceSettingsProps {
+  storeId: string;
+}
+
+interface MarketplaceProfile {
+  id?: string;
+  store_id: string;
+  banner_url: string | null;
+  instagram_url: string | null;
+  facebook_url: string | null;
+  tiktok_url: string | null;
+  website_url: string | null;
+  google_maps_url: string | null;
+  show_coupons: boolean;
+  show_offers: boolean;
+  show_reviews: boolean;
+  show_business_hours: boolean;
+}
+
+interface Highlight {
+  id: string;
+  title: string | null;
+  image_url: string;
+  destination_type: string;
+  destination_url: string | null;
+  destination_message: string | null;
+  order_position: number;
+  is_active: boolean;
+}
+
+export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
+  const queryClient = useQueryClient();
+  const [highlightDialogOpen, setHighlightDialogOpen] = useState(false);
+  const [editingHighlight, setEditingHighlight] = useState<Highlight | null>(null);
+
+  const [formData, setFormData] = useState<MarketplaceProfile>({
+    store_id: storeId,
+    banner_url: null,
+    instagram_url: null,
+    facebook_url: null,
+    tiktok_url: null,
+    website_url: null,
+    google_maps_url: null,
+    show_coupons: true,
+    show_offers: true,
+    show_reviews: true,
+    show_business_hours: true,
+  });
+
+  // Fetch profile
+  const { data: profile, isLoading } = useQuery({
+    queryKey: ["marketplace-profile-admin", storeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_store_profiles")
+        .select("*")
+        .eq("store_id", storeId)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch highlights
+  const { data: highlights } = useQuery({
+    queryKey: ["marketplace-highlights-admin", storeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_highlights")
+        .select("*")
+        .eq("store_id", storeId)
+        .order("order_position");
+
+      if (error) throw error;
+      return data as Highlight[];
+    },
+  });
+
+  useEffect(() => {
+    if (profile) {
+      setFormData({
+        ...formData,
+        id: profile.id,
+        banner_url: profile.banner_url,
+        instagram_url: profile.instagram_url,
+        facebook_url: profile.facebook_url,
+        tiktok_url: profile.tiktok_url,
+        website_url: profile.website_url,
+        google_maps_url: profile.google_maps_url,
+        show_coupons: profile.show_coupons ?? true,
+        show_offers: profile.show_offers ?? true,
+        show_reviews: profile.show_reviews ?? true,
+        show_business_hours: profile.show_business_hours ?? true,
+      });
+    }
+  }, [profile]);
+
+  // Save profile mutation
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (formData.id) {
+        const { error } = await supabase
+          .from("marketplace_store_profiles")
+          .update(formData)
+          .eq("id", formData.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("marketplace_store_profiles")
+          .insert(formData);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success("Configurações salvas!");
+      queryClient.invalidateQueries({ queryKey: ["marketplace-profile-admin", storeId] });
+    },
+    onError: () => {
+      toast.error("Erro ao salvar configurações");
+    },
+  });
+
+  // Delete highlight mutation
+  const deleteHighlightMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("marketplace_highlights")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Destaque removido!");
+      queryClient.invalidateQueries({ queryKey: ["marketplace-highlights-admin", storeId] });
+    },
+  });
+
+  // Banner upload
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const result = await compressImage(file, "banner");
+      const fileName = `${storeId}/marketplace-banner-${Date.now()}.webp`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("store-banners")
+        .upload(fileName, result.file, { contentType: "image/webp", upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage.from("store-banners").getPublicUrl(fileName);
+      
+      setFormData({ ...formData, banner_url: urlData.publicUrl });
+      toast.success("Banner enviado!");
+    } catch (error) {
+      toast.error("Erro ao enviar banner");
+    }
+  };
+
+  if (isLoading) {
+    return <div className="p-4">Carregando...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Banner */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Banner do Marketplace</CardTitle>
+          <CardDescription>
+            Imagem exibida no topo da sua página no marketplace
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {formData.banner_url ? (
+              <div className="relative aspect-[16/5] rounded-lg overflow-hidden bg-muted">
+                <img
+                  src={formData.banner_url}
+                  alt="Banner"
+                  className="w-full h-full object-cover"
+                />
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-2 right-2"
+                  onClick={() => setFormData({ ...formData, banner_url: null })}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
+                <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                <span className="text-sm text-muted-foreground">
+                  Clique para enviar banner
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleBannerUpload}
+                />
+              </label>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Highlights */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Destaques</CardTitle>
+            <CardDescription>
+              Imagens clicáveis exibidas na seção "Em Destaque"
+            </CardDescription>
+          </div>
+          <Button onClick={() => { setEditingHighlight(null); setHighlightDialogOpen(true); }}>
+            <Plus className="h-4 w-4 mr-2" />
+            Adicionar
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {highlights?.length ? (
+            <div className="space-y-2">
+              {highlights.map((highlight) => (
+                <div
+                  key={highlight.id}
+                  className="flex items-center gap-4 p-3 border rounded-lg"
+                >
+                  <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+                  <div className="w-16 h-16 rounded overflow-hidden bg-muted">
+                    <img
+                      src={highlight.image_url}
+                      alt={highlight.title || "Destaque"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-medium">{highlight.title || "Sem título"}</p>
+                    <p className="text-sm text-muted-foreground capitalize">
+                      {highlight.destination_type.replace("_", " ")}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => { setEditingHighlight(highlight); setHighlightDialogOpen(true); }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      onClick={() => deleteHighlightMutation.mutate(highlight.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-muted-foreground py-4">
+              Nenhum destaque adicionado
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Social Links */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Redes Sociais e Links</CardTitle>
+          <CardDescription>
+            Links exibidos na sua página do marketplace
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Instagram</Label>
+              <Input
+                placeholder="https://instagram.com/seuuser"
+                value={formData.instagram_url || ""}
+                onChange={(e) => setFormData({ ...formData, instagram_url: e.target.value || null })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Facebook</Label>
+              <Input
+                placeholder="https://facebook.com/suapagina"
+                value={formData.facebook_url || ""}
+                onChange={(e) => setFormData({ ...formData, facebook_url: e.target.value || null })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>TikTok</Label>
+              <Input
+                placeholder="https://tiktok.com/@seuuser"
+                value={formData.tiktok_url || ""}
+                onChange={(e) => setFormData({ ...formData, tiktok_url: e.target.value || null })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Website</Label>
+              <Input
+                placeholder="https://seusite.com"
+                value={formData.website_url || ""}
+                onChange={(e) => setFormData({ ...formData, website_url: e.target.value || null })}
+              />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>Google Maps</Label>
+              <Input
+                placeholder="https://goo.gl/maps/..."
+                value={formData.google_maps_url || ""}
+                onChange={(e) => setFormData({ ...formData, google_maps_url: e.target.value || null })}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Display Options */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Opções de Exibição</CardTitle>
+          <CardDescription>
+            Controle o que é exibido na sua página do marketplace
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="show_coupons">Mostrar cupons disponíveis</Label>
+            <Switch
+              id="show_coupons"
+              checked={formData.show_coupons}
+              onCheckedChange={(checked) => setFormData({ ...formData, show_coupons: checked })}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="show_offers">Mostrar ofertas do dia</Label>
+            <Switch
+              id="show_offers"
+              checked={formData.show_offers}
+              onCheckedChange={(checked) => setFormData({ ...formData, show_offers: checked })}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="show_reviews">Mostrar avaliações</Label>
+            <Switch
+              id="show_reviews"
+              checked={formData.show_reviews}
+              onCheckedChange={(checked) => setFormData({ ...formData, show_reviews: checked })}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="show_business_hours">Mostrar horário de funcionamento</Label>
+            <Switch
+              id="show_business_hours"
+              checked={formData.show_business_hours}
+              onCheckedChange={(checked) => setFormData({ ...formData, show_business_hours: checked })}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Save Button */}
+      <Button
+        onClick={() => saveMutation.mutate()}
+        disabled={saveMutation.isPending}
+        className="w-full"
+        size="lg"
+      >
+        {saveMutation.isPending ? "Salvando..." : "Salvar Configurações"}
+      </Button>
+
+      {/* Highlight Dialog */}
+      <MarketplaceHighlightDialog
+        open={highlightDialogOpen}
+        onOpenChange={setHighlightDialogOpen}
+        storeId={storeId}
+        highlight={editingHighlight}
+        onSuccess={() => {
+          setHighlightDialogOpen(false);
+          queryClient.invalidateQueries({ queryKey: ["marketplace-highlights-admin", storeId] });
+        }}
+      />
+    </div>
+  );
+}

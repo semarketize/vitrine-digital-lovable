@@ -740,6 +740,132 @@ export type Database = {
         }
         Relationships: []
       }
+      marketplace_highlights: {
+        Row: {
+          created_at: string | null
+          destination_message: string | null
+          destination_type: string
+          destination_url: string | null
+          end_date: string | null
+          id: string
+          image_url: string
+          is_active: boolean | null
+          order_position: number | null
+          start_date: string | null
+          store_id: string
+          title: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          destination_message?: string | null
+          destination_type: string
+          destination_url?: string | null
+          end_date?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean | null
+          order_position?: number | null
+          start_date?: string | null
+          store_id: string
+          title?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          destination_message?: string | null
+          destination_type?: string
+          destination_url?: string | null
+          end_date?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean | null
+          order_position?: number | null
+          start_date?: string | null
+          store_id?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_highlights_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_highlights_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_store_profiles: {
+        Row: {
+          banner_url: string | null
+          created_at: string | null
+          facebook_url: string | null
+          google_maps_url: string | null
+          id: string
+          instagram_url: string | null
+          show_business_hours: boolean | null
+          show_coupons: boolean | null
+          show_offers: boolean | null
+          show_reviews: boolean | null
+          store_id: string
+          tiktok_url: string | null
+          updated_at: string | null
+          website_url: string | null
+        }
+        Insert: {
+          banner_url?: string | null
+          created_at?: string | null
+          facebook_url?: string | null
+          google_maps_url?: string | null
+          id?: string
+          instagram_url?: string | null
+          show_business_hours?: boolean | null
+          show_coupons?: boolean | null
+          show_offers?: boolean | null
+          show_reviews?: boolean | null
+          store_id: string
+          tiktok_url?: string | null
+          updated_at?: string | null
+          website_url?: string | null
+        }
+        Update: {
+          banner_url?: string | null
+          created_at?: string | null
+          facebook_url?: string | null
+          google_maps_url?: string | null
+          id?: string
+          instagram_url?: string | null
+          show_business_hours?: boolean | null
+          show_coupons?: boolean | null
+          show_offers?: boolean | null
+          show_reviews?: boolean | null
+          store_id?: string
+          tiktok_url?: string | null
+          updated_at?: string | null
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_store_profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_store_profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           cost_price: number | null
@@ -1369,6 +1495,67 @@ export type Database = {
           },
         ]
       }
+      store_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          customer_id: string
+          id: string
+          is_approved: boolean | null
+          rating: number
+          response_at: string | null
+          store_id: string
+          store_response: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          customer_id: string
+          id?: string
+          is_approved?: boolean | null
+          rating: number
+          response_at?: string | null
+          store_id: string
+          store_response?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          customer_id?: string
+          id?: string
+          is_approved?: boolean | null
+          rating?: number
+          response_at?: string | null
+          store_id?: string
+          store_response?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_reviews_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_reviews_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_reviews_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_users: {
         Row: {
           created_at: string | null
@@ -1450,6 +1637,8 @@ export type Database = {
           shipping_policy: string | null
           slug: string
           state: string | null
+          store_rating_average: number | null
+          store_rating_count: number | null
           street: string | null
           street_number: string | null
           updated_at: string | null
@@ -1495,6 +1684,8 @@ export type Database = {
           shipping_policy?: string | null
           slug: string
           state?: string | null
+          store_rating_average?: number | null
+          store_rating_count?: number | null
           street?: string | null
           street_number?: string | null
           updated_at?: string | null
@@ -1540,6 +1731,8 @@ export type Database = {
           shipping_policy?: string | null
           slug?: string
           state?: string | null
+          store_rating_average?: number | null
+          store_rating_count?: number | null
           street?: string | null
           street_number?: string | null
           updated_at?: string | null
