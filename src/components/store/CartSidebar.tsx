@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ShoppingBag, Info } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +29,16 @@ interface CartSidebarProps {
   onCheckout: (checkoutData: any) => void;
   storeWhatsapp?: string;
 }
+
+// Generate or retrieve session ID for abandoned cart tracking
+const getSessionId = () => {
+  let sessionId = sessionStorage.getItem('cart_session_id');
+  if (!sessionId) {
+    sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    sessionStorage.setItem('cart_session_id', sessionId);
+  }
+  return sessionId;
+};
 
 export const CartSidebar = ({
   open,
@@ -54,8 +64,129 @@ export const CartSidebar = ({
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryZipCode, setDeliveryZipCode] = useState("");
 
+  // Abandoned cart tracking
+  const abandonedCartIdRef = useRef<string | null>(null);
+  const lastSavedDataRef = useRef<string>("");
+
   const { customer, isAuthenticated } = useCustomerAuth();
   const { defaultAddress } = useCustomerAddresses();
+
+  // Calculate cart total for abandoned cart tracking
+  const cartTotal = items.reduce((sum, item) => {
+    if (!item.product || typeof item.product.current_price !== 'number') return sum;
+    const priceAdjustment = item.variant?.price_adjustment || 0;
+    return sum + (item.product.current_price + priceAdjustment) * item.quantity;
+  }, 0);
+
+  // Save abandoned cart data
+  const saveAbandonedCart = useCallback(async (checkoutStep: string) => {
+    if (!storeId || items.length === 0) return;
+
+    const sessionId = getSessionId();
+    const cartItems = items.map(item => ({
+      product_id: item.product.id,
+      product_name: item.product.name,
+      variant_id: item.variant?.id || null,
+      variant_name: item.variant?.variant_name || null,
+      quantity: item.quantity,
+      unit_price: item.product.current_price + (item.variant?.price_adjustment || 0),
+      image_url: item.product.image_url || null,
+    }));
+
+    // Create a hash of the data to avoid unnecessary updates
+    const dataHash = JSON.stringify({
+      cartItems,
+      cartTotal,
+      customerName,
+      customerPhone,
+      checkoutStep,
+    });
+
+    // Skip if data hasn't changed
+    if (dataHash === lastSavedDataRef.current) return;
+    lastSavedDataRef.current = dataHash;
+
+    try {
+      if (abandonedCartIdRef.current) {
+        // Update existing abandoned cart
+        await supabase
+          .from('abandoned_carts')
+          .update({
+            cart_items: cartItems,
+            cart_total: cartTotal,
+            customer_name: customerName || null,
+            customer_phone: customerPhone || null,
+            checkout_step: checkoutStep,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', abandonedCartIdRef.current);
+      } else {
+        // Create new abandoned cart
+        const { data, error } = await supabase
+          .from('abandoned_carts')
+          .insert({
+            store_id: storeId,
+            session_id: sessionId,
+            cart_items: cartItems,
+            cart_total: cartTotal,
+            customer_name: customerName || null,
+            customer_phone: customerPhone || null,
+            checkout_step: checkoutStep,
+          })
+          .select('id')
+          .single();
+
+        if (!error && data) {
+          abandonedCartIdRef.current = data.id;
+        }
+      }
+    } catch (error) {
+      console.error('Error saving abandoned cart:', error);
+    }
+  }, [storeId, items, cartTotal, customerName, customerPhone]);
+
+  // Mark abandoned cart as recovered when order is placed
+  const markCartAsRecovered = useCallback(async (orderId: string) => {
+    if (!abandonedCartIdRef.current) return;
+
+    try {
+      await supabase
+        .from('abandoned_carts')
+        .update({
+          recovered_at: new Date().toISOString(),
+          order_id: orderId,
+        })
+        .eq('id', abandonedCartIdRef.current);
+      
+      // Clear the ref after recovery
+      abandonedCartIdRef.current = null;
+      lastSavedDataRef.current = "";
+    } catch (error) {
+      console.error('Error marking cart as recovered:', error);
+    }
+  }, []);
+
+  // Track cart open
+  useEffect(() => {
+    if (open && items.length > 0 && storeId) {
+      saveAbandonedCart('cart_open');
+    }
+  }, [open, items.length, storeId, saveAbandonedCart]);
+
+  // Track form changes (debounced)
+  useEffect(() => {
+    if (!open || items.length === 0) return;
+
+    const hasFormData = customerName.trim() || customerPhone.trim();
+    if (hasFormData) {
+      const timeoutId = setTimeout(() => {
+        const step = customerName && customerPhone ? 'form_partial' : 'form_started';
+        saveAbandonedCart(step);
+      }, 1000); // Debounce 1 second
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [open, customerName, customerPhone, items.length, saveAbandonedCart]);
 
   // Pre-fill form if customer is authenticated
   useEffect(() => {
@@ -302,6 +433,11 @@ export const CartSidebar = ({
 
       toast.dismiss();
       toast.success("Pedido criado com sucesso!");
+
+      // Mark abandoned cart as recovered
+      if (data[0].order_id) {
+        await markCartAsRecovered(data[0].order_id);
+      }
 
       // Preparar dados para o callback com informações de variantes
       const checkoutData = {
