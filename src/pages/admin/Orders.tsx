@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Search, Info, Download, Plus, Phone, Calendar, DollarSign, Trash2, FileText } from "lucide-react";
+import { Search, Info, Plus, Phone, Calendar, DollarSign, Trash2, FileText, LayoutGrid, List, ShoppingCart } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +37,9 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { OrderDetailsDialog } from "@/components/admin/OrderDetailsDialog";
 import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
+import { SalesPipelineBoard } from "@/components/admin/sales-pipeline/SalesPipelineBoard";
+import { PipelineMetrics } from "@/components/admin/sales-pipeline/PipelineMetrics";
+import { AbandonedCartsTable } from "@/components/admin/abandoned-carts/AbandonedCartsTable";
 import { toast } from "sonner";
 import { exportOrdersToPDF } from "@/lib/exports";
 
@@ -44,6 +48,8 @@ const Orders = () => {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"pipeline" | "list">("pipeline");
+  const [activeTab, setActiveTab] = useState("orders");
   const isMobile = useIsMobile();
 
   const { data: store } = useQuery({
@@ -63,7 +69,7 @@ const Orders = () => {
     },
   });
 
-  const { data: orders, refetch } = useQuery({
+  const { data: orders = [], refetch: refetchOrders } = useQuery({
     queryKey: ["orders", store?.id],
     enabled: !!store?.id,
     queryFn: async () => {
@@ -71,6 +77,22 @@ const Orders = () => {
         .from("orders")
         .select("*, order_items(*)")
         .eq("store_id", store!.id)
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: abandonedCarts = [], refetch: refetchCarts } = useQuery({
+    queryKey: ["abandoned-carts", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("abandoned_carts")
+        .select("*")
+        .eq("store_id", store!.id)
+        .is("recovered_at", null)
         .order("created_at", { ascending: false });
       
       if (error) throw error;
@@ -107,7 +129,7 @@ const Orders = () => {
       if (error) throw error;
 
       toast.success("Status atualizado com sucesso!");
-      refetch();
+      refetchOrders();
     } catch (error) {
       console.error("Error updating status:", error);
       toast.error("Erro ao atualizar status");
@@ -127,7 +149,7 @@ const Orders = () => {
 
       toast.success("Pedido excluído com sucesso!");
       setDeleteOrderId(null);
-      refetch();
+      refetchOrders();
     } catch (error) {
       console.error("Error deleting order:", error);
       toast.error("Erro ao excluir pedido");
@@ -144,12 +166,18 @@ const Orders = () => {
     toast.success("PDF gerado com sucesso!");
   };
 
+  const refetch = () => {
+    refetchOrders();
+    refetchCarts();
+  };
+
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Vendas</h1>
-          <p className="text-muted-foreground text-sm">Gerencie todos os pedidos da sua loja</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Pipeline de Vendas</h1>
+          <p className="text-muted-foreground text-sm">Gerencie pedidos e recupere carrinhos abandonados</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 flex-1 sm:flex-initial" size={isMobile ? "sm" : "default"}>
@@ -163,187 +191,232 @@ const Orders = () => {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="p-6">
-          <div className="text-sm font-medium text-muted-foreground">Total de Pedidos</div>
-          <div className="text-3xl font-bold mt-2">{orders?.length || 0}</div>
-        </Card>
-        <Card className="p-6">
-          <div className="text-sm font-medium text-muted-foreground">Pendentes</div>
-          <div className="text-3xl font-bold mt-2 text-warning">
-            {orders?.filter((o) => o.status === "pending").length || 0}
-          </div>
-        </Card>
-        <Card className="p-6">
-          <div className="text-sm font-medium text-muted-foreground">Convertidos</div>
-          <div className="text-3xl font-bold mt-2 text-success">
-            {orders?.filter((o) => o.status === "converted").length || 0}
-          </div>
-        </Card>
-      </div>
+      {/* Metrics */}
+      <PipelineMetrics orders={orders} abandonedCarts={abandonedCarts} />
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por número, cliente ou telefone..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+      {/* Tabs: Orders vs Abandoned Carts */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <TabsList>
+            <TabsTrigger value="orders" className="gap-2">
+              <DollarSign className="w-4 h-4" />
+              Pedidos
+            </TabsTrigger>
+            <TabsTrigger value="abandoned" className="gap-2">
+              <ShoppingCart className="w-4 h-4" />
+              Abandonados
+              {abandonedCarts.length > 0 && (
+                <Badge variant="secondary" className="ml-1">{abandonedCarts.length}</Badge>
+              )}
+            </TabsTrigger>
+          </TabsList>
 
-{isMobile ? (
-        <div className="space-y-3">
-          {filteredOrders?.map((order) => (
-            <Card key={order.id} className="p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <div className="font-bold text-sm">{order.order_number}</div>
-                  <div className="text-sm text-muted-foreground">{order.customer_name}</div>
-                </div>
-                {getStatusBadge(order.status)}
-              </div>
-              
-              <div className="space-y-2 text-sm mb-3">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Calendar className="w-4 h-4" />
-                  {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Phone className="w-4 h-4" />
-                  {order.customer_phone}
-                </div>
-                <div className="flex items-center gap-2 font-semibold text-green-600">
-                  <DollarSign className="w-4 h-4" />
-                  R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Select
-                  value={order.status}
-                  onValueChange={(value) => handleStatusChange(order.id, value)}
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue>
-                      {getStatusBadge(order.status)}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending">
-                      <Badge variant="secondary">Pendente</Badge>
-                    </SelectItem>
-                    <SelectItem value="converted">
-                      <Badge variant="default">Convertido</Badge>
-                    </SelectItem>
-                    <SelectItem value="cancelled">
-                      <Badge variant="destructive">Cancelado</Badge>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedOrderId(order.id)}
-                >
-                  <Info className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setDeleteOrderId(order.id)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </Card>
-          ))}
+          {activeTab === "orders" && (
+            <div className="flex gap-2">
+              <Button
+                variant={viewMode === "pipeline" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setViewMode("pipeline")}
+                className="gap-2"
+              >
+                <LayoutGrid className="w-4 h-4" />
+                {!isMobile && "Kanban"}
+              </Button>
+              <Button
+                variant={viewMode === "list" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setViewMode("list")}
+                className="gap-2"
+              >
+                <List className="w-4 h-4" />
+                {!isMobile && "Lista"}
+              </Button>
+            </div>
+          )}
         </div>
-      ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Número</TableHead>
-                <TableHead>Cliente</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+
+        <TabsContent value="orders" className="mt-4 space-y-4">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por número, cliente ou telefone..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          {/* Pipeline or List View */}
+          {viewMode === "pipeline" ? (
+            <SalesPipelineBoard
+              orders={filteredOrders || []}
+              onViewDetails={setSelectedOrderId}
+              onStatusChange={handleStatusChange}
+            />
+          ) : isMobile ? (
+            <div className="space-y-3">
               {filteredOrders?.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium">{order.order_number}</TableCell>
-                  <TableCell>{order.customer_name}</TableCell>
-                  <TableCell>
-                    {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                  </TableCell>
-                  <TableCell>R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-                  <TableCell>
+                <Card key={order.id} className="p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <div className="font-bold text-sm">{order.order_number}</div>
+                      <div className="text-sm text-muted-foreground">{order.customer_name}</div>
+                    </div>
+                    {getStatusBadge(order.status)}
+                  </div>
+                  
+                  <div className="space-y-2 text-sm mb-3">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Calendar className="w-4 h-4" />
+                      {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Phone className="w-4 h-4" />
+                      {order.customer_phone}
+                    </div>
+                    <div className="flex items-center gap-2 font-semibold text-green-600">
+                      <DollarSign className="w-4 h-4" />
+                      R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
                     <Select
                       value={order.status}
                       onValueChange={(value) => handleStatusChange(order.id, value)}
                     >
-                      <SelectTrigger className="w-[140px]">
+                      <SelectTrigger className="flex-1">
                         <SelectValue>
                           {getStatusBadge(order.status)}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="pending">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="secondary">Pendente</Badge>
-                          </div>
+                          <Badge variant="secondary">Pendente</Badge>
                         </SelectItem>
                         <SelectItem value="converted">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="default">Convertido</Badge>
-                          </div>
+                          <Badge variant="default">Convertido</Badge>
                         </SelectItem>
                         <SelectItem value="cancelled">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="destructive">Cancelado</Badge>
-                          </div>
+                          <Badge variant="destructive">Cancelado</Badge>
                         </SelectItem>
                       </SelectContent>
                     </Select>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSelectedOrderId(order.id)}
-                        title="Ver detalhes"
-                      >
-                        <Info className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeleteOrderId(order.id)}
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        title="Excluir pedido"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedOrderId(order.id)}
+                    >
+                      <Info className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDeleteOrderId(order.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </Card>
               ))}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
+            </div>
+          ) : (
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Número</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredOrders?.map((order) => (
+                    <TableRow key={order.id}>
+                      <TableCell className="font-medium">{order.order_number}</TableCell>
+                      <TableCell>{order.customer_name}</TableCell>
+                      <TableCell>
+                        {format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                      </TableCell>
+                      <TableCell>R$ {order.total_amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                      <TableCell>
+                        <Select
+                          value={order.status}
+                          onValueChange={(value) => handleStatusChange(order.id, value)}
+                        >
+                          <SelectTrigger className="w-[140px]">
+                            <SelectValue>
+                              {getStatusBadge(order.status)}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pending">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="secondary">Pendente</Badge>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="converted">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="default">Convertido</Badge>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="cancelled">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="destructive">Cancelado</Badge>
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedOrderId(order.id)}
+                            title="Ver detalhes"
+                          >
+                            <Info className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeleteOrderId(order.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            title="Excluir pedido"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          )}
+        </TabsContent>
 
+        <TabsContent value="abandoned" className="mt-4">
+          <AbandonedCartsTable
+            carts={abandonedCarts}
+            storeWhatsapp={store?.whatsapp || ""}
+            onRefetch={refetchCarts}
+          />
+        </TabsContent>
+      </Tabs>
+
+      {/* Dialogs */}
       <OrderDetailsDialog
         orderId={selectedOrderId}
         open={!!selectedOrderId}
         onOpenChange={(open) => !open && setSelectedOrderId(null)}
-        onRefetch={refetch}
+        onRefetch={refetchOrders}
         onDelete={(orderId) => setDeleteOrderId(orderId)}
       />
 
