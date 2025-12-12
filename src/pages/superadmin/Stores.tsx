@@ -452,17 +452,46 @@ const SuperAdminStores = () => {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {store.is_blocked ? (
-                      <Badge variant="destructive" className="gap-1">
-                        <Ban className="w-3 h-3" />
-                        Bloqueada
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="gap-1 border-green-500 text-green-600">
-                        <Unlock className="w-3 h-3" />
-                        Ativa
-                      </Badge>
-                    )}
+                    <div className="flex flex-col gap-1">
+                      {store.is_blocked ? (
+                        <Badge variant="destructive" className="gap-1 w-fit">
+                          <Ban className="w-3 h-3" />
+                          Bloqueada
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="gap-1 border-green-500 text-green-600 w-fit">
+                          <Unlock className="w-3 h-3" />
+                          Ativa
+                        </Badge>
+                      )}
+                      {/* Marketplace Visibility Badge */}
+                      {!store.is_blocked && (
+                        <Badge 
+                          variant={store.is_marketplace_visible !== false ? "secondary" : "outline"}
+                          className={`gap-1 w-fit cursor-pointer transition-colors ${
+                            store.is_marketplace_visible !== false 
+                              ? "bg-blue-100 text-blue-700 hover:bg-blue-200" 
+                              : "border-amber-500 text-amber-600 hover:bg-amber-50"
+                          }`}
+                          onClick={() => toggleVisibilityMutation.mutate({ 
+                            storeId: store.id, 
+                            isVisible: store.is_marketplace_visible === false 
+                          })}
+                        >
+                          {store.is_marketplace_visible !== false ? (
+                            <>
+                              <Globe className="w-3 h-3" />
+                              Visível
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" />
+                              Oculta
+                            </>
+                          )}
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm">
