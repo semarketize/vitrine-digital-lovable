@@ -49,6 +49,7 @@ export default function NotificationsManager() {
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [filter, setFilter] = useState<string>("all");
+  const [hasDateRange, setHasDateRange] = useState(false);
 
   // Fetch notifications
   const { data: notifications, isLoading } = useQuery({
@@ -78,7 +79,7 @@ export default function NotificationsManager() {
 
   // Save notification mutation
   const saveNotificationMutation = useMutation({
-    mutationFn: async (data: Partial<Notification>) => {
+    mutationFn: async (data: Partial<Notification> & { has_date_range?: boolean }) => {
       if (data.id) {
         const { error } = await supabase
           .from("marketing_notifications")
@@ -90,8 +91,9 @@ export default function NotificationsManager() {
             target_store_id: data.target_store_id || null,
             link_url: data.link_url || null,
             is_active: data.is_active,
-            start_date: data.start_date || null,
-            end_date: data.end_date || null,
+            has_date_range: data.has_date_range,
+            start_date: data.has_date_range ? data.start_date || null : null,
+            end_date: data.has_date_range ? data.end_date || null : null,
           })
           .eq("id", data.id);
         if (error) throw error;
@@ -106,8 +108,9 @@ export default function NotificationsManager() {
             target_store_id: data.target_store_id || null,
             link_url: data.link_url || null,
             is_active: data.is_active ?? true,
-            start_date: data.start_date || null,
-            end_date: data.end_date || null,
+            has_date_range: data.has_date_range ?? false,
+            start_date: data.has_date_range ? data.start_date || null : null,
+            end_date: data.has_date_range ? data.end_date || null : null,
           });
         if (error) throw error;
       }
@@ -117,6 +120,7 @@ export default function NotificationsManager() {
       toast.success("Notificação salva com sucesso!");
       setDialogOpen(false);
       setSelectedNotification(null);
+      setHasDateRange(false);
     },
     onError: (error) => {
       toast.error("Erro ao salvar notificação");
@@ -167,18 +171,21 @@ export default function NotificationsManager() {
       target_store_id: formData.get("target_store_id") === "none" ? null : formData.get("target_store_id") as string || null,
       link_url: formData.get("link_url") as string || null,
       is_active: formData.get("is_active") === "on",
-      start_date: formData.get("start_date") as string || null,
-      end_date: formData.get("end_date") as string || null,
+      has_date_range: hasDateRange,
+      start_date: hasDateRange ? formData.get("start_date") as string || null : null,
+      end_date: hasDateRange ? formData.get("end_date") as string || null : null,
     });
   };
 
   const openNewDialog = () => {
     setSelectedNotification(null);
+    setHasDateRange(false);
     setDialogOpen(true);
   };
 
   const openEditDialog = (notification: Notification) => {
     setSelectedNotification(notification);
+    setHasDateRange((notification as any).has_date_range || false);
     setDialogOpen(true);
   };
 
@@ -383,25 +390,56 @@ export default function NotificationsManager() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="start_date">Data início</Label>
-                  <Input 
-                    id="start_date" 
-                    name="start_date" 
-                    type="date"
-                    defaultValue={selectedNotification?.start_date?.split("T")[0] || ""} 
-                  />
+              {/* Date Range Section */}
+              <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-base font-medium">Período de Vigência</Label>
+                    <p className="text-xs text-muted-foreground">
+                      {hasDateRange ? "Definir datas de início e término" : "Vitalício (ativo até desativar)"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="has_date_range"
+                      checked={hasDateRange}
+                      onCheckedChange={setHasDateRange}
+                    />
+                    <Label htmlFor="has_date_range" className="text-sm">
+                      {hasDateRange ? "Com período" : "Vitalício"}
+                    </Label>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="end_date">Data fim</Label>
-                  <Input 
-                    id="end_date" 
-                    name="end_date" 
-                    type="date"
-                    defaultValue={selectedNotification?.end_date?.split("T")[0] || ""} 
-                  />
-                </div>
+                
+                {hasDateRange && (
+                  <div className="grid grid-cols-2 gap-4 pt-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="start_date">Data início</Label>
+                      <Input 
+                        id="start_date" 
+                        name="start_date" 
+                        type="date"
+                        defaultValue={selectedNotification?.start_date?.split("T")[0] || ""} 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="end_date">Data fim</Label>
+                      <Input 
+                        id="end_date" 
+                        name="end_date" 
+                        type="date"
+                        defaultValue={selectedNotification?.end_date?.split("T")[0] || ""} 
+                      />
+                    </div>
+                  </div>
+                )}
+                
+                {!hasDateRange && (
+                  <Badge variant="secondary" className="mt-2">
+                    <Calendar className="h-3 w-3 mr-1" />
+                    Notificação vitalícia
+                  </Badge>
+                )}
               </div>
 
               <div className="flex items-center space-x-2">

@@ -103,6 +103,10 @@ export default function SuperAdminMarketing() {
   const [popupSelectedStates, setPopupSelectedStates] = useState<string[]>([]);
   const [popupSelectedCities, setPopupSelectedCities] = useState<string[]>([]);
   
+  // Date range toggle states
+  const [bannerHasDateRange, setBannerHasDateRange] = useState(false);
+  const [popupHasDateRange, setPopupHasDateRange] = useState(false);
+  
   // Compression states
   const [isCompressingBanner, setIsCompressingBanner] = useState(false);
   const [isCompressingAdminBanner, setIsCompressingAdminBanner] = useState(false);
@@ -283,6 +287,7 @@ export default function SuperAdminMarketing() {
       setSelectedStates(selectedBanner.target_states || []);
       setSelectedCities(selectedBanner.target_cities || []);
       setBannerPosition(selectedBanner.position || "marketplace");
+      setBannerHasDateRange(selectedBanner.has_date_range || false);
       setBannerPreview({
         title: selectedBanner.title || "",
         imageUrl: selectedBanner.image_url || "",
@@ -294,6 +299,7 @@ export default function SuperAdminMarketing() {
       setSelectedStates([]);
       setSelectedCities([]);
       setBannerPosition("marketplace");
+      setBannerHasDateRange(false);
       setBannerPreview({ title: "", imageUrl: "", adminImageUrl: "", linkUrl: "" });
       setBannerFilePreview(null);
       setAdminBannerFilePreview(null);
@@ -307,6 +313,7 @@ export default function SuperAdminMarketing() {
       setPopupTargetType(selectedPopup.target_type || "all");
       setPopupSelectedStates(selectedPopup.target_states || []);
       setPopupSelectedCities(selectedPopup.target_cities || []);
+      setPopupHasDateRange(selectedPopup.has_date_range || false);
       setPopupPreview({
         popupType: selectedPopup.popup_type || "standard",
         title: selectedPopup.title || "",
@@ -320,6 +327,7 @@ export default function SuperAdminMarketing() {
       setPopupTargetType("all");
       setPopupSelectedStates([]);
       setPopupSelectedCities([]);
+      setPopupHasDateRange(false);
       setPopupPreview({ popupType: "standard", title: "", content: "", buttonText: "Entendi", imageUrl: "", imageHeight: "h-48", imageLinkUrl: "" });
       setPopupFilePreview(null);
     }
@@ -599,8 +607,9 @@ export default function SuperAdminMarketing() {
                         is_active: formData.get("is_active") === "on",
                         image_url: selectedBanner?.image_url,
                         admin_image_url: selectedBanner?.admin_image_url,
-                        start_date: startDate ? new Date(startDate).toISOString() : null,
-                        end_date: endDate ? new Date(endDate).toISOString() : null,
+                        has_date_range: bannerHasDateRange,
+                        start_date: bannerHasDateRange && startDate ? new Date(startDate).toISOString() : null,
+                        end_date: bannerHasDateRange && endDate ? new Date(endDate).toISOString() : null,
                       });
                     }}
                     className="space-y-4"
@@ -800,28 +809,54 @@ export default function SuperAdminMarketing() {
 
                   {/* Date Range Section */}
                   <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
-                    <Label className="text-base font-medium">Período de Vigência</Label>
-                    <p className="text-xs text-muted-foreground">Deixe em branco para exibir indefinidamente</p>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center justify-between">
                       <div>
-                        <Label htmlFor="start_date" className="text-sm">Data de início</Label>
-                        <Input
-                          id="start_date"
-                          name="start_date"
-                          type="datetime-local"
-                          defaultValue={selectedBanner?.start_date ? new Date(selectedBanner.start_date).toISOString().slice(0, 16) : ""}
-                        />
+                        <Label className="text-base font-medium">Período de Vigência</Label>
+                        <p className="text-xs text-muted-foreground">
+                          {bannerHasDateRange ? "Definir datas de início e término" : "Vitalício (ativo até desativar)"}
+                        </p>
                       </div>
-                      <div>
-                        <Label htmlFor="end_date" className="text-sm">Data de término</Label>
-                        <Input
-                          id="end_date"
-                          name="end_date"
-                          type="datetime-local"
-                          defaultValue={selectedBanner?.end_date ? new Date(selectedBanner.end_date).toISOString().slice(0, 16) : ""}
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          id="banner_has_date_range"
+                          checked={bannerHasDateRange}
+                          onCheckedChange={setBannerHasDateRange}
                         />
+                        <Label htmlFor="banner_has_date_range" className="text-sm">
+                          {bannerHasDateRange ? "Com período" : "Vitalício"}
+                        </Label>
                       </div>
                     </div>
+                    
+                    {bannerHasDateRange && (
+                      <div className="grid grid-cols-2 gap-4 pt-2">
+                        <div>
+                          <Label htmlFor="start_date" className="text-sm">Data de início</Label>
+                          <Input
+                            id="start_date"
+                            name="start_date"
+                            type="datetime-local"
+                            defaultValue={selectedBanner?.start_date ? new Date(selectedBanner.start_date).toISOString().slice(0, 16) : ""}
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="end_date" className="text-sm">Data de término</Label>
+                          <Input
+                            id="end_date"
+                            name="end_date"
+                            type="datetime-local"
+                            defaultValue={selectedBanner?.end_date ? new Date(selectedBanner.end_date).toISOString().slice(0, 16) : ""}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    
+                    {!bannerHasDateRange && (
+                      <Badge variant="secondary" className="mt-2">
+                        <Calendar className="h-3 w-3 mr-1" />
+                        Campanha vitalícia
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Geo-Targeting Section */}
@@ -1064,8 +1099,9 @@ export default function SuperAdminMarketing() {
                         is_active: formData.get("is_active") === "on",
                         image_url: selectedPopup?.image_url,
                         image_height: isImageOnly ? null : popupPreview.imageHeight,
-                        start_date: startDate ? new Date(startDate).toISOString() : null,
-                        end_date: endDate ? new Date(endDate).toISOString() : null,
+                        has_date_range: popupHasDateRange,
+                        start_date: popupHasDateRange && startDate ? new Date(startDate).toISOString() : null,
+                        end_date: popupHasDateRange && endDate ? new Date(endDate).toISOString() : null,
                       });
                     }}
                     className="space-y-4"
@@ -1275,28 +1311,54 @@ export default function SuperAdminMarketing() {
 
                     {/* Date Range Section for Popups */}
                     <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
-                      <Label className="text-base font-medium">Período de Vigência</Label>
-                      <p className="text-xs text-muted-foreground">Deixe em branco para exibir indefinidamente</p>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="flex items-center justify-between">
                         <div>
-                          <Label htmlFor="popup_start_date" className="text-sm">Data de início</Label>
-                          <Input
-                            id="popup_start_date"
-                            name="popup_start_date"
-                            type="datetime-local"
-                            defaultValue={selectedPopup?.start_date ? new Date(selectedPopup.start_date).toISOString().slice(0, 16) : ""}
-                          />
+                          <Label className="text-base font-medium">Período de Vigência</Label>
+                          <p className="text-xs text-muted-foreground">
+                            {popupHasDateRange ? "Definir datas de início e término" : "Vitalício (ativo até desativar)"}
+                          </p>
                         </div>
-                        <div>
-                          <Label htmlFor="popup_end_date" className="text-sm">Data de término</Label>
-                          <Input
-                            id="popup_end_date"
-                            name="popup_end_date"
-                            type="datetime-local"
-                            defaultValue={selectedPopup?.end_date ? new Date(selectedPopup.end_date).toISOString().slice(0, 16) : ""}
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            id="popup_has_date_range"
+                            checked={popupHasDateRange}
+                            onCheckedChange={setPopupHasDateRange}
                           />
+                          <Label htmlFor="popup_has_date_range" className="text-sm">
+                            {popupHasDateRange ? "Com período" : "Vitalício"}
+                          </Label>
                         </div>
                       </div>
+                      
+                      {popupHasDateRange && (
+                        <div className="grid grid-cols-2 gap-4 pt-2">
+                          <div>
+                            <Label htmlFor="popup_start_date" className="text-sm">Data de início</Label>
+                            <Input
+                              id="popup_start_date"
+                              name="popup_start_date"
+                              type="datetime-local"
+                              defaultValue={selectedPopup?.start_date ? new Date(selectedPopup.start_date).toISOString().slice(0, 16) : ""}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="popup_end_date" className="text-sm">Data de término</Label>
+                            <Input
+                              id="popup_end_date"
+                              name="popup_end_date"
+                              type="datetime-local"
+                              defaultValue={selectedPopup?.end_date ? new Date(selectedPopup.end_date).toISOString().slice(0, 16) : ""}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      
+                      {!popupHasDateRange && (
+                        <Badge variant="secondary" className="mt-2">
+                          <Calendar className="h-3 w-3 mr-1" />
+                          Campanha vitalícia
+                        </Badge>
+                      )}
                     </div>
 
                     {/* Geo-Targeting Section for Popups */}
