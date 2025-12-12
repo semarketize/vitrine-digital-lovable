@@ -982,6 +982,57 @@ export type Database = {
           },
         ]
       }
+      product_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          customer_id: string
+          id: string
+          is_approved: boolean | null
+          is_verified_purchase: boolean | null
+          product_id: string
+          rating: number
+          updated_at: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          customer_id: string
+          id?: string
+          is_approved?: boolean | null
+          is_verified_purchase?: boolean | null
+          product_id: string
+          rating: number
+          updated_at?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          customer_id?: string
+          id?: string
+          is_approved?: boolean | null
+          is_verified_purchase?: boolean | null
+          product_id?: string
+          rating?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_variants: {
         Row: {
           attributes: Json
@@ -1057,6 +1108,8 @@ export type Database = {
           name: string
           original_price: number | null
           payment_conditions: string | null
+          rating_average: number | null
+          rating_count: number | null
           search_vector: unknown
           stock_quantity: number | null
           store_id: string
@@ -1081,6 +1134,8 @@ export type Database = {
           name: string
           original_price?: number | null
           payment_conditions?: string | null
+          rating_average?: number | null
+          rating_count?: number | null
           search_vector?: unknown
           stock_quantity?: number | null
           store_id: string
@@ -1105,6 +1160,8 @@ export type Database = {
           name?: string
           original_price?: number | null
           payment_conditions?: string | null
+          rating_average?: number | null
+          rating_count?: number | null
           search_vector?: unknown
           stock_quantity?: number | null
           store_id?: string
