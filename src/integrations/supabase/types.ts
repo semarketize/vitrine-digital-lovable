@@ -992,6 +992,8 @@ export type Database = {
           is_verified_purchase: boolean | null
           product_id: string
           rating: number
+          response_at: string | null
+          store_response: string | null
           updated_at: string | null
         }
         Insert: {
@@ -1003,6 +1005,8 @@ export type Database = {
           is_verified_purchase?: boolean | null
           product_id: string
           rating: number
+          response_at?: string | null
+          store_response?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -1014,6 +1018,8 @@ export type Database = {
           is_verified_purchase?: boolean | null
           product_id?: string
           rating?: number
+          response_at?: string | null
+          store_response?: string | null
           updated_at?: string | null
         }
         Relationships: [

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -20,6 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { StarRating } from "@/components/ui/star-rating";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -34,6 +42,7 @@ import {
   Package,
   Filter,
   RefreshCw,
+  Reply,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -44,6 +53,8 @@ interface Review {
   is_verified_purchase: boolean;
   is_approved: boolean;
   created_at: string;
+  store_response: string | null;
+  response_at: string | null;
   customer: { name: string } | null;
   product: { id: string; name: string } | null;
 }
@@ -53,6 +64,9 @@ const Reviews = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterRating, setFilterRating] = useState<string>("all");
+  const [responseDialogOpen, setResponseDialogOpen] = useState(false);
+  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
+  const [responseText, setResponseText] = useState("");
 
   // Get store
   const { data: store } = useQuery({
@@ -86,6 +100,8 @@ const Reviews = () => {
           is_verified_purchase,
           is_approved,
           created_at,
+          store_response,
+          response_at,
           customer:customers(name),
           product:products!inner(id, name, store_id)
         `)
@@ -115,6 +131,37 @@ const Reviews = () => {
       toast.error("Erro ao atualizar avaliação");
     },
   });
+
+  // Response mutation
+  const responseMutation = useMutation({
+    mutationFn: async ({ reviewId, response }: { reviewId: string; response: string }) => {
+      const { error } = await supabase
+        .from("product_reviews")
+        .update({ 
+          store_response: response.trim() || null,
+          response_at: response.trim() ? new Date().toISOString() : null
+        })
+        .eq("id", reviewId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
+      setResponseDialogOpen(false);
+      setSelectedReview(null);
+      setResponseText("");
+      toast.success("Resposta salva com sucesso!");
+    },
+    onError: () => {
+      toast.error("Erro ao salvar resposta");
+    },
+  });
+
+  const handleOpenResponse = (review: Review) => {
+    setSelectedReview(review);
+    setResponseText(review.store_response || "");
+    setResponseDialogOpen(true);
+  };
 
   // Calculate stats
   const stats = {
@@ -353,6 +400,17 @@ const Reviews = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => handleOpenResponse(review)}
+                          >
+                            <Reply className="w-4 h-4 sm:mr-1" />
+                            <span className="hidden sm:inline">
+                              {review.store_response ? "Editar" : "Responder"}
+                            </span>
+                          </Button>
                           {review.is_approved ? (
                             <Button
                               variant="ghost"
@@ -404,6 +462,79 @@ const Reviews = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Response Dialog */}
+      <Dialog open={responseDialogOpen} onOpenChange={setResponseDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Responder Avaliação</DialogTitle>
+          </DialogHeader>
+          
+          {selectedReview && (
+            <div className="space-y-4">
+              {/* Original Review */}
+              <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-sm">
+                    {selectedReview.customer?.name || "Cliente"}
+                  </span>
+                  <StarRating rating={selectedReview.rating} size="sm" />
+                </div>
+                {selectedReview.comment && (
+                  <p className="text-sm text-muted-foreground">
+                    "{selectedReview.comment}"
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Produto: {selectedReview.product?.name}
+                </p>
+              </div>
+
+              {/* Response Textarea */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Sua resposta</label>
+                <Textarea
+                  placeholder="Escreva sua resposta para o cliente..."
+                  value={responseText}
+                  onChange={(e) => setResponseText(e.target.value)}
+                  rows={4}
+                  maxLength={500}
+                />
+                <p className="text-xs text-muted-foreground text-right">
+                  {responseText.length}/500
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            {selectedReview?.store_response && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (selectedReview) {
+                    responseMutation.mutate({ reviewId: selectedReview.id, response: "" });
+                  }
+                }}
+                disabled={responseMutation.isPending}
+                className="text-red-600"
+              >
+                Remover Resposta
+              </Button>
+            )}
+            <Button
+              onClick={() => {
+                if (selectedReview) {
+                  responseMutation.mutate({ reviewId: selectedReview.id, response: responseText });
+                }
+              }}
+              disabled={responseMutation.isPending || !responseText.trim()}
+            >
+              {responseMutation.isPending ? "Salvando..." : "Salvar Resposta"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

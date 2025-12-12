@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, ChevronDown, User } from "lucide-react";
+import { CheckCircle, ChevronDown, User, Store } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -23,6 +23,8 @@ interface Review {
   comment: string | null;
   is_verified_purchase: boolean;
   created_at: string;
+  store_response: string | null;
+  response_at: string | null;
   customer: {
     name: string;
   } | null;
@@ -65,6 +67,8 @@ export const ProductReviews = ({
           comment,
           is_verified_purchase,
           created_at,
+          store_response,
+          response_at,
           customer:customers(name)
         `)
         .eq("product_id", productId)
@@ -192,6 +196,25 @@ export const ProductReviews = ({
                       </div>
                       {review.comment && (
                         <p className="text-sm text-foreground/80">{review.comment}</p>
+                      )}
+                      
+                      {/* Store Response */}
+                      {review.store_response && (
+                        <div className="mt-3 pl-3 border-l-2 border-primary/30 bg-primary/5 rounded-r-lg p-3">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Store className="w-4 h-4 text-primary" />
+                            <span className="font-medium text-sm text-primary">Resposta da Loja</span>
+                            {review.response_at && (
+                              <span className="text-xs text-muted-foreground">
+                                · {formatDistanceToNow(new Date(review.response_at), {
+                                  addSuffix: true,
+                                  locale: ptBR,
+                                })}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-foreground/80">{review.store_response}</p>
+                        </div>
                       )}
                     </div>
                   </div>
