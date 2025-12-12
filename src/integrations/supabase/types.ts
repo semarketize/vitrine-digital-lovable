@@ -84,6 +84,36 @@ export type Database = {
           },
         ]
       }
+      admin_audit_logs: {
+        Row: {
+          action_type: string
+          admin_user_id: string
+          created_at: string | null
+          details: Json | null
+          id: string
+          target_id: string | null
+          target_type: string
+        }
+        Insert: {
+          action_type: string
+          admin_user_id: string
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action_type?: string
+          admin_user_id?: string
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           content: string
@@ -214,8 +244,12 @@ export type Database = {
           created_at: string | null
           email: string
           id: string
+          is_suspended: boolean | null
           name: string
           phone: string
+          suspended_at: string | null
+          suspended_by: string | null
+          suspended_reason: string | null
           updated_at: string | null
           zip_code: string | null
         }
@@ -223,8 +257,12 @@ export type Database = {
           created_at?: string | null
           email: string
           id: string
+          is_suspended?: boolean | null
           name: string
           phone: string
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspended_reason?: string | null
           updated_at?: string | null
           zip_code?: string | null
         }
@@ -232,8 +270,12 @@ export type Database = {
           created_at?: string | null
           email?: string
           id?: string
+          is_suspended?: boolean | null
           name?: string
           phone?: string
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspended_reason?: string | null
           updated_at?: string | null
           zip_code?: string | null
         }
@@ -411,6 +453,7 @@ export type Database = {
           created_at: string | null
           display_order: number | null
           end_date: string | null
+          has_date_range: boolean | null
           id: string
           image_url: string
           is_active: boolean | null
@@ -428,6 +471,7 @@ export type Database = {
           created_at?: string | null
           display_order?: number | null
           end_date?: string | null
+          has_date_range?: boolean | null
           id?: string
           image_url: string
           is_active?: boolean | null
@@ -445,6 +489,7 @@ export type Database = {
           created_at?: string | null
           display_order?: number | null
           end_date?: string | null
+          has_date_range?: boolean | null
           id?: string
           image_url?: string
           is_active?: boolean | null
@@ -463,6 +508,7 @@ export type Database = {
         Row: {
           created_at: string | null
           end_date: string | null
+          has_date_range: boolean | null
           id: string
           is_active: boolean | null
           link_url: string | null
@@ -477,6 +523,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           end_date?: string | null
+          has_date_range?: boolean | null
           id?: string
           is_active?: boolean | null
           link_url?: string | null
@@ -491,6 +538,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           end_date?: string | null
+          has_date_range?: boolean | null
           id?: string
           is_active?: boolean | null
           link_url?: string | null
@@ -527,6 +575,7 @@ export type Database = {
           created_at: string | null
           display_frequency: string | null
           end_date: string | null
+          has_date_range: boolean | null
           id: string
           image_height: string | null
           image_link_url: string | null
@@ -548,6 +597,7 @@ export type Database = {
           created_at?: string | null
           display_frequency?: string | null
           end_date?: string | null
+          has_date_range?: boolean | null
           id?: string
           image_height?: string | null
           image_link_url?: string | null
@@ -569,6 +619,7 @@ export type Database = {
           created_at?: string | null
           display_frequency?: string | null
           end_date?: string | null
+          has_date_range?: boolean | null
           id?: string
           image_height?: string | null
           image_link_url?: string | null
@@ -1321,6 +1372,7 @@ export type Database = {
           google_tag_manager_id: string | null
           id: string
           is_blocked: boolean | null
+          is_marketplace_visible: boolean | null
           logo_url: string | null
           minimum_order_enabled: boolean | null
           minimum_order_value: number | null
@@ -1365,6 +1417,7 @@ export type Database = {
           google_tag_manager_id?: string | null
           id?: string
           is_blocked?: boolean | null
+          is_marketplace_visible?: boolean | null
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
@@ -1409,6 +1462,7 @@ export type Database = {
           google_tag_manager_id?: string | null
           id?: string
           is_blocked?: boolean | null
+          is_marketplace_visible?: boolean | null
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
@@ -1467,6 +1521,7 @@ export type Database = {
           free_shipping_threshold: number | null
           id: string | null
           is_blocked: boolean | null
+          is_marketplace_visible: boolean | null
           logo_url: string | null
           minimum_order_enabled: boolean | null
           minimum_order_value: number | null
@@ -1489,6 +1544,7 @@ export type Database = {
           free_shipping_threshold?: number | null
           id?: string | null
           is_blocked?: boolean | null
+          is_marketplace_visible?: boolean | null
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
@@ -1511,6 +1567,7 @@ export type Database = {
           free_shipping_threshold?: number | null
           id?: string | null
           is_blocked?: boolean | null
+          is_marketplace_visible?: boolean | null
           logo_url?: string | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null

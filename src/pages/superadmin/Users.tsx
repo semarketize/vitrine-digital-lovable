@@ -4,10 +4,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Search, 
   Store, 
@@ -16,17 +18,33 @@ import {
   Eye, 
   Ban,
   CheckCircle,
-  Users as UsersIcon
+  Users as UsersIcon,
+  UserX,
+  UserCheck,
+  Clock,
+  AlertTriangle
 } from "lucide-react";
 import { toast } from "sonner";
 import { 
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Label } from "@/components/ui/label";
 
 interface UserWithDetails {
   id: string;
@@ -40,12 +58,21 @@ interface UserWithDetails {
   store_name?: string;
   store_id?: string;
   is_admin: boolean;
+  is_suspended?: boolean;
+  suspended_at?: string | null;
+  suspended_reason?: string | null;
 }
 
 const SuperAdminUsers = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserWithDetails | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
+  const [reactivateDialogOpen, setReactivateDialogOpen] = useState(false);
+  const [userToSuspend, setUserToSuspend] = useState<UserWithDetails | null>(null);
+  const [userToReactivate, setUserToReactivate] = useState<UserWithDetails | null>(null);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [inactivityFilter, setInactivityFilter] = useState<string>("all");
   const queryClient = useQueryClient();
 
   // Fetch all users with their roles
@@ -55,7 +82,7 @@ const SuperAdminUsers = () => {
       // Get all customers
       const { data: customers, error: customersError } = await supabase
         .from("customers")
-        .select("id, name, email, phone, created_at");
+        .select("id, name, email, phone, created_at, is_suspended, suspended_at, suspended_reason");
       
       if (customersError) throw customersError;
 
@@ -102,6 +129,9 @@ const SuperAdminUsers = () => {
           store_name: store?.name,
           store_id: store?.id,
           is_admin: isAdmin,
+          is_suspended: customer?.is_suspended || false,
+          suspended_at: customer?.suspended_at,
+          suspended_reason: customer?.suspended_reason,
         };
       });
 
@@ -119,6 +149,16 @@ const SuperAdminUsers = () => {
         .insert({ user_id: userId, role: "admin" });
       
       if (error) throw error;
+
+      // Log the action
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("admin_audit_logs").insert({
+        admin_user_id: user?.id,
+        action_type: "promote_to_admin",
+        target_type: "user",
+        target_id: userId,
+        details: { action: "User promoted to admin" }
+      });
     },
     onSuccess: () => {
       toast.success("Usuário promovido a administrador!");
@@ -129,17 +169,94 @@ const SuperAdminUsers = () => {
     },
   });
 
-  // Filter users based on search and tab
-  const filterUsers = (users: UserWithDetails[], type: "all" | "customers" | "store_owners" | "admins") => {
+  // Suspend user mutation
+  const suspendUserMutation = useMutation({
+    mutationFn: async ({ userId, reason }: { userId: string; reason: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const { error } = await supabase
+        .from("customers")
+        .update({
+          is_suspended: true,
+          suspended_at: new Date().toISOString(),
+          suspended_reason: reason,
+          suspended_by: user?.id
+        })
+        .eq("id", userId);
+
+      if (error) throw error;
+
+      // Log the action
+      await supabase.from("admin_audit_logs").insert({
+        admin_user_id: user?.id,
+        action_type: "suspend_user",
+        target_type: "customer",
+        target_id: userId,
+        details: { reason }
+      });
+    },
+    onSuccess: () => {
+      toast.success("Usuário suspenso com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      setSuspendDialogOpen(false);
+      setUserToSuspend(null);
+      setSuspendReason("");
+    },
+    onError: () => {
+      toast.error("Erro ao suspender usuário");
+    }
+  });
+
+  // Reactivate user mutation
+  const reactivateUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const { error } = await supabase
+        .from("customers")
+        .update({
+          is_suspended: false,
+          suspended_at: null,
+          suspended_reason: null,
+          suspended_by: null
+        })
+        .eq("id", userId);
+
+      if (error) throw error;
+
+      // Log the action
+      await supabase.from("admin_audit_logs").insert({
+        admin_user_id: user?.id,
+        action_type: "reactivate_user",
+        target_type: "customer",
+        target_id: userId,
+        details: { action: "User reactivated" }
+      });
+    },
+    onSuccess: () => {
+      toast.success("Usuário reativado com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      setReactivateDialogOpen(false);
+      setUserToReactivate(null);
+    },
+    onError: () => {
+      toast.error("Erro ao reativar usuário");
+    }
+  });
+
+  // Filter users based on search, tab, and inactivity
+  const filterUsers = (users: UserWithDetails[], type: "all" | "customers" | "store_owners" | "admins" | "suspended") => {
     let filtered = users;
 
     // Filter by type
     if (type === "customers") {
-      filtered = filtered.filter(u => u.is_customer);
+      filtered = filtered.filter(u => u.is_customer && !u.is_suspended);
     } else if (type === "store_owners") {
       filtered = filtered.filter(u => u.is_store_owner);
     } else if (type === "admins") {
       filtered = filtered.filter(u => u.is_admin);
+    } else if (type === "suspended") {
+      filtered = filtered.filter(u => u.is_suspended);
     }
 
     // Filter by search query
@@ -159,96 +276,161 @@ const SuperAdminUsers = () => {
     setDetailsOpen(true);
   };
 
-  const UserTable = ({ users }: { users: UserWithDetails[] }) => (
+  const openSuspendDialog = (user: UserWithDetails) => {
+    setUserToSuspend(user);
+    setSuspendReason("");
+    setSuspendDialogOpen(true);
+  };
+
+  const openReactivateDialog = (user: UserWithDetails) => {
+    setUserToReactivate(user);
+    setReactivateDialogOpen(true);
+  };
+
+  const handleSuspendUser = () => {
+    if (!userToSuspend || !suspendReason.trim()) {
+      toast.error("Informe o motivo da suspensão");
+      return;
+    }
+    suspendUserMutation.mutate({ userId: userToSuspend.id, reason: suspendReason });
+  };
+
+  const handleReactivateUser = () => {
+    if (!userToReactivate) return;
+    reactivateUserMutation.mutate(userToReactivate.id);
+  };
+
+  const getStatusBadge = (user: UserWithDetails) => {
+    if (user.is_suspended) {
+      return (
+        <Badge variant="destructive" className="gap-1">
+          <Ban className="w-3 h-3" />
+          Suspenso
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+        <CheckCircle className="w-3 h-3 mr-1" />
+        Ativo
+      </Badge>
+    );
+  };
+
+  const UserTable = ({ users, showSuspendAction = true }: { users: UserWithDetails[]; showSuspendAction?: boolean }) => (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Usuário</TableHead>
           <TableHead>Tipo</TableHead>
           <TableHead>Cadastro</TableHead>
-          <TableHead>Último Acesso</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right">Ações</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {users.map((user) => (
-          <TableRow key={user.id}>
-            <TableCell>
-              <div className="flex items-center gap-3">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-purple-100 text-purple-600 text-xs">
-                    {user.email.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-medium text-sm">
-                    {user.customer_name || user.store_name || user.email.split("@")[0]}
-                  </div>
-                  <div className="text-xs text-muted-foreground">{user.email}</div>
-                </div>
-              </div>
-            </TableCell>
-            <TableCell>
-              <div className="flex flex-wrap gap-1">
-                {user.is_admin && (
-                  <Badge variant="default" className="bg-purple-600">
-                    <Shield className="w-3 h-3 mr-1" />
-                    Admin
-                  </Badge>
-                )}
-                {user.is_store_owner && (
-                  <Badge variant="secondary">
-                    <Store className="w-3 h-3 mr-1" />
-                    Lojista
-                  </Badge>
-                )}
-                {user.is_customer && (
-                  <Badge variant="outline">
-                    <ShoppingBag className="w-3 h-3 mr-1" />
-                    Cliente
-                  </Badge>
-                )}
-              </div>
-            </TableCell>
-            <TableCell className="text-sm">
-              {new Date(user.created_at).toLocaleDateString("pt-BR")}
-            </TableCell>
-            <TableCell className="text-sm">
-              {user.last_sign_in_at 
-                ? new Date(user.last_sign_in_at).toLocaleDateString("pt-BR")
-                : "-"}
-            </TableCell>
-            <TableCell>
-              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                <CheckCircle className="w-3 h-3 mr-1" />
-                Ativo
-              </Badge>
-            </TableCell>
-            <TableCell className="text-right">
-              <div className="flex gap-2 justify-end">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => showUserDetails(user)}
-                >
-                  <Eye className="w-4 h-4" />
-                </Button>
-                {!user.is_admin && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => promoteToAdminMutation.mutate(user.id)}
-                    disabled={promoteToAdminMutation.isPending}
-                  >
-                    <Shield className="w-4 h-4 mr-1" />
-                    Promover
-                  </Button>
-                )}
-              </div>
+        {users.length === 0 ? (
+          <TableRow>
+            <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+              Nenhum usuário encontrado
             </TableCell>
           </TableRow>
-        ))}
+        ) : (
+          users.map((user) => (
+            <TableRow key={user.id} className={user.is_suspended ? "bg-destructive/5" : ""}>
+              <TableCell>
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className={`text-xs ${user.is_suspended ? "bg-red-100 text-red-600" : "bg-purple-100 text-purple-600"}`}>
+                      {user.email.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="font-medium text-sm">
+                      {user.customer_name || user.store_name || user.email.split("@")[0]}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{user.email}</div>
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-wrap gap-1">
+                  {user.is_admin && (
+                    <Badge variant="default" className="bg-purple-600">
+                      <Shield className="w-3 h-3 mr-1" />
+                      Admin
+                    </Badge>
+                  )}
+                  {user.is_store_owner && (
+                    <Badge variant="secondary">
+                      <Store className="w-3 h-3 mr-1" />
+                      Lojista
+                    </Badge>
+                  )}
+                  {user.is_customer && (
+                    <Badge variant="outline">
+                      <ShoppingBag className="w-3 h-3 mr-1" />
+                      Cliente
+                    </Badge>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="text-sm">
+                {new Date(user.created_at).toLocaleDateString("pt-BR")}
+              </TableCell>
+              <TableCell>
+                {getStatusBadge(user)}
+              </TableCell>
+              <TableCell className="text-right">
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => showUserDetails(user)}
+                  >
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                  {showSuspendAction && user.is_customer && !user.is_admin && (
+                    <>
+                      {user.is_suspended ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openReactivateDialog(user)}
+                          className="text-green-600 border-green-200 hover:bg-green-50"
+                        >
+                          <UserCheck className="w-4 h-4 mr-1" />
+                          Reativar
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openSuspendDialog(user)}
+                          className="text-destructive border-destructive/20 hover:bg-destructive/10"
+                        >
+                          <UserX className="w-4 h-4 mr-1" />
+                          Suspender
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  {!user.is_admin && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => promoteToAdminMutation.mutate(user.id)}
+                      disabled={promoteToAdminMutation.isPending}
+                    >
+                      <Shield className="w-4 h-4 mr-1" />
+                      Promover
+                    </Button>
+                  )}
+                </div>
+              </TableCell>
+            </TableRow>
+          ))
+        )}
       </TableBody>
     </Table>
   );
@@ -274,9 +456,10 @@ const SuperAdminUsers = () => {
   }
 
   const allUsers = users || [];
-  const customerCount = allUsers.filter(u => u.is_customer).length;
+  const customerCount = allUsers.filter(u => u.is_customer && !u.is_suspended).length;
   const storeOwnerCount = allUsers.filter(u => u.is_store_owner).length;
   const adminCount = allUsers.filter(u => u.is_admin).length;
+  const suspendedCount = allUsers.filter(u => u.is_suspended).length;
 
   return (
     <div className="space-y-6">
@@ -287,6 +470,57 @@ const SuperAdminUsers = () => {
         <p className="text-muted-foreground mt-1">
           {allUsers.length} usuários cadastrados na plataforma
         </p>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <UsersIcon className="w-4 h-4 text-purple-600" />
+              Total de Usuários
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{allUsers.length}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-blue-600" />
+              Clientes Ativos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{customerCount}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Store className="w-4 h-4 text-green-600" />
+              Lojistas
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{storeOwnerCount}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Ban className="w-4 h-4 text-destructive" />
+              Suspensos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">{suspendedCount}</div>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -328,6 +562,9 @@ const SuperAdminUsers = () => {
               <TabsTrigger value="admins">
                 Admins ({adminCount})
               </TabsTrigger>
+              <TabsTrigger value="suspended" className="text-destructive">
+                Suspensos ({suspendedCount})
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="all">
@@ -339,11 +576,15 @@ const SuperAdminUsers = () => {
             </TabsContent>
 
             <TabsContent value="store_owners">
-              <UserTable users={filterUsers(allUsers, "store_owners")} />
+              <UserTable users={filterUsers(allUsers, "store_owners")} showSuspendAction={false} />
             </TabsContent>
 
             <TabsContent value="admins">
-              <UserTable users={filterUsers(allUsers, "admins")} />
+              <UserTable users={filterUsers(allUsers, "admins")} showSuspendAction={false} />
+            </TabsContent>
+
+            <TabsContent value="suspended">
+              <UserTable users={filterUsers(allUsers, "suspended")} />
             </TabsContent>
           </Tabs>
         </CardContent>
@@ -360,10 +601,40 @@ const SuperAdminUsers = () => {
           </DialogHeader>
           {selectedUser && (
             <div className="space-y-4">
-              <div>
-                <div className="text-sm font-medium text-muted-foreground">Email</div>
-                <div className="text-sm">{selectedUser.email}</div>
+              <div className="flex items-center gap-3">
+                <Avatar className="h-12 w-12">
+                  <AvatarFallback className={`${selectedUser.is_suspended ? "bg-red-100 text-red-600" : "bg-purple-100 text-purple-600"}`}>
+                    {selectedUser.email.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <div className="font-medium">{selectedUser.customer_name || selectedUser.store_name || selectedUser.email.split("@")[0]}</div>
+                  <div className="text-sm text-muted-foreground">{selectedUser.email}</div>
+                </div>
+                {getStatusBadge(selectedUser)}
               </div>
+
+              {selectedUser.is_suspended && selectedUser.suspended_reason && (
+                <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-destructive font-medium text-sm mb-1">
+                    <AlertTriangle className="w-4 h-4" />
+                    Motivo da Suspensão
+                  </div>
+                  <p className="text-sm">{selectedUser.suspended_reason}</p>
+                  {selectedUser.suspended_at && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Suspenso em: {new Date(selectedUser.suspended_at).toLocaleDateString("pt-BR", {
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div>
                 <div className="text-sm font-medium text-muted-foreground">ID</div>
                 <div className="text-xs font-mono bg-muted px-2 py-1 rounded">
@@ -408,18 +679,90 @@ const SuperAdminUsers = () => {
                   {new Date(selectedUser.created_at).toLocaleString("pt-BR")}
                 </div>
               </div>
-              {selectedUser.last_sign_in_at && (
-                <div>
-                  <div className="text-sm font-medium text-muted-foreground">Último Acesso</div>
-                  <div className="text-sm">
-                    {new Date(selectedUser.last_sign_in_at).toLocaleString("pt-BR")}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Suspend User Dialog */}
+      <Dialog open={suspendDialogOpen} onOpenChange={setSuspendDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <UserX className="w-5 h-5" />
+              Suspender Usuário
+            </DialogTitle>
+            <DialogDescription>
+              Esta ação irá suspender o usuário "{userToSuspend?.customer_name || userToSuspend?.email}". Ele não poderá mais acessar a plataforma até ser reativado.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium text-sm mb-1">
+                <AlertTriangle className="w-4 h-4" />
+                Consequências da suspensão
+              </div>
+              <ul className="text-sm text-amber-600 dark:text-amber-500 list-disc list-inside space-y-1">
+                <li>Usuário não poderá fazer login</li>
+                <li>Pedidos anteriores permanecem registrados</li>
+                <li>Pode ser reativado a qualquer momento</li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <Label>
+                Motivo da suspensão <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                placeholder="Ex: Violação dos termos de uso"
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSuspendDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={handleSuspendUser}
+              disabled={!suspendReason.trim() || suspendUserMutation.isPending}
+            >
+              {suspendUserMutation.isPending ? "Suspendendo..." : "Suspender Usuário"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reactivate User Dialog */}
+      <AlertDialog open={reactivateDialogOpen} onOpenChange={setReactivateDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <UserCheck className="w-5 h-5 text-green-600" />
+              Reativar Usuário
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja reativar o usuário "{userToReactivate?.customer_name || userToReactivate?.email}"? 
+              Ele poderá voltar a acessar a plataforma normalmente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleReactivateUser}
+              disabled={reactivateUserMutation.isPending}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {reactivateUserMutation.isPending ? "Reativando..." : "Reativar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

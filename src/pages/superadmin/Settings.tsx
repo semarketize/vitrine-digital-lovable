@@ -728,6 +728,8 @@ const EmailTab = () => {
 };
 
 // ============ MAIN COMPONENT ============
+import AuditLogsTab from "@/components/superadmin/AuditLogsTab";
+
 const SuperAdminSettings = () => {
   return (
     <div className="space-y-6">
@@ -737,7 +739,7 @@ const SuperAdminSettings = () => {
       </div>
 
       <Tabs defaultValue="announcements" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 h-auto">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
           <TabsTrigger value="announcements" className="gap-2">
             <Megaphone className="h-4 w-4" />
             <span className="hidden sm:inline">Anúncios</span>
@@ -758,6 +760,10 @@ const SuperAdminSettings = () => {
             <Mail className="h-4 w-4" />
             <span className="hidden sm:inline">E-mail</span>
           </TabsTrigger>
+          <TabsTrigger value="audit" className="gap-2">
+            <FileText className="h-4 w-4" />
+            <span className="hidden sm:inline">Logs</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="announcements"><AnnouncementsTab /></TabsContent>
@@ -765,6 +771,7 @@ const SuperAdminSettings = () => {
         <TabsContent value="platform"><PlatformTab /></TabsContent>
         <TabsContent value="security"><SecurityTab /></TabsContent>
         <TabsContent value="email"><EmailTab /></TabsContent>
+        <TabsContent value="audit"><AuditLogsTab /></TabsContent>
       </Tabs>
     </div>
   );
