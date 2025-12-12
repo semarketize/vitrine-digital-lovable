@@ -21,7 +21,9 @@ import {
   Lock,
   Unlock,
   Ban,
-  AlertTriangle
+  AlertTriangle,
+  EyeOff,
+  Globe
 } from "lucide-react";
 import { 
   Dialog,
@@ -62,6 +64,7 @@ interface StoreWithStats {
   is_blocked: boolean | null;
   blocked_at: string | null;
   blocked_reason: string | null;
+  is_marketplace_visible: boolean | null;
 }
 
 const SuperAdminStores = () => {
@@ -73,7 +76,7 @@ const SuperAdminStores = () => {
   const [storeToBlock, setStoreToBlock] = useState<StoreWithStats | null>(null);
   const [storeToUnblock, setStoreToUnblock] = useState<StoreWithStats | null>(null);
   const [blockReason, setBlockReason] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "blocked">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "blocked" | "hidden">("all");
   const queryClient = useQueryClient();
 
   // Fetch all stores with statistics
@@ -184,6 +187,36 @@ const SuperAdminStores = () => {
     }
   });
 
+  // Toggle marketplace visibility mutation
+  const toggleVisibilityMutation = useMutation({
+    mutationFn: async ({ storeId, isVisible }: { storeId: string; isVisible: boolean }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const { error } = await supabase
+        .from("stores")
+        .update({ is_marketplace_visible: isVisible })
+        .eq("id", storeId);
+
+      if (error) throw error;
+
+      // Log the action
+      await supabase.from("admin_audit_logs").insert({
+        admin_user_id: user?.id,
+        action_type: "toggle_marketplace_visibility",
+        target_type: "store",
+        target_id: storeId,
+        details: { is_marketplace_visible: isVisible }
+      });
+    },
+    onSuccess: (_, { isVisible }) => {
+      queryClient.invalidateQueries({ queryKey: ["superadmin-stores"] });
+      toast.success(isVisible ? "Loja visível no marketplace" : "Loja oculta do marketplace");
+    },
+    onError: () => {
+      toast.error("Erro ao alterar visibilidade");
+    }
+  });
+
   // Filter stores based on search and status
   const filteredStores = stores?.filter(store => {
     const matchesSearch = store.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -191,15 +224,17 @@ const SuperAdminStores = () => {
       store.owner_email.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === "all" ||
-      (statusFilter === "active" && !store.is_blocked) ||
-      (statusFilter === "blocked" && store.is_blocked);
+      (statusFilter === "active" && !store.is_blocked && store.is_marketplace_visible !== false) ||
+      (statusFilter === "blocked" && store.is_blocked) ||
+      (statusFilter === "hidden" && store.is_marketplace_visible === false && !store.is_blocked);
 
     return matchesSearch && matchesStatus;
   }) || [];
 
   // Count stores by status
   const blockedCount = stores?.filter(s => s.is_blocked).length || 0;
-  const activeCount = stores?.filter(s => !s.is_blocked).length || 0;
+  const activeCount = stores?.filter(s => !s.is_blocked && s.is_marketplace_visible !== false).length || 0;
+  const hiddenCount = stores?.filter(s => s.is_marketplace_visible === false && !s.is_blocked).length || 0;
 
   const showStoreDetails = (store: StoreWithStats) => {
     setSelectedStore(store);
@@ -266,7 +301,7 @@ const SuperAdminStores = () => {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-6">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -283,7 +318,7 @@ const SuperAdminStores = () => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Ban className="w-4 h-4 text-destructive" />
-              Lojas Bloqueadas
+              Bloqueadas
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -294,8 +329,20 @@ const SuperAdminStores = () => {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <EyeOff className="w-4 h-4 text-amber-600" />
+              Ocultas
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-amber-600">{hiddenCount}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Package className="w-4 h-4 text-blue-600" />
-              Total de Produtos
+              Produtos
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -309,7 +356,7 @@ const SuperAdminStores = () => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-green-600" />
-              Total de Pedidos
+              Pedidos
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -323,7 +370,7 @@ const SuperAdminStores = () => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-orange-600" />
-              Faturamento Total
+              Faturamento
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -360,6 +407,9 @@ const SuperAdminStores = () => {
               <TabsList>
                 <TabsTrigger value="all">Todas ({stores?.length || 0})</TabsTrigger>
                 <TabsTrigger value="active">Ativas ({activeCount})</TabsTrigger>
+                <TabsTrigger value="hidden" className="text-amber-600">
+                  Ocultas ({hiddenCount})
+                </TabsTrigger>
                 <TabsTrigger value="blocked" className="text-destructive">
                   Bloqueadas ({blockedCount})
                 </TabsTrigger>
