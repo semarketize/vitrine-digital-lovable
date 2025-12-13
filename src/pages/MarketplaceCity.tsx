@@ -71,11 +71,15 @@ export default function MarketplaceCity() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
-    // Use stores_public view for security - only exposes public-facing fields
+    // Fetch only stores with published marketplace profiles
     const { data: storesData, error: storesError } = await supabase
       .from("stores_public")
-      .select("id, slug, name, description, logo_url, business_segment, city, created_at")
+      .select(`
+        id, slug, name, description, logo_url, business_segment, city, created_at,
+        marketplace_store_profiles!inner(is_published)
+      `)
       .eq("city", cityData.name)
+      .eq("marketplace_store_profiles.is_published", true)
       .order("created_at", { ascending: false });
 
     if (!storesError) {

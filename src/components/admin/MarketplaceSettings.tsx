@@ -7,9 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Upload, Trash2, Plus, GripVertical, Pencil } from "lucide-react";
+import { Upload, Trash2, Plus, GripVertical, Pencil, Globe, ExternalLink } from "lucide-react";
 import { MarketplaceHighlightDialog } from "./MarketplaceHighlightDialog";
 import { compressImage } from "@/lib/imageCompression";
+import { Badge } from "@/components/ui/badge";
 
 interface MarketplaceSettingsProps {
   storeId: string;
@@ -28,6 +29,7 @@ interface MarketplaceProfile {
   show_offers: boolean;
   show_reviews: boolean;
   show_business_hours: boolean;
+  is_published: boolean;
 }
 
 interface Highlight {
@@ -58,6 +60,7 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     show_offers: true,
     show_reviews: true,
     show_business_hours: true,
+    is_published: false,
   });
 
   // Fetch profile
@@ -105,6 +108,7 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
         show_offers: profile.show_offers ?? true,
         show_reviews: profile.show_reviews ?? true,
         show_business_hours: profile.show_business_hours ?? true,
+        is_published: profile.is_published ?? false,
       });
     }
   }, [profile]);
@@ -128,6 +132,7 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     onSuccess: () => {
       toast.success("Configurações salvas!");
       queryClient.invalidateQueries({ queryKey: ["marketplace-profile-admin", storeId] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-profile-overview", storeId] });
     },
     onError: () => {
       toast.error("Erro ao salvar configurações");
@@ -179,6 +184,37 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
 
   return (
     <div className="space-y-6">
+      {/* Publication Status Card */}
+      <Card className={formData.is_published ? "border-green-200 bg-green-50/50 dark:bg-green-950/20" : "border-amber-200 bg-amber-50/50 dark:bg-amber-950/20"}>
+        <CardContent className="p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${formData.is_published ? "bg-green-100 text-green-600" : "bg-amber-100 text-amber-600"}`}>
+                <Globe className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold">Publicar no Marketplace</h3>
+                  {formData.is_published ? (
+                    <Badge className="bg-green-100 text-green-700 border-green-200">Publicado</Badge>
+                  ) : (
+                    <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-200">Não publicado</Badge>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {formData.is_published 
+                    ? "Sua loja está visível no marketplace" 
+                    : "Ative para aparecer no marketplace"}
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={formData.is_published}
+              onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked })}
+            />
+          </div>
+        </CardContent>
+      </Card>
       {/* Banner */}
       <Card>
         <CardHeader>
