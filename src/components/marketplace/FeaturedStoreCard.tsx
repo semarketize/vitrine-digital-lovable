@@ -29,7 +29,7 @@ export function FeaturedStoreCard({
 
   return (
     <Link
-      to={`/${citySlug}/store/${slug}`}
+      to={`/${citySlug}/${slug}`}
       className="group relative block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40"
     >
       {/* Banner Image */}

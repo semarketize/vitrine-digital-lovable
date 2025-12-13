@@ -808,6 +808,7 @@ export type Database = {
           google_maps_url: string | null
           id: string
           instagram_url: string | null
+          is_published: boolean | null
           show_business_hours: boolean | null
           show_coupons: boolean | null
           show_offers: boolean | null
@@ -824,6 +825,7 @@ export type Database = {
           google_maps_url?: string | null
           id?: string
           instagram_url?: string | null
+          is_published?: boolean | null
           show_business_hours?: boolean | null
           show_coupons?: boolean | null
           show_offers?: boolean | null
@@ -840,6 +842,7 @@ export type Database = {
           google_maps_url?: string | null
           id?: string
           instagram_url?: string | null
+          is_published?: boolean | null
           show_business_hours?: boolean | null
           show_coupons?: boolean | null
           show_offers?: boolean | null

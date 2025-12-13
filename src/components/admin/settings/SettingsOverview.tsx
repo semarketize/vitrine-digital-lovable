@@ -96,6 +96,7 @@ interface SettingsOverviewProps {
   zones: any[];
   cityFees: any[];
   banners: any[];
+  marketplaceProfile?: { is_published?: boolean } | null;
   onNavigate: (tab: string) => void;
 }
 
@@ -104,6 +105,7 @@ export const SettingsOverview = ({
   zones,
   cityFees,
   banners,
+  marketplaceProfile,
   onNavigate,
 }: SettingsOverviewProps) => {
   // Calculate status for each section
@@ -139,8 +141,12 @@ export const SettingsOverview = ({
         : "Opcional: configure tracking",
     },
     marketplace: {
-      complete: false, // Will be updated with marketplace profile check
-      summary: "Configure sua página no marketplace",
+      complete: !!marketplaceProfile?.is_published,
+      summary: marketplaceProfile?.is_published 
+        ? "Publicado no marketplace ✓" 
+        : marketplaceProfile 
+          ? "Configurado mas não publicado" 
+          : "Configure sua página no marketplace",
     },
   };
 

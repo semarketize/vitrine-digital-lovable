@@ -143,6 +143,20 @@ const Settings = () => {
     },
   });
 
+  const { data: marketplaceProfile } = useQuery({
+    queryKey: ["marketplace-profile-overview", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_store_profiles")
+        .select("id, is_published")
+        .eq("store_id", store!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Initialize address values when store data loads
   useEffect(() => {
     if (store?.city) setCityValue(store.city);
@@ -668,6 +682,7 @@ const Settings = () => {
           zones={zones || []}
           cityFees={cityFees || []}
           banners={banners || []}
+          marketplaceProfile={marketplaceProfile}
           onNavigate={handleNavigateToSection}
         />
 
