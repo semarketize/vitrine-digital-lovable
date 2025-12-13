@@ -17,6 +17,7 @@ import Marketplace from "./pages/Marketplace";
 const MarketplaceCity = lazy(() => import("./pages/MarketplaceCity"));
 const MarketplaceCategory = lazy(() => import("./pages/MarketplaceCategory"));
 const MarketplaceStore = lazy(() => import("./pages/MarketplaceStore"));
+const MarketplaceBusiness = lazy(() => import("./pages/MarketplaceBusiness"));
 const MarketplaceProduct = lazy(() => import("./pages/MarketplaceProduct"));
 const MarketplacePromotions = lazy(() => import("./pages/MarketplacePromotions"));
 const MarketplaceCoupons = lazy(() => import("./pages/MarketplaceCoupons"));
@@ -108,8 +109,11 @@ const App = () => (
               
               {/* Direct store links (for merchants to share) */}
               <Route path="/store/:slug" element={<Suspense fallback={<LoadingFallback />}><Store /></Suspense>} />
+              <Route path="/vitrine/:slug" element={<Suspense fallback={<LoadingFallback />}><Store /></Suspense>} />
               <Route path="/store/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><ProductDetails /></Suspense>} />
+              <Route path="/vitrine/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><ProductDetails /></Suspense>} />
               <Route path="/store/:slug/about" element={<Suspense fallback={<LoadingFallback />}><AboutStore /></Suspense>} />
+              <Route path="/vitrine/:slug/about" element={<Suspense fallback={<LoadingFallback />}><AboutStore /></Suspense>} />
               
               {/* Admin routes */}
               <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><AdminLayout /></Suspense></ProtectedRoute>}>
@@ -142,6 +146,7 @@ const App = () => (
               <Route path="/:city/cupons" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCoupons /></Suspense>} />
               <Route path="/:city/store/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><MarketplaceProduct /></Suspense>} />
               <Route path="/:city/store/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceStore /></Suspense>} />
+              <Route path="/:city/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceBusiness /></Suspense>} />
               <Route path="/:city" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCity /></Suspense>} />
               <Route path="/" element={<Marketplace />} />
               

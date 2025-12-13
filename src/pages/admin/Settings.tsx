@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Globe } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
+import { MarketplaceSettings } from "@/components/admin/MarketplaceSettings";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -711,6 +712,7 @@ const Settings = () => {
             {activeTab === 'delivery' && 'Entrega'}
             {activeTab === 'appearance' && 'Aparência'}
             {activeTab === 'marketing' && 'Marketing'}
+            {activeTab === 'marketplace' && 'Marketplace'}
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground truncate">
             {activeTab === 'basic' && 'Nome, CNPJ e URL'}
@@ -718,6 +720,7 @@ const Settings = () => {
             {activeTab === 'delivery' && 'Frete e retirada'}
             {activeTab === 'appearance' && 'Logo e cores'}
             {activeTab === 'marketing' && 'GTM e Pixel'}
+            {activeTab === 'marketplace' && 'Página do negócio no marketplace'}
           </p>
         </div>
       </div>
@@ -744,6 +747,10 @@ const Settings = () => {
             <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
               <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Ads
+            </TabsTrigger>
+            <TabsTrigger value="marketplace" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Globe className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Marketplace
             </TabsTrigger>
           </TabsList>
         </div>
@@ -1214,6 +1221,10 @@ const Settings = () => {
               </CardContent>
             </Card>
           </form>
+        </TabsContent>
+
+        <TabsContent value="marketplace">
+          {store?.id && <MarketplaceSettings storeId={store.id} />}
         </TabsContent>
       </Tabs>
 
