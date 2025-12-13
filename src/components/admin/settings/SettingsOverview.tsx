@@ -7,7 +7,8 @@ import {
   CheckCircle2, 
   AlertCircle,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Globe
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ interface SettingsStatus {
   delivery: { complete: boolean; summary: string };
   appearance: { complete: boolean; summary: string };
   marketing: { complete: boolean; summary: string };
+  marketplace: { complete: boolean; summary: string };
 }
 
 interface SettingsSectionCardProps {
@@ -136,6 +138,10 @@ export const SettingsOverview = ({
         ? `${store.google_tag_manager_id ? "GTM ✓" : ""} ${store.facebook_pixel_id ? "Pixel ✓" : ""}`
         : "Opcional: configure tracking",
     },
+    marketplace: {
+      complete: false, // Will be updated with marketplace profile check
+      summary: "Configure sua página no marketplace",
+    },
   };
 
   // Calculate overall progress
@@ -177,6 +183,12 @@ export const SettingsOverview = ({
       title: "Marketing", 
       description: "Google Tag Manager e Facebook Pixel",
       icon: BarChart3 
+    },
+    { 
+      id: "marketplace", 
+      title: "Marketplace", 
+      description: "Banner, destaques e redes sociais",
+      icon: Globe 
     },
   ];
 
