@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { toast } from "sonner";
 import { Upload, Trash2, Plus, GripVertical, Pencil, Globe, ExternalLink } from "lucide-react";
 import { MarketplaceHighlightDialog } from "./MarketplaceHighlightDialog";
+import { MarketplacePreview } from "./MarketplacePreview";
 import { compressImage } from "@/lib/imageCompression";
 import { Badge } from "@/components/ui/badge";
 
@@ -252,6 +253,10 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Preview */}
+      <MarketplacePreview storeId={storeId} />
+
       {/* Banner */}
       <Card>
         <CardHeader>
