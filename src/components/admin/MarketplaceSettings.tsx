@@ -63,6 +63,23 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     is_published: false,
   });
 
+  // Fetch store data to check if city is configured
+  const { data: storeData } = useQuery({
+    queryKey: ["store-city-check", storeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("city, slug")
+        .eq("id", storeId)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const hasCity = Boolean(storeData?.city && storeData.city.trim() !== "");
+
   // Fetch profile
   const { data: profile, isLoading } = useQuery({
     queryKey: ["marketplace-profile-admin", storeId],
@@ -202,15 +219,24 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {formData.is_published 
-                    ? "Sua loja está visível no marketplace" 
-                    : "Ative para aparecer no marketplace"}
+                  {!hasCity 
+                    ? "Configure a cidade da loja em Localização para publicar"
+                    : formData.is_published 
+                      ? "Sua loja está visível no marketplace" 
+                      : "Ative para aparecer no marketplace"}
                 </p>
               </div>
             </div>
             <Switch
               checked={formData.is_published}
-              onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked })}
+              onCheckedChange={(checked) => {
+                if (checked && !hasCity) {
+                  toast.error("Configure a cidade da loja em Configurações → Localização antes de publicar");
+                  return;
+                }
+                setFormData({ ...formData, is_published: checked });
+              }}
+              disabled={!hasCity && !formData.is_published}
             />
           </div>
         </CardContent>
