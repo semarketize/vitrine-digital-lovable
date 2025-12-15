@@ -225,6 +225,17 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
                       ? "Sua loja está visível no marketplace" 
                       : "Ative para aparecer no marketplace"}
                 </p>
+                {formData.is_published && hasCity && storeData?.slug && (
+                  <a
+                    href={`/${storeData.city?.toLowerCase().replace(/\s+/g, '-')}/${storeData.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline mt-1"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Ver minha página no Marketplace
+                  </a>
+                )}
               </div>
             </div>
             <Switch
