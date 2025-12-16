@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Upload, Trash2, Plus, GripVertical, Pencil, Globe, ExternalLink } from "lucide-react";
 import { MarketplaceHighlightDialog } from "./MarketplaceHighlightDialog";
 import { MarketplacePreview } from "./MarketplacePreview";
+import { MarketplaceAnalytics } from "./MarketplaceAnalytics";
 import { compressImage } from "@/lib/imageCompression";
 import { Badge } from "@/components/ui/badge";
 
@@ -253,6 +254,9 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Analytics - only show if published */}
+      {formData.is_published && <MarketplaceAnalytics storeId={storeId} />}
 
       {/* Preview */}
       <MarketplacePreview storeId={storeId} />

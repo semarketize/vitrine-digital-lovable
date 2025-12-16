@@ -1,14 +1,23 @@
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { generateWhatsAppURL } from "@/lib/whatsapp";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 
 interface MarketplaceWhatsAppButtonProps {
   whatsapp: string;
   storeName: string;
+  storeId?: string;
 }
 
-export function MarketplaceWhatsAppButton({ whatsapp, storeName }: MarketplaceWhatsAppButtonProps) {
+export function MarketplaceWhatsAppButton({ whatsapp, storeName, storeId }: MarketplaceWhatsAppButtonProps) {
   const handleClick = () => {
+    if (storeId) {
+      trackMarketplaceEvent({ 
+        storeId, 
+        eventType: 'link_click_whatsapp',
+        eventData: { source: 'floating_button' }
+      });
+    }
     const message = `Olá! Vi ${storeName} no Vitrine Digital e gostaria de saber mais.`;
     window.open(generateWhatsAppURL(whatsapp, message), "_blank");
   };

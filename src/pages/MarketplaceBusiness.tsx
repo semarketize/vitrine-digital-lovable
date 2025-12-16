@@ -15,7 +15,8 @@ import { MarketplaceBusinessReviews } from "@/components/marketplace/business/Ma
 import { MarketplaceWhatsAppButton } from "@/components/marketplace/business/MarketplaceWhatsAppButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 
 export default function MarketplaceBusiness() {
   const { city, slug } = useParams<{ city: string; slug: string }>();
@@ -54,6 +55,20 @@ export default function MarketplaceBusiness() {
     },
     enabled: !!store?.id,
   });
+
+  // Track page view once per session
+  const viewTrackedRef = useRef(false);
+  
+  useEffect(() => {
+    if (store?.id && !viewTrackedRef.current) {
+      viewTrackedRef.current = true;
+      trackMarketplaceEvent({
+        storeId: store.id,
+        eventType: 'marketplace_view',
+        eventData: { citySlug: city, storeSlug: slug }
+      });
+    }
+  }, [store?.id, city, slug]);
 
   // Fetch city data and update context
   useEffect(() => {
@@ -144,6 +159,7 @@ export default function MarketplaceBusiness() {
         <MarketplaceBusinessLinks
           profile={profile}
           whatsapp={store.whatsapp}
+          storeId={store.id}
         />
 
         {/* Horário de funcionamento */}
@@ -162,7 +178,7 @@ export default function MarketplaceBusiness() {
       </main>
 
       {/* WhatsApp Button fixo */}
-      <MarketplaceWhatsAppButton whatsapp={store.whatsapp} storeName={store.name} />
+      <MarketplaceWhatsAppButton whatsapp={store.whatsapp} storeName={store.name} storeId={store.id} />
 
       <BottomNavigation />
     </div>

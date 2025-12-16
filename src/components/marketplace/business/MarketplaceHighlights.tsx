@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { generateWhatsAppURL } from "@/lib/whatsapp";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 
 interface Highlight {
   id: string;
@@ -39,6 +40,17 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
   if (!highlights?.length) return null;
 
   const handleClick = (highlight: Highlight) => {
+    // Track highlight click
+    trackMarketplaceEvent({
+      storeId,
+      eventType: 'highlight_click',
+      eventData: { 
+        highlightId: highlight.id, 
+        title: highlight.title,
+        destinationType: highlight.destination_type 
+      }
+    });
+
     switch (highlight.destination_type) {
       case "whatsapp":
         const message = highlight.destination_message || "Olá! Vi seu destaque no marketplace.";
