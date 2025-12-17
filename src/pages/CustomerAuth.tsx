@@ -37,6 +37,25 @@ const CustomerAuth = () => {
   const [signupPhone, setSignupPhone] = useState(searchParams.get("phone") || "");
   const [signupPassword, setSignupPassword] = useState("");
 
+  // Get redirect URL - prioritize: redirect param > selected city > home
+  const getRedirectUrl = () => {
+    const redirectParam = searchParams.get("redirect");
+    if (redirectParam) return redirectParam;
+    
+    // Check for selected city in localStorage
+    const savedCity = localStorage.getItem("selectedCity");
+    if (savedCity) {
+      try {
+        const { slug } = JSON.parse(savedCity);
+        if (slug) return `/${slug}`;
+      } catch (e) {
+        // Invalid JSON, ignore
+      }
+    }
+    
+    return "/";
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -83,7 +102,7 @@ const CustomerAuth = () => {
       }
 
       toast.success("Login realizado com sucesso!");
-      navigate("/minha-conta");
+      navigate(getRedirectUrl());
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         toast.error(error.errors[0].message);
@@ -149,7 +168,7 @@ const CustomerAuth = () => {
       }
 
       toast.success("Conta criada com sucesso!");
-      navigate("/minha-conta");
+      navigate(getRedirectUrl());
     } catch (error: any) {
       if (error instanceof z.ZodError) {
         toast.error(error.errors[0].message);
