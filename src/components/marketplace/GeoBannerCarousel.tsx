@@ -6,6 +6,7 @@ import { useState, useCallback, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 
 interface GeoBannerCarouselProps {
   citySlug?: string;
@@ -24,6 +25,7 @@ interface Banner {
 }
 
 export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProps) {
+  const { requireAuth } = useMarketplaceAuth();
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [
     Autoplay({ delay: 5000, stopOnInteraction: false }),
   ]);
@@ -104,6 +106,14 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
     return null;
   }
 
+  const handleBannerClick = (banner: Banner) => {
+    if (banner.link_url) {
+      requireAuth(() => {
+        window.open(banner.link_url!, "_blank", "noopener,noreferrer");
+      });
+    }
+  };
+
   const BannerImage = ({ banner }: { banner: Banner }) => {
     const image = (
       <img
@@ -116,14 +126,12 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
     if (banner.link_url) {
       return (
-        <a
-          href={banner.link_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block"
+        <button
+          onClick={() => handleBannerClick(banner)}
+          className="block w-full cursor-pointer"
         >
           {image}
-        </a>
+        </button>
       );
     }
 

@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Ticket, ChevronRight, Store, Percent, BadgeDollarSign } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
+import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 
 interface CouponWithStore {
   id: string;
@@ -30,6 +31,7 @@ interface CouponCarouselProps {
 
 export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarouselProps) {
   const navigate = useNavigate();
+  const { requireAuth } = useMarketplaceAuth();
 
   const { data: coupons, isLoading } = useQuery({
     queryKey: ["marketplace-coupons", cityName],
@@ -91,6 +93,18 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
     return code.slice(0, 4) + "••••";
   };
 
+  const handleCouponClick = (storeSlug: string) => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/store/${storeSlug}`);
+    });
+  };
+
+  const handleViewMore = () => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/cupons`);
+    });
+  };
+
   return (
     <section className="space-y-4">
       {/* Section Header */}
@@ -108,7 +122,7 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
           variant="ghost"
           size="sm"
           className="text-primary gap-1"
-          onClick={() => navigate(`/${citySlug}/cupons`)}
+          onClick={handleViewMore}
         >
           Ver mais
           <ChevronRight className="h-4 w-4" />
@@ -121,10 +135,10 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {coupons.map((coupon) => (
-          <Link
+          <button
             key={coupon.id}
-            to={`/${citySlug}/store/${coupon.store.slug}`}
-            className="group min-w-[240px] sm:min-w-[280px] lg:min-w-[320px] flex-shrink-0 bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/30 dark:to-violet-950/30 rounded-xl p-3 sm:p-4 border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+            onClick={() => handleCouponClick(coupon.store.slug)}
+            className="group min-w-[240px] sm:min-w-[280px] lg:min-w-[320px] flex-shrink-0 bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/30 dark:to-violet-950/30 rounded-xl p-3 sm:p-4 border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 text-left"
           >
             <div className="flex items-start gap-3">
               {/* Store Logo */}
@@ -176,7 +190,7 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
                 </div>
               </div>
             </div>
-          </Link>
+          </button>
         ))}
       </div>
     </section>

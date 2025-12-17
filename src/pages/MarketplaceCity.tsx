@@ -12,6 +12,8 @@ import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSe
 import { OtherStoresSection } from "@/components/marketplace/OtherStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
+import { LoginPromptModal } from "@/components/marketplace/LoginPromptModal";
 
 // Lazy load GlobalPopup
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
@@ -35,7 +37,7 @@ interface City {
   stores_count: number;
 }
 
-export default function MarketplaceCity() {
+function MarketplaceCityContent() {
   const { city: citySlug } = useParams<{ city: string }>();
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
@@ -235,6 +237,17 @@ export default function MarketplaceCity() {
       <Suspense fallback={null}>
         <GlobalPopup position="marketplace" />
       </Suspense>
+
+      {/* Login Prompt Modal */}
+      <LoginPromptModal />
     </>
+  );
+}
+
+export default function MarketplaceCity() {
+  return (
+    <MarketplaceAuthProvider>
+      <MarketplaceCityContent />
+    </MarketplaceAuthProvider>
   );
 }
