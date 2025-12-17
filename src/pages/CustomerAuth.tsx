@@ -36,6 +36,9 @@ const CustomerAuth = () => {
   const [signupEmail, setSignupEmail] = useState(searchParams.get("email") || "");
   const [signupPhone, setSignupPhone] = useState(searchParams.get("phone") || "");
   const [signupPassword, setSignupPassword] = useState("");
+  
+  // Tab state - respect URL param
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "login");
 
   // Get redirect URL - prioritize: redirect param > selected city > home
   const getRedirectUrl = () => {
@@ -203,7 +206,7 @@ const CustomerAuth = () => {
           </div>
 
           {/* Tabs */}
-          <Tabs defaultValue="login" className="w-full">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Entrar</TabsTrigger>
               <TabsTrigger value="signup">Cadastrar</TabsTrigger>

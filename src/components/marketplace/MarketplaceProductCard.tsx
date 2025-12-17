@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Store, Tag, Percent } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
+import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 
 interface MarketplaceProductCardProps {
   productId: string;
@@ -32,15 +33,24 @@ export function MarketplaceProductCard({
   categoryName,
   isNew,
 }: MarketplaceProductCardProps) {
+  const navigate = useNavigate();
+  const { requireAuth } = useMarketplaceAuth();
+  
   const hasDiscount = discountActive && originalPrice && originalPrice > currentPrice;
   const discountPercent = hasDiscount
     ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
     : 0;
 
+  const handleClick = () => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/store/${storeSlug}?product=${productId}`);
+    });
+  };
+
   return (
-    <Link
-      to={`/${citySlug}/store/${storeSlug}?product=${productId}`}
-      className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40"
+    <div
+      onClick={handleClick}
+      className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40 cursor-pointer"
     >
       {/* Product Image */}
       <div className="relative aspect-[4/3] bg-muted overflow-hidden">
@@ -116,6 +126,6 @@ export function MarketplaceProductCard({
           </span>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

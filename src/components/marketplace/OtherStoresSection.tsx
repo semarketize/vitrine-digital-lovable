@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Store as StoreIcon, ChevronDown, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Store as StoreIcon, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 
 interface Store {
   id: string;
@@ -26,10 +26,18 @@ export function OtherStoresSection({
   cityName,
   initialCount = 8,
 }: OtherStoresSectionProps) {
+  const navigate = useNavigate();
+  const { requireAuth } = useMarketplaceAuth();
   const [showAll, setShowAll] = useState(false);
   
   const displayedStores = showAll ? stores : stores.slice(0, initialCount);
   const hasMore = stores.length > initialCount;
+
+  const handleStoreClick = (storeSlug: string) => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/store/${storeSlug}`);
+    });
+  };
 
   if (stores.length === 0) {
     return (
@@ -69,10 +77,10 @@ export function OtherStoresSection({
       {/* Compact Store Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {displayedStores.map((store) => (
-          <Link
+          <button
             key={store.id}
-            to={`/${citySlug}/store/${store.slug}`}
-            className="group flex items-center gap-3 p-3 bg-card rounded-xl border border-border/40 hover:shadow-md hover:border-primary/30 transition-all duration-200"
+            onClick={() => handleStoreClick(store.slug)}
+            className="group flex items-center gap-3 p-3 bg-card rounded-xl border border-border/40 hover:shadow-md hover:border-primary/30 transition-all duration-200 text-left"
           >
             {/* Logo */}
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-muted overflow-hidden border border-border/50">
@@ -101,7 +109,7 @@ export function OtherStoresSection({
                 </p>
               )}
             </div>
-          </Link>
+          </button>
         ))}
       </div>
 

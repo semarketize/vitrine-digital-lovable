@@ -1,6 +1,7 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Store, Star, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 
 interface FeaturedStoreCardProps {
   slug: string;
@@ -25,12 +26,20 @@ export function FeaturedStoreCard({
   citySlug,
   rating,
 }: FeaturedStoreCardProps) {
+  const navigate = useNavigate();
+  const { requireAuth } = useMarketplaceAuth();
   const displayRating = rating || (4 + Math.random()).toFixed(1);
 
+  const handleClick = () => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/${slug}`);
+    });
+  };
+
   return (
-    <Link
-      to={`/${citySlug}/${slug}`}
-      className="group relative block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40"
+    <div
+      onClick={handleClick}
+      className="group relative block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40 cursor-pointer"
     >
       {/* Banner Image */}
       <div className="relative aspect-[16/9] bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
@@ -108,6 +117,6 @@ export function FeaturedStoreCard({
           <span>{city}</span>
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
