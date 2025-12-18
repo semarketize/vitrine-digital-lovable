@@ -13,6 +13,8 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   city: string;
+  store_rating_average: number | null;
+  store_rating_count: number | null;
 }
 
 interface StoreBanner {
@@ -108,6 +110,8 @@ export function FeaturedStoresSection({
             business_segment={store.business_segment || undefined}
             city={store.city}
             citySlug={citySlug}
+            rating={store.store_rating_average}
+            ratingCount={store.store_rating_count}
           />
         ))}
       </div>

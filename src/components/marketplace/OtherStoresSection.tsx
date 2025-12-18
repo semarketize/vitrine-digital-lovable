@@ -11,6 +11,8 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   city: string;
+  store_rating_average?: number | null;
+  store_rating_count?: number | null;
 }
 
 interface OtherStoresSectionProps {
