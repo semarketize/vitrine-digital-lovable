@@ -12,7 +12,8 @@ interface FeaturedStoreCardProps {
   business_segment?: string;
   city: string;
   citySlug: string;
-  rating?: number;
+  rating?: number | null;
+  ratingCount?: number | null;
 }
 
 export function FeaturedStoreCard({
@@ -25,10 +26,13 @@ export function FeaturedStoreCard({
   city,
   citySlug,
   rating,
+  ratingCount,
 }: FeaturedStoreCardProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
-  const displayRating = rating || (4 + Math.random()).toFixed(1);
+  
+  // Only show rating if store has real reviews
+  const hasRating = rating !== null && rating !== undefined && ratingCount && ratingCount > 0;
 
   const handleClick = () => {
     requireAuth(() => {
@@ -96,13 +100,15 @@ export function FeaturedStoreCard({
           </div>
         </div>
 
-        {/* Rating - top right */}
-        <div className="absolute top-3 right-3">
-          <Badge variant="secondary" className="bg-background/95 backdrop-blur-sm text-xs shadow-lg rounded-lg px-2">
-            <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
-            {displayRating}
-          </Badge>
-        </div>
+        {/* Rating - top right - only show if store has reviews */}
+        {hasRating && (
+          <div className="absolute top-3 right-3">
+            <Badge variant="secondary" className="bg-primary text-primary-foreground text-xs shadow-lg rounded-lg px-2.5 py-1">
+              <Star className="h-3.5 w-3.5 mr-1 fill-current" />
+              {rating?.toFixed(1)}
+            </Badge>
+          </div>
+        )}
       </div>
 
       {/* Store Info - Compact footer */}

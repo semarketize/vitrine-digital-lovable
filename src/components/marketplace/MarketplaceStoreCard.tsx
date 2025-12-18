@@ -11,7 +11,8 @@ interface MarketplaceStoreCardProps {
   city: string;
   citySlug: string;
   isNew?: boolean;
-  rating?: number;
+  rating?: number | null;
+  ratingCount?: number | null;
 }
 
 // Segment colors mapping
@@ -35,9 +36,10 @@ export function MarketplaceStoreCard({
   citySlug,
   isNew = false,
   rating,
+  ratingCount,
 }: MarketplaceStoreCardProps) {
-  // Simulated rating for demo (4.0 - 5.0)
-  const displayRating = rating || (4 + Math.random()).toFixed(1);
+  // Only show rating if store has real reviews
+  const hasRating = rating !== null && rating !== undefined && ratingCount && ratingCount > 0;
   const segmentColor = business_segment 
     ? (segmentColors[business_segment] || segmentColors.default)
     : segmentColors.default;
@@ -75,13 +77,15 @@ export function MarketplaceStoreCard({
           )}
         </div>
 
-        {/* Rating Badge */}
-        <div className="absolute top-2.5 right-2.5">
-          <Badge variant="secondary" className="bg-background/95 backdrop-blur-sm text-xs shadow-lg rounded-lg px-2">
-            <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
-            {displayRating}
-          </Badge>
-        </div>
+        {/* Rating Badge - only show if store has reviews */}
+        {hasRating && (
+          <div className="absolute top-2.5 right-2.5">
+            <Badge variant="secondary" className="bg-primary text-primary-foreground text-xs shadow-lg rounded-lg px-2.5 py-1">
+              <Star className="h-3 w-3 mr-1 fill-current" />
+              {rating?.toFixed(1)}
+            </Badge>
+          </div>
+        )}
       </div>
 
       {/* Store Info */}

@@ -1790,6 +1790,8 @@ export type Database = {
           secondary_color: string | null
           slug: string | null
           state: string | null
+          store_rating_average: number | null
+          store_rating_count: number | null
           updated_at: string | null
         }
         Insert: {
@@ -1813,6 +1815,8 @@ export type Database = {
           secondary_color?: string | null
           slug?: string | null
           state?: string | null
+          store_rating_average?: number | null
+          store_rating_count?: number | null
           updated_at?: string | null
         }
         Update: {
@@ -1836,6 +1840,8 @@ export type Database = {
           secondary_color?: string | null
           slug?: string | null
           state?: string | null
+          store_rating_average?: number | null
+          store_rating_count?: number | null
           updated_at?: string | null
         }
         Relationships: []

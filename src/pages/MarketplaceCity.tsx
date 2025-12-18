@@ -27,6 +27,8 @@ interface Store {
   business_segment: string | null;
   city: string;
   created_at: string | null;
+  store_rating_average: number | null;
+  store_rating_count: number | null;
 }
 
 interface City {
@@ -78,6 +80,7 @@ function MarketplaceCityContent() {
       .from("stores_public")
       .select(`
         id, slug, name, description, logo_url, business_segment, city, created_at,
+        store_rating_average, store_rating_count,
         marketplace_store_profiles!inner(is_published)
       `)
       .eq("city", cityData.name)
