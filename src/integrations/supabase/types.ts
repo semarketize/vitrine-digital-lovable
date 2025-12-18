@@ -26,7 +26,7 @@ export type Database = {
           id: string
           order_id: string | null
           recovered_at: string | null
-          session_id: string | null
+          session_id: string
           store_id: string
           updated_at: string | null
         }
@@ -41,7 +41,7 @@ export type Database = {
           id?: string
           order_id?: string | null
           recovered_at?: string | null
-          session_id?: string | null
+          session_id: string
           store_id: string
           updated_at?: string | null
         }
@@ -56,7 +56,7 @@ export type Database = {
           id?: string
           order_id?: string | null
           recovered_at?: string | null
-          session_id?: string | null
+          session_id?: string
           store_id?: string
           updated_at?: string | null
         }
@@ -1848,6 +1848,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_old_abandoned_carts: { Args: never; Returns: number }
       create_order: {
         Args: {
           p_coupon_code: string
