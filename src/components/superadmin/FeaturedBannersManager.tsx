@@ -1,0 +1,511 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Plus, Trash2, Edit, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2, Image as ImageIcon } from "lucide-react";
+import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
+
+interface FeaturedBanner {
+  id: string;
+  title: string;
+  image_url: string;
+  link_url: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  has_date_range: boolean;
+  is_active: boolean;
+  display_order: number;
+  created_at: string;
+}
+
+export default function FeaturedBannersManager() {
+  const queryClient = useQueryClient();
+  const [selectedBanner, setSelectedBanner] = useState<Partial<FeaturedBanner> | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerFilePreview, setBannerFilePreview] = useState<string | null>(null);
+  const [bannerValidation, setBannerValidation] = useState<ImageValidationResult | null>(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [hasDateRange, setHasDateRange] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    link_url: "",
+    display_order: 0,
+    is_active: true,
+    start_date: "",
+    end_date: "",
+  });
+
+  // Fetch banners
+  const { data: banners, isLoading } = useQuery({
+    queryKey: ["superadmin-featured-banners"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_featured_banners")
+        .select("*")
+        .order("display_order", { ascending: true });
+      if (error) throw error;
+      return data as FeaturedBanner[];
+    },
+  });
+
+  // Reset form when banner changes
+  useEffect(() => {
+    if (selectedBanner) {
+      setFormData({
+        title: selectedBanner.title || "",
+        link_url: selectedBanner.link_url || "",
+        display_order: selectedBanner.display_order || 0,
+        is_active: selectedBanner.is_active ?? true,
+        start_date: selectedBanner.start_date ? new Date(selectedBanner.start_date).toISOString().slice(0, 16) : "",
+        end_date: selectedBanner.end_date ? new Date(selectedBanner.end_date).toISOString().slice(0, 16) : "",
+      });
+      setHasDateRange(selectedBanner.has_date_range || false);
+      setBannerFilePreview(selectedBanner.image_url || null);
+    } else {
+      setFormData({
+        title: "",
+        link_url: "",
+        display_order: (banners?.length || 0) + 1,
+        is_active: true,
+        start_date: "",
+        end_date: "",
+      });
+      setHasDateRange(false);
+      setBannerFile(null);
+      setBannerFilePreview(null);
+      setBannerValidation(null);
+    }
+  }, [selectedBanner, banners?.length]);
+
+  // Handle file preview
+  useEffect(() => {
+    if (bannerFile) {
+      const url = URL.createObjectURL(bannerFile);
+      setBannerFilePreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+  }, [bannerFile]);
+
+  // Handle file selection with compression
+  const handleFileChange = async (file: File | null) => {
+    if (!file) {
+      setBannerFile(null);
+      setBannerValidation(null);
+      return;
+    }
+
+    setIsCompressing(true);
+    const toastId = toast.loading("Otimizando imagem...");
+
+    try {
+      const compressionResult = await compressImage(file, "banner");
+      setBannerFile(compressionResult.file);
+
+      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.marketingBannerMarketplace);
+      setBannerValidation(result);
+
+      toast.dismiss(toastId);
+
+      if (compressionResult.savings > 0) {
+        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+      }
+
+      if (result.severity === "error") {
+        toast.error(result.message);
+      } else if (result.severity === "warning") {
+        toast.warning(result.message);
+      }
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem");
+      console.error(error);
+    } finally {
+      setIsCompressing(false);
+    }
+  };
+
+  // Upload image
+  const uploadImage = async (file: File) => {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `featured-${Date.now()}-${Math.random()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("marketing-assets")
+      .upload(fileName, file);
+
+    if (uploadError) throw uploadError;
+
+    const { data: { publicUrl } } = supabase.storage
+      .from("marketing-assets")
+      .getPublicUrl(fileName);
+
+    return publicUrl;
+  };
+
+  // Save mutation
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      let imageUrl = selectedBanner?.image_url;
+
+      if (bannerFile) {
+        imageUrl = await uploadImage(bannerFile);
+      }
+
+      if (!imageUrl) {
+        throw new Error("Imagem é obrigatória");
+      }
+
+      const bannerData = {
+        title: formData.title,
+        image_url: imageUrl,
+        link_url: formData.link_url || null,
+        display_order: formData.display_order,
+        is_active: formData.is_active,
+        has_date_range: hasDateRange,
+        start_date: hasDateRange && formData.start_date ? new Date(formData.start_date).toISOString() : null,
+        end_date: hasDateRange && formData.end_date ? new Date(formData.end_date).toISOString() : null,
+      };
+
+      if (selectedBanner?.id) {
+        const { error } = await supabase
+          .from("marketplace_featured_banners")
+          .update(bannerData)
+          .eq("id", selectedBanner.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("marketplace_featured_banners")
+          .insert(bannerData);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["superadmin-featured-banners"] });
+      toast.success("Banner salvo com sucesso!");
+      setSelectedBanner(null);
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Erro ao salvar banner");
+      console.error(error);
+    },
+  });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("marketplace_featured_banners")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["superadmin-featured-banners"] });
+      toast.success("Banner excluído!");
+    },
+    onError: () => {
+      toast.error("Erro ao excluir banner");
+    },
+  });
+
+  const getStatusBadge = (banner: FeaturedBanner) => {
+    if (!banner.is_active) {
+      return <Badge variant="secondary">Inativo</Badge>;
+    }
+    if (banner.has_date_range) {
+      const now = new Date();
+      const start = banner.start_date ? new Date(banner.start_date) : null;
+      const end = banner.end_date ? new Date(banner.end_date) : null;
+      
+      if (start && now < start) {
+        return <Badge variant="outline" className="text-yellow-600">Agendado</Badge>;
+      }
+      if (end && now > end) {
+        return <Badge variant="secondary">Expirado</Badge>;
+      }
+    }
+    return <Badge variant="default" className="bg-green-600">Ativo</Badge>;
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Dialog open={!!selectedBanner} onOpenChange={(open) => !open && setSelectedBanner(null)}>
+          <DialogTrigger asChild>
+            <Button onClick={() => setSelectedBanner({})}>
+              <Plus className="mr-2 h-4 w-4" />
+              Novo Banner
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{selectedBanner?.id ? "Editar" : "Novo"} Banner em Destaque</DialogTitle>
+            </DialogHeader>
+            
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveMutation.mutate();
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <Label htmlFor="title">Título *</Label>
+                <Input
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  required
+                  placeholder="Ex: Black Friday, Promoção de Natal..."
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="link_url">Link do Banner (opcional)</Label>
+                <Input
+                  id="link_url"
+                  type="url"
+                  value={formData.link_url}
+                  onChange={(e) => setFormData(prev => ({ ...prev, link_url: e.target.value }))}
+                  placeholder="https://..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Imagem do Banner *</Label>
+                <p className="text-xs text-muted-foreground">
+                  {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)}
+                </p>
+                
+                {bannerFilePreview ? (
+                  <div className="space-y-2">
+                    <div className="relative inline-block">
+                      <img
+                        src={bannerFilePreview}
+                        alt="Preview"
+                        className="h-32 rounded-lg border object-cover"
+                      />
+                    </div>
+                    {bannerValidation && (
+                      <Alert variant={bannerValidation.severity === "error" ? "destructive" : "default"} className="py-2">
+                        {bannerValidation.severity === "error" ? (
+                          <AlertTriangle className="h-4 w-4" />
+                        ) : bannerValidation.severity === "warning" ? (
+                          <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 text-green-500" />
+                        )}
+                        <AlertDescription className="text-xs">
+                          {bannerValidation.message}
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isCompressing}
+                        onClick={() => document.getElementById("banner-image-input")?.click()}
+                      >
+                        {isCompressing ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+                        Trocar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => {
+                          setBannerFile(null);
+                          setBannerFilePreview(null);
+                          setBannerValidation(null);
+                        }}
+                      >
+                        <X className="h-3 w-3 mr-1" />
+                        Remover
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                    onClick={() => document.getElementById("banner-image-input")?.click()}
+                  >
+                    {isCompressing ? (
+                      <Loader2 className="h-8 w-8 mx-auto text-muted-foreground animate-spin" />
+                    ) : (
+                      <ImageIcon className="h-8 w-8 mx-auto text-muted-foreground" />
+                    )}
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Clique para selecionar uma imagem
+                    </p>
+                  </div>
+                )}
+                <input
+                  id="banner-image-input"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="display_order">Ordem de exibição</Label>
+                  <Input
+                    id="display_order"
+                    type="number"
+                    min={0}
+                    value={formData.display_order}
+                    onChange={(e) => setFormData(prev => ({ ...prev, display_order: Number(e.target.value) }))}
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-6">
+                  <Switch
+                    id="is_active"
+                    checked={formData.is_active}
+                    onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+                  />
+                  <Label htmlFor="is_active">Ativo</Label>
+                </div>
+              </div>
+
+              {/* Date range toggle */}
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="has_date_range"
+                  checked={hasDateRange}
+                  onCheckedChange={setHasDateRange}
+                />
+                <Label htmlFor="has_date_range" className="flex items-center gap-1">
+                  <Calendar className="h-4 w-4" />
+                  Definir período de exibição
+                </Label>
+              </div>
+
+              {hasDateRange && (
+                <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
+                  <div>
+                    <Label htmlFor="start_date">Data início</Label>
+                    <Input
+                      id="start_date"
+                      type="datetime-local"
+                      value={formData.start_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="end_date">Data fim</Label>
+                    <Input
+                      id="end_date"
+                      type="datetime-local"
+                      value={formData.end_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, end_date: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSelectedBanner(null)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={saveMutation.isPending || isCompressing || (!bannerFile && !selectedBanner?.image_url)}
+                >
+                  {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Salvar
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Banners list */}
+      <div className="grid gap-4">
+        {isLoading ? (
+          <Card>
+            <CardContent className="p-6 text-center text-muted-foreground">
+              Carregando...
+            </CardContent>
+          </Card>
+        ) : banners?.length === 0 ? (
+          <Card>
+            <CardContent className="p-6 text-center text-muted-foreground">
+              Nenhum banner em destaque cadastrado
+            </CardContent>
+          </Card>
+        ) : (
+          banners?.map((banner) => (
+            <Card key={banner.id}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-4">
+                  <img
+                    src={banner.image_url}
+                    alt={banner.title}
+                    className="h-20 w-36 object-cover rounded-lg border"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-medium truncate">{banner.title}</h3>
+                      {getStatusBadge(banner)}
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {banner.link_url || "Sem link"}
+                    </p>
+                    {banner.has_date_range && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                        <Calendar className="h-3 w-3" />
+                        {banner.start_date && new Date(banner.start_date).toLocaleDateString("pt-BR")}
+                        {" - "}
+                        {banner.end_date && new Date(banner.end_date).toLocaleDateString("pt-BR")}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">#{banner.display_order}</Badge>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setSelectedBanner(banner)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => {
+                        if (confirm("Excluir este banner?")) {
+                          deleteMutation.mutate(banner.id);
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

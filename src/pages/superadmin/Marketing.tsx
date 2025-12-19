@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import NotificationsManager from "@/components/superadmin/NotificationsManager";
+import FeaturedBannersManager from "@/components/superadmin/FeaturedBannersManager";
 
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
@@ -572,6 +573,7 @@ export default function SuperAdminMarketing() {
       <Tabs defaultValue="banners" className="space-y-4">
         <TabsList>
           <TabsTrigger value="banners">Banners</TabsTrigger>
+          <TabsTrigger value="featured">Em Destaque</TabsTrigger>
           <TabsTrigger value="popups">Pop-ups</TabsTrigger>
           <TabsTrigger value="notifications">Notificações</TabsTrigger>
         </TabsList>
@@ -1060,6 +1062,22 @@ export default function SuperAdminMarketing() {
               );
             })}
           </div>
+        </TabsContent>
+
+        {/* Featured Banners Tab */}
+        <TabsContent value="featured" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Banners em Destaque</CardTitle>
+              <CardDescription>
+                Carrossel de banners horizontais exibidos na seção "Em Destaque" do marketplace, acima das ofertas do dia.
+                No desktop mostra 3 banners, no mobile mostra 1 + início do próximo.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FeaturedBannersManager />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Popups Tab */}
