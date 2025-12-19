@@ -8,6 +8,7 @@ import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { GeoBannerCarousel } from "@/components/marketplace/GeoBannerCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { CouponCarousel } from "@/components/marketplace/CouponCarousel";
+import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBannersCarousel";
 import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSection";
 import { OtherStoresSection } from "@/components/marketplace/OtherStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -188,6 +189,9 @@ function MarketplaceCityContent() {
           citySlug={citySlug} 
           cityState={city?.state || undefined}
         />
+
+        {/* Featured Banners Carousel - "Em Destaque" */}
+        <FeaturedBannersCarousel />
 
         {/* Promo Section - "Ofertas do Dia" */}
         {city && (
