@@ -43,7 +43,7 @@ export function MarketplaceProductCard({
 
   const handleClick = () => {
     requireAuth(() => {
-      navigate(`/${citySlug}/store/${storeSlug}?product=${productId}`);
+      navigate(`/${citySlug}/${storeSlug}`);
     });
   };
 

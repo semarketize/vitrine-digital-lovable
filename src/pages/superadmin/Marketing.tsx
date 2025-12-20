@@ -21,6 +21,7 @@ import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageVali
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import NotificationsManager from "@/components/superadmin/NotificationsManager";
 import FeaturedBannersManager from "@/components/superadmin/FeaturedBannersManager";
+import FeaturedStoresManager from "@/components/superadmin/FeaturedStoresManager";
 
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
@@ -574,6 +575,7 @@ export default function SuperAdminMarketing() {
         <TabsList>
           <TabsTrigger value="banners">Banners</TabsTrigger>
           <TabsTrigger value="featured">Em Destaque</TabsTrigger>
+          <TabsTrigger value="featured-stores">Vitrines Famosas</TabsTrigger>
           <TabsTrigger value="popups">Pop-ups</TabsTrigger>
           <TabsTrigger value="notifications">Notificações</TabsTrigger>
         </TabsList>
@@ -1624,6 +1626,11 @@ export default function SuperAdminMarketing() {
               );
             })}
           </div>
+        </TabsContent>
+
+        {/* Featured Stores Tab */}
+        <TabsContent value="featured-stores" className="space-y-4">
+          <FeaturedStoresManager />
         </TabsContent>
 
         {/* Notifications Tab */}

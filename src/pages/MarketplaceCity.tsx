@@ -10,6 +10,7 @@ import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { CouponCarousel } from "@/components/marketplace/CouponCarousel";
 import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBannersCarousel";
 import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSection";
+import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
 import { OtherStoresSection } from "@/components/marketplace/OtherStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -111,15 +112,6 @@ function MarketplaceCityContent() {
     navigate(`/${citySlug}/categoria/${categorySlug}`);
   };
 
-  // Separate featured stores (first 4) and other stores (rest)
-  const featuredStores = useMemo(() => {
-    return stores.slice(0, 4);
-  }, [stores]);
-
-  const otherStores = useMemo(() => {
-    return stores.slice(4);
-  }, [stores]);
-
   if (notFound) {
     return <Navigate to="/" replace />;
   }
@@ -193,7 +185,25 @@ function MarketplaceCityContent() {
         {/* Featured Banners Carousel - "Em Destaque" */}
         <FeaturedBannersCarousel />
 
-        {/* Promo Section - "Ofertas do Dia" */}
+        {/* Featured Stores - "Vitrines Famosas" (curated by super admin) */}
+        {city && (
+          <FeaturedStoresSection
+            cityName={city.name}
+            citySlug={citySlug || ""}
+            maxItems={6}
+          />
+        )}
+
+        {/* New Stores Section - "Novas Vitrines na sua Cidade" */}
+        {city && stores.length > 0 && (
+          <NewStoresSection
+            stores={stores}
+            citySlug={citySlug || ""}
+            cityName={city.name}
+          />
+        )}
+
+        {/* Promo Section - "Ofertas Especiais" */}
         {city && (
           <PromoSection 
             cityName={city.name} 
@@ -202,7 +212,7 @@ function MarketplaceCityContent() {
           />
         )}
 
-        {/* Coupon Carousel - NEW */}
+        {/* Coupon Carousel */}
         {city && (
           <CouponCarousel
             cityName={city.name}
@@ -211,28 +221,18 @@ function MarketplaceCityContent() {
           />
         )}
 
-        {/* Featured Stores - "Vitrines Famosas" */}
-        {city && featuredStores.length > 0 && (
-          <FeaturedStoresSection
-            cityName={city.name}
-            citySlug={citySlug || ""}
-            stores={featuredStores}
-            maxItems={4}
-          />
-        )}
-
         {/* Divider */}
-        {otherStores.length > 0 && (
+        {stores.length > 0 && (
           <div className="border-t border-border/50" />
         )}
 
-        {/* Other Stores - "Outras Vitrines" */}
+        {/* Other Stores - "Outras Vitrines" (all stores with round logo layout) */}
         {city && (
           <OtherStoresSection
-            stores={otherStores}
+            stores={stores}
             citySlug={citySlug || ""}
             cityName={city.name}
-            initialCount={8}
+            initialCount={14}
           />
         )}
       </main>
