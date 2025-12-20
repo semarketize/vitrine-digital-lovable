@@ -447,6 +447,57 @@ export type Database = {
           },
         ]
       }
+      featured_stores: {
+        Row: {
+          created_at: string | null
+          display_order: number | null
+          end_date: string | null
+          has_date_range: boolean | null
+          id: string
+          is_active: boolean | null
+          start_date: string | null
+          store_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          display_order?: number | null
+          end_date?: string | null
+          has_date_range?: boolean | null
+          id?: string
+          is_active?: boolean | null
+          start_date?: string | null
+          store_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          display_order?: number | null
+          end_date?: string | null
+          has_date_range?: boolean | null
+          id?: string
+          is_active?: boolean | null
+          start_date?: string | null
+          store_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "featured_stores_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "featured_stores_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketing_banners: {
         Row: {
           admin_image_url: string | null

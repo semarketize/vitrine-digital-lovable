@@ -17,29 +17,73 @@ interface Store {
   store_rating_count: number | null;
 }
 
-interface StoreBanner {
-  store_id: string;
-  image_url: string;
-}
-
 interface FeaturedStoresSectionProps {
   cityName: string;
   citySlug: string;
-  stores: Store[];
   maxItems?: number;
   onViewAll?: () => void;
 }
 
+// Calculate popularity score for smart ordering
+const calculatePopularityScore = (store: Store) => {
+  const rating = store.store_rating_average || 0;
+  const ratingCount = store.store_rating_count || 0;
+  // Score = (rating * weight) + (log of review count * weight)
+  return (rating * 2) + (Math.log(ratingCount + 1) * 1.5);
+};
+
 export function FeaturedStoresSection({ 
   cityName, 
   citySlug, 
-  stores,
-  maxItems = 4,
+  maxItems = 6,
   onViewAll,
 }: FeaturedStoresSectionProps) {
-  const storeIds = stores.slice(0, maxItems).map(s => s.id);
+  
+  // Fetch featured stores from curated table
+  const { data: featuredStoresData, isLoading } = useQuery({
+    queryKey: ["featured-stores-marketplace", cityName],
+    queryFn: async () => {
+      // First get featured store IDs that are active
+      const { data: featuredData, error: featuredError } = await supabase
+        .from("featured_stores")
+        .select(`
+          store_id,
+          display_order,
+          stores!inner (
+            id, slug, name, description, logo_url, business_segment, city,
+            store_rating_average, store_rating_count,
+            marketplace_store_profiles!inner(is_published)
+          )
+        `)
+        .eq("is_active", true)
+        .eq("stores.city", cityName)
+        .eq("stores.marketplace_store_profiles.is_published", true)
+        .order("display_order", { ascending: true })
+        .limit(maxItems);
+
+      if (featuredError) {
+        console.error("Error fetching featured stores:", featuredError);
+        return [];
+      }
+
+      return featuredData?.map((f: any) => ({
+        id: f.stores.id,
+        slug: f.stores.slug,
+        name: f.stores.name,
+        description: f.stores.description,
+        logo_url: f.stores.logo_url,
+        business_segment: f.stores.business_segment,
+        city: f.stores.city,
+        store_rating_average: f.stores.store_rating_average,
+        store_rating_count: f.stores.store_rating_count,
+      })) || [];
+    },
+    staleTime: 1000 * 60 * 5,
+  });
 
   // Fetch banners for featured stores
+  const storeIds = featuredStoresData?.map(s => s.id) || [];
+  
   const { data: banners } = useQuery({
     queryKey: ["store-banners", storeIds],
     queryFn: async (): Promise<Map<string, string>> => {
@@ -67,9 +111,16 @@ export function FeaturedStoresSection({
     staleTime: 1000 * 60 * 5,
   });
 
-  const featuredStores = stores.slice(0, maxItems);
+  // Apply smart ordering by popularity
+  const sortedStores = [...(featuredStoresData || [])].sort((a, b) => {
+    return calculatePopularityScore(b) - calculatePopularityScore(a);
+  });
 
-  if (featuredStores.length === 0) return null;
+  if (isLoading) {
+    return <FeaturedStoresSkeleton />;
+  }
+
+  if (sortedStores.length === 0) return null;
 
   return (
     <section className="space-y-4">
@@ -84,7 +135,7 @@ export function FeaturedStoresSection({
             <p className="text-xs sm:text-sm text-muted-foreground">As mais populares da cidade</p>
           </div>
         </div>
-        {onViewAll && stores.length > maxItems && (
+        {onViewAll && sortedStores.length >= maxItems && (
           <Button
             variant="ghost"
             size="sm"
@@ -97,9 +148,9 @@ export function FeaturedStoresSection({
         )}
       </div>
 
-      {/* Featured Stores Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-        {featuredStores.map((store) => (
+      {/* Featured Stores Grid - 3 columns on desktop */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        {sortedStores.map((store) => (
           <FeaturedStoreCard
             key={store.id}
             slug={store.slug}
@@ -130,8 +181,8 @@ export function FeaturedStoresSkeleton() {
           <Skeleton className="h-4 w-32 mt-1" />
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="aspect-[16/9] rounded-2xl" />
         ))}
       </div>

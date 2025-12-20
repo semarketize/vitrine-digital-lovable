@@ -119,11 +119,11 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
           </div>
           <div>
             <h2 className="text-base sm:text-xl font-bold flex items-center gap-1.5">
-              Ofertas do Dia
+              Ofertas Especiais
               <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Os melhores descontos
+              Descontos imperdíveis para você
             </p>
           </div>
         </div>

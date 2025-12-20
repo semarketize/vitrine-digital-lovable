@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store as StoreIcon, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,22 +22,37 @@ interface OtherStoresSectionProps {
   initialCount?: number;
 }
 
+// Calculate popularity score for smart ordering
+const calculatePopularityScore = (store: Store) => {
+  const rating = store.store_rating_average || 0;
+  const ratingCount = store.store_rating_count || 0;
+  // Score = (rating * weight) + (log of review count * weight)
+  return (rating * 2) + (Math.log(ratingCount + 1) * 1.5);
+};
+
 export function OtherStoresSection({ 
   stores, 
   citySlug, 
   cityName,
-  initialCount = 8,
+  initialCount = 14, // 7 per row, 2 rows initially
 }: OtherStoresSectionProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
   const [showAll, setShowAll] = useState(false);
-  
-  const displayedStores = showAll ? stores : stores.slice(0, initialCount);
-  const hasMore = stores.length > initialCount;
+
+  // Apply smart ordering by popularity
+  const sortedStores = useMemo(() => {
+    return [...stores].sort((a, b) => {
+      return calculatePopularityScore(b) - calculatePopularityScore(a);
+    });
+  }, [stores]);
+
+  const displayedStores = showAll ? sortedStores : sortedStores.slice(0, initialCount);
+  const hasMore = sortedStores.length > initialCount;
 
   const handleStoreClick = (storeSlug: string) => {
     requireAuth(() => {
-      navigate(`/${citySlug}/store/${storeSlug}`);
+      navigate(`/${citySlug}/${storeSlug}`);
     });
   };
 
@@ -76,16 +91,16 @@ export function OtherStoresSection({
         </div>
       </div>
 
-      {/* Compact Store Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      {/* Compact Store Grid - 7 columns on desktop with round logos */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 sm:gap-4">
         {displayedStores.map((store) => (
           <button
             key={store.id}
             onClick={() => handleStoreClick(store.slug)}
-            className="group flex items-center gap-3 p-3 bg-card rounded-xl border border-border/40 hover:shadow-md hover:border-primary/30 transition-all duration-200 text-left"
+            className="group flex flex-col items-center text-center py-2"
           >
-            {/* Logo */}
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-muted overflow-hidden border border-border/50">
+            {/* Round Logo */}
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-border/50 shadow-sm group-hover:border-primary group-hover:shadow-md transition-all duration-200 bg-muted">
               {store.logo_url ? (
                 <img
                   src={store.logo_url}
@@ -94,23 +109,16 @@ export function OtherStoresSection({
                   loading="lazy"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <StoreIcon className="h-4 w-4 text-muted-foreground/40" />
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
+                  <StoreIcon className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/40" />
                 </div>
               )}
             </div>
 
-            {/* Info */}
-            <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-sm line-clamp-1 group-hover:text-primary transition-colors">
-                {store.name}
-              </h3>
-              {store.business_segment && (
-                <p className="text-[10px] text-muted-foreground truncate">
-                  {store.business_segment}
-                </p>
-              )}
-            </div>
+            {/* Store Name */}
+            <span className="mt-2 text-xs sm:text-sm font-medium line-clamp-2 w-16 sm:w-20 group-hover:text-primary transition-colors leading-tight">
+              {store.name}
+            </span>
           </button>
         ))}
       </div>
@@ -124,7 +132,7 @@ export function OtherStoresSection({
             onClick={() => setShowAll(true)}
             className="gap-2"
           >
-            Ver mais lojas
+            Ver mais lojas ({sortedStores.length - initialCount})
             <ChevronDown className="h-4 w-4" />
           </Button>
         </div>
