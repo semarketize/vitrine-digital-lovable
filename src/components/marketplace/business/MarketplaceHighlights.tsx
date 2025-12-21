@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { generateWhatsAppURL } from "@/lib/whatsapp";
 import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 
@@ -60,7 +59,6 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
         navigate(highlight.destination_url || "#");
         break;
       case "product":
-        // Navigate to product
         if (highlight.destination_url) {
           navigate(highlight.destination_url);
         }
@@ -74,44 +72,29 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
   };
 
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-semibold">Em Destaque</h2>
-      
-      <Carousel
-        opts={{ align: "start", loop: highlights.length > 4 }}
-        className="w-full"
-      >
-        <CarouselContent className="-ml-2 sm:-ml-4">
-          {highlights.map((highlight) => (
-            <CarouselItem
-              key={highlight.id}
-              className="pl-2 sm:pl-4 basis-1/3 sm:basis-1/4 lg:basis-1/5"
-            >
-              <button
-                onClick={() => handleClick(highlight)}
-                className="w-full aspect-square rounded-xl overflow-hidden bg-muted hover:opacity-90 transition-opacity group"
-              >
-                <img
-                  src={highlight.image_url}
-                  alt={highlight.title || "Destaque"}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </button>
-              {highlight.title && (
-                <p className="text-xs text-center mt-1 text-muted-foreground truncate">
-                  {highlight.title}
-                </p>
-              )}
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        {highlights.length > 4 && (
-          <>
-            <CarouselPrevious className="hidden sm:flex -left-4" />
-            <CarouselNext className="hidden sm:flex -right-4" />
-          </>
-        )}
-      </Carousel>
+    <section className="py-2">
+      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        {highlights.map((highlight) => (
+          <button
+            key={highlight.id}
+            onClick={() => handleClick(highlight)}
+            className="flex-shrink-0 group"
+          >
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden ring-2 ring-primary/20 ring-offset-2 ring-offset-background group-hover:ring-primary/50 transition-all">
+              <img
+                src={highlight.image_url}
+                alt={highlight.title || "Destaque"}
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+              />
+            </div>
+            {highlight.title && (
+              <p className="text-xs text-center mt-2 text-muted-foreground max-w-[64px] sm:max-w-[80px] truncate">
+                {highlight.title}
+              </p>
+            )}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
