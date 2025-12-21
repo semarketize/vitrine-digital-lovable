@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronRight, Store, Percent, BadgeDollarSign } from "lucide-react";
+import { ChevronRight, Store } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -160,9 +160,9 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
                     className="bg-purple-600 text-white hover:bg-purple-700 text-sm font-bold px-2.5"
                   >
                     {coupon.discount_type === "percentage" ? (
-                      <><Percent className="h-3 w-3 mr-1" />{coupon.discount_value}% OFF</>
+                      <>{coupon.discount_value}% OFF</>
                     ) : (
-                      <><BadgeDollarSign className="h-3 w-3 mr-1" />{formatCurrency(coupon.discount_value)} OFF</>
+                      <>R$ {coupon.discount_value.toFixed(2).replace('.', ',')} OFF</>
                     )}
                   </Badge>
                 </div>
