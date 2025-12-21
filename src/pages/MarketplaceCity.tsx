@@ -182,9 +182,6 @@ function MarketplaceCityContent() {
           cityState={city?.state || undefined}
         />
 
-        {/* Featured Banners Carousel - "Em Destaque" */}
-        <FeaturedBannersCarousel />
-
         {/* Featured Stores - "Vitrines Famosas" (curated by super admin) */}
         {city && (
           <FeaturedStoresSection
@@ -193,6 +190,9 @@ function MarketplaceCityContent() {
             maxItems={6}
           />
         )}
+
+        {/* Featured Banners Carousel (no title) */}
+        <FeaturedBannersCarousel />
 
         {/* New Stores Section - "Novas Vitrines na sua Cidade" */}
         {city && stores.length > 0 && (
