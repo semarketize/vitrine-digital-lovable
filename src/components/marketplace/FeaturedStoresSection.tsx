@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { TrendingUp, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeaturedStoreCard } from "./FeaturedStoreCard";
@@ -126,14 +126,9 @@ export function FeaturedStoresSection({
     <section className="space-y-4">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-br from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 rounded-xl shadow-sm">
-            <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600 dark:text-yellow-400" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-xl font-bold">Vitrines Famosas</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">As mais populares da cidade</p>
-          </div>
+        <div>
+          <h2 className="text-base sm:text-xl font-bold">Vitrines Famosas</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">As mais populares da cidade</p>
         </div>
         {onViewAll && sortedStores.length >= maxItems && (
           <Button

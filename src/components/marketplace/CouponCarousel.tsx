@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Ticket, ChevronRight, Store, Percent, BadgeDollarSign } from "lucide-react";
+import { ChevronRight, Store, Percent, BadgeDollarSign } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -109,14 +109,9 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
     <section className="space-y-4">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-br from-purple-100 to-violet-100 dark:from-purple-900/30 dark:to-violet-900/30 rounded-xl shadow-sm">
-            <Ticket className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600 dark:text-purple-400" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-xl font-bold">Cupons</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">Economize nas suas compras</p>
-          </div>
+        <div>
+          <h2 className="text-base sm:text-xl font-bold">Cupons</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">Economize nas suas compras</p>
         </div>
         <Button
           variant="ghost"
