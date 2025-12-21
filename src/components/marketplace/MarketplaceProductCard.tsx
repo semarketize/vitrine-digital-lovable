@@ -102,7 +102,7 @@ export function MarketplaceProductCard({
               {formatCurrency(originalPrice)}
             </span>
           )}
-          <span className={`text-base sm:text-lg font-bold ${hasDiscount ? 'text-destructive' : 'text-foreground'}`}>
+          <span className={`text-base sm:text-lg font-bold ${hasDiscount ? 'text-green-600 dark:text-green-500' : 'text-foreground'}`}>
             {formatCurrency(currentPrice)}
           </span>
         </div>
