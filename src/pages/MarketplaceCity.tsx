@@ -221,10 +221,6 @@ function MarketplaceCityContent() {
           />
         )}
 
-        {/* Divider */}
-        {stores.length > 0 && (
-          <div className="border-t border-border/50" />
-        )}
 
         {/* Other Stores - "Outras Vitrines" (all stores with round logo layout) */}
         {city && (

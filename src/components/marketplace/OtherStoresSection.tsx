@@ -76,9 +76,7 @@ export function OtherStoresSection({
       {/* Section Header */}
       <div>
         <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
-        <p className="text-xs sm:text-sm text-muted-foreground">
-          {stores.length} {stores.length === 1 ? "loja" : "lojas"} em {cityName}
-        </p>
+        <p className="text-xs sm:text-sm text-muted-foreground">Mais lojas em {cityName}</p>
       </div>
 
       {/* Compact Store Grid - 7 columns on desktop with round logos */}

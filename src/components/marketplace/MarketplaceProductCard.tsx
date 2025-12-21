@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Store, Tag, Percent } from "lucide-react";
+import { Store, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
@@ -74,7 +74,6 @@ export function MarketplaceProductCard({
         {hasDiscount && (
           <div className="absolute top-2.5 left-2.5">
             <Badge className="bg-destructive text-destructive-foreground font-bold px-2.5 py-1 text-xs shadow-lg rounded-lg">
-              <Percent className="h-3 w-3 mr-1" />
               -{discountPercent}%
             </Badge>
           </div>
