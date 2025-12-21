@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import { Flame, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
@@ -113,19 +113,11 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     <section className="space-y-4">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-br from-destructive/20 to-orange-500/20 rounded-xl shadow-sm">
-            <Flame className="h-5 w-5 sm:h-6 sm:w-6 text-destructive" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-xl font-bold flex items-center gap-1.5">
-              Ofertas Especiais
-              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Descontos imperdíveis para você
-            </p>
-          </div>
+        <div>
+          <h2 className="text-base sm:text-xl font-bold">Ofertas Especiais</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Descontos imperdíveis para você
+          </p>
         </div>
         <Button 
           variant="ghost" 

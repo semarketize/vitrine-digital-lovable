@@ -59,14 +59,9 @@ export function OtherStoresSection({
   if (stores.length === 0) {
     return (
       <section className="space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 sm:p-3 bg-gradient-to-br from-primary/10 to-primary/20 rounded-xl shadow-sm">
-            <StoreIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">Mais lojas em {cityName}</p>
-          </div>
+        <div>
+          <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">Mais lojas em {cityName}</p>
         </div>
         <div className="text-center py-12 bg-muted/20 rounded-2xl border border-dashed border-border">
           <StoreIcon className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
@@ -79,16 +74,11 @@ export function OtherStoresSection({
   return (
     <section className="space-y-4">
       {/* Section Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 sm:p-3 bg-gradient-to-br from-primary/10 to-primary/20 rounded-xl shadow-sm">
-          <StoreIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-        </div>
-        <div>
-          <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            {stores.length} {stores.length === 1 ? "loja" : "lojas"} em {cityName}
-          </p>
-        </div>
+      <div>
+        <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          {stores.length} {stores.length === 1 ? "loja" : "lojas"} em {cityName}
+        </p>
       </div>
 
       {/* Compact Store Grid - 7 columns on desktop with round logos */}
