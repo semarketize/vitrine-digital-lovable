@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { Badge } from "@/components/ui/badge";
-import { Ticket } from "lucide-react";
+import { Ticket, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
-import Autoplay from "embla-carousel-autoplay";
+import { useState } from "react";
+import { formatCurrency } from "@/lib/utils";
 
 interface Coupon {
   id: string;
@@ -19,6 +19,8 @@ interface MarketplaceBusinessCouponsProps {
 }
 
 export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCouponsProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const { data: coupons } = useQuery({
     queryKey: ["marketplace-business-coupons", storeId],
     queryFn: async () => {
@@ -36,16 +38,18 @@ export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCoupo
 
   if (!coupons?.length) return null;
 
-  const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
+  const copyCode = (coupon: Coupon) => {
+    navigator.clipboard.writeText(coupon.code);
+    setCopiedId(coupon.id);
     toast.success("Código copiado!");
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const formatDiscount = (coupon: Coupon) => {
     if (coupon.discount_type === "percentage") {
       return `${coupon.discount_value}% OFF`;
     }
-    return `R$ ${coupon.discount_value.toFixed(2)} OFF`;
+    return `${formatCurrency(coupon.discount_value)} OFF`;
   };
 
   return (
@@ -55,38 +59,36 @@ export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCoupo
         <h2 className="text-lg font-semibold">Cupons Disponíveis</h2>
       </div>
       
-      <Carousel
-        opts={{ align: "start", loop: coupons.length > 3 }}
-        plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
-        className="w-full"
-      >
-        <CarouselContent className="-ml-2 sm:-ml-4">
-          {coupons.map((coupon) => (
-            <CarouselItem
-              key={coupon.id}
-              className="pl-2 sm:pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4"
-            >
-              <button
-                onClick={() => copyCode(coupon.code)}
-                className="w-full p-4 rounded-xl border border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 transition-colors text-left"
-              >
-                <Badge variant="secondary" className="mb-2">
-                  {formatDiscount(coupon)}
-                </Badge>
-                <p className="font-mono font-bold text-primary text-lg">
-                  {coupon.code.slice(0, 4)}***
-                </p>
-                {coupon.description && (
-                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                    {coupon.description}
-                  </p>
-                )}
-                <p className="text-xs text-primary mt-2">Clique para copiar</p>
-              </button>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-      </Carousel>
+      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        {coupons.map((coupon) => (
+          <button
+            key={coupon.id}
+            onClick={() => copyCode(coupon)}
+            className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 hover:border-primary/50 hover:from-primary/10 hover:to-primary/15 transition-all text-left group"
+          >
+            <Badge className="bg-primary/10 text-primary border-0 mb-3">
+              {formatDiscount(coupon)}
+            </Badge>
+            
+            <div className="flex items-center justify-between">
+              <p className="font-mono font-bold text-primary text-lg tracking-wider">
+                {coupon.code}
+              </p>
+              {copiedId === coupon.id ? (
+                <Check className="h-4 w-4 text-green-500" />
+              ) : (
+                <Copy className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+              )}
+            </div>
+            
+            {coupon.description && (
+              <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
+                {coupon.description}
+              </p>
+            )}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

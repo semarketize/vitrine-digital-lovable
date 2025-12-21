@@ -17,6 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useEffect, useRef } from "react";
 import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 export default function MarketplaceBusiness() {
   const { city, slug } = useParams<{ city: string; slug: string }>();
@@ -90,9 +92,13 @@ export default function MarketplaceBusiness() {
     return (
       <div className="min-h-screen bg-background">
         <MarketplaceHeader />
-        <div className="container max-w-[1440px] mx-auto px-4 py-6 space-y-6">
-          <Skeleton className="w-full h-48 rounded-xl" />
-          <Skeleton className="w-full h-24 rounded-xl" />
+        <div className="container max-w-3xl mx-auto px-4 py-6 space-y-6">
+          <Skeleton className="w-full aspect-[16/7] rounded-2xl" />
+          <div className="space-y-3">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+          <Skeleton className="w-full h-20 rounded-xl" />
           <Skeleton className="w-full h-32 rounded-xl" />
         </div>
       </div>
@@ -103,17 +109,18 @@ export default function MarketplaceBusiness() {
     return (
       <div className="min-h-screen bg-background">
         <MarketplaceHeader />
-        <div className="container max-w-[1440px] mx-auto px-4 py-12 text-center">
+        <div className="container max-w-3xl mx-auto px-4 py-12 text-center">
           <h1 className="text-2xl font-bold mb-4">Negócio não encontrado</h1>
           <p className="text-muted-foreground mb-6">
             O negócio que você procura não existe ou foi removido.
           </p>
-          <button
+          <Button
+            variant="outline"
             onClick={() => navigate(`/${city}`)}
-            className="text-primary hover:underline"
           >
+            <ArrowLeft className="h-4 w-4 mr-2" />
             Voltar para o marketplace
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -123,6 +130,7 @@ export default function MarketplaceBusiness() {
   const showOffers = profile?.show_offers ?? true;
   const showReviews = profile?.show_reviews ?? true;
   const showBusinessHours = profile?.show_business_hours ?? true;
+  const hasLogo = !!store.logo_url;
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -133,17 +141,26 @@ export default function MarketplaceBusiness() {
       
       <MarketplaceHeader />
       
-      <main className="container max-w-[1440px] mx-auto px-4 py-4 space-y-6">
-        {/* Banner */}
+      <main className="container max-w-3xl mx-auto px-4 py-4 space-y-6">
+        {/* Banner with Logo */}
         <MarketplaceBusinessBanner
           bannerUrl={profile?.banner_url || null}
           storeName={store.name}
+          logoUrl={store.logo_url}
         />
 
         {/* Header com info do negócio */}
         <MarketplaceBusinessHeader
           store={store}
           citySlug={city || ""}
+          hasLogo={hasLogo}
+        />
+
+        {/* Links de redes sociais */}
+        <MarketplaceBusinessLinks
+          profile={profile}
+          whatsapp={store.whatsapp}
+          storeId={store.id}
         />
 
         {/* Destaques */}
@@ -154,13 +171,6 @@ export default function MarketplaceBusiness() {
 
         {/* Ofertas */}
         {showOffers && <MarketplaceBusinessOffers storeId={store.id} />}
-
-        {/* Links de redes sociais */}
-        <MarketplaceBusinessLinks
-          profile={profile}
-          whatsapp={store.whatsapp}
-          storeId={store.id}
-        />
 
         {/* Horário de funcionamento */}
         {showBusinessHours && (
@@ -177,7 +187,7 @@ export default function MarketplaceBusiness() {
         )}
       </main>
 
-      {/* WhatsApp Button fixo */}
+      {/* WhatsApp Button fixo circular */}
       <MarketplaceWhatsAppButton whatsapp={store.whatsapp} storeName={store.name} storeId={store.id} />
 
       <BottomNavigation />

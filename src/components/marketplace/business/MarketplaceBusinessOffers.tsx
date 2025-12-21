@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Badge } from "@/components/ui/badge";
 import { Flame } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -50,59 +49,46 @@ export function MarketplaceBusinessOffers({ storeId }: MarketplaceBusinessOffers
         <h2 className="text-lg font-semibold">Ofertas do Dia</h2>
       </div>
       
-      <Carousel
-        opts={{ align: "start", loop: products.length > 4 }}
-        className="w-full"
-      >
-        <CarouselContent className="-ml-2 sm:-ml-4">
-          {products.map((product) => (
-            <CarouselItem
-              key={product.id}
-              className="pl-2 sm:pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4"
-            >
-              <div className="rounded-xl overflow-hidden border bg-card hover:shadow-md transition-shadow">
-                <div className="relative aspect-square bg-muted">
-                  {product.product_images?.[0]?.image_url ? (
-                    <img
-                      src={product.product_images[0].image_url}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      Sem imagem
-                    </div>
-                  )}
-                  {product.original_price && (
-                    <Badge className="absolute top-2 left-2 bg-red-500 hover:bg-red-600">
-                      -{calculateDiscount(product.current_price, product.original_price)}%
-                    </Badge>
-                  )}
+      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        {products.map((product) => (
+          <div
+            key={product.id}
+            className="flex-shrink-0 w-40 sm:w-48 rounded-xl overflow-hidden border bg-card hover:shadow-lg transition-shadow group"
+          >
+            <div className="relative aspect-square bg-muted overflow-hidden">
+              {product.product_images?.[0]?.image_url ? (
+                <img
+                  src={product.product_images[0].image_url}
+                  alt={product.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+                  Sem imagem
                 </div>
-                <div className="p-3">
-                  <p className="text-sm font-medium line-clamp-2">{product.name}</p>
-                  <div className="mt-2">
-                    {product.original_price && (
-                      <p className="text-xs text-muted-foreground line-through">
-                        {formatCurrency(product.original_price)}
-                      </p>
-                    )}
-                    <p className="text-lg font-bold text-primary">
-                      {formatCurrency(product.current_price)}
-                    </p>
-                  </div>
-                </div>
+              )}
+              {product.original_price && (
+                <Badge className="absolute top-2 left-2 bg-orange-500 hover:bg-orange-600 text-white border-0 font-semibold">
+                  -{calculateDiscount(product.current_price, product.original_price)}%
+                </Badge>
+              )}
+            </div>
+            <div className="p-3 space-y-1">
+              <p className="text-sm font-medium line-clamp-2 leading-tight">{product.name}</p>
+              <div className="pt-1">
+                {product.original_price && (
+                  <p className="text-xs text-muted-foreground line-through">
+                    {formatCurrency(product.original_price)}
+                  </p>
+                )}
+                <p className="text-lg font-bold text-green-600 dark:text-green-500">
+                  {formatCurrency(product.current_price)}
+                </p>
               </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        {products.length > 4 && (
-          <>
-            <CarouselPrevious className="hidden sm:flex -left-4" />
-            <CarouselNext className="hidden sm:flex -right-4" />
-          </>
-        )}
-      </Carousel>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

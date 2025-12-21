@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, MapPin, Star } from "lucide-react";
 import { Json } from "@/integrations/supabase/types";
 
 interface Store {
@@ -11,11 +11,16 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   business_hours: Json | null;
+  description?: string | null;
+  city?: string | null;
+  store_rating_average?: number | null;
+  store_rating_count?: number | null;
 }
 
 interface MarketplaceBusinessHeaderProps {
   store: Store;
   citySlug: string;
+  hasLogo?: boolean;
 }
 
 function isStoreOpen(businessHours: Json | null): boolean {
@@ -41,50 +46,73 @@ function isStoreOpen(businessHours: Json | null): boolean {
   return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
 }
 
-export function MarketplaceBusinessHeader({ store, citySlug }: MarketplaceBusinessHeaderProps) {
+export function MarketplaceBusinessHeader({ store, citySlug, hasLogo }: MarketplaceBusinessHeaderProps) {
   const isOpen = isStoreOpen(store.business_hours);
+  const rating = store.store_rating_average || 0;
+  const reviewCount = store.store_rating_count || 0;
 
   return (
-    <div className="flex items-center justify-between gap-4 py-4">
-      <div className="flex items-center gap-4">
-        {/* Logo */}
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-          {store.logo_url ? (
-            <img
-              src={store.logo_url}
-              alt={store.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-primary/10">
-              <span className="text-2xl font-bold text-primary">
-                {store.name.charAt(0)}
+    <div className={`${hasLogo ? 'pt-12 sm:pt-14' : 'pt-4'}`}>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        {/* Left side - Store info */}
+        <div className="flex-1 space-y-3">
+          {/* Name and Status */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">{store.name}</h1>
+            <Badge 
+              variant={isOpen ? "default" : "secondary"} 
+              className={`${isOpen ? 'bg-green-500 hover:bg-green-600' : 'bg-muted text-muted-foreground'} text-xs font-medium`}
+            >
+              {isOpen ? "Aberto" : "Fechado"}
+            </Badge>
+          </div>
+          
+          {/* Segment and Location */}
+          <div className="flex items-center gap-3 flex-wrap text-muted-foreground">
+            {store.business_segment && (
+              <span className="text-sm">{store.business_segment}</span>
+            )}
+            {store.business_segment && store.city && (
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/50" />
+            )}
+            {store.city && (
+              <div className="flex items-center gap-1 text-sm">
+                <MapPin className="h-3.5 w-3.5" />
+                <span>{store.city}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Rating */}
+          {reviewCount > 0 && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 bg-yellow-50 dark:bg-yellow-500/10 px-2 py-1 rounded-lg">
+                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <span className="font-semibold text-sm">{rating.toFixed(1)}</span>
+              </div>
+              <span className="text-sm text-muted-foreground">
+                ({reviewCount} {reviewCount === 1 ? 'avaliação' : 'avaliações'})
               </span>
             </div>
           )}
-        </div>
 
-        {/* Info */}
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl sm:text-2xl font-bold">{store.name}</h1>
-          {store.business_segment && (
-            <p className="text-sm text-muted-foreground">{store.business_segment}</p>
+          {/* Description */}
+          {store.description && (
+            <p className="text-muted-foreground text-sm leading-relaxed line-clamp-2">
+              {store.description}
+            </p>
           )}
         </div>
-      </div>
 
-      {/* Status and action */}
-      <div className="flex flex-col items-end gap-2">
-        <Badge variant={isOpen ? "default" : "secondary"} className="whitespace-nowrap">
-          {isOpen ? "🟢 Aberto" : "🔴 Fechado"}
-        </Badge>
-        
-        <Button asChild variant="outline" size="sm" className="whitespace-nowrap">
-          <Link to={`/vitrine/${store.slug}`}>
-            <ExternalLink className="h-4 w-4 mr-2" />
-            Ver Vitrine
-          </Link>
-        </Button>
+        {/* Right side - Action button */}
+        <div className="sm:pt-1">
+          <Button asChild variant="outline" className="w-full sm:w-auto gap-2">
+            <Link to={`/vitrine/${store.slug}`}>
+              <ExternalLink className="h-4 w-4" />
+              Ver Vitrine
+            </Link>
+          </Button>
+        </div>
       </div>
     </div>
   );
