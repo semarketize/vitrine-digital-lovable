@@ -162,7 +162,7 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
                     {coupon.discount_type === "percentage" ? (
                       <>{coupon.discount_value}% OFF</>
                     ) : (
-                      <>R$ {coupon.discount_value.toFixed(2).replace('.', ',')} OFF</>
+                      <>{formatCurrency(coupon.discount_value)} OFF</>
                     )}
                   </Badge>
                 </div>
