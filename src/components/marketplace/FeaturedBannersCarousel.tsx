@@ -86,8 +86,7 @@ export function FeaturedBannersCarousel() {
   }
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">✨ Em Destaque</h2>
+    <section>
       
       <div className="relative group">
         <div className="overflow-hidden rounded-xl" ref={emblaRef}>
