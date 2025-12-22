@@ -165,12 +165,25 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   }, [product, existingVariants]);
 
   const [isCompressing, setIsCompressing] = useState(false);
+  const [activeTab, setActiveTab] = useState("basic");
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  // Helper function to compress with timeout
+  const compressWithTimeout = async (file: File, timeout = 30000): Promise<any> => {
+    return Promise.race([
+      compressImage(file, 'product'),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Tempo limite de compressão excedido')), timeout)
+      )
+    ]);
+  };
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
     const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    const maxSize = 10 * 1024 * 1024; // 10MB max before compression
     
     const validFiles: File[] = [];
     const errors: string[] = [];
@@ -178,6 +191,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     files.forEach((file) => {
       if (!allowedTypes.includes(file.type)) {
         errors.push(`${file.name}: Formato inválido (use JPG, PNG ou WEBP)`);
+      } else if (file.size > maxSize) {
+        errors.push(`${file.name}: Arquivo muito grande (máx. 10MB)`);
       } else {
         validFiles.push(file);
       }
@@ -197,39 +212,53 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
     try {
       const compressedFiles: File[] = [];
+      const newPreviews: string[] = [];
       let totalOriginal = 0;
       let totalCompressed = 0;
 
       for (const file of validFiles) {
-        const result = await compressImage(file, 'product');
-        compressedFiles.push(result.file);
-        totalOriginal += result.originalSize;
-        totalCompressed += result.compressedSize;
+        try {
+          const result = await compressWithTimeout(file, 30000);
+          compressedFiles.push(result.file);
+          totalOriginal += result.originalSize;
+          totalCompressed += result.compressedSize;
 
-        // Generate preview for compressed file
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setImagePreviews((prev) => [...prev, reader.result as string]);
-        };
-        reader.readAsDataURL(result.file);
+          // Generate preview synchronously to ensure order
+          const preview = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = () => reject(new Error('Erro ao ler imagem'));
+            reader.readAsDataURL(result.file);
+          });
+          newPreviews.push(preview);
+        } catch (fileError) {
+          console.error(`Erro ao processar ${file.name}:`, fileError);
+          toast.error(`Erro ao processar ${file.name}`);
+        }
       }
 
-      setImageFiles((prev) => [...prev, ...compressedFiles]);
+      if (compressedFiles.length > 0) {
+        setImageFiles((prev) => [...prev, ...compressedFiles]);
+        setImagePreviews((prev) => [...prev, ...newPreviews]);
 
-      const savings = totalOriginal > 0 
-        ? Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100)
-        : 0;
+        const savings = totalOriginal > 0 
+          ? Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100)
+          : 0;
 
-      toast.dismiss(toastId);
-      if (savings > 0) {
-        toast.success(`✓ Imagens otimizadas: ${formatFileSize(totalOriginal)} → ${formatFileSize(totalCompressed)} (${savings}% menor)`);
+        toast.dismiss(toastId);
+        if (savings > 0) {
+          toast.success(`✓ Imagens otimizadas: ${formatFileSize(totalOriginal)} → ${formatFileSize(totalCompressed)} (${savings}% menor)`);
+        } else {
+          toast.success(`✓ ${compressedFiles.length} imagem(ns) adicionada(s)`);
+        }
       } else {
-        toast.success(`✓ ${validFiles.length} imagem(ns) adicionada(s)`);
+        toast.dismiss(toastId);
+        toast.error("Nenhuma imagem foi processada com sucesso");
       }
     } catch (error) {
       toast.dismiss(toastId);
-      toast.error("Erro ao processar imagens");
-      console.error(error);
+      console.error('Erro geral no processamento de imagens:', error);
+      toast.error("Erro ao processar imagens. Tente novamente.");
     } finally {
       setIsCompressing(false);
     }
@@ -284,23 +313,52 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setValidationErrors([]);
+    
+    const formData = new FormData(e.currentTarget);
+    const errors: string[] = [];
+    
+    // Manual validation for required fields
+    const name = formData.get("name") as string;
+    const currentPrice = formData.get("current_price") as string;
+    
+    if (!name || name.trim() === "") {
+      errors.push("Nome do produto é obrigatório");
+    }
+    
+    if (!currentPrice || isNaN(parseFloat(currentPrice)) || parseFloat(currentPrice) <= 0) {
+      errors.push("Preço é obrigatório e deve ser maior que zero");
+    }
+    
+    if (discountActive) {
+      const originalPrice = formData.get("original_price") as string;
+      if (!originalPrice || isNaN(parseFloat(originalPrice)) || parseFloat(originalPrice) <= 0) {
+        errors.push("Preço original é obrigatório quando promoção está ativa");
+      } else if (parseFloat(originalPrice) <= parseFloat(currentPrice)) {
+        errors.push("Preço original deve ser maior que o preço com desconto");
+      }
+    }
     
     // Validation: If has variants but no variants generated
     if (hasVariants && variants.length === 0) {
-      toast.error("Erro: Você habilitou variações mas não gerou nenhuma variação. Por favor, gere as combinações antes de salvar.");
+      errors.push("Você habilitou variações mas não gerou nenhuma. Vá para a aba 'Variações'");
+    }
+    
+    if (errors.length > 0) {
+      setValidationErrors(errors);
+      toast.error(errors[0]);
       return;
     }
     
     setIsLoading(true);
 
     try {
-      const formData = new FormData(e.currentTarget);
       const categoryId = formData.get("category_id") as string;
       const productData = {
         store_id: storeId!,
-        name: formData.get("name") as string,
-        description: formData.get("description") as string,
-        current_price: parseFloat(formData.get("current_price") as string),
+        name: name.trim(),
+        description: (formData.get("description") as string) || "",
+        current_price: parseFloat(currentPrice),
         original_price: discountActive && formData.get("original_price") ? parseFloat(formData.get("original_price") as string) : null,
         stock_quantity: trackStock && formData.get("stock_quantity") ? parseInt(formData.get("stock_quantity") as string) : null,
         cost_price: formData.get("cost_price") ? parseFloat(formData.get("cost_price") as string) : null,
@@ -326,20 +384,27 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         savedProductId = data.id;
       }
 
-      // Upload new images
-      if (imageFiles.length > 0 && savedProductId) {
+      // Upload new images - Use storeId as first folder to match RLS policy
+      if (imageFiles.length > 0 && savedProductId && storeId) {
         const startPosition = existingImages.length;
         
         for (let i = 0; i < imageFiles.length; i++) {
           const file = imageFiles[i];
-          const fileExt = file.name.split('.').pop();
-          const fileName = `${savedProductId}/${Date.now()}-${i}.${fileExt}`;
+          const fileExt = file.name.split('.').pop() || 'webp';
+          // CRITICAL: Path must start with storeId to pass RLS policy check
+          const fileName = `${storeId}/${savedProductId}-${Date.now()}-${i}.${fileExt}`;
           
-          const { error: uploadError, data: uploadData } = await supabase.storage
+          const { error: uploadError } = await supabase.storage
             .from('product-images')
-            .upload(fileName, file);
+            .upload(fileName, file, {
+              cacheControl: '3600',
+              upsert: false
+            });
 
-          if (uploadError) throw uploadError;
+          if (uploadError) {
+            console.error('Erro no upload:', uploadError);
+            throw new Error(`Erro ao fazer upload da imagem ${i + 1}: ${uploadError.message}`);
+          }
 
           const { data: { publicUrl } } = supabase.storage
             .from('product-images')
@@ -353,7 +418,10 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               order_position: startPosition + i
             });
 
-          if (insertError) throw insertError;
+          if (insertError) {
+            console.error('Erro ao salvar referência da imagem:', insertError);
+            throw new Error(`Erro ao salvar imagem ${i + 1}: ${insertError.message}`);
+          }
         }
       }
 
@@ -418,9 +486,10 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       onOpenChange(false);
       setImageFiles([]);
       setImagePreviews([]);
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao salvar produto");
+    } catch (error: any) {
+      console.error('Erro ao salvar produto:', error);
+      const errorMessage = error?.message || "Erro ao salvar produto";
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -435,10 +504,29 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
-          <Tabs defaultValue="basic" className="flex-1 flex flex-col min-h-0">
+          {/* Validation errors display */}
+          {validationErrors.length > 0 && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                <ul className="list-disc pl-4">
+                  {validationErrors.map((error, i) => (
+                    <li key={i}>{error}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
             <TabsList className="grid w-full grid-cols-3 shrink-0">
               <TabsTrigger value="basic">Informações Básicas</TabsTrigger>
-              <TabsTrigger value="variants">Variações</TabsTrigger>
+              <TabsTrigger value="variants" className="relative">
+                Variações
+                {hasVariants && variants.length === 0 && attributeTypes.length > 0 && (
+                  <span className="absolute -top-1 -right-1 h-2 w-2 bg-yellow-500 rounded-full" />
+                )}
+              </TabsTrigger>
               <TabsTrigger value="images">Imagens</TabsTrigger>
             </TabsList>
 
@@ -447,7 +535,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome do Produto *</Label>
-            <Input id="name" name="name" defaultValue={duplicateData?.name || product?.name} required />
+            <Input id="name" name="name" defaultValue={duplicateData?.name || product?.name} />
           </div>
 
           <div className="space-y-2">
@@ -479,8 +567,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                     name="original_price"
                     type="number"
                     step="0.01"
+                    min="0.01"
                     defaultValue={duplicateData?.original_price || product?.original_price || ""}
-                    required={discountActive}
                   />
                 </div>
                 <div className="space-y-2">
@@ -490,8 +578,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                     name="current_price"
                     type="number"
                     step="0.01"
+                    min="0.01"
                     defaultValue={duplicateData?.current_price || product?.current_price}
-                    required
                   />
                 </div>
               </div>
@@ -503,8 +591,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                   name="current_price"
                   type="number"
                   step="0.01"
+                  min="0.01"
                   defaultValue={duplicateData?.current_price || product?.current_price}
-                  required
                 />
               </div>
             )}

@@ -52,13 +52,14 @@ export const ProductVariantsManager = ({
   const [showTypeDialog, setShowTypeDialog] = useState(false);
   const [editingVariant, setEditingVariant] = useState<number | null>(null);
 
-  // Auto-generate combinations when attribute types change
+  // Auto-generate combinations when attribute types change - with proper guard
   useEffect(() => {
-    if (attributeTypes.length > 0 && variants.length === 0) {
-      // Only auto-generate if no variants exist yet
+    if (enabled && attributeTypes.length > 0 && variants.length === 0) {
+      // Only auto-generate if enabled and no variants exist yet
       generateCombinations();
     }
-  }, [attributeTypes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attributeTypes.length, enabled]);
 
   const handleAddAttributeType = (type: AttributeType) => {
     onAttributeTypesChange([...attributeTypes, type]);
