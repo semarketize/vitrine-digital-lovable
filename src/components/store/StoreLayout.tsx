@@ -1,4 +1,4 @@
-import { useState, ReactNode } from "react";
+import { useState, ReactNode, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { StoreHeader } from "./StoreHeader";
 import { CategorySidebar } from "./CategorySidebar";
@@ -28,7 +28,7 @@ export const StoreLayout = ({
   onToggleGender = () => {},
 }: StoreLayoutProps) => {
   const { slug } = useParams();
-  const { cartItems, cartCount, updateQuantity, removeItem } = useCart();
+  const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
   
   const [searchQuery, setSearchQuery] = useState("");
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -36,6 +36,13 @@ export const StoreLayout = ({
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isOrderSuccessOpen, setIsOrderSuccessOpen] = useState(false);
   const [orderData, setOrderData] = useState<any>(null);
+
+  // Definir a loja atual quando o componente montar ou a loja mudar
+  useEffect(() => {
+    if (store?.id) {
+      setCurrentStore(store.id);
+    }
+  }, [store?.id, setCurrentStore]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
@@ -79,6 +86,8 @@ export const StoreLayout = ({
           setOrderData(data);
           setIsCartOpen(false);
           setIsOrderSuccessOpen(true);
+          // Limpar o carrinho da loja atual após pedido bem-sucedido
+          clearCart();
         }}
         storeWhatsapp={store?.whatsapp}
       />

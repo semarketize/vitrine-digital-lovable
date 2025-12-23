@@ -27,7 +27,7 @@ import {
 const ProductDetails = () => {
   const { slug, productId } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, setCurrentStore, cartCount } = useCart();
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
@@ -39,6 +39,13 @@ const ProductDetails = () => {
       return data;
     },
   });
+
+  // Definir a loja atual para o carrinho
+  useEffect(() => {
+    if (store?.id) {
+      setCurrentStore(store.id);
+    }
+  }, [store?.id, setCurrentStore]);
 
   const { data: product, isLoading } = useQuery({
     queryKey: ["product", productId],
@@ -233,7 +240,6 @@ const ProductDetails = () => {
 
   const images = product.product_images || [];
   const currentImage = images[selectedImageIndex]?.image_url || "";
-  const cartCount = JSON.parse(localStorage.getItem("cart") || "[]").reduce((sum: number, item: any) => sum + item.quantity, 0);
 
   return (
     <StoreLayout store={store}>

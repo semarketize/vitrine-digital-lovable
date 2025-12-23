@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 
 export interface CartVariant {
@@ -17,28 +17,44 @@ export interface CartItem {
   variant?: CartVariant;
 }
 
+// Estrutura do carrinho com suporte a múltiplas lojas
+interface StoreCartData {
+  [storeId: string]: CartItem[];
+}
+
 interface CartContextType {
-  cartItems: CartItem[];
+  currentStoreId: string | null;
+  setCurrentStore: (storeId: string) => void;
+  cartItems: CartItem[]; // Apenas itens da loja atual
   cartCount: number;
   cartTotal: number;
   addToCart: (product: any, quantity: number, variant?: any) => void;
   updateQuantity: (productId: string, quantity: number, variantId?: string | null) => void;
   removeItem: (productId: string, variantId?: string | null) => void;
   clearCart: () => void;
+  getCartForStore: (storeId: string) => CartItem[];
+  getCartCountForStore: (storeId: string) => number;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem("cart");
-      if (!saved) return [];
+const CART_STORAGE_KEY = "carts_v3";
+
+// Carregar todos os carrinhos do localStorage
+const loadAllCarts = (): StoreCartData => {
+  try {
+    const saved = localStorage.getItem(CART_STORAGE_KEY);
+    if (!saved) return {};
+    
+    const parsed = JSON.parse(saved) as StoreCartData;
+    
+    // Validar e limpar dados inválidos
+    const cleanedCarts: StoreCartData = {};
+    
+    for (const [storeId, items] of Object.entries(parsed)) {
+      if (!Array.isArray(items)) continue;
       
-      const parsed = JSON.parse(saved);
-      
-      // Filtrar itens inválidos
-      const validItems = parsed.filter((item: any) => {
+      const validItems = items.filter((item: any) => {
         const isValid = (
           item &&
           item.product &&
@@ -50,44 +66,91 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         );
         
         if (!isValid) {
-          console.warn('Item inválido removido do carrinho:', item);
+          console.warn('Item inválido removido do carrinho:', storeId, item);
         }
         
         return isValid;
       });
       
-      // Salvar carrinho limpo se houve mudanças
-      if (validItems.length !== parsed.length) {
-        localStorage.setItem("cart", JSON.stringify(validItems));
+      if (validItems.length > 0) {
+        cleanedCarts[storeId] = validItems;
       }
-      
-      return validItems;
-    } catch (error) {
-      console.error('Erro ao carregar carrinho:', error);
-      localStorage.removeItem("cart");
-      return [];
     }
-  });
-
-  // Limpeza do localStorage corrompido (uma vez)
-  useEffect(() => {
-    const CART_VERSION = 'v2';
-    const lastVersion = localStorage.getItem('cart_version');
     
-    if (lastVersion !== CART_VERSION) {
-      console.log('Limpando carrinho antigo...');
-      localStorage.removeItem('cart');
-      localStorage.setItem('cart_version', CART_VERSION);
-      setCartItems([]);
+    return cleanedCarts;
+  } catch (error) {
+    console.error('Erro ao carregar carrinhos:', error);
+    localStorage.removeItem(CART_STORAGE_KEY);
+    return {};
+  }
+};
+
+// Salvar todos os carrinhos no localStorage
+const saveAllCarts = (carts: StoreCartData) => {
+  try {
+    // Remover carrinhos vazios
+    const nonEmptyCarts: StoreCartData = {};
+    for (const [storeId, items] of Object.entries(carts)) {
+      if (items.length > 0) {
+        nonEmptyCarts[storeId] = items;
+      }
+    }
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nonEmptyCarts));
+  } catch (error) {
+    console.error('Erro ao salvar carrinhos:', error);
+  }
+};
+
+export const CartProvider = ({ children }: { children: ReactNode }) => {
+  const [allCarts, setAllCarts] = useState<StoreCartData>(() => loadAllCarts());
+  const [currentStoreId, setCurrentStoreId] = useState<string | null>(null);
+
+  // Migrar dados antigos do formato v2 para v3 (se existir)
+  useEffect(() => {
+    const migrated = localStorage.getItem('cart_migrated_v3');
+    if (!migrated) {
+      const oldCart = localStorage.getItem('cart');
+      if (oldCart) {
+        console.log('Migrando carrinho antigo...');
+        // Não podemos migrar sem saber o storeId, então apenas limpamos
+        localStorage.removeItem('cart');
+        localStorage.removeItem('cart_version');
+      }
+      localStorage.setItem('cart_migrated_v3', 'true');
     }
   }, []);
 
-  // Sync with localStorage
+  // Sync with localStorage quando os carrinhos mudam
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cartItems));
-  }, [cartItems]);
+    saveAllCarts(allCarts);
+  }, [allCarts]);
 
-  const addToCart = (product: any, quantity: number, variant?: any) => {
+  // Definir a loja atual
+  const setCurrentStore = useCallback((storeId: string) => {
+    setCurrentStoreId(storeId);
+  }, []);
+
+  // Obter itens do carrinho para a loja atual
+  const cartItems = currentStoreId ? (allCarts[currentStoreId] || []) : [];
+
+  // Obter itens do carrinho para uma loja específica
+  const getCartForStore = useCallback((storeId: string): CartItem[] => {
+    return allCarts[storeId] || [];
+  }, [allCarts]);
+
+  // Obter contagem de itens para uma loja específica
+  const getCartCountForStore = useCallback((storeId: string): number => {
+    const items = allCarts[storeId] || [];
+    return items.reduce((sum, item) => sum + item.quantity, 0);
+  }, [allCarts]);
+
+  const addToCart = useCallback((product: any, quantity: number, variant?: any) => {
+    if (!currentStoreId) {
+      console.error('Nenhuma loja definida para adicionar ao carrinho');
+      toast.error("Erro: Loja não identificada.");
+      return;
+    }
+
     // VALIDAÇÃO CRÍTICA
     if (!product || !product.id || typeof product.current_price !== 'number') {
       console.error('Tentativa de adicionar produto inválido:', product);
@@ -101,17 +164,21 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    setCartItems((prev) => {
+    setAllCarts((prev) => {
+      const storeCart = prev[currentStoreId] || [];
       const itemKey = variant ? `${product.id}-${variant.id}` : product.id;
-      const existing = prev.find((item) => {
+      
+      const existing = storeCart.find((item) => {
         const existingKey = item.variant 
           ? `${item.product.id}-${item.variant.id}` 
           : item.product.id;
         return existingKey === itemKey;
       });
 
+      let newStoreCart: CartItem[];
+      
       if (existing) {
-        return prev.map((item) => {
+        newStoreCart = storeCart.map((item) => {
           const existingKey = item.variant 
             ? `${item.product.id}-${item.variant.id}` 
             : item.product.id;
@@ -119,48 +186,73 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             ? { ...item, quantity: item.quantity + quantity }
             : item;
         });
+      } else {
+        newStoreCart = [...storeCart, { product, quantity, variant }];
       }
 
-      return [...prev, { product, quantity, variant }];
+      return {
+        ...prev,
+        [currentStoreId]: newStoreCart,
+      };
     });
 
     toast.success("Produto adicionado ao carrinho!", {
       position: "bottom-left",
       duration: 2000,
     });
-  };
+  }, [currentStoreId]);
 
-  const updateQuantity = (productId: string, quantity: number, variantId?: string | null) => {
-    setCartItems((prev) =>
-      prev.map((item) => {
+  const updateQuantity = useCallback((productId: string, quantity: number, variantId?: string | null) => {
+    if (!currentStoreId) return;
+
+    setAllCarts((prev) => {
+      const storeCart = prev[currentStoreId] || [];
+      const newStoreCart = storeCart.map((item) => {
         const matches = variantId
           ? item.product.id === productId && item.variant?.id === variantId
           : item.product.id === productId && !item.variant;
         return matches ? { ...item, quantity } : item;
-      })
-    );
-  };
+      });
 
-  const removeItem = (productId: string, variantId?: string | null) => {
-    setCartItems((prev) =>
-      prev.filter((item) => {
+      return {
+        ...prev,
+        [currentStoreId]: newStoreCart,
+      };
+    });
+  }, [currentStoreId]);
+
+  const removeItem = useCallback((productId: string, variantId?: string | null) => {
+    if (!currentStoreId) return;
+
+    setAllCarts((prev) => {
+      const storeCart = prev[currentStoreId] || [];
+      const newStoreCart = storeCart.filter((item) => {
         const matches = variantId
           ? item.product.id === productId && item.variant?.id === variantId
           : item.product.id === productId && !item.variant;
         return !matches;
-      })
-    );
-  };
+      });
 
-  const clearCart = () => {
-    setCartItems([]);
-    localStorage.removeItem("cart");
-  };
+      return {
+        ...prev,
+        [currentStoreId]: newStoreCart,
+      };
+    });
+  }, [currentStoreId]);
+
+  const clearCart = useCallback(() => {
+    if (!currentStoreId) return;
+
+    setAllCarts((prev) => {
+      const newCarts = { ...prev };
+      delete newCarts[currentStoreId];
+      return newCarts;
+    });
+  }, [currentStoreId]);
 
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   
   const cartTotal = cartItems.reduce((sum, item) => {
-    // Validar item antes de calcular
     if (!item.product || typeof item.product.current_price !== 'number') {
       console.warn('Item inválido no cálculo do total:', item);
       return sum;
@@ -173,6 +265,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   return (
     <CartContext.Provider
       value={{
+        currentStoreId,
+        setCurrentStore,
         cartItems,
         cartCount,
         cartTotal,
@@ -180,6 +274,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         updateQuantity,
         removeItem,
         clearCart,
+        getCartForStore,
+        getCartCountForStore,
       }}
     >
       {children}
