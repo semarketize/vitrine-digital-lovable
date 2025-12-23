@@ -2,13 +2,22 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Share2, Minus, Plus, ShoppingCart, AlertCircle } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Share2, Minus, Plus, ShoppingCart, AlertCircle, Check } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useProductVariants } from "@/hooks/use-product-variants";
 import { useCart } from "@/contexts/CartContext";
+
+interface VariantTypeConfig {
+  id: string;
+  name: string;
+  values: string[];
+  is_required: boolean;
+  allow_multiple: boolean;
+  is_addon: boolean;
+  price_type: "fixed" | "per_selection";
+  prices_per_value: Record<string, number>;
+}
 
 interface ProductDetailsDialogProps {
   product: any;
@@ -21,53 +30,45 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
+  
+  // New state for variant_settings
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
 
-  // Fetch variants if product has variants
-  const { data: variants } = useQuery({
-    queryKey: ["product-variants", product?.id],
-    queryFn: async () => {
-      if (!product?.has_variants) return [];
-      
-      const { data, error } = await supabase
-        .from("product_variants")
-        .select("*")
-        .eq("product_id", product.id)
-        .eq("is_active", true)
-        .order("order_position");
+  // Parse variant_settings from product
+  const variantSettings: VariantTypeConfig[] = useMemo(() => {
+    const settings = product?.variant_settings;
+    if (settings && Array.isArray(settings) && settings.length > 0) {
+      return settings as VariantTypeConfig[];
+    }
+    // Fallback to old format
+    if (product?.variant_attribute_types && Array.isArray(product.variant_attribute_types)) {
+      return product.variant_attribute_types.map((attr: any) => ({
+        id: attr.name,
+        name: attr.name,
+        values: attr.values || [],
+        is_required: true,
+        allow_multiple: false,
+        is_addon: false,
+        price_type: "fixed" as const,
+        prices_per_value: {},
+      }));
+    }
+    return [];
+  }, [product?.variant_settings, product?.variant_attribute_types]);
 
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!product?.id && product?.has_variants,
-  });
-
-  const attributeTypes = product?.variant_attribute_types || [];
-
-  // Use custom hook for variant logic
-  const {
-    selectedAttributes,
-    selectedVariant,
-    allAttributesSelected,
-    handleAttributeChange,
-    resetSelection,
-    effectiveAttributeTypes,
-  } = useProductVariants({
-    productHasVariants: product?.has_variants || false,
-    variants,
-    attributeTypes,
-  });
-
-  // Use effective types (auto-derived from variants if there's inconsistency)
-  const displayAttributeTypes = effectiveAttributeTypes || attributeTypes;
+  // Separate regular variants from addons
+  const regularVariants = useMemo(() => variantSettings.filter(v => !v.is_addon), [variantSettings]);
+  const addonVariants = useMemo(() => variantSettings.filter(v => v.is_addon), [variantSettings]);
 
   // Reset selections when product changes
   useEffect(() => {
     if (product) {
       setQuantity(minimumQty);
       setSelectedColor(product.colors?.[0] || null);
-      resetSelection();
+      setSelectedVariants({});
+      setSelectedAddons({});
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id, minimumQty]);
 
   if (!product) return null;
@@ -97,23 +98,64 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
     : 0;
 
-  // Calculate final price with variant adjustment
-  const finalPrice = currentPrice + (selectedVariant?.price_adjustment || 0);
-  const finalOriginalPrice = originalPrice > 0
-    ? originalPrice + (selectedVariant?.price_adjustment || 0)
-    : null;
+  // Calculate total price with variant adjustments and addons
+  const calculateTotalPrice = () => {
+    let total = currentPrice;
+    
+    // Add prices from regular variants (single selection per type)
+    regularVariants.forEach(variant => {
+      const selected = selectedVariants[variant.name];
+      if (selected && variant.prices_per_value && variant.prices_per_value[selected]) {
+        total += variant.prices_per_value[selected];
+      }
+    });
+    
+    // Add prices from addons (multiple selection allowed)
+    addonVariants.forEach(addon => {
+      const selected = selectedAddons[addon.name] || [];
+      selected.forEach(value => {
+        if (addon.prices_per_value && addon.prices_per_value[value]) {
+          total += addon.prices_per_value[value];
+        }
+      });
+    });
+    
+    return total;
+  };
 
-  // Check stock availability
-  const availableStock = product.has_variants && selectedVariant
-    ? selectedVariant.stock_quantity
-    : product.stock_quantity;
+  const finalPrice = calculateTotalPrice();
+  const totalAddonPrice = finalPrice - currentPrice;
 
+  // Check if all required variants are selected
+  const allRequiredSelected = regularVariants
+    .filter(v => v.is_required)
+    .every(v => selectedVariants[v.name]);
+
+  // Check stock availability (simplified - no variant-level stock for new model)
+  const availableStock = product.stock_quantity;
   const isOutOfStock = availableStock !== null && availableStock <= 0;
   const isLowStock = availableStock !== null && availableStock > 0 && availableStock <= (product.low_stock_threshold || 5);
 
   const canAddToCart = product.has_variants 
-    ? selectedVariant && !isOutOfStock 
+    ? allRequiredSelected && !isOutOfStock 
     : !isOutOfStock;
+
+  const handleVariantChange = (variantName: string, value: string) => {
+    setSelectedVariants(prev => ({
+      ...prev,
+      [variantName]: value,
+    }));
+  };
+
+  const handleAddonToggle = (addonName: string, value: string) => {
+    setSelectedAddons(prev => {
+      const current = prev[addonName] || [];
+      if (current.includes(value)) {
+        return { ...prev, [addonName]: current.filter(v => v !== value) };
+      }
+      return { ...prev, [addonName]: [...current, value] };
+    });
+  };
 
   const handleShare = () => {
     if (navigator.share) {
@@ -129,8 +171,11 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   };
 
   const handleAddToCart = () => {
-    if (product.has_variants && !selectedVariant) {
-      toast.error("Por favor, selecione todas as opções do produto");
+    if (product.has_variants && !allRequiredSelected) {
+      const missing = regularVariants
+        .filter(v => v.is_required && !selectedVariants[v.name])
+        .map(v => v.name);
+      toast.error(`Selecione: ${missing.join(', ')}`);
       return;
     }
 
@@ -144,19 +189,26 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       return;
     }
 
+    // Build variant info for cart
+    const variantInfo = {
+      attributes: selectedVariants,
+      addons: selectedAddons,
+      price_adjustment: totalAddonPrice,
+      variant_name: Object.entries(selectedVariants).map(([k, v]) => `${k}: ${v}`).join(', '),
+    };
+
     addToCart(
       product,
       quantity,
-      selectedVariant
-        ? {
-            ...selectedVariant,
-            attributes: selectedAttributes,
-          }
-        : undefined
+      product.has_variants ? variantInfo : undefined
     );
     
     setQuantity(minimumQty);
     onOpenChange(false);
+  };
+
+  const formatPrice = (price: number) => {
+    return price > 0 ? `+R$ ${price.toFixed(2).replace('.', ',')}` : '';
   };
 
   return (
@@ -188,10 +240,10 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                   <span className="text-xl">R$</span>
                   {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                {finalOriginalPrice && (
+                {originalPrice > 0 && originalPrice > currentPrice && (
                   <div className="flex flex-col items-start gap-1">
                     <span className="text-lg text-slate-400 line-through font-medium">
-                      R$ {finalOriginalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      R$ {originalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     <Badge className="bg-red-500 text-white border-0 shadow-md">
                       🔥 {discount}% OFF
@@ -199,6 +251,11 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                   </div>
                 )}
               </div>
+              {totalAddonPrice > 0 && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Preço base: R$ {currentPrice.toFixed(2).replace('.', ',')} + R$ {totalAddonPrice.toFixed(2).replace('.', ',')} em adicionais
+                </p>
+              )}
               {product.payment_conditions && (
                 <p className="text-sm text-green-600 mt-3 font-semibold">{product.payment_conditions}</p>
               )}
@@ -213,48 +270,93 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               </div>
             )}
 
-            {/* Variant Attribute Selectors */}
-            {product.has_variants && displayAttributeTypes.length > 0 && (
+            {/* Regular Variants (Single Selection) */}
+            {product.has_variants && regularVariants.length > 0 && (
               <div className="space-y-4">
-                {displayAttributeTypes.map((type: any) => {
-                  const attributeKey = type.name.toLowerCase();
-                  const availableValues = type.values || [];
+                {regularVariants.map((variant) => (
+                  <div key={variant.id || variant.name}>
+                    <h3 className="font-bold mb-3 text-slate-700 flex items-center gap-1">
+                      {variant.name}
+                      {variant.is_required && <span className="text-red-500">*</span>}
+                      {!variant.is_required && <span className="text-xs font-normal text-muted-foreground">(opcional)</span>}
+                    </h3>
+                    <div className="flex gap-2 flex-wrap">
+                      {variant.values.map((value) => {
+                        const isSelected = selectedVariants[variant.name] === value;
+                        const priceAdjust = variant.prices_per_value?.[value] || 0;
 
-                  return (
-                    <div key={type.name}>
-                      <h3 className="font-bold mb-3 text-slate-700">{type.name} *</h3>
-                      <div className="flex gap-2 flex-wrap">
-                        {availableValues.map((value: string) => {
-                          const isSelected = selectedAttributes[attributeKey] === value;
-                          
-                          // Check if this value is available in any variant
-                          const isAvailable = variants?.some((v: any) => {
-                            const attrs = v.attributes as Record<string, string>;
-                            return attrs[attributeKey] === value && v.is_active;
-                          });
-
-                          return (
-                            <button
-                              key={value}
-                              onClick={() => handleAttributeChange(type.name, value)}
-                              disabled={!isAvailable}
-                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 ${
-                                isSelected
-                                  ? "border-blue-500 bg-blue-50 text-blue-700 shadow-md scale-105"
-                                  : isAvailable
-                                  ? "border-slate-200 hover:border-blue-300 hover:bg-slate-50"
-                                  : "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
-                              }`}
-                            >
-                              {value}
-                              {!isAvailable && " (Indisponível)"}
-                            </button>
-                          );
-                        })}
-                      </div>
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => handleVariantChange(variant.name, value)}
+                            className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 ${
+                              isSelected
+                                ? "border-blue-500 bg-blue-50 text-blue-700 shadow-md scale-105"
+                                : "border-slate-200 hover:border-blue-300 hover:bg-slate-50"
+                            }`}
+                          >
+                            {value}
+                            {priceAdjust > 0 && (
+                              <span className="ml-1 text-xs text-green-600 font-normal">
+                                {formatPrice(priceAdjust)}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Addon Variants (Multiple Selection) */}
+            {product.has_variants && addonVariants.length > 0 && (
+              <div className="space-y-4 pt-4 border-t">
+                <h3 className="font-bold text-slate-700 flex items-center gap-2">
+                  <span>🎁</span> Adicionais
+                </h3>
+                {addonVariants.map((addon) => (
+                  <div key={addon.id || addon.name} className="space-y-2">
+                    <p className="text-sm font-medium text-slate-600 flex items-center gap-1">
+                      {addon.name}
+                      {addon.is_required && <span className="text-red-500">*</span>}
+                      <span className="text-xs font-normal text-muted-foreground ml-1">
+                        (escolha quantos quiser)
+                      </span>
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {addon.values.map((value) => {
+                        const isSelected = (selectedAddons[addon.name] || []).includes(value);
+                        const priceAdjust = addon.prices_per_value?.[value] || 0;
+
+                        return (
+                          <label
+                            key={value}
+                            className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                              isSelected
+                                ? "border-amber-500 bg-amber-50"
+                                : "border-slate-200 hover:border-amber-300"
+                            }`}
+                          >
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => handleAddonToggle(addon.name, value)}
+                              className="data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                            />
+                            <span className="flex-1 font-medium text-sm">{value}</span>
+                            {priceAdjust > 0 && (
+                              <span className="text-xs text-green-600 font-semibold">
+                                {formatPrice(priceAdjust)}
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -266,6 +368,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                   {product.colors.map((color: string) => (
                     <button
                       key={color}
+                      type="button"
                       onClick={() => setSelectedColor(color)}
                       className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 ${
                         selectedColor === color
@@ -281,7 +384,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
             )}
 
             {/* Stock Status Alert */}
-            {product.has_variants && selectedVariant && (
+            {availableStock !== null && (
               <Alert className={isOutOfStock ? "border-red-200 bg-red-50" : isLowStock ? "border-yellow-200 bg-yellow-50" : "border-green-200 bg-green-50"}>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
@@ -296,12 +399,12 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               </Alert>
             )}
 
-            {/* Warning if not all attributes selected */}
-            {product.has_variants && !selectedVariant && Object.keys(selectedAttributes).length > 0 && (
+            {/* Warning if not all required selected */}
+            {product.has_variants && !allRequiredSelected && (
               <Alert className="border-orange-200 bg-orange-50">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription className="text-orange-700">
-                  Selecione todas as opções para continuar
+                  Selecione as opções obrigatórias (*) para continuar
                 </AlertDescription>
               </Alert>
             )}
@@ -312,6 +415,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                 <Button
                   variant="ghost"
                   size="icon"
+                  type="button"
                   onClick={() => setQuantity(Math.max(minimumQty, quantity - 1))}
                   disabled={quantity <= minimumQty}
                   className="rounded-md hover:bg-white"
@@ -322,6 +426,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                 <Button
                   variant="ghost"
                   size="icon"
+                  type="button"
                   onClick={() => setQuantity(quantity + 1)}
                   className="rounded-md hover:bg-white"
                 >

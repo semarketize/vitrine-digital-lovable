@@ -12,8 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
-import { ProductVariantsManager } from "./ProductVariantsManager";
-import { AttributeType } from "./VariantAttributeTypeDialog";
+import { NewProductVariantsManager } from "./NewProductVariantsManager";
+import { VariantTypeConfig } from "./VariantTypeCard";
+import { ProductCategorySelector } from "./ProductCategorySelector";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
@@ -38,8 +39,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [discountActive, setDiscountActive] = useState(false);
   const [minimumQuantityEnabled, setMinimumQuantityEnabled] = useState(false);
   const [hasVariants, setHasVariants] = useState(false);
-  const [attributeTypes, setAttributeTypes] = useState<AttributeType[]>([]);
-  const [variants, setVariants] = useState<any[]>([]);
+  const [variantSettings, setVariantSettings] = useState<VariantTypeConfig[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<{ id: string; isPrimary: boolean }[]>([]);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -55,16 +56,15 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     },
   });
 
-  // Fetch product variants when editing
-  const { data: existingVariants } = useQuery({
-    queryKey: ["product-variants", productId],
+  // Fetch product category relations when editing
+  const { data: existingCategoryRelations } = useQuery({
+    queryKey: ["product-category-relations", productId],
     enabled: !!productId,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("product_variants")
+        .from("product_category_relations")
         .select("*")
-        .eq("product_id", productId!)
-        .order("order_position");
+        .eq("product_id", productId!);
       if (error) throw error;
       return data || [];
     },
@@ -84,20 +84,6 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     },
   });
 
-  const { data: categories } = useQuery({
-    queryKey: ["categories", storeId],
-    enabled: !!storeId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("product_categories")
-        .select("*")
-        .eq("store_id", storeId!)
-        .order("order_position");
-      if (error) throw error;
-      return data;
-    },
-  });
-
   // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
@@ -108,8 +94,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setDiscountActive(false);
       setMinimumQuantityEnabled(false);
       setHasVariants(false);
-      setAttributeTypes([]);
-      setVariants([]);
+      setVariantSettings([]);
+      setSelectedCategories([]);
     }
   }, [open]);
 
@@ -119,12 +105,25 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setDiscountActive(duplicateData.discount_active);
       setMinimumQuantityEnabled(duplicateData.minimum_order_quantity > 1);
       setHasVariants(duplicateData.has_variants);
-      setAttributeTypes(duplicateData.variant_attribute_types || []);
-      setVariants(duplicateData.variants || []);
-      setTrackStock(false); // Start with no stock tracking for duplicates
+      // Convert old variant_attribute_types to new variantSettings format
+      if (duplicateData.variant_attribute_types && Array.isArray(duplicateData.variant_attribute_types)) {
+        const converted = duplicateData.variant_attribute_types.map((attr: any) => ({
+          id: crypto.randomUUID(),
+          name: attr.name,
+          values: attr.values || [],
+          is_required: true,
+          allow_multiple: false,
+          is_addon: false,
+          price_type: "fixed" as const,
+          prices_per_value: (attr.values || []).reduce((acc: any, v: string) => ({ ...acc, [v]: 0 }), {}),
+        }));
+        setVariantSettings(converted);
+      }
+      setTrackStock(false);
     }
   }, [duplicateData, productId]);
 
+  // Load existing product data
   useEffect(() => {
     if (product?.product_images) {
       setExistingImages(product.product_images.sort((a: any, b: any) => a.order_position - b.order_position));
@@ -144,25 +143,41 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     }
     if ((product as any)?.has_variants) {
       setHasVariants(true);
-      setAttributeTypes((product as any).variant_attribute_types || []);
-      
-      // Load existing variants
-      if (existingVariants && existingVariants.length > 0) {
-        const mappedVariants = existingVariants.map((v: any) => ({
-          id: v.id,
-          sku: v.sku,
-          variant_name: v.variant_name,
-          attributes: v.attributes,
-          stock_quantity: v.stock_quantity,
-          price_adjustment: v.price_adjustment || 0,
-          image_url: v.image_url,
-          is_active: v.is_active,
-          track_stock: v.stock_quantity !== null,
+      // Load variant_settings (new format) or convert from old format
+      const settings = (product as any).variant_settings;
+      if (settings && Array.isArray(settings) && settings.length > 0) {
+        setVariantSettings(settings as VariantTypeConfig[]);
+      } else if ((product as any).variant_attribute_types && Array.isArray((product as any).variant_attribute_types)) {
+        // Convert old format to new
+        const converted = (product as any).variant_attribute_types.map((attr: any) => ({
+          id: crypto.randomUUID(),
+          name: attr.name,
+          values: attr.values || [],
+          is_required: true,
+          allow_multiple: false,
+          is_addon: false,
+          price_type: "fixed" as const,
+          prices_per_value: (attr.values || []).reduce((acc: any, v: string) => ({ ...acc, [v]: 0 }), {}),
         }));
-        setVariants(mappedVariants);
+        setVariantSettings(converted);
       }
     }
-  }, [product, existingVariants]);
+  }, [product]);
+
+  // Load existing category relations
+  useEffect(() => {
+    if (existingCategoryRelations && existingCategoryRelations.length > 0) {
+      setSelectedCategories(
+        existingCategoryRelations.map((rel) => ({
+          id: rel.category_id,
+          isPrimary: rel.is_primary || false,
+        }))
+      );
+    } else if (product?.category_id) {
+      // Fallback to old category_id field
+      setSelectedCategories([{ id: product.category_id, isPrimary: true }]);
+    }
+  }, [existingCategoryRelations, product?.category_id]);
 
   const [isCompressing, setIsCompressing] = useState(false);
   const [activeTab, setActiveTab] = useState("basic");
@@ -339,9 +354,12 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       }
     }
     
-    // Validation: If has variants but no variants generated
-    if (hasVariants && variants.length === 0) {
-      errors.push("Você habilitou variações mas não gerou nenhuma. Vá para a aba 'Variações'");
+    // Validation: If has variants but no options defined
+    if (hasVariants) {
+      const requiredWithoutValues = variantSettings.filter(v => v.is_required && v.values.length === 0);
+      if (requiredWithoutValues.length > 0) {
+        errors.push(`Variações obrigatórias precisam ter pelo menos uma opção: ${requiredWithoutValues.map(v => v.name).join(', ')}`);
+      }
     }
     
     if (errors.length > 0) {
@@ -353,7 +371,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     setIsLoading(true);
 
     try {
-      const categoryId = formData.get("category_id") as string;
+      const primaryCategory = selectedCategories.find(c => c.isPrimary);
       const productData = {
         store_id: storeId!,
         name: name.trim(),
@@ -363,14 +381,15 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         stock_quantity: trackStock && formData.get("stock_quantity") ? parseInt(formData.get("stock_quantity") as string) : null,
         cost_price: formData.get("cost_price") ? parseFloat(formData.get("cost_price") as string) : null,
         discount_active: discountActive,
-        category_id: categoryId || null,
+        category_id: primaryCategory?.id || null, // Keep for backward compatibility
         gender: (store as any)?.enable_gender_filter ? (formData.get("gender") as "unisex" | "male" | "female") : "unisex",
         payment_conditions: formData.get("payment_conditions") as string,
         is_active: formData.get("is_active") === "on",
         is_featured: formData.get("is_featured") === "on",
         minimum_order_quantity: minimumQuantityEnabled && formData.get("minimum_order_quantity") ? parseInt(formData.get("minimum_order_quantity") as string) : 1,
         has_variants: hasVariants,
-        variant_attribute_types: hasVariants ? attributeTypes as any : [],
+        variant_settings: hasVariants ? variantSettings as any : [],
+        variant_attribute_types: hasVariants ? variantSettings.map(v => ({ name: v.name, values: v.values })) as any : [], // Keep for backward compatibility
       };
 
       let savedProductId = productId;
@@ -382,6 +401,31 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         const { data, error } = await supabase.from("products").insert([productData]).select().single();
         if (error) throw error;
         savedProductId = data.id;
+      }
+
+      // Save category relations
+      if (savedProductId && selectedCategories.length > 0) {
+        // Delete existing relations
+        await supabase
+          .from("product_category_relations")
+          .delete()
+          .eq("product_id", savedProductId);
+
+        // Insert new relations
+        const categoryRelations = selectedCategories.map(cat => ({
+          product_id: savedProductId,
+          category_id: cat.id,
+          is_primary: cat.isPrimary,
+        }));
+
+        const { error: relError } = await supabase
+          .from("product_category_relations")
+          .insert(categoryRelations);
+
+        if (relError) {
+          console.error("Erro ao salvar categorias:", relError);
+          // Don't throw - product was saved successfully
+        }
       }
 
       // Upload new images - Use storeId as first folder to match RLS policy
@@ -425,62 +469,6 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         }
       }
 
-      // Save product variants if enabled
-      if (hasVariants && savedProductId && variants.length > 0) {
-        // Delete existing variants to avoid duplicates
-        const { error: deleteError } = await supabase
-          .from("product_variants")
-          .delete()
-          .eq("product_id", savedProductId);
-
-        if (deleteError) throw deleteError;
-
-        // Insert new variants
-        const variantsToInsert = variants.map((variant, index) => ({
-          product_id: savedProductId,
-          sku: variant.sku,
-          variant_name: variant.variant_name,
-          attributes: variant.attributes,
-          stock_quantity: variant.track_stock ? (variant.stock_quantity || 0) : null,
-          price_adjustment: variant.price_adjustment || 0,
-          image_url: variant.image_url || null,
-          is_active: variant.is_active !== false,
-          order_position: index,
-        }));
-
-        // Validate unique SKUs
-        const skus = variantsToInsert.map(v => v.sku);
-        const duplicateSkus = skus.filter((s, i) => skus.indexOf(s) !== i);
-        if (duplicateSkus.length > 0) {
-          throw new Error(`SKUs duplicados encontrados: ${duplicateSkus.join(', ')}. Por favor, gere novas variações.`);
-        }
-
-        // Validate unique variant names
-        const names = variantsToInsert.map(v => v.variant_name);
-        const duplicateNames = names.filter((n, i) => names.indexOf(n) !== i);
-        if (duplicateNames.length > 0) {
-          throw new Error(`Nomes de variação duplicados: ${duplicateNames.join(', ')}. Por favor, edite os nomes para torná-los únicos.`);
-        }
-
-        const { error: variantsError } = await supabase
-          .from("product_variants")
-          .insert(variantsToInsert);
-
-        if (variantsError) {
-          // Check for constraint violations
-          if (variantsError.message.includes('duplicate key value')) {
-            if (variantsError.message.includes('product_variants_sku_key')) {
-              throw new Error('SKU duplicado detectado. Por favor, gere novas variações.');
-            }
-            if (variantsError.message.includes('product_variants_product_id_variant_name_key')) {
-              throw new Error('Nome de variação duplicado. Por favor, edite os nomes para torná-los únicos.');
-            }
-            throw new Error('Variação duplicada detectada. Por favor, verifique SKUs e nomes.');
-          }
-          throw variantsError;
-        }
-      }
-
       toast.success(productId ? "Produto atualizado" : "Produto criado");
       onSuccess();
       onOpenChange(false);
@@ -494,6 +482,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setIsLoading(false);
     }
   };
+
+  const hasRequiredWithoutValues = variantSettings.some(v => v.is_required && v.values.length === 0);
+  const totalVariantOptions = variantSettings.reduce((acc, v) => acc + v.values.length, 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -523,7 +514,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               <TabsTrigger value="basic">Informações Básicas</TabsTrigger>
               <TabsTrigger value="variants" className="relative">
                 Variações
-                {hasVariants && variants.length === 0 && attributeTypes.length > 0 && (
+                {hasVariants && hasRequiredWithoutValues && (
                   <span className="absolute -top-1 -right-1 h-2 w-2 bg-yellow-500 rounded-full" />
                 )}
               </TabsTrigger>
@@ -664,19 +655,14 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="category_id">Categoria</Label>
-            <Select name="category_id" defaultValue={duplicateData?.category_id || product?.category_id || ""}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories?.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {/* New Category Selector */}
+          {storeId && (
+            <ProductCategorySelector
+              storeId={storeId}
+              selectedCategories={selectedCategories}
+              onCategoriesChange={setSelectedCategories}
+            />
+          )}
 
           {(store as any)?.enable_gender_filter && (
             <div className="space-y-2">
@@ -720,36 +706,22 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
 
             <TabsContent value="variants" forceMount className="flex-1 mt-4 min-h-0 overflow-hidden data-[state=inactive]:hidden">
               <ScrollArea className="h-full max-h-full pr-4">
-                {/* Validation Alert */}
-                {hasVariants && variants.length === 0 && attributeTypes.length > 0 && (
-                  <Alert className="mb-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20">
-                    <AlertCircle className="h-4 w-4 text-yellow-600" />
-                    <AlertDescription className="text-yellow-800 dark:text-yellow-200">
-                      <strong>Atenção!</strong> As variações serão geradas automaticamente quando você adicionar tipos de atributos.
-                      Você não poderá salvar o produto sem gerar as variações.
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
                 {/* Success Badge */}
-                {hasVariants && variants.length > 0 && (
+                {hasVariants && totalVariantOptions > 0 && !hasRequiredWithoutValues && (
                   <div className="mb-4 flex items-center gap-2">
                     <Badge variant="default" className="gap-1">
                       <CheckCircle2 className="h-3 w-3" />
-                      {variants.length} {variants.length === 1 ? 'variação pronta' : 'variações prontas'} para salvar
+                      {totalVariantOptions} {totalVariantOptions === 1 ? 'opção configurada' : 'opções configuradas'}
                     </Badge>
                   </div>
                 )}
 
-                <ProductVariantsManager
-                enabled={hasVariants}
-                onEnabledChange={setHasVariants}
-                attributeTypes={attributeTypes}
-                onAttributeTypesChange={setAttributeTypes}
-                variants={variants}
-                onVariantsChange={setVariants}
-                trackStock={trackStock}
-              />
+                <NewProductVariantsManager
+                  enabled={hasVariants}
+                  onEnabledChange={setHasVariants}
+                  variantSettings={variantSettings}
+                  onVariantSettingsChange={setVariantSettings}
+                />
               </ScrollArea>
             </TabsContent>
 
@@ -874,7 +846,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
               </Label>
             </div>
             <p className="text-xs text-muted-foreground">
-              Tamanho máximo: 5MB por imagem | Formatos: JPG, PNG, WEBP
+              Formatos aceitos: JPG, PNG, WEBP • Máx. 10MB por imagem
             </p>
           </div>
                 </div>
@@ -882,12 +854,19 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             </TabsContent>
           </Tabs>
 
-          <div className="flex justify-end gap-2 pt-4 border-t mt-4">
+          <div className="flex justify-end gap-2 pt-4 border-t shrink-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Salvando..." : "Salvar"}
+            <Button type="submit" disabled={isLoading || isCompressing}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Salvando...
+                </>
+              ) : (
+                "Salvar"
+              )}
             </Button>
           </div>
         </form>
