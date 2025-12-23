@@ -690,7 +690,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             />
           </div>
 
-          <div className="flex items-center gap-4 pt-4 border-t">
+          <div className="flex items-center gap-4 pt-6 pb-4 mt-4 border-t">
             <div className="flex items-center gap-2">
               <Switch id="is_active" name="is_active" defaultChecked={duplicateData ? false : (product?.is_active ?? true)} />
               <Label htmlFor="is_active">Produto Ativo</Label>
