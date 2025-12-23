@@ -1172,6 +1172,45 @@ export type Database = {
           },
         ]
       }
+      product_category_relations: {
+        Row: {
+          category_id: string
+          created_at: string | null
+          id: string
+          is_primary: boolean | null
+          product_id: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string | null
+          id?: string
+          is_primary?: boolean | null
+          product_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string | null
+          id?: string
+          is_primary?: boolean | null
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_category_relations_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_category_relations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_images: {
         Row: {
           created_at: string | null
@@ -1343,6 +1382,7 @@ export type Database = {
           store_id: string
           updated_at: string | null
           variant_attribute_types: Json | null
+          variant_settings: Json | null
         }
         Insert: {
           category_id?: string | null
@@ -1369,6 +1409,7 @@ export type Database = {
           store_id: string
           updated_at?: string | null
           variant_attribute_types?: Json | null
+          variant_settings?: Json | null
         }
         Update: {
           category_id?: string | null
@@ -1395,6 +1436,7 @@ export type Database = {
           store_id?: string
           updated_at?: string | null
           variant_attribute_types?: Json | null
+          variant_settings?: Json | null
         }
         Relationships: [
           {
