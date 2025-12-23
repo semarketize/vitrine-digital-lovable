@@ -183,21 +183,37 @@ export const ProductCategorySelector = ({
   };
 
   return (
-    <Card className="p-4 space-y-4 bg-muted/30 border-dashed">
-      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <FolderTree className="h-4 w-4" />
-        <span>Categorias do Produto</span>
+    <Card className="p-5 space-y-5 bg-gradient-to-br from-muted/40 to-muted/20 border shadow-sm">
+      {/* Header */}
+      <div className="flex items-center gap-2.5 pb-3 border-b border-border/50">
+        <div className="p-2 rounded-lg bg-primary/10">
+          <FolderTree className="h-4 w-4 text-primary" />
+        </div>
+        <div>
+          <h4 className="text-sm font-semibold text-foreground">Categorias do Produto</h4>
+          <p className="text-xs text-muted-foreground">Organize seu produto nas categorias certas</p>
+        </div>
       </div>
 
       {/* Primary Category Selection */}
-      <div className="space-y-3">
-        <div className="flex flex-col md:flex-row gap-3">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="h-2 w-2 rounded-full bg-primary" />
+          <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Categoria Principal
+          </Label>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Root Category */}
-          <div className="flex-1 space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Categoria Principal</Label>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground flex items-center gap-1">
+              <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] font-bold">1</span>
+              Categoria
+            </Label>
             <Select value={primaryCategoryId} onValueChange={handlePrimaryChange}>
-              <SelectTrigger className="bg-background">
-                <SelectValue placeholder="Selecione uma categoria" />
+              <SelectTrigger className="bg-background border-border/60 hover:border-primary/50 transition-colors">
+                <SelectValue placeholder="Selecione..." />
               </SelectTrigger>
               <SelectContent>
                 {rootCategories.map((category) => (
@@ -211,75 +227,91 @@ export const ProductCategorySelector = ({
 
           {/* Subcategory (if available) */}
           {subcategories.length > 0 && (
-            <>
-              <ChevronRight className="hidden md:block h-4 w-4 text-muted-foreground self-end mb-3" />
-              <div className="flex-1 space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Subcategoria</Label>
-                <Select value={selectedSubcategoryId} onValueChange={handleSubcategoryChange}>
-                  <SelectTrigger className="bg-background">
-                    <SelectValue placeholder="Selecione (opcional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Nenhuma</SelectItem>
-                    {subcategories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] font-bold">2</span>
+                Subcategoria
+              </Label>
+              <Select value={selectedSubcategoryId} onValueChange={handleSubcategoryChange}>
+                <SelectTrigger className="bg-background border-border/60 hover:border-primary/50 transition-colors">
+                  <SelectValue placeholder="Opcional..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Nenhuma</SelectItem>
+                  {subcategories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
 
           {/* Sub-subcategory (if available) */}
           {subSubcategories.length > 0 && (
-            <>
-              <ChevronRight className="hidden md:block h-4 w-4 text-muted-foreground self-end mb-3" />
-              <div className="flex-1 space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Sub-subcategoria</Label>
-                <Select onValueChange={handleSubSubcategoryChange}>
-                  <SelectTrigger className="bg-background">
-                    <SelectValue placeholder="Selecione (opcional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Nenhuma</SelectItem>
-                    {subSubcategories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] font-bold">3</span>
+                Sub-subcategoria
+              </Label>
+              <Select onValueChange={handleSubSubcategoryChange}>
+                <SelectTrigger className="bg-background border-border/60 hover:border-primary/50 transition-colors">
+                  <SelectValue placeholder="Opcional..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Nenhuma</SelectItem>
+                  {subSubcategories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
         </div>
 
         {/* Current Selection Preview */}
         {selectedCategories.find((c) => c.isPrimary) && (
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Categoria selecionada:</span>
-            <Badge variant="secondary" className="font-normal">
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-primary/5 border border-primary/20">
+            <ChevronRight className="h-4 w-4 text-primary" />
+            <span className="text-xs text-muted-foreground">Selecionada:</span>
+            <Badge className="font-medium bg-primary/10 text-primary border-0 hover:bg-primary/20">
               {getCategoryPath(selectedCategories.find((c) => c.isPrimary)!.id)}
             </Badge>
           </div>
         )}
       </div>
 
+      {/* Divider */}
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-border/50" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-card px-2 text-muted-foreground">Categorias extras</span>
+        </div>
+      </div>
+
       {/* Additional Categories */}
-      <div className="space-y-2 pt-2 border-t">
+      <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-xs text-muted-foreground">Categorias Adicionais</Label>
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-muted-foreground/50" />
+            <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Categorias Adicionais
+            </Label>
+          </div>
           {!showAdditional && availableForAdditional.length > 0 && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => setShowAdditional(true)}
-              className="h-7 text-xs"
+              className="h-7 text-xs gap-1.5 border-dashed hover:border-primary hover:text-primary"
             >
-              <Plus className="h-3 w-3 mr-1" />
+              <Plus className="h-3 w-3" />
               Adicionar
             </Button>
           )}
@@ -287,7 +319,7 @@ export const ProductCategorySelector = ({
 
         {/* Additional category selector */}
         {showAdditional && (
-          <div className="flex gap-2">
+          <div className="flex gap-2 p-3 rounded-lg bg-muted/50 border border-dashed">
             <Select onValueChange={(value) => {
               handleAddAdditionalCategory(value);
               if (availableForAdditional.length <= 1) {
@@ -312,7 +344,7 @@ export const ProductCategorySelector = ({
               variant="ghost"
               size="icon"
               onClick={() => setShowAdditional(false)}
-              className="h-10 w-10"
+              className="h-10 w-10 hover:bg-destructive/10 hover:text-destructive"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -326,7 +358,7 @@ export const ProductCategorySelector = ({
               <Badge
                 key={cat.id}
                 variant="outline"
-                className="gap-1 pl-2 pr-1 py-1"
+                className="gap-1.5 pl-2.5 pr-1 py-1.5 bg-background hover:bg-muted/50 transition-colors"
               >
                 {getCategoryPath(cat.id)}
                 <Button
@@ -334,7 +366,7 @@ export const ProductCategorySelector = ({
                   variant="ghost"
                   size="icon"
                   onClick={() => handleRemoveAdditionalCategory(cat.id)}
-                  className="h-4 w-4 p-0 hover:bg-destructive/20"
+                  className="h-4 w-4 p-0 hover:bg-destructive/20 hover:text-destructive rounded-full"
                 >
                   <X className="h-3 w-3" />
                 </Button>
@@ -344,7 +376,7 @@ export const ProductCategorySelector = ({
         )}
 
         {additionalCategories.length === 0 && !showAdditional && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground italic pl-4">
             Adicione outras categorias para este produto aparecer em mais buscas
           </p>
         )}
