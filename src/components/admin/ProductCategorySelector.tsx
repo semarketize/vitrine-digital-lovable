@@ -118,12 +118,13 @@ export const ProductCategorySelector = ({
   };
 
   const handleSubcategoryChange = (subcategoryId: string) => {
-    setSelectedSubcategoryId(subcategoryId);
+    const actualId = subcategoryId === "__none__" ? "" : subcategoryId;
+    setSelectedSubcategoryId(actualId);
     
     // Update primary category to this subcategory
     const newCategories = selectedCategories.filter((c) => !c.isPrimary);
-    if (subcategoryId) {
-      newCategories.push({ id: subcategoryId, isPrimary: true });
+    if (actualId) {
+      newCategories.push({ id: actualId, isPrimary: true });
     } else if (primaryCategoryId) {
       newCategories.push({ id: primaryCategoryId, isPrimary: true });
     }
@@ -131,10 +132,11 @@ export const ProductCategorySelector = ({
   };
 
   const handleSubSubcategoryChange = (subSubcategoryId: string) => {
+    const actualId = subSubcategoryId === "__none__" ? "" : subSubcategoryId;
     // Update primary category to this sub-subcategory
     const newCategories = selectedCategories.filter((c) => !c.isPrimary);
-    if (subSubcategoryId) {
-      newCategories.push({ id: subSubcategoryId, isPrimary: true });
+    if (actualId) {
+      newCategories.push({ id: actualId, isPrimary: true });
     } else if (selectedSubcategoryId) {
       newCategories.push({ id: selectedSubcategoryId, isPrimary: true });
     } else if (primaryCategoryId) {
@@ -237,7 +239,7 @@ export const ProductCategorySelector = ({
                   <SelectValue placeholder="Opcional..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Nenhuma</SelectItem>
+                  <SelectItem value="__none__">Nenhuma</SelectItem>
                   {subcategories.map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
@@ -260,7 +262,7 @@ export const ProductCategorySelector = ({
                   <SelectValue placeholder="Opcional..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Nenhuma</SelectItem>
+                  <SelectItem value="__none__">Nenhuma</SelectItem>
                   {subSubcategories.map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
