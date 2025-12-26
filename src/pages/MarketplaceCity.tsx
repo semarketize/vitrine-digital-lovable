@@ -12,6 +12,7 @@ import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBanner
 import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSection";
 import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
 import { OtherStoresSection } from "@/components/marketplace/OtherStoresSection";
+import { NearbyStoresSection } from "@/components/marketplace/NearbyStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
@@ -175,6 +176,16 @@ function MarketplaceCityContent() {
             onNavigateToCategory={handleNavigateToCategory}
           />
         </div>
+
+        {/* Nearby Stores Section - "Vitrines Perto de Você" */}
+        {city && (
+          <NearbyStoresSection
+            cityName={city.name}
+            citySlug={citySlug || ""}
+            radiusKm={3}
+            maxItems={10}
+          />
+        )}
 
         {/* Geo-Targeted Banner Carousel */}
         <GeoBannerCarousel 
