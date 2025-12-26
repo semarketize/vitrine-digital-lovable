@@ -1761,7 +1761,9 @@ export type Database = {
           id: string
           is_blocked: boolean | null
           is_marketplace_visible: boolean | null
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
           minimum_order_enabled: boolean | null
           minimum_order_value: number | null
           name: string
@@ -1808,7 +1810,9 @@ export type Database = {
           id?: string
           is_blocked?: boolean | null
           is_marketplace_visible?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
           name: string
@@ -1855,7 +1859,9 @@ export type Database = {
           id?: string
           is_blocked?: boolean | null
           is_marketplace_visible?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
           name?: string
@@ -1983,6 +1989,10 @@ export type Database = {
       }
     }
     Functions: {
+      calculate_distance_km: {
+        Args: { lat1: number; lat2: number; lng1: number; lng2: number }
+        Returns: number
+      }
       cleanup_old_abandoned_carts: { Args: never; Returns: number }
       create_order: {
         Args: {

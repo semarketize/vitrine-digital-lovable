@@ -4,7 +4,6 @@ import { ChevronRight, Store } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 
@@ -133,56 +132,52 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
           <button
             key={coupon.id}
             onClick={() => handleCouponClick(coupon.store.slug)}
-            className="group min-w-[240px] sm:min-w-[280px] lg:min-w-[320px] flex-shrink-0 bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/30 dark:to-violet-950/30 rounded-xl p-3 sm:p-4 border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 text-left"
+            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-purple-600 via-violet-600 to-purple-700 rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 text-left"
           >
-            <div className="flex items-start gap-3">
-              {/* Store Logo */}
-              <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-background border border-border overflow-hidden">
-                {coupon.store.logo_url ? (
-                  <img
-                    src={coupon.store.logo_url}
-                    alt={coupon.store.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Store className="h-5 w-5 text-muted-foreground/50" />
-                  </div>
-                )}
+            {/* Main Content */}
+            <div className="p-4 flex items-center gap-4">
+              {/* Discount Badge */}
+              <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-white/20 backdrop-blur-sm flex flex-col items-center justify-center border border-white/30">
+                <span className="text-2xl font-black text-white leading-none">
+                  {coupon.discount_type === "percentage" ? coupon.discount_value : formatCurrency(coupon.discount_value).replace("R$", "").trim()}
+                </span>
+                <span className="text-[10px] font-bold text-white/90 uppercase tracking-wider">
+                  {coupon.discount_type === "percentage" ? "% OFF" : "OFF"}
+                </span>
               </div>
 
-              {/* Coupon Info */}
+              {/* Store & Code Info */}
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground truncate">{coupon.store.name}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge 
-                    variant="secondary" 
-                    className="bg-purple-600 text-white hover:bg-purple-700 text-sm font-bold px-2.5"
-                  >
-                    {coupon.discount_type === "percentage" ? (
-                      <>{coupon.discount_value}% OFF</>
+                <div className="flex items-center gap-2 mb-1.5">
+                  {/* Mini Store Logo */}
+                  <div className="w-5 h-5 rounded-full bg-white/20 overflow-hidden flex-shrink-0">
+                    {coupon.store.logo_url ? (
+                      <img
+                        src={coupon.store.logo_url}
+                        alt={coupon.store.name}
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
-                      <>{formatCurrency(coupon.discount_value)} OFF</>
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Store className="h-3 w-3 text-white/70" />
+                      </div>
                     )}
-                  </Badge>
+                  </div>
+                  <p className="text-xs font-medium text-white/90 truncate">{coupon.store.name}</p>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1.5 line-clamp-1">
-                  {coupon.description || `Use o código ${maskCode(coupon.code)}`}
-                </p>
-                {coupon.min_purchase_amount && coupon.min_purchase_amount > 0 && (
-                  <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                    Mín. {formatCurrency(coupon.min_purchase_amount)}
-                  </p>
-                )}
-              </div>
-
-              {/* Coupon Code Badge */}
-              <div className="flex-shrink-0">
-                <div className="bg-white dark:bg-background border-2 border-dashed border-purple-300 dark:border-purple-700 rounded-lg px-2.5 py-1.5">
-                  <span className="text-xs font-mono font-bold text-purple-700 dark:text-purple-400">
+                
+                {/* Coupon Code */}
+                <div className="bg-white/95 dark:bg-white rounded-lg px-3 py-1.5 inline-block">
+                  <span className="text-sm font-mono font-bold text-purple-700 tracking-wide">
                     {maskCode(coupon.code)}
                   </span>
                 </div>
+
+                {coupon.description && (
+                  <p className="text-[11px] text-white/70 mt-1.5 line-clamp-1">
+                    {coupon.description}
+                  </p>
+                )}
               </div>
             </div>
           </button>
