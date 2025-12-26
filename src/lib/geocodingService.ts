@@ -86,7 +86,73 @@ export function isValidCep(cep: string): boolean {
 }
 
 /**
- * Geocode a Brazilian CEP using AwesomeAPI
+ * Fallback geocoding using ViaCEP + Nominatim
+ * Used when AwesomeAPI fails or is rate-limited
+ */
+async function geocodeCepFallback(cep: string): Promise<GeocodingResult | null> {
+  try {
+    // Step 1: Get address from ViaCEP
+    const viaCepResponse = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    if (!viaCepResponse.ok) {
+      console.warn('[Geocoding Fallback] ViaCEP request failed');
+      return null;
+    }
+    
+    const viaCepData = await viaCepResponse.json();
+    if (viaCepData.erro) {
+      console.warn('[Geocoding Fallback] CEP not found in ViaCEP');
+      return null;
+    }
+    
+    // Step 2: Geocode address using Nominatim
+    const searchQuery = encodeURIComponent(
+      `${viaCepData.logradouro || ''}, ${viaCepData.bairro || ''}, ${viaCepData.localidade}, ${viaCepData.uf}, Brazil`
+    );
+    
+    const nominatimResponse = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${searchQuery}&limit=1&countrycodes=br`,
+      {
+        headers: {
+          'User-Agent': 'VitrineDigital/1.0',
+          'Accept': 'application/json',
+        },
+      }
+    );
+    
+    if (!nominatimResponse.ok) {
+      console.warn('[Geocoding Fallback] Nominatim request failed');
+      return null;
+    }
+    
+    const nominatimData = await nominatimResponse.json();
+    if (!nominatimData.length) {
+      console.warn('[Geocoding Fallback] No coordinates from Nominatim');
+      return null;
+    }
+    
+    const lat = parseFloat(nominatimData[0].lat);
+    const lng = parseFloat(nominatimData[0].lon);
+    
+    if (isNaN(lat) || isNaN(lng)) {
+      return null;
+    }
+    
+    return {
+      lat,
+      lng,
+      city: viaCepData.localidade,
+      state: viaCepData.uf,
+      neighborhood: viaCepData.bairro,
+      street: viaCepData.logradouro,
+    };
+  } catch (error) {
+    console.error('[Geocoding Fallback] Error:', error);
+    return null;
+  }
+}
+
+/**
+ * Geocode a Brazilian CEP using AwesomeAPI with fallback to ViaCEP + Nominatim
  * Returns lat/lng coordinates or null if not found
  * 
  * @param cep - Brazilian postal code (CEP)
@@ -106,6 +172,7 @@ export async function geocodeCep(cep: string): Promise<GeocodingResult | null> {
     return cached;
   }
   
+  // Try AwesomeAPI first
   try {
     const response = await fetch(`https://cep.awesomeapi.com.br/json/${normalizedCep}`, {
       method: 'GET',
@@ -114,42 +181,43 @@ export async function geocodeCep(cep: string): Promise<GeocodingResult | null> {
       },
     });
     
-    if (!response.ok) {
-      if (response.status === 404) {
-        console.warn('[Geocoding] CEP not found:', normalizedCep);
-        return null;
+    if (response.ok) {
+      const data: AwesomeApiResponse = await response.json();
+      const lat = parseFloat(data.lat);
+      const lng = parseFloat(data.lng);
+      
+      if (!isNaN(lat) && !isNaN(lng)) {
+        const result: GeocodingResult = {
+          lat,
+          lng,
+          city: data.city,
+          state: data.state,
+          neighborhood: data.district,
+          street: data.address,
+        };
+        
+        setCachedGeocode(normalizedCep, result);
+        return result;
       }
-      throw new Error(`HTTP ${response.status}`);
     }
     
-    const data: AwesomeApiResponse = await response.json();
-    
-    // AwesomeAPI returns lat/lng as strings
-    const lat = parseFloat(data.lat);
-    const lng = parseFloat(data.lng);
-    
-    if (isNaN(lat) || isNaN(lng)) {
-      console.warn('[Geocoding] Invalid coordinates for CEP:', normalizedCep);
-      return null;
+    // If 429 (rate limited) or other error, try fallback
+    if (response.status === 429) {
+      console.warn('[Geocoding] AwesomeAPI rate limited, trying fallback...');
     }
-    
-    const result: GeocodingResult = {
-      lat,
-      lng,
-      city: data.city,
-      state: data.state,
-      neighborhood: data.district,
-      street: data.address,
-    };
-    
-    // Cache the result
-    setCachedGeocode(normalizedCep, result);
-    
-    return result;
   } catch (error) {
-    console.error('[Geocoding] Error geocoding CEP:', normalizedCep, error);
-    return null;
+    console.warn('[Geocoding] AwesomeAPI error, trying fallback...', error);
   }
+  
+  // Fallback to ViaCEP + Nominatim
+  const fallbackResult = await geocodeCepFallback(normalizedCep);
+  if (fallbackResult) {
+    setCachedGeocode(normalizedCep, fallbackResult);
+    return fallbackResult;
+  }
+  
+  console.error('[Geocoding] All providers failed for CEP:', normalizedCep);
+  return null;
 }
 
 /**
