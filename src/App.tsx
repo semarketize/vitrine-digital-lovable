@@ -81,11 +81,6 @@ if (import.meta.env.DEV) {
   });
 }
 
-// Cache-busting key to force fresh renders
-const CACHE_BUST_KEY = `app-${Date.now()}`;
-console.log(`[App] Inicializando com cache-bust key: ${CACHE_BUST_KEY}`);
-console.log(`[App] Build time: ${new Date().toISOString()}`);
-
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center p-8">
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl">
@@ -96,20 +91,17 @@ const LoadingFallback = () => (
   </div>
 );
 
-const App = () => {
-  console.log(`[App] Renderizando componente App`);
-  
-  return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <OfflineIndicator />
-          <Toaster />
-          <Sonner position="top-right" />
-          <InstallPrompt />
-          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <MarketplaceProvider>
-              <MarketplaceAuthProvider key={CACHE_BUST_KEY}>
+const App = () => (
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <OfflineIndicator />
+        <Toaster />
+        <Sonner position="top-right" />
+        <InstallPrompt />
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <MarketplaceProvider>
+            <MarketplaceAuthProvider>
                 <Routes>
                 {/* Static routes first to avoid conflicts with dynamic :city route */}
                 <Route path="/para-lojistas" element={<Suspense fallback={<LoadingFallback />}><ForMerchants /></Suspense>} />
@@ -180,11 +172,10 @@ const App = () => {
               <LoginPromptModal />
             </MarketplaceAuthProvider>
           </MarketplaceProvider>
-          </BrowserRouter>
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
-  );
-};
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
+);
 
 export default App;
