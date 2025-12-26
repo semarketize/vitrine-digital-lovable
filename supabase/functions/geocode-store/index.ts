@@ -6,22 +6,110 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface AwesomeApiResponse {
-  cep: string;
-  address_type: string;
-  address_name: string;
-  address: string;
-  state: string;
-  district: string;
-  lat: string;
-  lng: string;
-  city: string;
-  city_ibge: string;
-  ddd: string;
+/**
+ * Sleep for a given number of milliseconds
+ */
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
- * Geocode a CEP using AwesomeAPI
+ * Try AwesomeAPI first
+ */
+async function tryAwesomeApi(cep: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const response = await fetch(`https://cep.awesomeapi.com.br/json/${cep}`, {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+    });
+    
+    if (response.status === 429 || !response.ok) {
+      return null;
+    }
+    
+    const data = await response.json();
+    const lat = parseFloat(data.lat);
+    const lng = parseFloat(data.lng);
+    
+    if (!isNaN(lat) && !isNaN(lng)) {
+      console.log(`[geocode-store] AwesomeAPI success: ${cep} -> (${lat}, ${lng})`);
+      return { lat, lng };
+    }
+  } catch (error) {
+    console.log(`[geocode-store] AwesomeAPI failed for ${cep}:`, error);
+  }
+  return null;
+}
+
+/**
+ * Fallback: Use ViaCEP to get address, then Nominatim for coordinates
+ */
+async function tryViaCepWithNominatim(cep: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    // Step 1: Get address from ViaCEP
+    console.log(`[geocode-store] Trying ViaCEP for ${cep}...`);
+    const viaCepResponse = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    
+    if (!viaCepResponse.ok) {
+      console.log(`[geocode-store] ViaCEP failed: HTTP ${viaCepResponse.status}`);
+      return null;
+    }
+    
+    const viaCepData = await viaCepResponse.json();
+    
+    if (viaCepData.erro) {
+      console.log(`[geocode-store] ViaCEP: CEP not found`);
+      return null;
+    }
+    
+    const { logradouro, bairro, localidade, uf } = viaCepData;
+    
+    // Build search query for Nominatim
+    const searchParts = [bairro, localidade, uf, "Brasil"].filter(Boolean);
+    const searchQuery = searchParts.join(", ");
+    
+    console.log(`[geocode-store] Searching Nominatim for: "${searchQuery}"`);
+    
+    // Step 2: Geocode with Nominatim (free, no rate limit issues for low volume)
+    await sleep(1000); // Be polite to Nominatim
+    
+    const nominatimResponse = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(searchQuery)}&format=json&limit=1&countrycodes=br`,
+      {
+        headers: {
+          "User-Agent": "VitrineDigital/1.0 (https://vitrinedigital.app)",
+          "Accept": "application/json",
+        },
+      }
+    );
+    
+    if (!nominatimResponse.ok) {
+      console.log(`[geocode-store] Nominatim failed: HTTP ${nominatimResponse.status}`);
+      return null;
+    }
+    
+    const nominatimData = await nominatimResponse.json();
+    
+    if (!nominatimData || nominatimData.length === 0) {
+      console.log(`[geocode-store] Nominatim: No results for "${searchQuery}"`);
+      return null;
+    }
+    
+    const lat = parseFloat(nominatimData[0].lat);
+    const lng = parseFloat(nominatimData[0].lon);
+    
+    if (!isNaN(lat) && !isNaN(lng)) {
+      console.log(`[geocode-store] ViaCEP+Nominatim success: ${cep} -> (${lat}, ${lng})`);
+      return { lat, lng };
+    }
+  } catch (error) {
+    console.error(`[geocode-store] ViaCEP+Nominatim failed for ${cep}:`, error);
+  }
+  return null;
+}
+
+/**
+ * Geocode a CEP using multiple providers with fallback
  */
 async function geocodeCep(cep: string): Promise<{ lat: number; lng: number } | null> {
   const normalizedCep = cep.replace(/\D/g, "").slice(0, 8);
@@ -31,43 +119,21 @@ async function geocodeCep(cep: string): Promise<{ lat: number; lng: number } | n
     return null;
   }
   
-  try {
-    const response = await fetch(`https://cep.awesomeapi.com.br/json/${normalizedCep}`, {
-      method: "GET",
-      headers: { "Accept": "application/json" },
-    });
-    
-    if (!response.ok) {
-      if (response.status === 404) {
-        console.log(`[geocode-store] CEP not found: ${normalizedCep}`);
-        return null;
-      }
-      throw new Error(`HTTP ${response.status}`);
-    }
-    
-    const data: AwesomeApiResponse = await response.json();
-    
-    const lat = parseFloat(data.lat);
-    const lng = parseFloat(data.lng);
-    
-    if (isNaN(lat) || isNaN(lng)) {
-      console.log(`[geocode-store] Invalid coordinates for CEP: ${normalizedCep}`);
-      return null;
-    }
-    
-    console.log(`[geocode-store] Geocoded ${normalizedCep} -> (${lat}, ${lng})`);
-    return { lat, lng };
-  } catch (error) {
-    console.error(`[geocode-store] Error geocoding CEP ${normalizedCep}:`, error);
-    return null;
-  }
-}
-
-/**
- * Sleep for a given number of milliseconds
- */
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  console.log(`[geocode-store] Geocoding CEP: ${normalizedCep}`);
+  
+  // Try AwesomeAPI first (has coordinates directly)
+  let result = await tryAwesomeApi(normalizedCep);
+  if (result) return result;
+  
+  // Wait before trying fallback
+  await sleep(500);
+  
+  // Fallback to ViaCEP + Nominatim
+  result = await tryViaCepWithNominatim(normalizedCep);
+  if (result) return result;
+  
+  console.log(`[geocode-store] ❌ All providers failed for CEP ${normalizedCep}`);
+  return null;
 }
 
 serve(async (req) => {
@@ -88,12 +154,11 @@ serve(async (req) => {
     if (action === "geocode_single" && store_id) {
       console.log(`[geocode-store] Geocoding single store: ${store_id}`);
       
-      // Fetch store's CEP if not provided
       let cep = zip_code;
       if (!cep) {
         const { data: store, error } = await supabase
           .from("stores")
-          .select("zip_code")
+          .select("zip_code, name")
           .eq("id", store_id)
           .single();
         
@@ -104,9 +169,9 @@ serve(async (req) => {
           );
         }
         cep = store.zip_code;
+        console.log(`[geocode-store] Store "${store.name}" has CEP: ${cep}`);
       }
       
-      // Geocode the CEP
       const coords = await geocodeCep(cep);
       
       if (!coords) {
@@ -116,7 +181,6 @@ serve(async (req) => {
         );
       }
       
-      // Update store with coordinates
       const { error: updateError } = await supabase
         .from("stores")
         .update({ latitude: coords.lat, longitude: coords.lng })
@@ -131,27 +195,21 @@ serve(async (req) => {
       }
       
       return new Response(
-        JSON.stringify({ 
-          success: true, 
-          store_id, 
-          latitude: coords.lat, 
-          longitude: coords.lng 
-        }),
+        JSON.stringify({ success: true, store_id, latitude: coords.lat, longitude: coords.lng }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
     
     // Action 2: Batch geocode all stores without coordinates
     if (action === "geocode_batch") {
-      console.log(`[geocode-store] Starting batch geocoding...`);
+      console.log(`[geocode-store] 🚀 Starting batch geocoding...`);
       
-      // Fetch all stores with CEP but without coordinates
       const { data: stores, error: fetchError } = await supabase
         .from("stores")
         .select("id, zip_code, name")
         .not("zip_code", "is", null)
         .or("latitude.is.null,longitude.is.null")
-        .limit(100); // Process up to 100 at a time
+        .limit(20);
       
       if (fetchError) {
         console.error(`[geocode-store] Error fetching stores:`, fetchError);
@@ -163,12 +221,7 @@ serve(async (req) => {
       
       if (!stores || stores.length === 0) {
         return new Response(
-          JSON.stringify({ 
-            success: true, 
-            message: "No stores to geocode", 
-            processed: 0, 
-            failed: 0 
-          }),
+          JSON.stringify({ success: true, message: "No stores to geocode", processed: 0, failed: 0 }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -177,18 +230,20 @@ serve(async (req) => {
       
       let processed = 0;
       let failed = 0;
-      const results: { id: string; name: string; success: boolean; error?: string }[] = [];
+      const results: { id: string; name: string; success: boolean; error?: string; coords?: { lat: number; lng: number } }[] = [];
       
       for (const store of stores) {
+        console.log(`[geocode-store] Processing: "${store.name}" (${store.zip_code})`);
+        
         if (!store.zip_code) {
           failed++;
           results.push({ id: store.id, name: store.name, success: false, error: "No ZIP code" });
           continue;
         }
         
-        // Rate limiting: wait 500ms between requests to respect AwesomeAPI limits
-        if (processed > 0) {
-          await sleep(500);
+        // Wait between stores to be polite to APIs
+        if (processed > 0 || failed > 0) {
+          await sleep(2000);
         }
         
         const coords = await geocodeCep(store.zip_code);
@@ -211,20 +266,14 @@ serve(async (req) => {
         }
         
         processed++;
-        results.push({ id: store.id, name: store.name, success: true });
-        console.log(`[geocode-store] Processed ${store.name}: (${coords.lat}, ${coords.lng})`);
+        results.push({ id: store.id, name: store.name, success: true, coords });
+        console.log(`[geocode-store] ✅ Updated "${store.name}": (${coords.lat}, ${coords.lng})`);
       }
       
-      console.log(`[geocode-store] Batch complete. Processed: ${processed}, Failed: ${failed}`);
+      console.log(`[geocode-store] 🏁 Batch complete. Processed: ${processed}, Failed: ${failed}`);
       
       return new Response(
-        JSON.stringify({ 
-          success: true, 
-          processed, 
-          failed, 
-          total: stores.length,
-          results 
-        }),
+        JSON.stringify({ success: true, processed, failed, total: stores.length, results }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
