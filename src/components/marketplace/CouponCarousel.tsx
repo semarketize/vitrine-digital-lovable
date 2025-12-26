@@ -125,14 +125,14 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
 
       {/* Coupons Carousel */}
       <div 
-        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-3 px-3 sm:mx-0 sm:px-0"
+        className="flex gap-3 overflow-x-auto pt-2 pb-4 scrollbar-hide -mx-3 px-3 sm:-mx-4 sm:px-4 md:mx-0 md:px-0"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {coupons.map((coupon) => (
           <button
             key={coupon.id}
             onClick={() => handleCouponClick(coupon.store.slug)}
-            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-purple-600 via-violet-600 to-purple-700 rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-purple-500/20 transition-all duration-300 hover:-translate-y-1 text-left"
+            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-purple-600 via-violet-600 to-purple-700 rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 hover:scale-[1.02] text-left"
           >
             {/* Main Content */}
             <div className="p-4 flex items-center gap-4">
