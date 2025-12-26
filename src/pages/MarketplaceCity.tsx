@@ -177,16 +177,6 @@ function MarketplaceCityContent() {
           />
         </div>
 
-        {/* Nearby Stores Section - "Vitrines Perto de Você" */}
-        {city && (
-          <NearbyStoresSection
-            cityName={city.name}
-            citySlug={citySlug || ""}
-            radiusKm={3}
-            maxItems={10}
-          />
-        )}
-
         {/* Geo-Targeted Banner Carousel */}
         <GeoBannerCarousel 
           citySlug={citySlug} 
@@ -229,6 +219,16 @@ function MarketplaceCityContent() {
             cityName={city.name}
             citySlug={citySlug || ""}
             maxItems={6}
+          />
+        )}
+
+        {/* Nearby Stores Section - "Vitrines Perto de Você" - After Coupons */}
+        {city && (
+          <NearbyStoresSection
+            cityName={city.name}
+            citySlug={citySlug || ""}
+            radiusKm={3}
+            maxItems={12}
           />
         )}
 
