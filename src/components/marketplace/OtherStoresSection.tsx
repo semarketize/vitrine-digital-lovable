@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Store as StoreIcon, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
+import { SectionHeader, StoreLogo } from "./shared";
 
 interface Store {
   id: string;
@@ -59,10 +60,13 @@ export function OtherStoresSection({
   if (stores.length === 0) {
     return (
       <section className="space-y-4">
-        <div>
-          <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">Mais lojas em {cityName}</p>
-        </div>
+        <SectionHeader
+          icon={StoreIcon}
+          iconBgColor="from-muted to-muted/50"
+          iconColor="text-muted-foreground"
+          title="Outras Vitrines"
+          subtitle={`Mais lojas em ${cityName}`}
+        />
         <div className="text-center py-12 bg-muted/20 rounded-2xl border border-dashed border-border">
           <StoreIcon className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
           <p className="text-muted-foreground">Nenhuma loja adicional encontrada</p>
@@ -74,10 +78,13 @@ export function OtherStoresSection({
   return (
     <section className="space-y-4">
       {/* Section Header */}
-      <div>
-        <h2 className="text-base sm:text-xl font-bold">Outras Vitrines</h2>
-        <p className="text-xs sm:text-sm text-muted-foreground">Mais lojas em {cityName}</p>
-      </div>
+      <SectionHeader
+        icon={StoreIcon}
+        iconBgColor="from-muted to-muted/50"
+        iconColor="text-muted-foreground"
+        title="Outras Vitrines"
+        subtitle={`Mais lojas em ${cityName}`}
+      />
 
       {/* Compact Store Grid - 7 columns on desktop with round logos */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 sm:gap-4">
@@ -88,20 +95,14 @@ export function OtherStoresSection({
             className="group flex flex-col items-center text-center py-2"
           >
             {/* Round Logo */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-border/50 shadow-sm group-hover:border-primary group-hover:shadow-md transition-all duration-200 bg-muted">
-              {store.logo_url ? (
-                <img
-                  src={store.logo_url}
-                  alt={store.name}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
-                  <StoreIcon className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/40" />
-                </div>
-              )}
-            </div>
+            <StoreLogo
+              logoUrl={store.logo_url}
+              storeName={store.name}
+              size="md"
+              variant="circle"
+              isHovered={false}
+              className="group-hover:border-primary group-hover:shadow-md"
+            />
 
             {/* Store Name */}
             <span className="mt-2 text-xs sm:text-sm font-medium line-clamp-2 w-16 sm:w-20 group-hover:text-primary transition-colors leading-tight">
@@ -118,7 +119,7 @@ export function OtherStoresSection({
             variant="outline"
             size="sm"
             onClick={() => setShowAll(true)}
-            className="gap-2"
+            className="gap-2 hover:shadow-md transition-shadow"
           >
             Ver mais lojas ({sortedStores.length - initialCount})
             <ChevronDown className="h-4 w-4" />

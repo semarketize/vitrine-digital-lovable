@@ -5,6 +5,7 @@ import { Ticket, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
+import { SectionHeader, HorizontalScroll } from "../shared";
 
 interface Coupon {
   id: string;
@@ -54,17 +55,19 @@ export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCoupo
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Ticket className="h-5 w-5 text-primary" />
-        <h2 className="text-lg font-semibold">Cupons Disponíveis</h2>
-      </div>
+      <SectionHeader
+        icon={Ticket}
+        iconBgColor="from-primary/10 to-primary/5"
+        iconColor="text-primary"
+        title="Cupons Disponíveis"
+      />
       
-      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+      <HorizontalScroll>
         {coupons.map((coupon) => (
           <button
             key={coupon.id}
             onClick={() => copyCode(coupon)}
-            className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 hover:border-primary/50 hover:from-primary/10 hover:to-primary/15 transition-all text-left group"
+            className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 hover:border-primary/50 hover:from-primary/10 hover:to-primary/15 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 text-left group"
           >
             <Badge className="bg-primary/10 text-primary border-0 mb-3">
               {formatDiscount(coupon)}
@@ -88,7 +91,7 @@ export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCoupo
             )}
           </button>
         ))}
-      </div>
+      </HorizontalScroll>
     </section>
   );
 }

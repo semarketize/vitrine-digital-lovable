@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Flame } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { SectionHeader, HorizontalScroll } from "../shared";
 
 interface Product {
   id: string;
@@ -44,16 +45,18 @@ export function MarketplaceBusinessOffers({ storeId }: MarketplaceBusinessOffers
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Flame className="h-5 w-5 text-orange-500" />
-        <h2 className="text-lg font-semibold">Ofertas do Dia</h2>
-      </div>
+      <SectionHeader
+        icon={Flame}
+        iconBgColor="from-orange-100 to-amber-100 dark:from-orange-900/30 dark:to-amber-900/30"
+        iconColor="text-orange-500"
+        title="Ofertas do Dia"
+      />
       
-      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+      <HorizontalScroll>
         {products.map((product) => (
           <div
             key={product.id}
-            className="flex-shrink-0 w-40 sm:w-48 rounded-xl overflow-hidden border bg-card hover:shadow-lg transition-shadow group"
+            className="flex-shrink-0 w-40 sm:w-48 rounded-2xl overflow-hidden border border-border/40 bg-card hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group"
           >
             <div className="relative aspect-square bg-muted overflow-hidden">
               {product.product_images?.[0]?.image_url ? (
@@ -88,7 +91,7 @@ export function MarketplaceBusinessOffers({ storeId }: MarketplaceBusinessOffers
             </div>
           </div>
         ))}
-      </div>
+      </HorizontalScroll>
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Store, Star, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
+import { SegmentBadge } from "./shared";
 
 interface FeaturedStoreCardProps {
   slug: string;
@@ -72,7 +73,7 @@ export function FeaturedStoreCard({
 
         {/* Logo overlay - bottom left */}
         <div className="absolute bottom-3 left-3 flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-background border-2 border-background shadow-lg overflow-hidden flex-shrink-0">
+          <div className="w-12 h-12 rounded-full bg-background border-2 border-background shadow-lg overflow-hidden flex-shrink-0">
             {logo_url ? (
               <img
                 src={logo_url}
@@ -90,12 +91,7 @@ export function FeaturedStoreCard({
               {name}
             </h3>
             {business_segment && (
-              <Badge 
-                variant="secondary" 
-                className="bg-white/20 backdrop-blur-sm text-white text-[10px] border-0 mt-0.5"
-              >
-                {business_segment}
-              </Badge>
+              <SegmentBadge segment={business_segment} variant="overlay" className="mt-0.5" />
             )}
           </div>
         </div>

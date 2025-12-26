@@ -36,7 +36,7 @@ export function MarketplaceWhatsAppButton({ whatsapp, storeName, storeId }: Mark
     <Button
       onClick={handleClick}
       size="icon"
-      className="fixed bottom-24 right-4 z-50 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white shadow-lg hover:shadow-xl transition-all hover:scale-105"
+      className="fixed bottom-20 md:bottom-24 right-4 z-40 w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white shadow-lg hover:shadow-xl transition-all hover:scale-105 animate-fade-in"
       aria-label="Falar no WhatsApp"
     >
       <WhatsAppLogo />

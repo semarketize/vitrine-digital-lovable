@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Sparkles, Store as StoreIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
+import { SectionHeader, HorizontalScroll, StoreLogo } from "./shared";
 
 interface Store {
   id: string;
@@ -49,20 +50,16 @@ export function NewStoresSection({
   return (
     <section className="space-y-4">
       {/* Section Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 sm:p-3 bg-gradient-to-br from-emerald-100 to-green-100 dark:from-emerald-900/30 dark:to-green-900/30 rounded-xl shadow-sm">
-          <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <div>
-          <h2 className="text-base sm:text-xl font-bold">Novas Vitrines na sua Cidade</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Negócios novos em {cityName}
-          </p>
-        </div>
-      </div>
+      <SectionHeader
+        icon={Sparkles}
+        iconBgColor="from-emerald-100 to-green-100 dark:from-emerald-900/30 dark:to-green-900/30"
+        iconColor="text-emerald-600 dark:text-emerald-400"
+        title="Novas Vitrines na sua Cidade"
+        subtitle={`Negócios novos em ${cityName}`}
+      />
 
       {/* New Stores Horizontal Scroll */}
-      <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+      <HorizontalScroll>
         {newStores.map((store) => (
           <button
             key={store.id}
@@ -105,7 +102,7 @@ export function NewStoresSection({
             )}
           </button>
         ))}
-      </div>
+      </HorizontalScroll>
     </section>
   );
 }
