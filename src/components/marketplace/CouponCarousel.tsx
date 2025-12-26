@@ -132,12 +132,12 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
           <button
             key={coupon.id}
             onClick={() => handleCouponClick(coupon.store.slug)}
-            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-purple-600 via-violet-600 to-purple-700 rounded-2xl overflow-hidden shadow-md hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 hover:scale-[1.02] text-left"
+            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-purple-600 via-violet-600 to-purple-700 rounded-2xl overflow-hidden shadow-md hover:shadow-lg hover:brightness-110 hover:ring-2 hover:ring-white/30 transition-all duration-300 text-left"
           >
             {/* Main Content */}
             <div className="p-4 flex items-center gap-4">
               {/* Discount Badge */}
-              <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-white/20 backdrop-blur-sm flex flex-col items-center justify-center border border-white/30">
+              <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-white/20 backdrop-blur-sm flex flex-col items-center justify-center border border-white/30 transition-transform duration-300 group-hover:scale-105">
                 <span className="text-2xl font-black text-white leading-none">
                   {coupon.discount_type === "percentage" ? coupon.discount_value : formatCurrency(coupon.discount_value).replace("R$", "").trim()}
                 </span>
