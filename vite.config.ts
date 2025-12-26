@@ -44,6 +44,7 @@ export default defineConfig(({ mode }) => ({
     cspPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
       includeAssets: ['favicon.png', 'favicon.ico', 'robots.txt'],
       manifest: {
         name: 'Vitrine Digital',
