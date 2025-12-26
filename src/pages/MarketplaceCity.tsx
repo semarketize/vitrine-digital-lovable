@@ -12,8 +12,6 @@ import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSe
 import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
-import { LoginPromptModal } from "@/components/marketplace/LoginPromptModal";
 
 // Lazy load sections less critical for initial render
 const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
@@ -246,17 +244,8 @@ function MarketplaceCityContent() {
       <Suspense fallback={null}>
         <GlobalPopup position="marketplace" />
       </Suspense>
-
-      {/* Login Prompt Modal */}
-      <LoginPromptModal />
     </>
   );
 }
 
-export default function MarketplaceCity() {
-  return (
-    <MarketplaceAuthProvider>
-      <MarketplaceCityContent />
-    </MarketplaceAuthProvider>
-  );
-}
+export default MarketplaceCityContent;
