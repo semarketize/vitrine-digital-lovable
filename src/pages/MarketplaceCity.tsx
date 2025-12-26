@@ -227,7 +227,7 @@ function MarketplaceCityContent() {
           <NearbyStoresSection
             cityName={city.name}
             citySlug={citySlug || ""}
-            radiusKm={3}
+            radiusKm={10}
             maxItems={12}
           />
         )}
