@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { CartItem, CartVariant } from "@/contexts/CartContext";
 
@@ -21,6 +22,15 @@ export function formatVariantAttributes(variant?: CartVariant): string | null {
   
   // Fallback to variant_name if no attributes
   return variant.variant_name || null;
+}
+
+// Helper to format addons for display
+export function formatVariantAddons(variant?: CartVariant): { name: string; values: string[] }[] {
+  if (!variant?.addons) return [];
+  
+  return Object.entries(variant.addons)
+    .filter(([_, values]) => values && values.length > 0)
+    .map(([name, values]) => ({ name, values }));
 }
 
 export const CartItemCard = ({
@@ -88,6 +98,17 @@ export const CartItemCard = ({
             <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
               {variantDisplay}
             </span>
+          </div>
+        )}
+        
+        {/* Addons Info */}
+        {formatVariantAddons(item.variant).length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {formatVariantAddons(item.variant).map(({ name, values }) => (
+              <Badge key={name} variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">
+                {name}: {values.join(', ')}
+              </Badge>
+            ))}
           </div>
         )}
         
