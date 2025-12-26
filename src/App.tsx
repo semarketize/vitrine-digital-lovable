@@ -9,6 +9,7 @@ import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { SuperAdminRoute } from "./components/SuperAdminRoute";
+import { InstallPrompt, OfflineIndicator } from "@/components/pwa";
 
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
@@ -82,8 +83,10 @@ const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <OfflineIndicator />
         <Toaster />
         <Sonner position="top-right" />
+        <InstallPrompt />
         <BrowserRouter>
           <MarketplaceProvider>
             <Routes>
