@@ -1,3 +1,4 @@
+import { memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store, Star, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,7 @@ interface FeaturedStoreCardProps {
   ratingCount?: number | null;
 }
 
-export function FeaturedStoreCard({
+export const FeaturedStoreCard = memo(function FeaturedStoreCard({
   slug,
   name,
   description,
@@ -35,11 +36,11 @@ export function FeaturedStoreCard({
   // Only show rating if store has real reviews
   const hasRating = rating !== null && rating !== undefined && ratingCount && ratingCount > 0;
 
-  const handleClick = () => {
+  const handleClick = useCallback(() => {
     requireAuth(() => {
       navigate(`/${citySlug}/${slug}`);
     });
-  };
+  }, [requireAuth, navigate, citySlug, slug]);
 
   return (
     <div
@@ -47,13 +48,14 @@ export function FeaturedStoreCard({
       className="group relative block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40 cursor-pointer"
     >
       {/* Banner Image */}
-      <div className="relative aspect-[16/9] bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
+      <div className="relative aspect-[16/9] bg-gradient-to-br from-muted to-muted/50 overflow-hidden contain-layout">
         {banner_url ? (
           <img
             src={banner_url}
             alt={name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
+            decoding="async"
           />
         ) : logo_url ? (
           <img
@@ -61,6 +63,7 @@ export function FeaturedStoreCard({
             alt={name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
@@ -121,4 +124,7 @@ export function FeaturedStoreCard({
       </div>
     </div>
   );
-}
+}, (prev, next) => 
+  prev.slug === next.slug && 
+  prev.rating === next.rating
+);

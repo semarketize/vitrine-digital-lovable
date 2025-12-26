@@ -7,15 +7,17 @@ import { PromoSection } from "@/components/marketplace/PromoSection";
 import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { GeoBannerCarousel } from "@/components/marketplace/GeoBannerCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
-import { CouponCarousel } from "@/components/marketplace/CouponCarousel";
 import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBannersCarousel";
 import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSection";
 import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
-import { OtherStoresSection } from "@/components/marketplace/OtherStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
 import { LoginPromptModal } from "@/components/marketplace/LoginPromptModal";
+
+// Lazy load sections less critical for initial render
+const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
+const OtherStoresSection = lazy(() => import("@/components/marketplace/OtherStoresSection").then(m => ({ default: m.OtherStoresSection })));
 
 // Lazy load GlobalPopup
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
@@ -212,24 +214,28 @@ function MarketplaceCityContent() {
           />
         )}
 
-        {/* Coupon Carousel */}
+        {/* Coupon Carousel - Lazy loaded */}
         {city && (
-          <CouponCarousel
-            cityName={city.name}
-            citySlug={citySlug || ""}
-            maxItems={6}
-          />
+          <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
+            <CouponCarousel
+              cityName={city.name}
+              citySlug={citySlug || ""}
+              maxItems={6}
+            />
+          </Suspense>
         )}
 
 
-        {/* Other Stores - "Outras Vitrines" (all stores with round logo layout) */}
+        {/* Other Stores - Lazy loaded */}
         {city && (
-          <OtherStoresSection
-            stores={stores}
-            citySlug={citySlug || ""}
-            cityName={city.name}
-            initialCount={14}
-          />
+          <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
+            <OtherStoresSection
+              stores={stores}
+              citySlug={citySlug || ""}
+              cityName={city.name}
+              initialCount={14}
+            />
+          </Suspense>
         )}
       </main>
 

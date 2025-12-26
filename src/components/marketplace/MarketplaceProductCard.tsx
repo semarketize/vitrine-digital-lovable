@@ -1,3 +1,4 @@
+import { memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,7 @@ interface MarketplaceProductCardProps {
   isNew?: boolean;
 }
 
-export function MarketplaceProductCard({
+export const MarketplaceProductCard = memo(function MarketplaceProductCard({
   productId,
   productName,
   productImage,
@@ -41,11 +42,11 @@ export function MarketplaceProductCard({
     ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
     : 0;
 
-  const handleClick = () => {
+  const handleClick = useCallback(() => {
     requireAuth(() => {
       navigate(`/${citySlug}/${storeSlug}`);
     });
-  };
+  }, [requireAuth, navigate, citySlug, storeSlug]);
 
   return (
     <div
@@ -53,13 +54,14 @@ export function MarketplaceProductCard({
       className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40 cursor-pointer"
     >
       {/* Product Image */}
-      <div className="relative aspect-[4/3] bg-muted overflow-hidden">
+      <div className="relative aspect-[4/3] bg-muted overflow-hidden contain-layout">
         {productImage ? (
           <img
             src={productImage}
             alt={productName}
             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
@@ -127,4 +129,8 @@ export function MarketplaceProductCard({
       </div>
     </div>
   );
-}
+}, (prev, next) => 
+  prev.productId === next.productId && 
+  prev.currentPrice === next.currentPrice &&
+  prev.discountActive === next.discountActive
+);
