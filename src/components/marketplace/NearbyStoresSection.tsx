@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Navigation, ChevronRight, Star } from "lucide-react";
+import { MapPin, Navigation, ChevronRight, Star, Loader2, Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useNearbyStores, NearbyStore } from "@/hooks/useNearbyStores";
 import { useUserZipCode } from "@/hooks/useUserZipCode";
 import { StoreLogo } from "./shared/StoreLogo";
@@ -17,13 +18,104 @@ interface NearbyStoresSectionProps {
 
 const STORES_PER_PAGE = 4;
 
+// Format CEP with mask (12345678 -> 12345-678)
+function formatCepInput(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+}
+
+// CEP Input Card Component
+function CepInputCard({
+  onSubmit,
+  radiusKm,
+}: {
+  onSubmit: (cep: string) => Promise<void>;
+  radiusKm: number;
+}) {
+  const [cep, setCep] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+
+  const handleSubmit = async () => {
+    const cleanCep = cep.replace(/\D/g, "");
+    if (cleanCep.length !== 8) return;
+    
+    setIsSearching(true);
+    try {
+      await onSubmit(cleanCep);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleSubmit();
+    }
+  };
+
+  const isValidCep = cep.replace(/\D/g, "").length === 8;
+
+  return (
+    <section className="space-y-4">
+      {/* Section Header */}
+      <div className="flex items-center gap-3">
+        <div className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 text-emerald-600">
+          <Navigation className="w-5 h-5 sm:w-6 sm:h-6" />
+        </div>
+        <div>
+          <h2 className="text-base sm:text-xl font-bold">Vitrines Perto de Você</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Descubra lojas em até {radiusKm}km
+          </p>
+        </div>
+      </div>
+
+      {/* CEP Input Card */}
+      <div className="p-4 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-500/5 via-emerald-500/5 to-background border border-emerald-500/20">
+        <div className="flex items-center gap-2 mb-3">
+          <MapPin className="w-4 h-4 text-emerald-600" />
+          <p className="text-sm font-medium text-foreground">
+            Digite seu CEP para ver lojas próximas
+          </p>
+        </div>
+        
+        <div className="flex gap-2">
+          <Input
+            placeholder="00000-000"
+            value={cep}
+            onChange={(e) => setCep(formatCepInput(e.target.value))}
+            onKeyDown={handleKeyDown}
+            className="flex-1 h-11 border-emerald-500/30 focus-visible:ring-emerald-500/50"
+            maxLength={9}
+          />
+          <Button
+            onClick={handleSubmit}
+            disabled={isSearching || !isValidCep}
+            className="h-11 px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
+          >
+            {isSearching ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <>
+                <Search className="w-4 h-4 mr-2" />
+                Buscar
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function NearbyStoresSection({
   cityName,
   citySlug,
   radiusKm = 3,
   maxItems = 12,
 }: NearbyStoresSectionProps) {
-  const { zipCode, isLoading: isLoadingZipCode } = useUserZipCode();
+  const { zipCode, setZipCode, isLoading: isLoadingZipCode } = useUserZipCode();
   const [visibleCount, setVisibleCount] = useState(STORES_PER_PAGE);
   
   const {
@@ -38,9 +130,9 @@ export function NearbyStoresSection({
     enabled: !!zipCode,
   });
 
-  // Don't show section if user has no ZIP code
+  // Show CEP input if user has no ZIP code
   if (!zipCode && !isLoadingZipCode) {
-    return null;
+    return <CepInputCard onSubmit={setZipCode} radiusKm={radiusKm} />;
   }
 
   // Show skeleton while loading
