@@ -142,6 +142,17 @@ export default function MarketplaceBusiness() {
       <MarketplaceHeader />
       
       <main className="container max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 py-4 space-y-5 sm:space-y-6">
+        {/* Back Button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate(`/${city}`)}
+          className="gap-2 -ml-2 text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Voltar ao Marketplace
+        </Button>
+
         {/* Banner with Logo */}
         <MarketplaceBusinessBanner
           bannerUrl={profile?.banner_url || null}
