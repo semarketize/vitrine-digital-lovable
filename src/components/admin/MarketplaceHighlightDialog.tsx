@@ -142,9 +142,12 @@ export function MarketplaceHighlightDialog({
         <div className="space-y-4">
           {/* Image */}
           <div className="space-y-2">
-            <Label>Imagem *</Label>
+            <Label>Banner *</Label>
+            <p className="text-xs text-muted-foreground">
+              Recomendado: 1200x525px (proporção 16:7)
+            </p>
             {formData.image_url ? (
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
+              <div className="relative aspect-[16/7] rounded-lg overflow-hidden bg-muted">
                 <img
                   src={formData.image_url}
                   alt="Preview"
@@ -160,10 +163,10 @@ export function MarketplaceHighlightDialog({
                 </Button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
+              <label className="flex flex-col items-center justify-center w-full aspect-[16/7] border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
                 <Upload className="h-8 w-8 text-muted-foreground mb-2" />
                 <span className="text-sm text-muted-foreground">
-                  Clique para enviar
+                  Clique para enviar o banner
                 </span>
                 <input
                   type="file"
