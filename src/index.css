@@ -209,3 +209,24 @@ All colors MUST be HSL.
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari and Opera */
 }
+
+/* CSS Containment for performance optimization */
+.contain-layout {
+  contain: layout;
+}
+.contain-paint {
+  contain: paint;
+}
+.contain-strict {
+  contain: strict;
+}
+.contain-content {
+  contain: content;
+}
+
+/* Product cards isolation for repaint optimization */
+[class*="product-card"],
+[class*="store-card"],
+[class*="coupon-card"] {
+  contain: layout style;
+}

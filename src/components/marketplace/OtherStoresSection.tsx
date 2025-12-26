@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store as StoreIcon, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ const calculatePopularityScore = (store: Store) => {
   return (rating * 2) + (Math.log(ratingCount + 1) * 1.5);
 };
 
-export function OtherStoresSection({ 
+export const OtherStoresSection = memo(function OtherStoresSection({ 
   stores, 
   citySlug, 
   cityName,
@@ -51,11 +51,11 @@ export function OtherStoresSection({
   const displayedStores = showAll ? sortedStores : sortedStores.slice(0, initialCount);
   const hasMore = sortedStores.length > initialCount;
 
-  const handleStoreClick = (storeSlug: string) => {
+  const handleStoreClick = useCallback((storeSlug: string) => {
     requireAuth(() => {
       navigate(`/${citySlug}/${storeSlug}`);
     });
-  };
+  }, [requireAuth, navigate, citySlug]);
 
   if (stores.length === 0) {
     return (
@@ -128,4 +128,4 @@ export function OtherStoresSection({
       )}
     </section>
   );
-}
+});

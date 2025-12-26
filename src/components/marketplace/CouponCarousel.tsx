@@ -1,3 +1,4 @@
+import { memo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChevronRight, Store } from "lucide-react";
@@ -28,7 +29,7 @@ interface CouponCarouselProps {
   maxItems?: number;
 }
 
-export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarouselProps) {
+export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarouselProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
 
@@ -92,17 +93,17 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
     return code.slice(0, 4) + "••••";
   };
 
-  const handleCouponClick = (storeSlug: string) => {
+  const handleCouponClick = useCallback((storeSlug: string) => {
     requireAuth(() => {
       navigate(`/${citySlug}/store/${storeSlug}`);
     });
-  };
+  }, [requireAuth, navigate, citySlug]);
 
-  const handleViewMore = () => {
+  const handleViewMore = useCallback(() => {
     requireAuth(() => {
       navigate(`/${citySlug}/cupons`);
     });
-  };
+  }, [requireAuth, navigate, citySlug]);
 
   return (
     <section className="space-y-4">
@@ -185,4 +186,4 @@ export function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarou
       </div>
     </section>
   );
-}
+});

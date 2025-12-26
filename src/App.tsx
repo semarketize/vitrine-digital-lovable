@@ -53,7 +53,17 @@ const SuperAdminReports = lazy(() => import("./pages/superadmin/Reports"));
 const SuperAdminMarketing = lazy(() => import("./pages/superadmin/Marketing"));
 const SuperAdminSettings = lazy(() => import("./pages/superadmin/Settings"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 min cache global
+      gcTime: 1000 * 60 * 30, // 30 min garbage collection
+      refetchOnWindowFocus: false, // Evita refetch desnecessário
+      refetchOnReconnect: 'always',
+      retry: 1, // Apenas 1 retry
+    },
+  },
+});
 
 // Debug: Capturar erros não tratados (apenas em desenvolvimento)
 if (import.meta.env.DEV) {
