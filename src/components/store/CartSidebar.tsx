@@ -16,7 +16,7 @@ import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
 import { Link } from "react-router-dom";
 import { AddressSelector } from "./AddressSelector";
 import { CartItem } from "@/contexts/CartContext";
-import { CartItemCard, formatVariantAttributes } from "./CartItemCard";
+import { CartItemCard, formatVariantAttributes, formatVariantAddons } from "./CartItemCard";
 
 interface CartSidebarProps {
   open: boolean;
@@ -256,7 +256,9 @@ export const CartSidebar = ({
       console.warn('CartSidebar: Item inválido no cálculo:', item);
       return sum;
     }
-    return sum + item.product.current_price * item.quantity;
+    // Include variant price adjustment in subtotal calculation
+    const priceAdjustment = item.variant?.price_adjustment || 0;
+    return sum + (item.product.current_price + priceAdjustment) * item.quantity;
   }, 0);
   
   // Only calculate shipping if there are delivery configurations
@@ -390,17 +392,26 @@ export const CartSidebar = ({
     toast.loading("Processando pedido...");
 
     try {
-      // Preparar itens para a RPC com suporte a variantes
+      // Preparar itens para a RPC com suporte a variantes e adicionais
       const itemsPayload = items.map(item => {
         const priceAdjustment = item.variant?.price_adjustment || 0;
         const unitPrice = item.product.current_price + priceAdjustment;
         const variantAttributes = formatVariantAttributes(item.variant);
+        const variantAddons = formatVariantAddons(item.variant);
+        
+        // Build product name with variants and addons
+        let productName = item.product.name;
+        if (item.variant?.variant_name) {
+          productName += ` (${item.variant.variant_name})`;
+        }
+        if (variantAddons.length > 0) {
+          const addonsStr = variantAddons.map(a => `${a.name}: ${a.values.join(', ')}`).join(' | ');
+          productName += ` [${addonsStr}]`;
+        }
         
         return {
           product_id: item.product.id,
-          product_name: item.variant 
-            ? `${item.product.name} (${item.variant.variant_name})` 
-            : item.product.name,
+          product_name: productName,
           variant_id: item.variant?.id || null,
           variant_name: item.variant?.variant_name || null,
           variant_sku: item.variant?.sku || null,

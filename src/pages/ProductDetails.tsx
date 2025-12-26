@@ -127,21 +127,30 @@ const ProductDetails = () => {
   });
 
   const attributeTypes = (product?.variant_attribute_types || []) as Array<{name: string, values: string[]}>;
+  const variantSettings = product?.variant_settings as any[] | null;
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
 
-  // Use custom hook for variant logic
+  // Use custom hook for variant logic with support for new model
   const {
     selectedAttributes,
     selectedVariant,
+    selectedAddons,
     allAttributesSelected,
+    allRequiredAddonsSelected,
     handleAttributeChange,
+    handleAddonToggle,
     resetSelection,
     effectiveAttributeTypes,
+    useNewModel,
+    regularVariantSettings,
+    addonSettings,
+    totalPriceAdjustment,
   } = useProductVariants({
     productHasVariants: product?.has_variants || false,
     variants,
     attributeTypes,
+    variantSettings,
   });
 
   // Use effective types (auto-derived from variants if there's inconsistency)
@@ -157,11 +166,28 @@ const ProductDetails = () => {
   }, [product?.id, minimumQty]);
 
   const primaryColor = store?.primary_color || "#2563eb";
-  const finalPrice = (product?.current_price || 0) + (selectedVariant?.price_adjustment || 0);
-  const finalOriginalPrice = product?.original_price ? product.original_price + (selectedVariant?.price_adjustment || 0) : null;
-  const availableStock = product?.has_variants && selectedVariant ? selectedVariant.stock_quantity : product?.stock_quantity;
+  
+  // Calculate final price based on model type
+  const finalPrice = useNewModel 
+    ? (product?.current_price || 0) + totalPriceAdjustment
+    : (product?.current_price || 0) + (selectedVariant?.price_adjustment || 0);
+    
+  const finalOriginalPrice = product?.original_price 
+    ? product.original_price + (useNewModel ? totalPriceAdjustment : (selectedVariant?.price_adjustment || 0)) 
+    : null;
+    
+  const availableStock = product?.has_variants && selectedVariant 
+    ? selectedVariant.stock_quantity 
+    : product?.stock_quantity;
+    
   const isOutOfStock = availableStock !== null && availableStock <= 0;
-  const canAddToCart = product?.has_variants ? selectedVariant && !isOutOfStock : !isOutOfStock;
+  
+  // Can add to cart: check both regular variants and addons for new model
+  const canAddToCart = product?.has_variants 
+    ? useNewModel 
+      ? allAttributesSelected && allRequiredAddonsSelected && !isOutOfStock
+      : selectedVariant && !isOutOfStock 
+    : !isOutOfStock;
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -172,8 +198,20 @@ const ProductDetails = () => {
       return;
     }
     
-    // Validações de variantes
-    if (product.has_variants && !selectedVariant) {
+    // Validações para novo modelo
+    if (product.has_variants && useNewModel) {
+      if (!allAttributesSelected) {
+        toast.error("Por favor, selecione todas as opções obrigatórias do produto");
+        return;
+      }
+      if (!allRequiredAddonsSelected) {
+        toast.error("Por favor, selecione ao menos uma opção de cada adicional obrigatório");
+        return;
+      }
+    }
+    
+    // Validações para modelo legado
+    if (product.has_variants && !useNewModel && !selectedVariant) {
       toast.error("Por favor, selecione todas as opções do produto");
       return;
     }
@@ -195,15 +233,31 @@ const ProductDetails = () => {
       return;
     }
     
-    // Usar CartContext ao invés de localStorage
-    addToCart(
-      product,
-      quantity,
-      selectedVariant ? {
-        ...selectedVariant,
-        attributes: selectedAttributes,
-      } : undefined
-    );
+    // Build variant info based on model type
+    let variantInfo = undefined;
+    
+    if (product.has_variants) {
+      if (useNewModel) {
+        // New model: build variant info from selections
+        const variantId = `variant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        variantInfo = {
+          id: variantId,
+          attributes: selectedAttributes,
+          addons: selectedAddons,
+          price_adjustment: totalPriceAdjustment,
+          variant_name: Object.entries(selectedAttributes).map(([k, v]) => `${k}: ${v}`).join(', '),
+        };
+      } else if (selectedVariant) {
+        // Legacy model: use selected variant
+        variantInfo = {
+          ...selectedVariant,
+          attributes: selectedAttributes,
+        };
+      }
+    }
+    
+    // Usar CartContext
+    addToCart(product, quantity, variantInfo);
     
     // Reset quantidade e mostrar sucesso
     setQuantity(minimumQty);
@@ -398,8 +452,102 @@ const ProductDetails = () => {
               </div>
             )}
 
-            {/* Seletores de Variantes */}
-            {product.has_variants && displayAttributeTypes.length > 0 && (
+            {/* Seletores de Variantes - New Model */}
+            {product.has_variants && useNewModel && regularVariantSettings.length > 0 && (
+              <div className="space-y-4 border-t border-border pt-4">
+                {regularVariantSettings.map((variant: any) => {
+                  const isRequired = variant.is_required;
+                  return (
+                    <div key={variant.id || variant.name}>
+                      <h3 className="font-bold mb-3 text-foreground flex items-center gap-1">
+                        {variant.name}
+                        {isRequired && <span className="text-red-500">*</span>}
+                      </h3>
+                      <div className="flex gap-2 flex-wrap">
+                        {variant.values.map((value: string) => {
+                          const attributeKey = variant.name.toLowerCase();
+                          const isSelected = selectedAttributes[attributeKey] === value;
+                          const priceAdjust = variant.prices_per_value?.[value] || 0;
+                          
+                          return (
+                            <button
+                              key={value}
+                              onClick={() => handleAttributeChange(variant.name, value)}
+                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold transition-all ${
+                                isSelected
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-border hover:border-primary/50 bg-background"
+                              }`}
+                            >
+                              {value}
+                              {priceAdjust > 0 && (
+                                <span className="ml-1 text-xs text-green-600">
+                                  +R$ {priceAdjust.toFixed(2).replace('.', ',')}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Adicionais - New Model */}
+            {product.has_variants && useNewModel && addonSettings.length > 0 && (
+              <div className="space-y-4 border-t border-border pt-4">
+                <h3 className="font-bold text-foreground flex items-center gap-2">
+                  <span>🎁</span> Adicionais
+                </h3>
+                {addonSettings.map((addon: any) => {
+                  const isRequired = addon.is_required;
+                  return (
+                    <div key={addon.id || addon.name} className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+                        {addon.name}
+                        {isRequired && <span className="text-red-500">*</span>}
+                        <span className="text-xs font-normal ml-1">(escolha quantos quiser)</span>
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {addon.values.map((value: string) => {
+                          const isSelected = (selectedAddons[addon.name] || []).includes(value);
+                          const priceAdjust = addon.prices_per_value?.[value] || 0;
+                          
+                          return (
+                            <label
+                              key={value}
+                              className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                                isSelected
+                                  ? "border-amber-500 bg-amber-50 dark:bg-amber-950"
+                                  : "border-border hover:border-amber-300"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => handleAddonToggle(addon.name, value)}
+                                className="w-4 h-4 accent-amber-500"
+                              />
+                              <span className="flex-1 font-medium text-sm">{value}</span>
+                              {priceAdjust > 0 && (
+                                <span className="text-xs text-green-600 font-semibold">
+                                  +R$ {priceAdjust.toFixed(2).replace('.', ',')}
+                                </span>
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Seletores de Variantes - Legacy Model */}
+            {product.has_variants && !useNewModel && displayAttributeTypes.length > 0 && (
               <div className="space-y-4 border-t border-border pt-4">
                 {displayAttributeTypes.map((type: any) => {
                   const attributeKey = type.name.toLowerCase();

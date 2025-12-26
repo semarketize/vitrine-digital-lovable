@@ -131,13 +131,18 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     .filter(v => v.is_required)
     .every(v => selectedVariants[v.name]);
 
+  // Check if all required addons are selected (at least one option)
+  const allRequiredAddonsSelected = addonVariants
+    .filter(v => v.is_required)
+    .every(v => (selectedAddons[v.name] || []).length > 0);
+
   // Check stock availability (simplified - no variant-level stock for new model)
   const availableStock = product.stock_quantity;
   const isOutOfStock = availableStock !== null && availableStock <= 0;
   const isLowStock = availableStock !== null && availableStock > 0 && availableStock <= (product.low_stock_threshold || 5);
 
   const canAddToCart = product.has_variants 
-    ? allRequiredSelected && !isOutOfStock 
+    ? allRequiredSelected && allRequiredAddonsSelected && !isOutOfStock 
     : !isOutOfStock;
 
   const handleVariantChange = (variantName: string, value: string) => {
@@ -179,6 +184,14 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       return;
     }
 
+    if (product.has_variants && !allRequiredAddonsSelected) {
+      const missingAddons = addonVariants
+        .filter(v => v.is_required && !(selectedAddons[v.name]?.length > 0))
+        .map(v => v.name);
+      toast.error(`Selecione ao menos uma opção de: ${missingAddons.join(', ')}`);
+      return;
+    }
+
     if (isOutOfStock) {
       toast.error("Produto sem estoque");
       return;
@@ -189,8 +202,10 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       return;
     }
 
-    // Build variant info for cart
+    // Build variant info for cart with unique ID for new model
+    const variantId = `variant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const variantInfo = {
+      id: variantId,
       attributes: selectedVariants,
       addons: selectedAddons,
       price_adjustment: totalAddonPrice,
@@ -400,11 +415,12 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
             )}
 
             {/* Warning if not all required selected */}
-            {product.has_variants && !allRequiredSelected && (
+            {product.has_variants && (!allRequiredSelected || !allRequiredAddonsSelected) && (
               <Alert className="border-orange-200 bg-orange-50">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription className="text-orange-700">
-                  Selecione as opções obrigatórias (*) para continuar
+                  {!allRequiredSelected && "Selecione as opções obrigatórias (*) para continuar"}
+                  {allRequiredSelected && !allRequiredAddonsSelected && "Selecione ao menos uma opção de cada adicional obrigatório (*)"}
                 </AlertDescription>
               </Alert>
             )}

@@ -5,6 +5,18 @@ interface AttributeType {
   values: string[];
 }
 
+// New variant_settings model interface
+interface VariantSettingsType {
+  id?: string;
+  name: string;
+  values: string[];
+  is_required: boolean;
+  allow_multiple: boolean;
+  is_addon: boolean;
+  price_type: "fixed" | "per_selection";
+  prices_per_value: Record<string, number>;
+}
+
 interface Variant {
   id?: string;
   sku: string;
@@ -20,18 +32,56 @@ interface UseProductVariantsProps {
   productHasVariants: boolean;
   variants: Variant[] | undefined;
   attributeTypes: AttributeType[];
+  variantSettings?: VariantSettingsType[] | null;
 }
 
 export const useProductVariants = ({ 
   productHasVariants, 
   variants, 
-  attributeTypes 
+  attributeTypes,
+  variantSettings,
 }: UseProductVariantsProps) => {
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
+  const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
+
+  // Check if using new variant_settings model
+  const useNewModel = useMemo(() => {
+    return variantSettings && Array.isArray(variantSettings) && variantSettings.length > 0;
+  }, [variantSettings]);
+
+  // Parse variant settings for new model
+  const parsedVariantSettings: VariantSettingsType[] = useMemo(() => {
+    if (useNewModel && variantSettings) {
+      return variantSettings;
+    }
+    // Convert old attributeTypes to new format
+    return attributeTypes.map(attr => ({
+      id: attr.name,
+      name: attr.name,
+      values: attr.values || [],
+      is_required: true,
+      allow_multiple: false,
+      is_addon: false,
+      price_type: "fixed" as const,
+      prices_per_value: {},
+    }));
+  }, [useNewModel, variantSettings, attributeTypes]);
+
+  // Separate regular variants from addons (for new model)
+  const regularVariantSettings = useMemo(() => 
+    parsedVariantSettings.filter(v => !v.is_addon), 
+    [parsedVariantSettings]
+  );
+
+  const addonSettings = useMemo(() => 
+    parsedVariantSettings.filter(v => v.is_addon), 
+    [parsedVariantSettings]
+  );
 
   // Detect data inconsistency: variant_attribute_types doesn't match actual variant attributes
   const hasDataInconsistency = useMemo(() => {
+    if (useNewModel) return false; // New model doesn't have this issue
     if (!productHasVariants || !variants || variants.length === 0 || attributeTypes.length === 0) {
       return false;
     }
@@ -49,10 +99,18 @@ export const useProductVariants = ({
     });
 
     return !hasMatchingVariant;
-  }, [productHasVariants, variants, attributeTypes]);
+  }, [productHasVariants, variants, attributeTypes, useNewModel]);
 
   // Derive actual attribute types from existing variants when there's inconsistency
   const effectiveAttributeTypes = useMemo(() => {
+    if (useNewModel) {
+      // For new model, derive from variant settings
+      return regularVariantSettings.map(v => ({
+        name: v.name,
+        values: v.values,
+      }));
+    }
+
     if (!hasDataInconsistency || !variants || variants.length === 0) {
       return attributeTypes;
     }
@@ -79,16 +137,69 @@ export const useProductVariants = ({
       name: name.charAt(0).toUpperCase() + name.slice(1), // Capitalize
       values: Array.from(values),
     }));
-  }, [hasDataInconsistency, variants, attributeTypes]);
+  }, [hasDataInconsistency, variants, attributeTypes, useNewModel, regularVariantSettings]);
 
   // Check if all attributes are selected
   const allAttributesSelected = useMemo(() => {
-    if (!productHasVariants || effectiveAttributeTypes.length === 0) return false;
+    if (!productHasVariants) return false;
+    
+    if (useNewModel) {
+      // For new model, check required regular variants
+      return regularVariantSettings
+        .filter(v => v.is_required)
+        .every((type) => selectedAttributes[type.name.toLowerCase()] || selectedAttributes[type.name]);
+    }
+    
+    if (effectiveAttributeTypes.length === 0) return false;
     return effectiveAttributeTypes.every((type) => selectedAttributes[type.name.toLowerCase()]);
-  }, [productHasVariants, effectiveAttributeTypes, selectedAttributes]);
+  }, [productHasVariants, effectiveAttributeTypes, selectedAttributes, useNewModel, regularVariantSettings]);
 
-  // Find matching variant when attributes change
+  // Check if all required addons are selected (new model only)
+  const allRequiredAddonsSelected = useMemo(() => {
+    if (!useNewModel || !productHasVariants) return true;
+    
+    return addonSettings
+      .filter(v => v.is_required)
+      .every((addon) => (selectedAddons[addon.name] || []).length > 0);
+  }, [useNewModel, productHasVariants, addonSettings, selectedAddons]);
+
+  // Calculate total price adjustment (new model)
+  const totalPriceAdjustment = useMemo(() => {
+    if (!useNewModel) {
+      return selectedVariant?.price_adjustment || 0;
+    }
+
+    let total = 0;
+
+    // Add prices from regular variants
+    regularVariantSettings.forEach(variant => {
+      const selected = selectedAttributes[variant.name] || selectedAttributes[variant.name.toLowerCase()];
+      if (selected && variant.prices_per_value && variant.prices_per_value[selected]) {
+        total += variant.prices_per_value[selected];
+      }
+    });
+
+    // Add prices from addons
+    addonSettings.forEach(addon => {
+      const selected = selectedAddons[addon.name] || [];
+      selected.forEach(value => {
+        if (addon.prices_per_value && addon.prices_per_value[value]) {
+          total += addon.prices_per_value[value];
+        }
+      });
+    });
+
+    return total;
+  }, [useNewModel, regularVariantSettings, addonSettings, selectedAttributes, selectedAddons, selectedVariant]);
+
+  // Find matching variant when attributes change (old model only)
   useEffect(() => {
+    if (useNewModel) {
+      // For new model, we don't match against product_variants table
+      setSelectedVariant(null);
+      return;
+    }
+
     if (!productHasVariants || !variants || variants.length === 0 || !allAttributesSelected) {
       setSelectedVariant(null);
       return;
@@ -102,7 +213,7 @@ export const useProductVariants = ({
     });
 
     setSelectedVariant(matchingVariant || null);
-  }, [selectedAttributes, variants, effectiveAttributeTypes, productHasVariants, allAttributesSelected]);
+  }, [selectedAttributes, variants, effectiveAttributeTypes, productHasVariants, allAttributesSelected, useNewModel]);
 
   const handleAttributeChange = useCallback((attributeName: string, value: string) => {
     setSelectedAttributes((prev) => ({
@@ -111,18 +222,36 @@ export const useProductVariants = ({
     }));
   }, []);
 
+  const handleAddonToggle = useCallback((addonName: string, value: string) => {
+    setSelectedAddons(prev => {
+      const current = prev[addonName] || [];
+      if (current.includes(value)) {
+        return { ...prev, [addonName]: current.filter(v => v !== value) };
+      }
+      return { ...prev, [addonName]: [...current, value] };
+    });
+  }, []);
+
   const resetSelection = useCallback(() => {
     setSelectedAttributes({});
     setSelectedVariant(null);
+    setSelectedAddons({});
   }, []);
 
   return {
     selectedAttributes,
     selectedVariant,
+    selectedAddons,
     allAttributesSelected,
+    allRequiredAddonsSelected,
     handleAttributeChange,
+    handleAddonToggle,
     resetSelection,
     hasDataInconsistency,
     effectiveAttributeTypes,
+    useNewModel,
+    regularVariantSettings,
+    addonSettings,
+    totalPriceAdjustment,
   };
 };

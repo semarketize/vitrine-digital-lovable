@@ -9,6 +9,8 @@ export interface CartVariant {
   stock_quantity?: number | null;
   image_url?: string | null;
   attributes?: Record<string, string>;
+  // New model support for addons
+  addons?: Record<string, string[]>;
 }
 
 export interface CartItem {
