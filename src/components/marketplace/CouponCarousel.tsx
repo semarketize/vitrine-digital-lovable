@@ -86,13 +86,6 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
     );
   }
 
-  if (!coupons?.length) return null;
-
-  const maskCode = (code: string) => {
-    if (code.length <= 4) return code;
-    return code.slice(0, 4) + "••••";
-  };
-
   const handleCouponClick = useCallback((storeSlug: string) => {
     requireAuth(() => {
       navigate(`/${citySlug}/store/${storeSlug}`);
@@ -104,6 +97,13 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       navigate(`/${citySlug}/cupons`);
     });
   }, [requireAuth, navigate, citySlug]);
+
+  const maskCode = (code: string) => {
+    if (code.length <= 4) return code;
+    return code.slice(0, 4) + "••••";
+  };
+
+  if (!coupons?.length) return null;
 
   return (
     <section className="space-y-4">

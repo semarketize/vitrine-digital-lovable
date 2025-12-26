@@ -97,7 +97,7 @@ const App = () => (
         <Toaster />
         <Sonner position="top-right" />
         <InstallPrompt />
-        <BrowserRouter>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <MarketplaceProvider>
             <Routes>
               {/* Static routes first to avoid conflicts with dynamic :city route */}
