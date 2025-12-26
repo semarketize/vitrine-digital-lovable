@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { generateWhatsAppURL } from "@/lib/whatsapp";
 import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
+import { HorizontalScroll } from "../shared";
 
 interface Highlight {
   id: string;
@@ -73,14 +74,14 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
 
   return (
     <section className="py-2">
-      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+      <HorizontalScroll>
         {highlights.map((highlight) => (
           <button
             key={highlight.id}
             onClick={() => handleClick(highlight)}
             className="flex-shrink-0 group"
           >
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden ring-2 ring-primary/20 ring-offset-2 ring-offset-background group-hover:ring-primary/50 transition-all">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden ring-2 ring-primary/20 ring-offset-2 ring-offset-background group-hover:ring-primary/50 group-hover:shadow-lg transition-all duration-200">
               <img
                 src={highlight.image_url}
                 alt={highlight.title || "Destaque"}
@@ -88,13 +89,13 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
               />
             </div>
             {highlight.title && (
-              <p className="text-xs text-center mt-2 text-muted-foreground max-w-[64px] sm:max-w-[80px] truncate">
+              <p className="text-xs text-center mt-2 text-muted-foreground max-w-[64px] sm:max-w-[80px] truncate group-hover:text-foreground transition-colors">
                 {highlight.title}
               </p>
             )}
           </button>
         ))}
-      </div>
+      </HorizontalScroll>
     </section>
   );
 }

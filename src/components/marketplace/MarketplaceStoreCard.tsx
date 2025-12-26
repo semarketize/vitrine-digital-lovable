@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Store, MapPin, Star, Clock, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { SegmentBadge } from "./shared";
 
 interface MarketplaceStoreCardProps {
   slug: string;
@@ -14,17 +15,6 @@ interface MarketplaceStoreCardProps {
   rating?: number | null;
   ratingCount?: number | null;
 }
-
-// Segment colors mapping
-const segmentColors: Record<string, string> = {
-  "Restaurantes": "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
-  "Mercados": "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  "Moda": "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400",
-  "Beleza": "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
-  "Serviços": "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  "Tecnologia": "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
-  "default": "bg-secondary text-secondary-foreground",
-};
 
 export function MarketplaceStoreCard({
   slug,
@@ -40,9 +30,6 @@ export function MarketplaceStoreCard({
 }: MarketplaceStoreCardProps) {
   // Only show rating if store has real reviews
   const hasRating = rating !== null && rating !== undefined && ratingCount && ratingCount > 0;
-  const segmentColor = business_segment 
-    ? (segmentColors[business_segment] || segmentColors.default)
-    : segmentColors.default;
 
   return (
     <Link
@@ -98,9 +85,7 @@ export function MarketplaceStoreCard({
 
         {/* Segment Badge */}
         {business_segment && (
-          <Badge variant="outline" className={`text-[10px] sm:text-xs font-medium ${segmentColor} border-0`}>
-            {business_segment}
-          </Badge>
+          <SegmentBadge segment={business_segment} />
         )}
 
         {description && (

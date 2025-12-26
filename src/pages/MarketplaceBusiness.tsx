@@ -90,9 +90,9 @@ export default function MarketplaceBusiness() {
 
   if (storeLoading) {
     return (
-      <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
         <MarketplaceHeader />
-        <div className="container max-w-3xl mx-auto px-4 py-6 space-y-6">
+        <div className="container max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 py-6 space-y-5 sm:space-y-6">
           <Skeleton className="w-full aspect-[16/7] rounded-2xl" />
           <div className="space-y-3">
             <Skeleton className="h-8 w-48" />
@@ -107,9 +107,9 @@ export default function MarketplaceBusiness() {
 
   if (!store) {
     return (
-      <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
         <MarketplaceHeader />
-        <div className="container max-w-3xl mx-auto px-4 py-12 text-center">
+        <div className="container max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 py-12 text-center">
           <h1 className="text-2xl font-bold mb-4">Negócio não encontrado</h1>
           <p className="text-muted-foreground mb-6">
             O negócio que você procura não existe ou foi removido.
@@ -141,7 +141,7 @@ export default function MarketplaceBusiness() {
       
       <MarketplaceHeader />
       
-      <main className="container max-w-3xl mx-auto px-4 py-4 space-y-6">
+      <main className="container max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 py-4 space-y-5 sm:space-y-6">
         {/* Banner with Logo */}
         <MarketplaceBusinessBanner
           bannerUrl={profile?.banner_url || null}

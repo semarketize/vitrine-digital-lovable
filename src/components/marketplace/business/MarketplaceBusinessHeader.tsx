@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, MapPin, Star } from "lucide-react";
 import { Json } from "@/integrations/supabase/types";
+import { SegmentBadge } from "../shared";
 
 interface Store {
   id: string;
@@ -68,15 +69,15 @@ export function MarketplaceBusinessHeader({ store, citySlug, hasLogo }: Marketpl
           </div>
           
           {/* Segment and Location */}
-          <div className="flex items-center gap-3 flex-wrap text-muted-foreground">
+          <div className="flex items-center gap-3 flex-wrap">
             {store.business_segment && (
-              <span className="text-sm">{store.business_segment}</span>
+              <SegmentBadge segment={store.business_segment} />
             )}
             {store.business_segment && store.city && (
               <span className="w-1 h-1 rounded-full bg-muted-foreground/50" />
             )}
             {store.city && (
-              <div className="flex items-center gap-1 text-sm">
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5" />
                 <span>{store.city}</span>
               </div>
@@ -106,7 +107,7 @@ export function MarketplaceBusinessHeader({ store, citySlug, hasLogo }: Marketpl
 
         {/* Right side - Action button */}
         <div className="sm:pt-1">
-          <Button asChild variant="outline" className="w-full sm:w-auto gap-2">
+          <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
             <Link to={`/vitrine/${store.slug}`}>
               <ExternalLink className="h-4 w-4" />
               Ver Vitrine
