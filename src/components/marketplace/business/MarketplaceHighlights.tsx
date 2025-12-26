@@ -122,11 +122,6 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
                   className="w-full h-full object-cover group-hover/item:scale-105 transition-transform duration-300"
                 />
               </div>
-              {highlight.title && (
-                <p className="text-sm font-medium text-center mt-2 text-muted-foreground group-hover/item:text-foreground transition-colors truncate px-2">
-                  {highlight.title}
-                </p>
-              )}
             </button>
           ))}
         </div>
