@@ -97,6 +97,19 @@ export default function Onboarding() {
 
       if (error) throw error;
 
+      // Adicionar role de admin para o dono da loja (ignorar erro de duplicata)
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .insert({ 
+          user_id: user.id, 
+          role: 'admin' as const 
+        });
+      
+      // Ignorar erro de duplicata (código 23505)
+      if (roleError && !roleError.message.includes('duplicate')) {
+        console.warn('Erro ao adicionar role:', roleError);
+      }
+
       toast.success('Loja criada com sucesso!');
       localStorage.setItem('firstTimeUser', 'true');
       navigate('/admin');
