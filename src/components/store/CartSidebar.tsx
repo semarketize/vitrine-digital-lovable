@@ -13,7 +13,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { calculateShipping, ShippingResult } from "@/lib/shipping";
 import { AddressSelector } from "./AddressSelector";
 import { CartItem } from "@/contexts/CartContext";
 import { CartItemCard, formatVariantAttributes, formatVariantAddons } from "./CartItemCard";
@@ -51,6 +52,7 @@ export const CartSidebar = ({
   onCheckout,
   storeWhatsapp,
 }: CartSidebarProps) => {
+  const location = useLocation();
   const [deliveryOption, setDeliveryOption] = useState<"delivery" | "pickup">("delivery");
   const [customerType, setCustomerType] = useState<"individual" | "business">("individual");
   const [couponCode, setCouponCode] = useState("");
@@ -63,6 +65,10 @@ export const CartSidebar = ({
   const [customerDocument, setCustomerDocument] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryZipCode, setDeliveryZipCode] = useState("");
+
+  // Dynamic shipping calculation state
+  const [shippingResult, setShippingResult] = useState<ShippingResult | null>(null);
+  const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
 
   // Abandoned cart tracking
   const abandonedCartIdRef = useRef<string | null>(null);
@@ -261,10 +267,43 @@ export const CartSidebar = ({
     return sum + (item.product.current_price + priceAdjustment) * item.quantity;
   }, 0);
   
-  // Only calculate shipping if there are delivery configurations
-  const shippingFee = deliveryOption === "delivery" 
-    ? (hasDeliveryConfig ? 15.0 : null) // null means "A combinar"
-    : 0;
+  // Calculate shipping dynamically when CEP changes
+  useEffect(() => {
+    const calculateDynamicShipping = async () => {
+      if (!storeId || deliveryOption !== 'delivery') {
+        setShippingResult(null);
+        return;
+      }
+
+      const cleanZip = deliveryZipCode.replace(/\D/g, '');
+      if (cleanZip.length !== 8) {
+        setShippingResult(null);
+        return;
+      }
+
+      setIsCalculatingShipping(true);
+      try {
+        const result = await calculateShipping(storeId, cleanZip, subtotal);
+        setShippingResult(result);
+      } catch (error) {
+        console.error('Erro ao calcular frete:', error);
+        setShippingResult(null);
+      } finally {
+        setIsCalculatingShipping(false);
+      }
+    };
+
+    // Debounce the shipping calculation
+    const timeoutId = setTimeout(calculateDynamicShipping, 500);
+    return () => clearTimeout(timeoutId);
+  }, [storeId, deliveryZipCode, deliveryOption, subtotal]);
+
+  // Determine shipping fee based on calculation result or fallback
+  const shippingFee = deliveryOption === "pickup" 
+    ? 0 
+    : shippingResult?.success 
+      ? shippingResult.fee 
+      : (hasDeliveryConfig ? null : null); // null = "A combinar"
   
   const total = subtotal + (shippingFee || 0) - appliedDiscount;
 
@@ -530,7 +569,7 @@ export const CartSidebar = ({
                   <p className="text-blue-900 mb-2">
                     ℹ️ Já tem cadastro?
                   </p>
-                  <Link to="/cliente/auth">
+                  <Link to={`/cliente/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`}>
                     <Button
                       type="button"
                       size="sm"

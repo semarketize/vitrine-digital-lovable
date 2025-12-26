@@ -24,9 +24,14 @@ export const OrderConfirmationDialog = ({
     if (!orderData) return '';
     
     const itemsList = orderData.items
-      .map((item: any, index: number) => 
-        `${index + 1}. ${item.product.name} - ${item.quantity}x R$ ${item.product.current_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-      )
+      .map((item: any, index: number) => {
+        // Use unit_price que já inclui ajuste de variantes, com fallback para product.current_price
+        const price = item.unit_price || item.product?.current_price || 0;
+        const productName = item.product_name || item.product?.name || 'Produto';
+        const variantInfo = item.variant_name ? ` (${item.variant_name})` : '';
+        
+        return `${index + 1}. ${productName}${variantInfo} - ${item.quantity}x R$ ${price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      })
       .join('\n');
     
     return `🛍️ *Novo Pedido - ${storeName || 'Loja'}*

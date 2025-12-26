@@ -66,7 +66,7 @@ const Products = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, product_images(*), product_categories(*)")
+        .select("*, product_images(*), product_categories(*), product_category_relations(category_id)")
         .eq("store_id", store!.id)
         .order("created_at", { ascending: false });
       
@@ -92,7 +92,10 @@ const Products = () => {
 
   const filteredProducts = products?.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = categoryFilter === "all" || product.category_id === categoryFilter;
+    // Check both legacy category_id and new product_category_relations
+    const matchesCategory = categoryFilter === "all" || 
+      product.category_id === categoryFilter ||
+      product.product_category_relations?.some((r: any) => r.category_id === categoryFilter);
     return matchesSearch && matchesCategory;
   });
 

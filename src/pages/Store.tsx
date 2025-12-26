@@ -135,7 +135,7 @@ const Store = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, product_images(*), product_categories(*)")
+        .select("*, product_images(*), product_categories(*), product_category_relations(category_id)")
         .eq("store_id", store!.id)
         .eq("is_active", true)
         .not("current_price", "is", null)
@@ -214,13 +214,22 @@ const Store = () => {
       );
     }
 
-    // Category filter (includes subcategories)
+    // Category filter (includes subcategories) - supports both legacy category_id and new product_category_relations
     if (selectedCategory && categories?.map) {
       filtered = filtered.filter((p) => {
-        if (!p.category_id) return false;
-        // Check if product's category is the selected category OR a subcategory of it
-        return p.category_id === selectedCategory || 
-               isSubcategoryOf(p.category_id, selectedCategory, categories.map);
+        // Check legacy category_id first
+        if (p.category_id) {
+          if (p.category_id === selectedCategory || 
+              isSubcategoryOf(p.category_id, selectedCategory, categories.map)) {
+            return true;
+          }
+        }
+        // Check new product_category_relations
+        const relations = p.product_category_relations || [];
+        return relations.some((rel: any) => 
+          rel.category_id === selectedCategory ||
+          isSubcategoryOf(rel.category_id, selectedCategory, categories.map)
+        );
       });
     }
 
