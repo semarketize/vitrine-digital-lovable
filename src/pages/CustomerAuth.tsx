@@ -129,11 +129,12 @@ const CustomerAuth = () => {
         password: signupPassword,
       });
 
+      const redirectUrl = getRedirectUrl();
       const { data, error } = await supabase.auth.signUp({
         email: signupEmail,
         password: signupPassword,
         options: {
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${window.location.origin}${redirectUrl}`,
         },
       });
 

@@ -9,11 +9,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Plus, Store } from "lucide-react";
 import { useState } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
+import { useQueryClient } from "@tanstack/react-query";
 
 const MyAccount = () => {
   const [searchParams] = useSearchParams();
   const defaultTab = searchParams.get("tab") || "profile";
   const { isCustomer, isStoreOwner, userId, userEmail, isLoading } = useUnifiedAuth();
+  const queryClient = useQueryClient();
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   if (isLoading) {
@@ -63,7 +65,11 @@ const MyAccount = () => {
               onOpenChange={setShowCreateModal}
               userId={userId}
               userEmail={userEmail}
-              onSuccess={() => window.location.reload()}
+              onSuccess={() => {
+                queryClient.invalidateQueries({ queryKey: ["customer"] });
+                queryClient.invalidateQueries({ queryKey: ["unified-auth"] });
+                setShowCreateModal(false);
+              }}
             />
           )}
         </div>

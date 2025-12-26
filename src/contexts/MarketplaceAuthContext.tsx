@@ -47,8 +47,16 @@ export const MarketplaceAuthProvider = ({ children }: MarketplaceAuthProviderPro
     if (pendingAction) {
       pendingAction();
       setPendingAction(null);
+      setShowLoginModal(false);
     }
   }, [pendingAction]);
+
+  // Auto-execute pending action after authentication
+  React.useEffect(() => {
+    if (isAuthenticated && !isLoading && pendingAction && showLoginModal) {
+      executePendingAction();
+    }
+  }, [isAuthenticated, isLoading, pendingAction, showLoginModal, executePendingAction]);
 
   return (
     <MarketplaceAuthContext.Provider
