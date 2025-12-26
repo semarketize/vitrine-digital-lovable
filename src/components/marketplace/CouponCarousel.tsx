@@ -67,6 +67,25 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
     staleTime: 1000 * 60 * 5,
   });
 
+  // HOOKS MUST come BEFORE any conditional returns
+  const handleCouponClick = useCallback((storeSlug: string) => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/store/${storeSlug}`);
+    });
+  }, [requireAuth, navigate, citySlug]);
+
+  const handleViewMore = useCallback(() => {
+    requireAuth(() => {
+      navigate(`/${citySlug}/cupons`);
+    });
+  }, [requireAuth, navigate, citySlug]);
+
+  const maskCode = useCallback((code: string) => {
+    if (code.length <= 4) return code;
+    return code.slice(0, 4) + "••••";
+  }, []);
+
+  // Conditional returns AFTER all hooks
   if (isLoading) {
     return (
       <section className="space-y-4">
@@ -85,23 +104,6 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       </section>
     );
   }
-
-  const handleCouponClick = useCallback((storeSlug: string) => {
-    requireAuth(() => {
-      navigate(`/${citySlug}/store/${storeSlug}`);
-    });
-  }, [requireAuth, navigate, citySlug]);
-
-  const handleViewMore = useCallback(() => {
-    requireAuth(() => {
-      navigate(`/${citySlug}/cupons`);
-    });
-  }, [requireAuth, navigate, citySlug]);
-
-  const maskCode = (code: string) => {
-    if (code.length <= 4) return code;
-    return code.slice(0, 4) + "••••";
-  };
 
   if (!coupons?.length) return null;
 
