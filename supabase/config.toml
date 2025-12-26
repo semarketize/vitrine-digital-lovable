@@ -1,1 +1,4 @@
 project_id = "trcnjujwlvdizhtryyks"
+
+[functions.geocode-store]
+verify_jwt = false
