@@ -104,7 +104,7 @@ export function FeaturedStoreCard({
         {hasRating && (
           <div className="absolute top-3 right-3">
             <Badge variant="secondary" className="bg-primary text-primary-foreground text-xs shadow-lg rounded-lg px-2.5 py-1">
-              <Star className="h-3.5 w-3.5 mr-1 fill-current" />
+              <Star className="h-3.5 w-3.5 mr-1 fill-yellow-400 text-yellow-400" />
               {rating?.toFixed(1)}
             </Badge>
           </div>
