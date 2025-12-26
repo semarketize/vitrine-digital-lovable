@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { Navigate, Link } from "react-router-dom";
+import { Navigate, Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Store, User } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRole?: "admin" | "customer";
@@ -15,6 +14,7 @@ export const ProtectedRoute = ({
   children, 
   requiredRole = "admin" 
 }: ProtectedRouteProps) => {
+  const location = useLocation();
   const [userId, setUserId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -68,7 +68,11 @@ export const ProtectedRoute = ({
   }
 
   if (!userId) {
-    return <Navigate to={requiredRole === "customer" ? "/cliente/auth" : "/login"} replace />;
+    const currentPath = encodeURIComponent(location.pathname + location.search);
+    const authUrl = requiredRole === "customer" 
+      ? `/cliente/auth?redirect=${currentPath}` 
+      : `/para-empresas/auth?redirect=${currentPath}`;
+    return <Navigate to={authUrl} replace />;
   }
 
   // Show feedback instead of silent redirect when user lacks required role
@@ -90,7 +94,7 @@ export const ProtectedRoute = ({
             {requiredRole === "customer" ? (
               <>
                 <Button asChild>
-                  <Link to="/">
+                  <Link to={`/cliente/auth?tab=signup&redirect=${encodeURIComponent(location.pathname)}`}>
                     <User className="mr-2 h-4 w-4" />
                     Criar Perfil de Comprador
                   </Link>
