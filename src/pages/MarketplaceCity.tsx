@@ -12,7 +12,6 @@ import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBanner
 import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSection";
 import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
 import { OtherStoresSection } from "@/components/marketplace/OtherStoresSection";
-import { NearbyStoresSection } from "@/components/marketplace/NearbyStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
@@ -219,16 +218,6 @@ function MarketplaceCityContent() {
             cityName={city.name}
             citySlug={citySlug || ""}
             maxItems={6}
-          />
-        )}
-
-        {/* Nearby Stores Section - "Vitrines Perto de Você" - After Coupons */}
-        {city && (
-          <NearbyStoresSection
-            cityName={city.name}
-            citySlug={citySlug || ""}
-            radiusKm={10}
-            maxItems={12}
           />
         )}
 

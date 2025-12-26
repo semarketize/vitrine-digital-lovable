@@ -8,8 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { z } from "zod";
-import { ShoppingBag, Heart, Package, Star, MapPin, Loader2 } from "lucide-react";
-import { setZipCodeCookie } from "@/lib/cookies";
+import { ShoppingBag, Heart, Package, Star } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -21,15 +20,7 @@ const signupSchema = z.object({
   email: z.string().email("Email inválido"),
   phone: z.string().min(10, "Telefone inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
-  cep: z.string().regex(/^\d{5}-?\d{3}$/, "CEP inválido"),
 });
-
-// Formata CEP com máscara 00000-000
-const formatCep = (value: string): string => {
-  const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 5) return digits;
-  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
-};
 
 const CustomerAuth = () => {
   const navigate = useNavigate();
@@ -45,43 +36,9 @@ const CustomerAuth = () => {
   const [signupEmail, setSignupEmail] = useState(searchParams.get("email") || "");
   const [signupPhone, setSignupPhone] = useState(searchParams.get("phone") || "");
   const [signupPassword, setSignupPassword] = useState("");
-  const [signupCep, setSignupCep] = useState("");
-  const [signupCity, setSignupCity] = useState("");
-  const [signupState, setSignupState] = useState("");
-  const [isLoadingCep, setIsLoadingCep] = useState(false);
   
   // Tab state - respect URL param
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "login");
-
-  // Busca endereço pelo CEP via ViaCEP
-  const handleCepChange = async (value: string) => {
-    const formatted = formatCep(value);
-    setSignupCep(formatted);
-    
-    const cleanCep = formatted.replace(/\D/g, "");
-    if (cleanCep.length === 8) {
-      setIsLoadingCep(true);
-      try {
-        const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
-        const data = await response.json();
-        
-        if (!data.erro) {
-          setSignupCity(data.localidade || "");
-          setSignupState(data.uf || "");
-        } else {
-          setSignupCity("");
-          setSignupState("");
-        }
-      } catch (error) {
-        console.error("Erro ao buscar CEP:", error);
-      } finally {
-        setIsLoadingCep(false);
-      }
-    } else {
-      setSignupCity("");
-      setSignupState("");
-    }
-  };
 
   // Get redirect URL - prioritize: redirect param > selected city > home
   const getRedirectUrl = () => {
@@ -170,10 +127,8 @@ const CustomerAuth = () => {
         email: signupEmail,
         phone: signupPhone,
         password: signupPassword,
-        cep: signupCep,
       });
 
-      const cleanCep = signupCep.replace(/\D/g, "");
       const redirectUrl = getRedirectUrl();
       const { data, error } = await supabase.auth.signUp({
         email: signupEmail,
@@ -195,7 +150,7 @@ const CustomerAuth = () => {
       
       if (!data.user) throw new Error("Erro ao criar usuário");
 
-      // Criar registro na tabela customers com CEP
+      // Criar registro na tabela customers
       const { error: customerError } = await supabase
         .from("customers")
         .insert({
@@ -203,13 +158,9 @@ const CustomerAuth = () => {
           name: signupName,
           email: signupEmail,
           phone: signupPhone,
-          zip_code: cleanCep,
         });
 
       if (customerError) throw customerError;
-
-      // Salvar CEP no cookie para uso imediato
-      setZipCodeCookie(cleanCep);
 
       // Se veio de um pedido, vincular o pedido ao customer_id
       const orderId = searchParams.get("order_id");
@@ -360,31 +311,6 @@ const CustomerAuth = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="signup-cep">CEP</Label>
-                  <div className="relative">
-                    <Input
-                      id="signup-cep"
-                      type="text"
-                      value={signupCep}
-                      onChange={(e) => handleCepChange(e.target.value)}
-                      placeholder="00000-000"
-                      required
-                      className="h-12 pr-10"
-                      maxLength={9}
-                    />
-                    {isLoadingCep && (
-                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-                    )}
-                  </div>
-                  {signupCity && signupState && (
-                    <div className="flex items-center gap-1.5 text-sm text-emerald-600">
-                      <MapPin className="h-3.5 w-3.5" />
-                      <span>{signupCity} - {signupState}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
                   <Label htmlFor="signup-password">Senha</Label>
                   <Input
                     id="signup-password"
@@ -398,7 +324,7 @@ const CustomerAuth = () => {
                 </div>
 
                 <Button 
-                  type="submit"
+                  type="submit" 
                   className="w-full h-12 text-base font-semibold" 
                   disabled={isLoading}
                 >
