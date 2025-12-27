@@ -15,7 +15,7 @@ import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa"
 import { clearAllCaches } from "@/lib/clearCache";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.0.3';
 
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
