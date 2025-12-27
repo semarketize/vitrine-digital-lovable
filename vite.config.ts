@@ -14,11 +14,11 @@ function cspPlugin(): Plugin {
           'Content-Security-Policy',
           [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com",
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https: blob:",
             "font-src 'self' data:",
-            "connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io",
+            "connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com",
             "frame-src 'self'",
             "media-src 'self' blob:",
             "object-src 'none'",
@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         // Cache ID único para forçar invalidação
-        cacheId: 'vitrine-digital-v2.0.5',
+        cacheId: 'vitrine-digital-v2.0.6',
         // Forçar limpeza de caches antigos e atualização imediata
         cleanupOutdatedCaches: true,
         skipWaiting: true,

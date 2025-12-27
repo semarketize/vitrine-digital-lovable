@@ -12,6 +12,10 @@
     <link rel="dns-prefetch" href="//viacep.com.br" />
     <link rel="preconnect" href="https://api.bigdatacloud.net" crossorigin="anonymous" />
     <link rel="dns-prefetch" href="//api.bigdatacloud.net" />
+    <link rel="preconnect" href="https://vercel.live" crossorigin="anonymous" />
+    <link rel="dns-prefetch" href="//vercel.live" />
+    <link rel="preconnect" href="https://static.cloudflareinsights.com" crossorigin="anonymous" />
+    <link rel="dns-prefetch" href="//static.cloudflareinsights.com" />
     
     <!-- Favicon and App Icons -->
     <link rel="icon" type="image/x-icon" href="https://storage.googleapis.com/gpt-engineer-file-uploads/XetVxmT7daclVhoyjZk1HJiAxAw2/uploads/1764810541249-ícone-vitrine-digital.webp">
@@ -25,7 +29,7 @@
     <meta name="apple-mobile-web-app-title" content="Vitrine Digital" />
     
     <!-- Security -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io; frame-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com; frame-src 'self' https://vercel.live; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
     
     <title>Vitrine Digital</title>
     <meta name="description" content="Plataforma completa para gerenciar sua loja online com catálogo público, painel administrativo e muito mais">
@@ -46,7 +50,7 @@
   <!-- Cache Buster Script - Runs BEFORE React to force SW update -->
   <script>
     (function() {
-      var REQUIRED_VERSION = '2.0.5';
+      var REQUIRED_VERSION = '2.0.6';
       var savedVersion = localStorage.getItem('html_cache_version');
       
       if (savedVersion !== REQUIRED_VERSION) {
