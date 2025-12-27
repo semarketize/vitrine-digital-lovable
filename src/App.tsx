@@ -15,7 +15,7 @@ import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa"
 import { clearAllCaches } from "@/lib/clearCache";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.0.6';
+const APP_VERSION = '2.0.7';
 
 // Log version at startup for debugging
 console.log(`[App] ====== VITRINE DIGITAL v${APP_VERSION} ======`);
