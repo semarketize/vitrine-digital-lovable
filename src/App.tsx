@@ -11,7 +11,7 @@ import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
 import { LoginPromptModal } from "@/components/marketplace/LoginPromptModal";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { SuperAdminRoute } from "./components/SuperAdminRoute";
-import { InstallPrompt, OfflineIndicator } from "@/components/pwa";
+import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa";
 
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
@@ -96,6 +96,7 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <OfflineIndicator />
+        <UpdatePrompt />
         <Toaster />
         <Sonner position="top-right" />
         <InstallPrompt />
