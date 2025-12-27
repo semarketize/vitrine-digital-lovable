@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         // Cache ID único para forçar invalidação
-        cacheId: 'vitrine-digital-v2.0.3',
+        cacheId: 'vitrine-digital-v2.0.4',
         // Forçar limpeza de caches antigos e atualização imediata
         cleanupOutdatedCaches: true,
         skipWaiting: true,

@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
 import { lazy, Suspense, useEffect } from "react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
@@ -15,7 +15,12 @@ import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa"
 import { clearAllCaches } from "@/lib/clearCache";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.0.4';
+
+// Log version at startup for debugging
+console.log(`[App] ====== VITRINE DIGITAL v${APP_VERSION} ======`);
+console.log(`[App] Build timestamp: ${new Date().toISOString()}`);
+console.log(`[App] Environment: ${import.meta.env.MODE}`);
 
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
@@ -115,7 +120,7 @@ const VersionCheck = () => {
 };
 
 const App = () => (
-  <ErrorBoundary>
+  <GlobalErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <VersionCheck />
@@ -200,7 +205,7 @@ const App = () => (
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
-  </ErrorBoundary>
+  </GlobalErrorBoundary>
 );
 
 export default App;
