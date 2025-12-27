@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
 import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
@@ -12,6 +12,10 @@ import { LoginPromptModal } from "@/components/marketplace/LoginPromptModal";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { SuperAdminRoute } from "./components/SuperAdminRoute";
 import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa";
+import { clearAllCaches } from "@/lib/clearCache";
+
+// App version - increment this to force cache clear on all clients
+const APP_VERSION = '2.0.2';
 
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
@@ -91,10 +95,30 @@ const LoadingFallback = () => (
   </div>
 );
 
+// Version check component that clears cache if version changed
+const VersionCheck = () => {
+  useEffect(() => {
+    const savedVersion = localStorage.getItem('app_version');
+    console.log('[App] Versão atual:', APP_VERSION, '| Versão salva:', savedVersion);
+    
+    if (savedVersion !== APP_VERSION) {
+      console.log('[App] Nova versão detectada! Limpando cache...');
+      clearAllCaches().then(() => {
+        localStorage.setItem('app_version', APP_VERSION);
+        console.log('[App] Cache limpo. Recarregando...');
+        window.location.reload();
+      });
+    }
+  }, []);
+  
+  return null;
+};
+
 const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <VersionCheck />
         <OfflineIndicator />
         <UpdatePrompt />
         <Toaster />
