@@ -87,6 +87,10 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        // Forçar limpeza de caches antigos e atualização imediata
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/trcnjujwlvdizhtryyks\.supabase\.co\/storage\/.*/i,

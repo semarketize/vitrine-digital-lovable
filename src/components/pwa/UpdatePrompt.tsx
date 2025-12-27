@@ -20,11 +20,18 @@ export function UpdatePrompt() {
           if (newWorker) {
             newWorker.addEventListener('statechange', () => {
               if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                console.log('[PWA] Nova versão disponível!');
                 setShowUpdate(true);
               }
             });
           }
         });
+      });
+
+      // Listen for controller change and reload
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        console.log('[PWA] Service Worker atualizado, recarregando...');
+        window.location.reload();
       });
 
       // Check for updates every 30 minutes
@@ -39,17 +46,24 @@ export function UpdatePrompt() {
   }, []);
 
   const handleUpdate = useCallback(() => {
+    console.log('[PWA] Forçando atualização do Service Worker...');
     if (registration?.waiting) {
+      // Tell the waiting SW to skip waiting and become active
       registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      window.location.reload();
+    } else if (registration) {
+      // Force update check and reload
+      registration.update().then(() => {
+        window.location.reload();
+      });
     } else {
+      // Fallback: just reload
       window.location.reload();
     }
   }, [registration]);
 
-  const handleDismiss = () => {
+  const handleDismiss = useCallback(() => {
     setShowUpdate(false);
-  };
+  }, []);
 
   if (!showUpdate) {
     return null;
