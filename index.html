@@ -43,6 +43,46 @@
     <meta name="twitter:description" content="Plataforma completa para gerenciar sua loja online com catálogo público, painel administrativo e muito mais">
     <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
     
+  <!-- Cache Buster Script - Runs BEFORE React to force SW update -->
+  <script>
+    (function() {
+      var REQUIRED_VERSION = '2.0.3';
+      var savedVersion = localStorage.getItem('html_cache_version');
+      
+      if (savedVersion !== REQUIRED_VERSION) {
+        console.log('[HTML] Nova versão detectada! Limpando cache obsoleto...');
+        
+        // Remove all Service Workers
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function(registrations) {
+            registrations.forEach(function(registration) {
+              registration.unregister();
+              console.log('[HTML] SW removido:', registration.scope);
+            });
+          });
+        }
+        
+        // Delete all caches
+        if ('caches' in window) {
+          caches.keys().then(function(names) {
+            names.forEach(function(name) {
+              caches.delete(name);
+              console.log('[HTML] Cache deletado:', name);
+            });
+          });
+        }
+        
+        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
+        
+        // Delay reload to ensure cleanup completes
+        setTimeout(function() {
+          console.log('[HTML] Recarregando página...');
+          location.reload(true);
+        }, 500);
+      }
+    })();
+  </script>
+  
   <!-- Critical CSS for immediate FCP -->
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
