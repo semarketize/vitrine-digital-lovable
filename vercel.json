@@ -18,6 +18,15 @@
   ],
   "headers": [
     {
+      "source": "/store/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
