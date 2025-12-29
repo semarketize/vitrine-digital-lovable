@@ -154,7 +154,7 @@ export default function MarketplaceCoupons() {
                 <div className="flex items-start gap-3">
                   {/* Store Logo */}
                   <Link 
-                    to={`/${citySlug}/store/${coupon.store.slug}`}
+                    to={`/${citySlug}/${coupon.store.slug}`}
                     className="flex-shrink-0 w-14 h-14 rounded-lg bg-background border border-border overflow-hidden hover:ring-2 hover:ring-primary transition-all"
                   >
                     {coupon.store.logo_url ? (
@@ -173,7 +173,7 @@ export default function MarketplaceCoupons() {
                   {/* Coupon Info */}
                   <div className="flex-1 min-w-0">
                     <Link 
-                      to={`/${citySlug}/store/${coupon.store.slug}`}
+                      to={`/${citySlug}/${coupon.store.slug}`}
                       className="text-sm font-medium hover:text-primary transition-colors line-clamp-1"
                     >
                       {coupon.store.name}

@@ -70,7 +70,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
   // HOOKS MUST come BEFORE any conditional returns
   const handleCouponClick = useCallback((storeSlug: string) => {
     requireAuth(() => {
-      navigate(`/${citySlug}/store/${storeSlug}`);
+      navigate(`/${citySlug}/${storeSlug}`);
     });
   }, [requireAuth, navigate, citySlug]);
 
