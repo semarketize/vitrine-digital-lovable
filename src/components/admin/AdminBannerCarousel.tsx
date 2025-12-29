@@ -43,6 +43,11 @@ export function AdminBannerCarousel() {
             // Use admin-specific image if available, otherwise fallback to main image
             const imageUrl = banner.admin_image_url || banner.image_url;
             
+            // Skip banners without valid image URL
+            if (!imageUrl || imageUrl.trim() === '') {
+              return null;
+            }
+            
             return (
               <CarouselItem key={banner.id}>
                 {banner.link_url ? (

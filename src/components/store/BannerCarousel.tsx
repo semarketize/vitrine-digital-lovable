@@ -52,9 +52,16 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     emblaApi.on("reInit", onSelect);
   }, [emblaApi, onSelect]);
 
-  if (!banners || banners.length === 0) return null;
+  // Filter out banners without valid image URLs
+  const validBanners = banners?.filter(b => b.image_url && b.image_url.trim() !== '') || [];
+  if (validBanners.length === 0) return null;
 
   const BannerImage = ({ banner }: { banner: any }) => {
+    // Skip banners without valid image URL
+    if (!banner.image_url || banner.image_url.trim() === '') {
+      return null;
+    }
+    
     const content = (
       <div className="aspect-[2/1] md:aspect-[3/1] w-full overflow-hidden rounded-lg">
         <img
@@ -81,10 +88,10 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     );
   };
 
-  if (banners.length === 1) {
+  if (validBanners.length === 1) {
     return (
       <section className="w-full mb-6 sm:mb-8 max-w-7xl mx-auto">
-        <BannerImage banner={banners[0]} />
+        <BannerImage banner={validBanners[0]} />
       </section>
     );
   }
@@ -97,7 +104,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     >
       <div className="overflow-hidden rounded-lg" ref={emblaRef}>
         <div className="flex">
-          {banners.map((banner) => (
+          {validBanners.map((banner) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0">
               <BannerImage banner={banner} />
             </div>
@@ -106,9 +113,9 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
       </div>
 
       {/* Pagination dots - visible only on mobile */}
-      {banners.length > 1 && (
+      {validBanners.length > 1 && (
         <div className="flex justify-center gap-1.5 mt-3 md:hidden">
-          {banners.map((_, index) => (
+          {validBanners.map((_, index) => (
             <button
               key={index}
               onClick={() => emblaApi?.scrollTo(index)}
@@ -124,7 +131,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
       )}
 
       {/* Navigation buttons - visible on hover (desktop) or hidden (mobile) */}
-      {banners.length > 1 && (
+      {validBanners.length > 1 && (
         <>
           <Button
             variant="outline"
