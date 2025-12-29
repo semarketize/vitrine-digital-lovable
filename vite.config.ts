@@ -20,7 +20,7 @@ function cspPlugin(): Plugin {
             "font-src 'self' data:",
             "connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com",
             "frame-src 'self'",
-            "media-src 'self' blob:",
+            "media-src 'self' blob: data:",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
