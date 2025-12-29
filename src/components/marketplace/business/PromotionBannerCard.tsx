@@ -58,7 +58,7 @@ export function PromotionBannerCard({ banner, storeWhatsapp }: PromotionBannerCa
   return (
     <div
       onClick={handleClick}
-      className="flex-shrink-0 w-[130px] sm:w-[150px] cursor-pointer group"
+      className="flex-shrink-0 w-[100px] sm:w-[120px] cursor-pointer group"
     >
       <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-gradient-to-br from-orange-100 to-amber-100 dark:from-orange-900/30 dark:to-amber-900/30 p-[2px]">
         <div className="w-full h-full rounded-[10px] overflow-hidden bg-card">

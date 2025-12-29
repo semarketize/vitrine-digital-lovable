@@ -22,7 +22,7 @@ export function OfferProductCard({ product, onClick }: OfferProductCardProps) {
   return (
     <div
       onClick={onClick}
-      className="flex-shrink-0 w-[130px] sm:w-[150px] rounded-xl overflow-hidden border border-border/40 bg-card hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-pointer group"
+      className="flex-shrink-0 w-[150px] sm:w-[170px] rounded-xl overflow-hidden border border-border/40 bg-card hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-pointer group"
     >
       <div className="relative aspect-square bg-muted overflow-hidden">
         {product.product_images?.[0]?.image_url ? (
