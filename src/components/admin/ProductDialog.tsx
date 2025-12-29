@@ -571,6 +571,8 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     }
     
     // Multiple variant types: generate cartesian product (P/Azul, P/Vermelho, M/Azul, etc.)
+    // IMPORTANT: For combinations, calculate stock as SUM of each dimension's stock
+    // since the combination is additive (e.g., "P/Azul" needs independent stock tracking)
     const result: {
       name: string;
       attributes: Record<string, string>;
@@ -583,17 +585,31 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       index: number, 
       current: {
         attributes: Record<string, string>;
-        stockQuantity: number | null;
+        stockQuantities: (number | null)[];
         lowStockThreshold: number;
         priceAdjustment: number;
       }
     ) => {
       if (index === settings.length) {
         const name = Object.values(current.attributes).join(" / ");
+        
+        // Calculate combined stock: if ALL dimensions track stock, sum them
+        // If ANY dimension doesn't track stock, result is null (unlimited)
+        let combinedStock: number | null = null;
+        const trackedStocks = current.stockQuantities.filter(s => s !== null) as number[];
+        
+        if (trackedStocks.length > 0 && trackedStocks.length === current.stockQuantities.length) {
+          // All dimensions track stock - use the minimum (most restrictive)
+          combinedStock = Math.min(...trackedStocks);
+        } else if (trackedStocks.length > 0) {
+          // Some dimensions track stock - use the minimum of those
+          combinedStock = Math.min(...trackedStocks);
+        }
+        
         result.push({
           name,
           attributes: { ...current.attributes },
-          stockQuantity: current.stockQuantity,
+          stockQuantity: combinedStock,
           lowStockThreshold: current.lowStockThreshold,
           priceAdjustment: current.priceAdjustment,
         });
@@ -607,17 +623,14 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         
         generateCombos(index + 1, {
           attributes: { ...current.attributes, [setting.name]: value },
-          // For combined stock, use the minimum value (most restrictive)
-          stockQuantity: current.stockQuantity === null 
-            ? stock 
-            : (stock === null ? current.stockQuantity : Math.min(current.stockQuantity, stock)),
+          stockQuantities: [...current.stockQuantities, stock],
           lowStockThreshold: Math.max(current.lowStockThreshold || 0, setting.low_stock_threshold || 5),
           priceAdjustment: current.priceAdjustment + price,
         });
       }
     };
     
-    generateCombos(0, { attributes: {}, stockQuantity: null, lowStockThreshold: 5, priceAdjustment: 0 });
+    generateCombos(0, { attributes: {}, stockQuantities: [], lowStockThreshold: 5, priceAdjustment: 0 });
     return result;
   };
 

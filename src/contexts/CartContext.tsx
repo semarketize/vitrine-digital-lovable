@@ -153,7 +153,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    // VALIDAÇÃO CRÍTICA
+    // VALIDAÇÃO CRÍTICA - Produto
     if (!product || !product.id || typeof product.current_price !== 'number') {
       console.error('Tentativa de adicionar produto inválido:', product);
       toast.error("Erro: Produto inválido. Atualize a página e tente novamente.");
@@ -164,6 +164,33 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       console.error('Preço inválido:', product.current_price);
       toast.error("Erro: Preço do produto inválido.");
       return;
+    }
+
+    // VALIDAÇÃO DE ESTOQUE - Variante
+    if (variant && variant.stock_quantity !== null && variant.stock_quantity !== undefined) {
+      const currentVariantInCart = allCarts[currentStoreId]
+        ?.filter(item => item.variant?.id === variant.id)
+        .reduce((sum, item) => sum + item.quantity, 0) || 0;
+      
+      const availableStock = variant.stock_quantity - currentVariantInCart;
+      
+      if (quantity > availableStock) {
+        toast.error(`Estoque insuficiente. Disponível: ${availableStock > 0 ? availableStock : 0} unidade(s)`);
+        return;
+      }
+    } 
+    // VALIDAÇÃO DE ESTOQUE - Produto (quando não tem variante ou variante não controla estoque)
+    else if (!variant && product.stock_quantity !== null && product.stock_quantity !== undefined) {
+      const currentProductInCart = allCarts[currentStoreId]
+        ?.filter(item => item.product.id === product.id && !item.variant)
+        .reduce((sum, item) => sum + item.quantity, 0) || 0;
+      
+      const availableStock = product.stock_quantity - currentProductInCart;
+      
+      if (quantity > availableStock) {
+        toast.error(`Estoque insuficiente. Disponível: ${availableStock > 0 ? availableStock : 0} unidade(s)`);
+        return;
+      }
     }
 
     setAllCarts((prev) => {
@@ -202,10 +229,35 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       position: "bottom-left",
       duration: 2000,
     });
-  }, [currentStoreId]);
+  }, [currentStoreId, allCarts]);
 
   const updateQuantity = useCallback((productId: string, quantity: number, variantId?: string | null) => {
     if (!currentStoreId) return;
+
+    // Encontrar item no carrinho para validar estoque
+    const storeCart = allCarts[currentStoreId] || [];
+    const item = storeCart.find(i => 
+      variantId 
+        ? i.product.id === productId && i.variant?.id === variantId
+        : i.product.id === productId && !i.variant
+    );
+
+    if (item) {
+      // Validação de estoque para variante
+      if (item.variant && item.variant.stock_quantity !== null && item.variant.stock_quantity !== undefined) {
+        if (quantity > item.variant.stock_quantity) {
+          toast.error(`Estoque insuficiente. Máximo: ${item.variant.stock_quantity} unidade(s)`);
+          return;
+        }
+      }
+      // Validação de estoque para produto
+      else if (!item.variant && item.product.stock_quantity !== null && item.product.stock_quantity !== undefined) {
+        if (quantity > item.product.stock_quantity) {
+          toast.error(`Estoque insuficiente. Máximo: ${item.product.stock_quantity} unidade(s)`);
+          return;
+        }
+      }
+    }
 
     setAllCarts((prev) => {
       const storeCart = prev[currentStoreId] || [];
@@ -221,7 +273,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         [currentStoreId]: newStoreCart,
       };
     });
-  }, [currentStoreId]);
+  }, [currentStoreId, allCarts]);
 
   const removeItem = useCallback((productId: string, variantId?: string | null) => {
     if (!currentStoreId) return;
