@@ -15,6 +15,7 @@ import { GuidedTour } from "@/components/admin/GuidedTour";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { NotificationBell } from "@/components/marketing/NotificationBell";
+import { FloatingWhatsAppButton } from "@/components/admin/FloatingWhatsAppButton";
 const AdminLayout = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -374,6 +375,9 @@ const AdminLayout = () => {
 
       {/* Global Popup for Admin */}
       <GlobalPopup position="admin" />
+
+      {/* Floating WhatsApp Support Button */}
+      <FloatingWhatsAppButton />
     </div>
   );
 };
