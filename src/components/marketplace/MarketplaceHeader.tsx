@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 import { NotificationBell } from "@/components/marketing/NotificationBell";
+import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete";
 
 interface City {
   id: string;
@@ -182,18 +183,9 @@ export function MarketplaceHeader() {
           </div>
 
           {/* Center section - Search Bar */}
-          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-2xl justify-center">
-            <div className="relative w-full">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Buscar lojas e produtos..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-11 h-11 w-full bg-muted/40 border-border/50 rounded-full focus-visible:ring-1 focus-visible:ring-primary text-sm"
-              />
-            </div>
-          </form>
+          <div className="hidden md:flex flex-1 max-w-2xl justify-center">
+            <SearchAutocomplete className="w-full" />
+          </div>
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 sm:gap-3">

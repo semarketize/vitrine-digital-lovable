@@ -35,6 +35,7 @@ const MarketplaceBusiness = lazy(() => import("./pages/MarketplaceBusiness"));
 const MarketplaceProduct = lazy(() => import("./pages/MarketplaceProduct"));
 const MarketplacePromotions = lazy(() => import("./pages/MarketplacePromotions"));
 const MarketplaceCoupons = lazy(() => import("./pages/MarketplaceCoupons"));
+const MarketplaceSearch = lazy(() => import("./pages/MarketplaceSearch"));
 const ForMerchants = lazy(() => import("./pages/ForMerchants"));
 const ParaEmpresas = lazy(() => import("./pages/ParaEmpresas"));
 const CustomerAuth = lazy(() => import("./pages/CustomerAuth"));
@@ -151,6 +152,7 @@ const App = () => (
                 <Route path="/reset-password" element={<Suspense fallback={<LoadingFallback />}><ResetPassword /></Suspense>} />
                 <Route path="/termos" element={<Suspense fallback={<LoadingFallback />}><TermsOfService /></Suspense>} />
                 <Route path="/privacidade" element={<Suspense fallback={<LoadingFallback />}><PrivacyPolicy /></Suspense>} />
+                <Route path="/busca" element={<Suspense fallback={<LoadingFallback />}><MarketplaceSearch /></Suspense>} />
                 <Route 
                   path="/minha-conta" 
                   element={

@@ -1655,6 +1655,33 @@ export type Database = {
           },
         ]
       }
+      search_history: {
+        Row: {
+          created_at: string | null
+          id: string
+          query: string
+          result_count: number | null
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          query: string
+          result_count?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          query?: string
+          result_count?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       store_activity_logs: {
         Row: {
           action_type: string
@@ -2486,6 +2513,34 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      search_marketplace: {
+        Args: {
+          category_filter?: string
+          city_filter?: string
+          max_price?: number
+          min_price?: number
+          min_rating?: number
+          result_limit?: number
+          result_offset?: number
+          search_query: string
+        }
+        Returns: {
+          category_name: string
+          city: string
+          description: string
+          id: string
+          image_url: string
+          name: string
+          original_price: number
+          price: number
+          rating: number
+          relevance: number
+          result_type: string
+          store_id: string
+          store_name: string
+          store_slug: string
+        }[]
       }
     }
     Enums: {
