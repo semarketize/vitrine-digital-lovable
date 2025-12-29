@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
 export interface CartVariant {
@@ -304,17 +304,24 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [currentStoreId]);
 
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  // Memoized calculations to prevent unnecessary re-renders
+  const cartCount = useMemo(() => 
+    cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems]
+  );
   
-  const cartTotal = cartItems.reduce((sum, item) => {
-    if (!item.product || typeof item.product.current_price !== 'number') {
-      console.warn('Item inválido no cálculo do total:', item);
-      return sum;
-    }
-    
-    const price = item.product.current_price + (item.variant?.price_adjustment || 0);
-    return sum + price * item.quantity;
-  }, 0);
+  const cartTotal = useMemo(() => 
+    cartItems.reduce((sum, item) => {
+      if (!item.product || typeof item.product.current_price !== 'number') {
+        console.warn('Item inválido no cálculo do total:', item);
+        return sum;
+      }
+      
+      const price = item.product.current_price + (item.variant?.price_adjustment || 0);
+      return sum + price * item.quantity;
+    }, 0),
+    [cartItems]
+  );
 
   return (
     <CartContext.Provider

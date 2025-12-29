@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
@@ -29,64 +29,57 @@ interface PromoSectionProps {
 
 export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionProps) {
   const navigate = useNavigate();
-  const [products, setProducts] = useState<PromoProduct[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadPromoProducts();
-  }, [cityName]);
-
-  async function loadPromoProducts() {
-    setIsLoading(true);
-
-    const { data, error } = await supabase
-      .from("products")
-      .select(`
-        id,
-        name,
-        current_price,
-        original_price,
-        discount_active,
-        product_images (image_url, order_position),
-        product_categories (name),
-        stores!inner (
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ["promo-products", cityName, maxItems],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select(`
           id,
           name,
-          slug,
-          logo_url,
-          city
-        )
-      `)
-      .eq("is_active", true)
-      .eq("discount_active", true)
-      .eq("stores.city", cityName)
-      .not("original_price", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(maxItems);
+          current_price,
+          original_price,
+          discount_active,
+          product_images (image_url, order_position),
+          product_categories (name),
+          stores!inner (
+            id,
+            name,
+            slug,
+            logo_url,
+            city
+          )
+        `)
+        .eq("is_active", true)
+        .eq("discount_active", true)
+        .eq("stores.city", cityName)
+        .not("original_price", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(maxItems);
 
-    if (error) {
-      console.error("Error loading promo products:", error);
-      setIsLoading(false);
-      return;
-    }
+      if (error) {
+        console.error("Error loading promo products:", error);
+        return [];
+      }
 
-    const formattedProducts: PromoProduct[] = (data || []).map((p: any) => ({
-      id: p.id,
-      name: p.name,
-      current_price: p.current_price,
-      original_price: p.original_price,
-      discount_active: p.discount_active,
-      image_url: p.product_images?.[0]?.image_url || null,
-      category_name: p.product_categories?.name || null,
-      store_id: p.stores.id,
-      store_name: p.stores.name,
-      store_slug: p.stores.slug,
-      store_logo: p.stores.logo_url,
-    }));
-
-    setProducts(formattedProducts);
-    setIsLoading(false);
-  }
+      return (data || []).map((p: any): PromoProduct => ({
+        id: p.id,
+        name: p.name,
+        current_price: p.current_price,
+        original_price: p.original_price,
+        discount_active: p.discount_active,
+        image_url: p.product_images?.[0]?.image_url || null,
+        category_name: p.product_categories?.name || null,
+        store_id: p.stores.id,
+        store_name: p.stores.name,
+        store_slug: p.stores.slug,
+        store_logo: p.stores.logo_url,
+      }));
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    gcTime: 1000 * 60 * 10, // 10 minutes
+  });
 
   if (isLoading) {
     return (
@@ -108,6 +101,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     );
   }
 
+  if (products.length === 0) return null;
 
   return (
     <section className="space-y-4">
