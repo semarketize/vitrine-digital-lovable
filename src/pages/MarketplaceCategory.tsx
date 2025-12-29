@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Navigate, useNavigate } from "react-router-dom";
+import { useParams, Navigate, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
@@ -62,6 +62,7 @@ interface StoreData {
   business_segment: string | null;
   city: string;
   created_at: string | null;
+  business_hours: any;
 }
 
 interface City {
@@ -157,7 +158,7 @@ export default function MarketplaceCategory() {
     // Load stores for this city using stores_public view for security
     const { data: storesData } = await supabase
       .from("stores_public")
-      .select("id, slug, name, description, logo_url, business_segment, city, created_at")
+      .select("id, slug, name, description, logo_url, business_segment, city, created_at, business_hours")
       .eq("city", cityData.name)
       .order("created_at", { ascending: false });
 
@@ -297,21 +298,25 @@ export default function MarketplaceCategory() {
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink 
-                  href={`/${citySlug}`}
-                  className="text-sm hover:text-primary transition-colors"
-                >
-                  {city?.name}
+                <BreadcrumbLink asChild>
+                  <Link 
+                    to={`/${citySlug}`}
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    {city?.name}
+                  </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 {selectedSubcategory ? (
-                  <BreadcrumbLink 
-                    href={`/${citySlug}/categoria/${categorySlug}`}
-                    className="text-sm hover:text-primary transition-colors"
-                  >
-                    {currentCategory?.label}
+                  <BreadcrumbLink asChild>
+                    <Link 
+                      to={`/${citySlug}/categoria/${categorySlug}`}
+                      className="text-sm hover:text-primary transition-colors"
+                    >
+                      {currentCategory?.label}
+                    </Link>
                   </BreadcrumbLink>
                 ) : (
                   <BreadcrumbPage className="text-sm font-medium">
@@ -376,6 +381,7 @@ export default function MarketplaceCategory() {
                   business_segment={store.business_segment || undefined}
                   city={store.city}
                   citySlug={citySlug || ""}
+                  businessHours={store.business_hours}
                 />
               ))}
             </div>

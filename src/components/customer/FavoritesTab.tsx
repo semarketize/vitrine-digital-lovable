@@ -154,7 +154,7 @@ export function FavoritesTab() {
                         <FavoriteButton productId={product.id} size="sm" variant="ghost" />
                         {store && (
                           <Button variant="ghost" size="icon" asChild className="h-7 w-7">
-                            <Link to={`/loja/${store.slug}/produto/${product.id}`}>
+                            <Link to={`/vitrine/${store.slug}/product/${product.id}`}>
                               <ExternalLink className="h-4 w-4" />
                             </Link>
                           </Button>
@@ -212,7 +212,7 @@ export function FavoritesTab() {
                     <div className="flex flex-col gap-2">
                       <FavoriteButton storeId={store.id} size="sm" variant="ghost" />
                       <Button variant="ghost" size="icon" asChild className="h-7 w-7">
-                        <Link to={`/m/${store.slug}`}>
+                        <Link to={`/vitrine/${store.slug}`}>
                           <ExternalLink className="h-4 w-4" />
                         </Link>
                       </Button>

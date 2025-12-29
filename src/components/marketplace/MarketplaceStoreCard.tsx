@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { Store, MapPin, Star, Clock, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SegmentBadge } from "./shared";
+import { isStoreOpen } from "@/lib/businessHours";
+import { Json } from "@/integrations/supabase/types";
 
 interface MarketplaceStoreCardProps {
   slug: string;
@@ -14,6 +16,7 @@ interface MarketplaceStoreCardProps {
   isNew?: boolean;
   rating?: number | null;
   ratingCount?: number | null;
+  businessHours?: Json | null;
 }
 
 export function MarketplaceStoreCard({
@@ -27,9 +30,13 @@ export function MarketplaceStoreCard({
   isNew = false,
   rating,
   ratingCount,
+  businessHours,
 }: MarketplaceStoreCardProps) {
   // Only show rating if store has real reviews
   const hasRating = rating !== null && rating !== undefined && ratingCount && ratingCount > 0;
+  
+  // Determine if store is open based on business hours
+  const isOpen = businessHours ? isStoreOpen(businessHours) : null;
 
   return (
     <Link
@@ -100,10 +107,12 @@ export function MarketplaceStoreCard({
             <MapPin className="h-3 w-3" />
             <span className="truncate max-w-[80px]">{city}</span>
           </div>
-          <div className="flex items-center gap-1 text-[10px] sm:text-xs text-green-600 dark:text-green-400 font-medium">
-            <Clock className="h-3 w-3" />
-            <span>Aberto</span>
-          </div>
+          {isOpen !== null && (
+            <div className={`flex items-center gap-1 text-[10px] sm:text-xs font-medium ${isOpen ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}`}>
+              <Clock className="h-3 w-3" />
+              <span>{isOpen ? 'Aberto' : 'Fechado'}</span>
+            </div>
+          )}
         </div>
       </div>
     </Link>

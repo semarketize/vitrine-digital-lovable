@@ -424,12 +424,12 @@ const CustomerAuth = () => {
           <div className="text-center pt-4">
             <p className="text-sm text-muted-foreground">
               É lojista?{" "}
-              <a 
-                href="/para-empresas/auth" 
+              <Link 
+                to="/para-empresas/auth" 
                 className="text-primary hover:underline font-medium"
               >
                 Acesse o painel de lojistas →
-              </a>
+              </Link>
             </p>
           </div>
         </div>
