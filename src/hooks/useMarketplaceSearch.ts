@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -48,13 +48,26 @@ const getSessionId = () => {
   return sessionId;
 };
 
-export function useMarketplaceSearch() {
-  const [query, setQuery] = useState("");
+interface UseMarketplaceSearchOptions {
+  initialQuery?: string;
+}
+
+export function useMarketplaceSearch(options?: UseMarketplaceSearchOptions) {
+  const { initialQuery = "" } = options || {};
+  const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<SearchFilters>({});
   const { selectedCity } = useMarketplace();
   const queryClient = useQueryClient();
   
-  const debouncedQuery = useDebounce(query, 300);
+  // Sync query with initialQuery when it changes (e.g., from URL)
+  useEffect(() => {
+    if (initialQuery && initialQuery !== query) {
+      setQuery(initialQuery);
+    }
+  }, [initialQuery]);
+  
+  // Use immediate=true when there's an initial query to avoid debounce delay on page load
+  const debouncedQuery = useDebounce(query, 300, !!initialQuery);
   
   // Main search query
   const { data: results, isLoading, error } = useQuery({
