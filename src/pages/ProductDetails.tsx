@@ -457,6 +457,26 @@ const ProductDetails = () => {
               <div className="space-y-4 border-t border-border pt-4">
                 {regularVariantSettings.map((variant: any) => {
                   const isRequired = variant.is_required;
+                  
+                  // Stock helpers
+                  const isOptionOutOfStock = (value: string) => {
+                    if (!variant.track_stock) return false;
+                    const stock = variant.stock_per_value?.[value];
+                    return stock !== null && stock !== undefined && stock <= 0;
+                  };
+
+                  const isOptionLowStock = (value: string) => {
+                    if (!variant.track_stock) return false;
+                    const stock = variant.stock_per_value?.[value];
+                    if (stock === null || stock === undefined) return false;
+                    return stock > 0 && stock <= (variant.low_stock_threshold || 5);
+                  };
+
+                  const getOptionStock = (value: string) => {
+                    if (!variant.track_stock) return null;
+                    return variant.stock_per_value?.[value] ?? null;
+                  };
+
                   return (
                     <div key={variant.id || variant.name}>
                       <h3 className="font-bold mb-3 text-foreground flex items-center gap-1">
@@ -468,22 +488,40 @@ const ProductDetails = () => {
                           const attributeKey = variant.name.toLowerCase();
                           const isSelected = selectedAttributes[attributeKey] === value;
                           const priceAdjust = variant.prices_per_value?.[value] || 0;
+                          const outOfStock = isOptionOutOfStock(value);
+                          const lowStock = isOptionLowStock(value);
+                          const stock = getOptionStock(value);
                           
                           return (
                             <button
                               key={value}
-                              onClick={() => handleAttributeChange(variant.name, value)}
-                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold transition-all ${
-                                isSelected
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "border-border hover:border-primary/50 bg-background"
+                              onClick={() => !outOfStock && handleAttributeChange(variant.name, value)}
+                              disabled={outOfStock}
+                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold transition-all relative ${
+                                outOfStock
+                                  ? "border-muted bg-muted text-muted-foreground cursor-not-allowed opacity-60"
+                                  : isSelected
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-border hover:border-primary/50 bg-background"
                               }`}
                             >
-                              {value}
-                              {priceAdjust > 0 && (
+                              <span className={outOfStock ? "line-through" : ""}>
+                                {value}
+                              </span>
+                              {priceAdjust > 0 && !outOfStock && (
                                 <span className="ml-1 text-xs text-green-600">
                                   +R$ {priceAdjust.toFixed(2).replace('.', ',')}
                                 </span>
+                              )}
+                              {outOfStock && (
+                                <Badge variant="destructive" className="absolute -top-2 -right-2 text-[9px] px-1 py-0">
+                                  Esgotado
+                                </Badge>
+                              )}
+                              {lowStock && !outOfStock && stock !== null && (
+                                <Badge variant="secondary" className="absolute -top-2 -right-2 text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
+                                  Últimas {stock}
+                                </Badge>
                               )}
                             </button>
                           );
@@ -503,6 +541,26 @@ const ProductDetails = () => {
                 </h3>
                 {addonSettings.map((addon: any) => {
                   const isRequired = addon.is_required;
+                  
+                  // Stock helpers
+                  const isOptionOutOfStock = (value: string) => {
+                    if (!addon.track_stock) return false;
+                    const stock = addon.stock_per_value?.[value];
+                    return stock !== null && stock !== undefined && stock <= 0;
+                  };
+
+                  const isOptionLowStock = (value: string) => {
+                    if (!addon.track_stock) return false;
+                    const stock = addon.stock_per_value?.[value];
+                    if (stock === null || stock === undefined) return false;
+                    return stock > 0 && stock <= (addon.low_stock_threshold || 5);
+                  };
+
+                  const getOptionStock = (value: string) => {
+                    if (!addon.track_stock) return null;
+                    return addon.stock_per_value?.[value] ?? null;
+                  };
+
                   return (
                     <div key={addon.id || addon.name} className="space-y-2">
                       <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
@@ -514,27 +572,45 @@ const ProductDetails = () => {
                         {addon.values.map((value: string) => {
                           const isSelected = (selectedAddons[addon.name] || []).includes(value);
                           const priceAdjust = addon.prices_per_value?.[value] || 0;
+                          const outOfStock = isOptionOutOfStock(value);
+                          const lowStock = isOptionLowStock(value);
+                          const stock = getOptionStock(value);
                           
                           return (
                             <label
                               key={value}
-                              className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                                isSelected
-                                  ? "border-amber-500 bg-amber-50 dark:bg-amber-950"
-                                  : "border-border hover:border-amber-300"
+                              className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all relative ${
+                                outOfStock
+                                  ? "border-muted bg-muted cursor-not-allowed opacity-60"
+                                  : isSelected
+                                    ? "border-amber-500 bg-amber-50 dark:bg-amber-950 cursor-pointer"
+                                    : "border-border hover:border-amber-300 cursor-pointer"
                               }`}
                             >
                               <input
                                 type="checkbox"
                                 checked={isSelected}
-                                onChange={() => handleAddonToggle(addon.name, value)}
+                                onChange={() => !outOfStock && handleAddonToggle(addon.name, value)}
+                                disabled={outOfStock}
                                 className="w-4 h-4 accent-amber-500"
                               />
-                              <span className="flex-1 font-medium text-sm">{value}</span>
-                              {priceAdjust > 0 && (
+                              <span className={`flex-1 font-medium text-sm ${outOfStock ? "line-through text-muted-foreground" : ""}`}>
+                                {value}
+                              </span>
+                              {priceAdjust > 0 && !outOfStock && (
                                 <span className="text-xs text-green-600 font-semibold">
                                   +R$ {priceAdjust.toFixed(2).replace('.', ',')}
                                 </span>
+                              )}
+                              {outOfStock && (
+                                <Badge variant="destructive" className="text-[9px] px-1 py-0">
+                                  Esgotado
+                                </Badge>
+                              )}
+                              {lowStock && !outOfStock && stock !== null && (
+                                <Badge variant="secondary" className="text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
+                                  Últimas {stock}
+                                </Badge>
                               )}
                             </label>
                           );

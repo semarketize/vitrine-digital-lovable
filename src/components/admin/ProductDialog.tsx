@@ -116,6 +116,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           is_addon: false,
           price_type: "fixed" as const,
           prices_per_value: (attr.values || []).reduce((acc: any, v: string) => ({ ...acc, [v]: 0 }), {}),
+          track_stock: false,
+          stock_per_value: {},
+          low_stock_threshold: 5,
         }));
         setVariantSettings(converted);
       }
@@ -158,6 +161,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           is_addon: false,
           price_type: "fixed" as const,
           prices_per_value: (attr.values || []).reduce((acc: any, v: string) => ({ ...acc, [v]: 0 }), {}),
+          track_stock: false,
+          stock_per_value: {},
+          low_stock_threshold: 5,
         }));
         setVariantSettings(converted);
       }

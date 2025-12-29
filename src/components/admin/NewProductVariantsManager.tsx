@@ -80,6 +80,10 @@ export const NewProductVariantsManager = ({
       is_addon: addon,
       price_type: addon ? "per_selection" : "fixed",
       prices_per_value: values.reduce((acc, v) => ({ ...acc, [v]: 0 }), {}),
+      // Stock control fields (default: disabled)
+      track_stock: false,
+      stock_per_value: {},
+      low_stock_threshold: 5,
     };
 
     onVariantSettingsChange([...variantSettings, newType]);
