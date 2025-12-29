@@ -309,7 +309,7 @@ export default function MyPlan() {
                 </p>
               </div>
               <a
-                href="https://wa.me/5511999999999?text=Olá! Gostaria de saber mais sobre os planos da Vitrine Digital."
+                href="https://wa.me/5575992794737?text=Olá! Gostaria de saber mais sobre os planos da Vitrine Digital."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"

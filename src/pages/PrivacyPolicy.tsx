@@ -225,7 +225,7 @@ export default function PrivacyPolicy() {
                 </p>
                 <p className="text-muted-foreground">
                   <strong>Email:</strong> privacidade@vitrinedigital.com.br<br />
-                  <strong>WhatsApp:</strong> (11) 99999-9999
+                  <strong>WhatsApp:</strong> (75) 9 9279-4737
                 </p>
               </section>
 
