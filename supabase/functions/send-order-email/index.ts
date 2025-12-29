@@ -1,5 +1,6 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Resend } from "https://esm.sh/resend@2.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -21,45 +22,189 @@ type EmailEvent = typeof VALID_EMAIL_EVENTS[number];
 // Security: UUID format validation
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/**
- * Validates order_id is a valid UUID format
- */
 function validateOrderId(orderId: unknown): { valid: boolean; error?: string } {
   if (!orderId || typeof orderId !== 'string') {
     return { valid: false, error: 'order_id is required and must be a string' };
   }
-
   if (!UUID_REGEX.test(orderId)) {
     return { valid: false, error: 'order_id must be a valid UUID' };
   }
-
   return { valid: true };
 }
 
-/**
- * Validates event type against allowed values
- */
 function validateEventType(event: unknown): { valid: boolean; error?: string; value?: EmailEvent } {
   if (!event || typeof event !== 'string') {
     return { valid: false, error: 'event is required and must be a string' };
   }
-
   if (!VALID_EMAIL_EVENTS.includes(event as EmailEvent)) {
     return { 
       valid: false, 
       error: `Invalid event type. Allowed values: ${VALID_EMAIL_EVENTS.join(', ')}` 
     };
   }
-
   return { valid: true, value: event as EmailEvent };
 }
 
-/**
- * Basic email format validation
- */
 function isValidEmail(email: string): boolean {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailPattern.test(email);
+}
+
+// Email templates
+function getEmailTemplate(event: EmailEvent, order: any): { subject: string; html: string } {
+  const storeName = order.stores?.name || 'Loja';
+  const orderNumber = order.order_number || 'N/A';
+  const customerName = order.customer_name || 'Cliente';
+  
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+  };
+
+  const itemsHtml = order.order_items?.map((item: any) => `
+    <tr>
+      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${item.product_name}${item.variant_name ? ` - ${item.variant_name}` : ''}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${item.quantity}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">${formatCurrency(item.total_price)}</td>
+    </tr>
+  `).join('') || '';
+
+  const baseStyles = `
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #374151; }
+      .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+      .header { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }
+      .content { background: #ffffff; padding: 30px; border: 1px solid #e5e7eb; }
+      .footer { background: #f3f4f6; padding: 20px; text-align: center; font-size: 12px; color: #6b7280; border-radius: 0 0 8px 8px; }
+      .status-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: 600; }
+      .status-created { background: #dbeafe; color: #1e40af; }
+      .status-confirmed { background: #dcfce7; color: #166534; }
+      .status-shipped { background: #fef3c7; color: #92400e; }
+      .status-delivered { background: #d1fae5; color: #065f46; }
+      .status-cancelled { background: #fee2e2; color: #991b1b; }
+      table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+      th { background: #f9fafb; padding: 12px; text-align: left; font-weight: 600; border-bottom: 2px solid #e5e7eb; }
+      .total-row { font-weight: 700; font-size: 18px; }
+    </style>
+  `;
+
+  const templates: Record<EmailEvent, { subject: string; statusClass: string; statusText: string; message: string }> = {
+    order_created: {
+      subject: `Pedido #${orderNumber} recebido! - ${storeName}`,
+      statusClass: 'status-created',
+      statusText: 'Pedido Recebido',
+      message: `Olá ${customerName}! Seu pedido foi recebido com sucesso. Em breve você receberá a confirmação.`
+    },
+    order_confirmed: {
+      subject: `Pedido #${orderNumber} confirmado! - ${storeName}`,
+      statusClass: 'status-confirmed',
+      statusText: 'Pedido Confirmado',
+      message: `Ótimas notícias, ${customerName}! Seu pedido foi confirmado e está sendo preparado.`
+    },
+    order_shipped: {
+      subject: `Pedido #${orderNumber} a caminho! - ${storeName}`,
+      statusClass: 'status-shipped',
+      statusText: 'Pedido Enviado',
+      message: `${customerName}, seu pedido está a caminho! Fique atento para recebê-lo.`
+    },
+    order_delivered: {
+      subject: `Pedido #${orderNumber} entregue! - ${storeName}`,
+      statusClass: 'status-delivered',
+      statusText: 'Pedido Entregue',
+      message: `${customerName}, seu pedido foi entregue! Esperamos que você aproveite suas compras.`
+    },
+    order_cancelled: {
+      subject: `Pedido #${orderNumber} cancelado - ${storeName}`,
+      statusClass: 'status-cancelled',
+      statusText: 'Pedido Cancelado',
+      message: `${customerName}, infelizmente seu pedido foi cancelado. Entre em contato conosco se tiver dúvidas.`
+    },
+    order_updated: {
+      subject: `Atualização do pedido #${orderNumber} - ${storeName}`,
+      statusClass: 'status-created',
+      statusText: 'Pedido Atualizado',
+      message: `${customerName}, seu pedido teve uma atualização. Confira os detalhes abaixo.`
+    }
+  };
+
+  const template = templates[event];
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      ${baseStyles}
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1 style="margin: 0; font-size: 24px;">${storeName}</h1>
+          <p style="margin: 10px 0 0; opacity: 0.9;">Pedido #${orderNumber}</p>
+        </div>
+        
+        <div class="content">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <span class="status-badge ${template.statusClass}">${template.statusText}</span>
+          </div>
+          
+          <p>${template.message}</p>
+          
+          <h3 style="margin-top: 30px; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">Itens do Pedido</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th style="text-align: center;">Qtd</th>
+                <th style="text-align: right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsHtml}
+            </tbody>
+          </table>
+          
+          <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin-top: 20px;">
+            <table style="margin: 0;">
+              <tr>
+                <td>Subtotal:</td>
+                <td style="text-align: right;">${formatCurrency(order.subtotal)}</td>
+              </tr>
+              ${order.discount_amount > 0 ? `
+              <tr style="color: #16a34a;">
+                <td>Desconto${order.coupon_code ? ` (${order.coupon_code})` : ''}:</td>
+                <td style="text-align: right;">-${formatCurrency(order.discount_amount)}</td>
+              </tr>
+              ` : ''}
+              ${order.shipping_fee > 0 ? `
+              <tr>
+                <td>Frete:</td>
+                <td style="text-align: right;">${formatCurrency(order.shipping_fee)}</td>
+              </tr>
+              ` : ''}
+              <tr class="total-row" style="border-top: 2px solid #e5e7eb;">
+                <td style="padding-top: 10px;">Total:</td>
+                <td style="text-align: right; padding-top: 10px; color: #1d4ed8;">${formatCurrency(order.total_amount)}</td>
+              </tr>
+            </table>
+          </div>
+          
+          ${order.delivery_address ? `
+          <h3 style="margin-top: 30px; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">Endereço de Entrega</h3>
+          <p style="background: #f9fafb; padding: 15px; border-radius: 8px;">${order.delivery_address}</p>
+          ` : ''}
+        </div>
+        
+        <div class="footer">
+          <p>Obrigado por comprar conosco!</p>
+          <p>${storeName}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return { subject: template.subject, html };
 }
 
 serve(async (req) => {
@@ -68,7 +213,6 @@ serve(async (req) => {
   }
 
   try {
-    // Security: Verify authentication header exists
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
       console.warn('Send-order-email: Request without authorization header');
@@ -91,7 +235,6 @@ serve(async (req) => {
 
     const { event, order_id } = requestBody;
     
-    // Security: Validate order_id format
     const orderIdValidation = validateOrderId(order_id);
     if (!orderIdValidation.valid) {
       console.warn(`Send-order-email: Invalid order_id: ${orderIdValidation.error}`);
@@ -101,7 +244,6 @@ serve(async (req) => {
       );
     }
 
-    // Security: Validate event type
     const eventValidation = validateEventType(event);
     if (!eventValidation.valid) {
       console.warn(`Send-order-email: Invalid event type: ${eventValidation.error}`);
@@ -111,12 +253,12 @@ serve(async (req) => {
       );
     }
     
-    // Create Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const resendApiKey = Deno.env.get('RESEND_API_KEY');
+    
     const supabase = createClient(supabaseUrl, supabaseKey);
     
-    // Security: Validate the JWT token and get user
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     
@@ -130,7 +272,6 @@ serve(async (req) => {
     
     console.log(`Send-order-email: Processing ${eventValidation.value} for order ${order_id} by user ${user.id}`);
 
-    // Fetch order data with relations
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .select(`
@@ -149,36 +290,88 @@ serve(async (req) => {
       );
     }
 
-    // Security: Verify that the authenticated user is the store owner
     if (order.stores.user_id !== user.id) {
-      console.warn(`Send-order-email: Unauthorized attempt - user ${user.id} tried to send email for order ${order_id} owned by ${order.stores.user_id}`);
+      console.warn(`Send-order-email: Unauthorized attempt - user ${user.id} tried to send email for order ${order_id}`);
       return new Response(
         JSON.stringify({ error: 'You do not have permission to send emails for this order' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Determine recipient email with validation
-    let recipientEmail = 'no-email@example.com';
+    // Determine recipient email
+    let recipientEmail: string | null = null;
     if (order.customer_email && isValidEmail(order.customer_email)) {
       recipientEmail = order.customer_email;
-    } else if (order.stores.contact_email && isValidEmail(order.stores.contact_email)) {
-      // Fallback to store contact email for notifications
-      recipientEmail = order.stores.contact_email;
     }
 
-    // TODO: Implement Resend integration
-    // For now, just log the email that would be sent
-    console.log('Send-order-email: Would send email:', {
-      event: eventValidation.value,
-      order_number: order.order_number,
-      customer: order.customer_name,
-      store: order.stores.name,
-      recipient: recipientEmail,
+    if (!recipientEmail) {
+      console.warn('Send-order-email: No valid recipient email found');
+      return new Response(
+        JSON.stringify({ error: 'No valid customer email found for this order', success: false }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if Resend API key is configured
+    if (!resendApiKey) {
+      console.warn('Send-order-email: RESEND_API_KEY not configured - logging only');
+      
+      const template = getEmailTemplate(eventValidation.value!, order);
+      console.log('Send-order-email: Would send email:', {
+        event: eventValidation.value,
+        order_number: order.order_number,
+        recipient: recipientEmail,
+        subject: template.subject,
+      });
+
+      await supabase.from('email_logs').insert({
+        store_id: order.store_id,
+        order_id: order.id,
+        recipient_email: recipientEmail,
+        email_type: eventValidation.value,
+        status: 'skipped',
+        error_message: 'RESEND_API_KEY not configured',
+      });
+
+      return new Response(
+        JSON.stringify({ success: true, message: 'Email logged (Resend not configured)' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Send email with Resend
+    const resend = new Resend(resendApiKey);
+    const template = getEmailTemplate(eventValidation.value!, order);
+
+    console.log(`Send-order-email: Sending ${eventValidation.value} email to ${recipientEmail}`);
+
+    const { data: emailData, error: emailError } = await resend.emails.send({
+      from: `${order.stores.name} <onboarding@resend.dev>`,
+      to: [recipientEmail],
+      subject: template.subject,
+      html: template.html,
     });
 
-    // Log the email attempt
-    const { error: logError } = await supabase.from('email_logs').insert({
+    if (emailError) {
+      console.error('Send-order-email: Resend error:', emailError);
+      
+      await supabase.from('email_logs').insert({
+        store_id: order.store_id,
+        order_id: order.id,
+        recipient_email: recipientEmail,
+        email_type: eventValidation.value,
+        status: 'failed',
+        error_message: emailError.message || 'Unknown error',
+      });
+
+      return new Response(
+        JSON.stringify({ error: 'Failed to send email', details: emailError.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Log successful email
+    await supabase.from('email_logs').insert({
       store_id: order.store_id,
       order_id: order.id,
       recipient_email: recipientEmail,
@@ -186,15 +379,10 @@ serve(async (req) => {
       status: 'sent',
     });
 
-    if (logError) {
-      console.error('Send-order-email: Failed to log email:', logError);
-      // Don't fail the request, just log the error
-    }
-
-    console.log(`Send-order-email: Successfully processed ${eventValidation.value} for order ${order.order_number}`);
+    console.log(`Send-order-email: Successfully sent ${eventValidation.value} email for order ${order.order_number} (ID: ${emailData?.id})`);
 
     return new Response(
-      JSON.stringify({ success: true, message: 'Email sent successfully' }),
+      JSON.stringify({ success: true, message: 'Email sent successfully', emailId: emailData?.id }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
