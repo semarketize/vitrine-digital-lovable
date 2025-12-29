@@ -4,7 +4,6 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { 
   Crown, 
   Package, 
@@ -16,7 +15,8 @@ import {
   XCircle,
   Calendar,
   Infinity,
-  AlertTriangle
+  AlertTriangle,
+  Store
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -79,20 +79,13 @@ function ResourceUsage({ icon, label, current, max, colorClass = "bg-primary" }:
 }
 
 export default function MyPlan() {
-  const { data: store } = useQuery({
-    queryKey: ["store"],
+  // Get current user
+  const { data: currentUser } = useQuery({
+    queryKey: ["current-user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
-      const { data, error } = await supabase
-        .from("stores")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-      
-      if (error) throw error;
-      return data;
+      return user;
     },
   });
 
@@ -100,14 +93,15 @@ export default function MyPlan() {
     plan,
     subscription,
     resourceCounts,
+    userStores,
     isLoading,
     maxImagesPerProduct,
     isActive,
     isTrial,
     isExpired,
-  } = useSubscription(store?.id);
+  } = useSubscription(currentUser?.id);
 
-  if (isLoading || !store) {
+  if (isLoading || !currentUser) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-48" />
@@ -185,6 +179,30 @@ export default function MyPlan() {
           </CardContent>
         </Card>
 
+        {/* User's Stores */}
+        {userStores.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Store className="h-5 w-5" />
+                Suas Lojas ({userStores.length})
+              </CardTitle>
+              <CardDescription>
+                Os limites do seu plano são compartilhados entre todas as suas lojas
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {userStores.map((store) => (
+                  <Badge key={store.id} variant="secondary" className="text-sm">
+                    {store.name}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid gap-6 md:grid-cols-2">
           {/* Resource Usage */}
           <Card>
@@ -194,7 +212,7 @@ export default function MyPlan() {
                 Uso de Recursos
               </CardTitle>
               <CardDescription>
-                Acompanhe o uso dos recursos do seu plano
+                Uso combinado de todas as suas lojas
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">

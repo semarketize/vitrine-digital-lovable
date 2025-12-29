@@ -2101,6 +2101,7 @@ export type Database = {
           old_plan_id: string | null
           reason: string | null
           store_id: string
+          user_id: string | null
         }
         Insert: {
           changed_by: string
@@ -2110,6 +2111,7 @@ export type Database = {
           old_plan_id?: string | null
           reason?: string | null
           store_id: string
+          user_id?: string | null
         }
         Update: {
           changed_by?: string
@@ -2119,6 +2121,7 @@ export type Database = {
           old_plan_id?: string | null
           reason?: string | null
           store_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -2234,6 +2237,56 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_subscriptions: {
+        Row: {
+          assigned_by: string | null
+          created_at: string | null
+          custom_limits: Json | null
+          expires_at: string | null
+          id: string
+          plan_id: string
+          started_at: string | null
+          status: string | null
+          trial_ends_at: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string | null
+          custom_limits?: Json | null
+          expires_at?: string | null
+          id?: string
+          plan_id: string
+          started_at?: string | null
+          status?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string | null
+          custom_limits?: Json | null
+          expires_at?: string | null
+          id?: string
+          plan_id?: string
+          started_at?: string | null
+          status?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
