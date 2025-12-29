@@ -158,6 +158,7 @@ export default function MarketplaceBusiness() {
           bannerUrl={profile?.banner_url || null}
           storeName={store.name}
           logoUrl={store.logo_url}
+          storeId={store.id}
         />
 
         {/* Header com info do negócio */}

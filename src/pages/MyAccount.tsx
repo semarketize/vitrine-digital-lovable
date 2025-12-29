@@ -2,6 +2,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { CustomerLayout } from "@/components/customer/CustomerLayout";
 import { ProfileTab } from "@/components/customer/ProfileTab";
 import { OrdersTab } from "@/components/customer/OrdersTab";
+import { FavoritesTab } from "@/components/customer/FavoritesTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { Button } from "@/components/ui/button";
@@ -83,9 +84,10 @@ const MyAccount = () => {
         <h1 className="text-3xl font-bold mb-6">Minha Conta</h1>
 
         <Tabs defaultValue={defaultTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="profile">Meu Perfil</TabsTrigger>
             <TabsTrigger value="orders">Minhas Compras</TabsTrigger>
+            <TabsTrigger value="favorites">Favoritos</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="mt-6">
@@ -94,6 +96,10 @@ const MyAccount = () => {
 
           <TabsContent value="orders" className="mt-6">
             <OrdersTab />
+          </TabsContent>
+
+          <TabsContent value="favorites" className="mt-6">
+            <FavoritesTab />
           </TabsContent>
         </Tabs>
       </div>

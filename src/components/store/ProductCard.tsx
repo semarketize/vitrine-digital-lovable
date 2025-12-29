@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Package, Star } from "lucide-react";
+import { FavoriteButton } from "@/components/shared/FavoriteButton";
 
 interface ProductCardProps {
   product: any;
@@ -62,6 +63,11 @@ export const ProductCard = ({
             <Package className="w-12 h-12 sm:w-16 sm:h-16 text-slate-300" />
           </div>
         )}
+
+        {/* Favorite button (top-right) */}
+        <div className="absolute top-3 right-3 z-10">
+          <FavoriteButton productId={product.id} size="sm" variant="overlay" />
+        </div>
 
         {/* Featured badge (top-left) */}
         {featured && (

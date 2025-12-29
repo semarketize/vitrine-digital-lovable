@@ -4,6 +4,7 @@ import { Store, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
+import { FavoriteButton } from "@/components/shared/FavoriteButton";
 
 interface MarketplaceProductCardProps {
   productId: string;
@@ -71,6 +72,11 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
 
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+        {/* Favorite Button */}
+        <div className="absolute top-2.5 right-2.5">
+          <FavoriteButton productId={productId} size="sm" variant="overlay" />
+        </div>
 
         {/* Discount Badge */}
         {hasDiscount && (

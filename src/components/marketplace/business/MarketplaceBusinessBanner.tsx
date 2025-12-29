@@ -1,17 +1,13 @@
-import { Heart } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { FavoriteButton } from "@/components/shared/FavoriteButton";
 
 interface MarketplaceBusinessBannerProps {
   bannerUrl: string | null;
   storeName: string;
   logoUrl?: string | null;
+  storeId?: string;
 }
 
-export function MarketplaceBusinessBanner({ bannerUrl, storeName, logoUrl }: MarketplaceBusinessBannerProps) {
-  const [isFavorited, setIsFavorited] = useState(false);
-
+export function MarketplaceBusinessBanner({ bannerUrl, storeName, logoUrl, storeId }: MarketplaceBusinessBannerProps) {
   return (
     <div className="relative">
       {/* Banner Image */}
@@ -30,19 +26,11 @@ export function MarketplaceBusinessBanner({ bannerUrl, storeName, logoUrl }: Mar
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
         
         {/* Favorite button */}
-        <Button
-          variant="secondary"
-          size="icon"
-          className="absolute top-4 right-4 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-md border-0"
-          onClick={() => setIsFavorited(!isFavorited)}
-        >
-          <Heart
-            className={cn(
-              "h-5 w-5 transition-all",
-              isFavorited ? "fill-red-500 text-red-500 scale-110" : "text-muted-foreground"
-            )}
-          />
-        </Button>
+        {storeId && (
+          <div className="absolute top-4 right-4">
+            <FavoriteButton storeId={storeId} size="md" variant="overlay" />
+          </div>
+        )}
       </div>
 
       {/* Logo overlay - positioned at the bottom of the banner */}
