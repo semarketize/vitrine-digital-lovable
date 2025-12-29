@@ -18,6 +18,7 @@ import { motion, type Variants } from "framer-motion";
 import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/components/ui/animated-checkmark";
 import { CelebrationModal } from "@/components/ui/confetti-celebration";
 import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
+import { useNotificationSound } from "@/hooks/useNotificationSound";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -52,6 +53,7 @@ const Dashboard = () => {
   const [dateRange, setDateRange] = useState("30");
   const [showCelebration, setShowCelebration] = useState(false);
   const celebrationShownRef = useRef(false);
+  const { playOrderSound } = useNotificationSound();
 
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -121,13 +123,11 @@ const Dashboard = () => {
         },
         (payload) => {
           setNewOrdersCount((prev) => prev + 1);
-          toast.success("🎉 Novo pedido recebido!", {
+          playOrderSound();
+          toast.success("💰 Novo pedido recebido!", {
             description: `Pedido ${payload.new.order_number}`,
             duration: 5000,
           });
-          // Play notification sound
-          const audio = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTcIGWi77eefTRAMUKfj8LZjHAY4ktfyy3ksBSR3x/DdkEAKFF606+uoVRQKRp/g8r5sIQUrgs7y2Ik3CBlou+3nn00QDFCn4/C2YxwGOJLX8st5LAUkd8fw3ZBAC=");
-          audio.play().catch(() => {});
         }
       )
       .subscribe();
