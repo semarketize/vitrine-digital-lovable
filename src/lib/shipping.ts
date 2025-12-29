@@ -63,11 +63,8 @@ export async function getCityFromZipCode(zipCode: string): Promise<CityData | nu
     
     // Validate CEP format before making request
     if (!/^\d{8}$/.test(cleaned)) {
-      console.log('[CEP Lookup] CEP inválido:', cleaned);
       return null;
     }
-    
-    console.log('[CEP Lookup] Buscando CEP:', cleaned);
     
     // Add timeout and explicit headers
     const response = await fetchWithTimeout(
@@ -80,19 +77,15 @@ export async function getCityFromZipCode(zipCode: string): Promise<CityData | nu
       10000 // 10 second timeout
     );
     
-    console.log('[CEP Lookup] Response status:', response.status);
-    
     if (!response.ok) {
       console.error('[CEP Lookup] Erro na resposta:', response.status);
       return null;
     }
     
     const rawData = await response.json();
-    console.log('[CEP Lookup] Dados recebidos:', rawData);
     
     // Check for error response
     if (rawData.erro) {
-      console.log('[CEP Lookup] CEP não encontrado');
       return null;
     }
     
@@ -105,16 +98,13 @@ export async function getCityFromZipCode(zipCode: string): Promise<CityData | nu
     
     const data = parseResult.data;
     
-    const result = {
+    return {
       city: sanitizeApiString(data.localidade),
       state: sanitizeApiString(data.uf),
       neighborhood: sanitizeApiString(data.bairro),
       street: sanitizeApiString(data.logradouro),
       complement: sanitizeApiString(data.complemento),
     };
-    
-    console.log('[CEP Lookup] Resultado:', result);
-    return result;
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       console.error('[CEP Lookup] Timeout na requisição');
