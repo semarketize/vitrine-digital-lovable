@@ -182,7 +182,7 @@ export default function MarketplaceBusiness() {
         {showCoupons && <MarketplaceBusinessCoupons storeId={store.id} />}
 
         {/* Ofertas */}
-        {showOffers && <MarketplaceBusinessOffers storeId={store.id} />}
+        {showOffers && <MarketplaceBusinessOffers storeId={store.id} storeWhatsapp={store.whatsapp} />}
 
         {/* Horário de funcionamento */}
         {showBusinessHours && (

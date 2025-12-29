@@ -1541,6 +1541,66 @@ export type Database = {
         }
         Relationships: []
       }
+      promotion_banners: {
+        Row: {
+          created_at: string | null
+          destination_message: string | null
+          destination_type: string
+          destination_url: string | null
+          end_date: string | null
+          id: string
+          image_url: string
+          is_active: boolean | null
+          order_position: number | null
+          start_date: string | null
+          store_id: string
+          title: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          destination_message?: string | null
+          destination_type?: string
+          destination_url?: string | null
+          end_date?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean | null
+          order_position?: number | null
+          start_date?: string | null
+          store_id: string
+          title?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          destination_message?: string | null
+          destination_type?: string
+          destination_url?: string | null
+          end_date?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean | null
+          order_position?: number | null
+          start_date?: string | null
+          store_id?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_banners_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_banners_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           auth: string
