@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
@@ -118,6 +119,7 @@ export default function ParaEmpresas() {
   const [complementValue, setComplementValue] = useState("");
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     // Check if user is already logged in
@@ -297,6 +299,12 @@ export default function ParaEmpresas() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!acceptedTerms) {
+      toast.error("Você precisa aceitar os Termos de Uso e Política de Privacidade");
+      return;
+    }
+    
     setIsLoading(true);
 
     const result = signupSchema.safeParse({
@@ -948,6 +956,24 @@ export default function ParaEmpresas() {
                         />
                       </div>
 
+                      <div className="flex items-start space-x-3 pt-2">
+                        <Checkbox 
+                          id="merchant-terms" 
+                          checked={acceptedTerms}
+                          onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
+                        />
+                        <Label htmlFor="merchant-terms" className="text-sm text-muted-foreground leading-tight cursor-pointer">
+                          Li e aceito os{" "}
+                          <Link to="/termos" target="_blank" className="text-primary hover:underline">
+                            Termos de Uso
+                          </Link>{" "}
+                          e a{" "}
+                          <Link to="/privacidade" target="_blank" className="text-primary hover:underline">
+                            Política de Privacidade
+                          </Link>
+                        </Label>
+                      </div>
+
                       <Button 
                         type="submit" 
                         className="w-full h-10 mt-2" 
@@ -956,10 +982,6 @@ export default function ParaEmpresas() {
                         <Store className="h-4 w-4 mr-2" />
                         {isLoading ? "Criando conta..." : "Criar Minha Loja"}
                       </Button>
-
-                      <p className="text-xs text-muted-foreground text-center pt-1">
-                        Ao cadastrar-se, você concorda com os Termos de Uso
-                      </p>
                     </form>
                   </TabsContent>
                 </Tabs>

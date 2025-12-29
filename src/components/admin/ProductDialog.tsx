@@ -475,6 +475,14 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         }
       }
 
+      // Sync variant settings to product_variants table
+      if (savedProductId && hasVariants && variantSettings.length > 0) {
+        await syncVariantsToTable(savedProductId, variantSettings);
+      } else if (savedProductId && !hasVariants) {
+        // Remove all variants if variants are disabled
+        await supabase.from("product_variants").delete().eq("product_id", savedProductId);
+      }
+
       toast.success(productId ? "Produto atualizado" : "Produto criado");
       onSuccess();
       onOpenChange(false);
@@ -487,6 +495,130 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Function to sync variant_settings to product_variants table
+  const syncVariantsToTable = async (productId: string, settings: VariantTypeConfig[]) => {
+    // Filter only regular variants (not addons) with stock tracking
+    const regularSettings = settings.filter(s => !s.is_addon && s.track_stock);
+    
+    if (regularSettings.length === 0) {
+      // No variants with stock tracking - delete existing
+      await supabase.from("product_variants").delete().eq("product_id", productId);
+      return;
+    }
+    
+    // Generate all variant combinations
+    const combinations = generateVariantCombinations(regularSettings);
+    
+    // Fetch existing variants to preserve IDs
+    const { data: existing } = await supabase
+      .from("product_variants")
+      .select("id, variant_name, attributes")
+      .eq("product_id", productId);
+    
+    // For each combination, upsert
+    for (const combo of combinations) {
+      const existingVariant = existing?.find(e => e.variant_name === combo.name);
+      
+      const variantData = {
+        product_id: productId,
+        variant_name: combo.name,
+        attributes: combo.attributes as any,
+        stock_quantity: combo.stockQuantity,
+        low_stock_threshold: combo.lowStockThreshold,
+        price_adjustment: combo.priceAdjustment,
+        is_active: combo.stockQuantity === null || combo.stockQuantity > 0,
+      };
+      
+      if (existingVariant) {
+        await supabase.from("product_variants")
+          .update(variantData)
+          .eq("id", existingVariant.id);
+      } else {
+        await supabase.from("product_variants").insert(variantData);
+      }
+    }
+    
+    // Remove variants that no longer exist
+    const currentNames = combinations.map(c => c.name);
+    const toDelete = existing?.filter(e => !currentNames.includes(e.variant_name)) || [];
+    for (const v of toDelete) {
+      await supabase.from("product_variants").delete().eq("id", v.id);
+    }
+  };
+
+  // Generate all variant combinations for syncing to table
+  const generateVariantCombinations = (settings: VariantTypeConfig[]): {
+    name: string;
+    attributes: Record<string, string>;
+    stockQuantity: number | null;
+    lowStockThreshold: number;
+    priceAdjustment: number;
+  }[] => {
+    if (settings.length === 0) return [];
+    
+    // If only 1 variant type (e.g., Size)
+    if (settings.length === 1) {
+      const setting = settings[0];
+      return setting.values.map(value => ({
+        name: value,
+        attributes: { [setting.name]: value },
+        stockQuantity: setting.track_stock ? (setting.stock_per_value?.[value] ?? null) : null,
+        lowStockThreshold: setting.low_stock_threshold || 5,
+        priceAdjustment: setting.prices_per_value?.[value] || 0,
+      }));
+    }
+    
+    // Multiple variant types: generate cartesian product (P/Azul, P/Vermelho, M/Azul, etc.)
+    const result: {
+      name: string;
+      attributes: Record<string, string>;
+      stockQuantity: number | null;
+      lowStockThreshold: number;
+      priceAdjustment: number;
+    }[] = [];
+    
+    const generateCombos = (
+      index: number, 
+      current: {
+        attributes: Record<string, string>;
+        stockQuantity: number | null;
+        lowStockThreshold: number;
+        priceAdjustment: number;
+      }
+    ) => {
+      if (index === settings.length) {
+        const name = Object.values(current.attributes).join(" / ");
+        result.push({
+          name,
+          attributes: { ...current.attributes },
+          stockQuantity: current.stockQuantity,
+          lowStockThreshold: current.lowStockThreshold,
+          priceAdjustment: current.priceAdjustment,
+        });
+        return;
+      }
+      
+      const setting = settings[index];
+      for (const value of setting.values) {
+        const stock = setting.track_stock ? (setting.stock_per_value?.[value] ?? null) : null;
+        const price = setting.prices_per_value?.[value] || 0;
+        
+        generateCombos(index + 1, {
+          attributes: { ...current.attributes, [setting.name]: value },
+          // For combined stock, use the minimum value (most restrictive)
+          stockQuantity: current.stockQuantity === null 
+            ? stock 
+            : (stock === null ? current.stockQuantity : Math.min(current.stockQuantity, stock)),
+          lowStockThreshold: Math.max(current.lowStockThreshold || 0, setting.low_stock_threshold || 5),
+          priceAdjustment: current.priceAdjustment + price,
+        });
+      }
+    };
+    
+    generateCombos(0, { attributes: {}, stockQuantity: null, lowStockThreshold: 5, priceAdjustment: 0 });
+    return result;
   };
 
   const hasRequiredWithoutValues = variantSettings.some(v => v.is_required && v.values.length === 0);

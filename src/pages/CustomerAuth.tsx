@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
@@ -37,6 +38,7 @@ const CustomerAuth = () => {
   const [signupEmail, setSignupEmail] = useState(searchParams.get("email") || "");
   const [signupPhone, setSignupPhone] = useState(searchParams.get("phone") || "");
   const [signupPassword, setSignupPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   
   // Tab state - respect URL param
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "login");
@@ -154,6 +156,12 @@ const CustomerAuth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!acceptedTerms) {
+      toast.error("Você precisa aceitar os Termos de Uso e Política de Privacidade");
+      return;
+    }
+    
     setIsLoading(true);
 
     try {
@@ -365,6 +373,24 @@ const CustomerAuth = () => {
                     required
                     className="h-12"
                   />
+                </div>
+
+                <div className="flex items-start space-x-3 pt-2">
+                  <Checkbox 
+                    id="terms" 
+                    checked={acceptedTerms}
+                    onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
+                  />
+                  <Label htmlFor="terms" className="text-sm text-muted-foreground leading-tight cursor-pointer">
+                    Li e aceito os{" "}
+                    <Link to="/termos" target="_blank" className="text-primary hover:underline">
+                      Termos de Uso
+                    </Link>{" "}
+                    e a{" "}
+                    <Link to="/privacidade" target="_blank" className="text-primary hover:underline">
+                      Política de Privacidade
+                    </Link>
+                  </Label>
                 </div>
 
                 <Button 
