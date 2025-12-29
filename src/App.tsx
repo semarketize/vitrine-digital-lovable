@@ -197,6 +197,7 @@ const App = () => (
                 </Route>
                 
                 {/* Marketplace routes - specific paths before generic :city */}
+                <Route path="/:city/busca" element={<Suspense fallback={<LoadingFallback />}><MarketplaceSearch /></Suspense>} />
                 <Route path="/:city/categoria/:categorySlug/:subcategorySlug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCategory /></Suspense>} />
                 <Route path="/:city/categoria/:categorySlug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCategory /></Suspense>} />
                 <Route path="/:city/promocoes" element={<Suspense fallback={<LoadingFallback />}><MarketplacePromotions /></Suspense>} />

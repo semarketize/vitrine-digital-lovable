@@ -13,6 +13,10 @@ interface SearchAutocompleteProps {
   onResultClick?: () => void;
   autoFocus?: boolean;
   showInlineResults?: boolean;
+  /** Controlled value - when provided, component uses this instead of internal state */
+  value?: string;
+  /** Callback when value changes - required when using controlled mode */
+  onChange?: (value: string) => void;
 }
 
 export function SearchAutocomplete({
@@ -21,18 +25,37 @@ export function SearchAutocomplete({
   onResultClick,
   autoFocus = false,
   showInlineResults = false,
+  value: controlledValue,
+  onChange: onControlledChange,
 }: SearchAutocompleteProps) {
   const navigate = useNavigate();
   const { selectedCitySlug } = useMarketplace();
+  
+  // Use internal state for autocomplete's own query (for suggestions/history)
+  const [internalQuery, setInternalQuery] = useState(controlledValue || "");
+  
+  // Determine if we're in controlled mode
+  const isControlled = controlledValue !== undefined;
+  const displayValue = isControlled ? controlledValue : internalQuery;
+  
   const {
-    query,
-    setQuery,
     suggestions,
     searchHistory,
     saveSearch,
     clearHistory,
-    debouncedQuery,
-  } = useMarketplaceSearch();
+  } = useMarketplaceSearch({ initialQuery: displayValue });
+  
+  // Sync internal query when controlled value changes
+  useEffect(() => {
+    if (isControlled && controlledValue !== internalQuery) {
+      setInternalQuery(controlledValue);
+    }
+  }, [controlledValue, isControlled]);
+  
+  const handleQueryChange = (newValue: string) => {
+    setInternalQuery(newValue);
+    onControlledChange?.(newValue);
+  };
   
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -80,8 +103,8 @@ export function SearchAutocomplete({
     e.preventDefault();
     if (selectedIndex >= 0 && allItems[selectedIndex]) {
       handleSearch(allItems[selectedIndex].name);
-    } else if (query.trim()) {
-      handleSearch(query);
+    } else if (displayValue.trim()) {
+      handleSearch(displayValue);
     }
   };
 
@@ -114,7 +137,7 @@ export function SearchAutocomplete({
   };
 
   const handleClear = () => {
-    setQuery("");
+    handleQueryChange("");
     inputRef.current?.focus();
   };
 
@@ -138,9 +161,9 @@ export function SearchAutocomplete({
             ref={inputRef}
             type="text"
             placeholder={placeholder}
-            value={query}
+            value={displayValue}
             onChange={(e) => {
-              setQuery(e.target.value);
+              handleQueryChange(e.target.value);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
@@ -148,7 +171,7 @@ export function SearchAutocomplete({
             autoFocus={autoFocus}
             className="pl-11 pr-10 h-11 w-full bg-muted/40 border-border/50 rounded-full focus-visible:ring-1 focus-visible:ring-primary text-sm"
           />
-          {query && (
+          {displayValue && (
             <Button
               type="button"
               variant="ghost"
@@ -163,10 +186,10 @@ export function SearchAutocomplete({
       </form>
 
       {/* Dropdown */}
-      {isOpen && (query.length > 0 || searchHistory.length > 0) && (
+      {isOpen && (displayValue.length > 0 || searchHistory.length > 0) && (
         <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-50">
           {/* No query - show history */}
-          {!query && searchHistory.length > 0 && (
+          {!displayValue && searchHistory.length > 0 && (
             <>
               <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
                 <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -202,7 +225,7 @@ export function SearchAutocomplete({
           )}
 
           {/* With query - show suggestions */}
-          {query.length >= 2 && suggestions.length > 0 && (
+          {displayValue.length >= 2 && suggestions.length > 0 && (
             <div className="py-1">
               {suggestions.map((item, index) => (
                 <button
@@ -215,7 +238,7 @@ export function SearchAutocomplete({
                 >
                   {getIcon(item.type)}
                   <span className="flex-1 text-sm">
-                    {highlightMatch(item.name, query)}
+                    {highlightMatch(item.name, displayValue)}
                   </span>
                   <span className="text-xs text-muted-foreground capitalize">
                     {item.type === 'store' ? 'Loja' : 'Produto'}
@@ -226,22 +249,22 @@ export function SearchAutocomplete({
           )}
 
           {/* Query too short */}
-          {query.length > 0 && query.length < 2 && (
+          {displayValue.length > 0 && displayValue.length < 2 && (
             <div className="px-4 py-6 text-center text-sm text-muted-foreground">
               Digite pelo menos 2 caracteres para buscar
             </div>
           )}
 
           {/* No results */}
-          {query.length >= 2 && suggestions.length === 0 && (
+          {displayValue.length >= 2 && suggestions.length === 0 && (
             <div className="py-2">
               <button
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors"
-                onClick={() => handleSearch(query)}
+                onClick={() => handleSearch(displayValue)}
               >
                 <Search className="h-4 w-4 text-primary" />
                 <span className="flex-1 text-sm">
-                  Buscar por "<span className="font-medium">{query}</span>"
+                  Buscar por "<span className="font-medium">{displayValue}</span>"
                 </span>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </button>
@@ -249,15 +272,15 @@ export function SearchAutocomplete({
           )}
 
           {/* Search button at bottom */}
-          {query.length >= 2 && (
+          {displayValue.length >= 2 && (
             <div className="border-t border-border/50 p-2">
               <Button
                 variant="ghost"
                 className="w-full justify-center gap-2 text-primary hover:text-primary hover:bg-primary/10"
-                onClick={() => handleSearch(query)}
+                onClick={() => handleSearch(displayValue)}
               >
                 <Search className="h-4 w-4" />
-                Ver todos os resultados para "{query}"
+                Ver todos os resultados para "{displayValue}"
               </Button>
             </div>
           )}

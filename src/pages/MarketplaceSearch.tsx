@@ -19,6 +19,9 @@ export default function MarketplaceSearch() {
   const { updateSelectedCity, selectedCity } = useMarketplace();
   const [activeTab, setActiveTab] = useState<'all' | 'products' | 'stores'>('all');
   
+  // Get initial query from URL
+  const urlQuery = searchParams.get('q') || "";
+  
   const {
     query,
     setQuery,
@@ -29,15 +32,7 @@ export default function MarketplaceSearch() {
     stores,
     isLoading,
     saveSearch,
-  } = useMarketplaceSearch();
-
-  // Get initial query from URL
-  useEffect(() => {
-    const q = searchParams.get('q');
-    if (q) {
-      setQuery(q);
-    }
-  }, [searchParams, setQuery]);
+  } = useMarketplaceSearch({ initialQuery: urlQuery });
 
   // Update city context from URL
   useEffect(() => {
