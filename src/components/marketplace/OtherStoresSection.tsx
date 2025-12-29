@@ -84,7 +84,7 @@ export const OtherStoresSection = memo(function OtherStoresSection({
       />
 
       {/* Compact Store Grid - 7 columns on desktop with round logos */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 sm:gap-4 justify-items-start">
         {displayedStores.map((store) => (
           <button
             key={store.id}
