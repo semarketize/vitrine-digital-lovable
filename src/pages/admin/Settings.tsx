@@ -192,7 +192,6 @@ const Settings = () => {
   useEffect(() => {
     const autoFetchCepData = async () => {
       if (store?.zip_code && !store?.state && !isLoadingCep) {
-        console.log('[Settings] Auto-fetching CEP data for:', store.zip_code);
         setIsLoadingCep(true);
         
         const cityData = await getCityFromZipCode(store.zip_code);
@@ -203,9 +202,6 @@ const Settings = () => {
           setStreetValue(cityData.street || "");
           setNeighborhoodValue(cityData.neighborhood || "");
           setIsCepVerified(true);
-          console.log('[Settings] CEP data auto-filled:', cityData);
-        } else {
-          console.log('[Settings] Failed to auto-fetch CEP data');
         }
         
         setIsLoadingCep(false);

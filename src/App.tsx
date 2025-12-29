@@ -15,12 +15,14 @@ import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa"
 import { clearAllCaches } from "@/lib/clearCache";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.0.7';
+const APP_VERSION = '2.0.8';
 
-// Log version at startup for debugging
-console.log(`[App] ====== VITRINE DIGITAL v${APP_VERSION} ======`);
-console.log(`[App] Build timestamp: ${new Date().toISOString()}`);
-console.log(`[App] Environment: ${import.meta.env.MODE}`);
+// Log version at startup for debugging (only in development)
+if (import.meta.env.DEV) {
+  console.log(`[App] ====== VITRINE DIGITAL v${APP_VERSION} ======`);
+  console.log(`[App] Build timestamp: ${new Date().toISOString()}`);
+  console.log(`[App] Environment: ${import.meta.env.MODE}`);
+}
 
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
@@ -109,13 +111,10 @@ const LoadingFallback = () => (
 const VersionCheck = () => {
   useEffect(() => {
     const savedVersion = localStorage.getItem('app_version');
-    console.log('[App] Versão atual:', APP_VERSION, '| Versão salva:', savedVersion);
     
     if (savedVersion !== APP_VERSION) {
-      console.log('[App] Nova versão detectada! Limpando cache...');
       clearAllCaches().then(() => {
         localStorage.setItem('app_version', APP_VERSION);
-        console.log('[App] Cache limpo. Recarregando...');
         window.location.reload();
       });
     }

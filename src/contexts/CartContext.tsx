@@ -113,9 +113,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     if (!migrated) {
       const oldCart = localStorage.getItem('cart');
       if (oldCart) {
-        console.log('Migrando carrinho antigo...');
         // Não podemos migrar sem saber o storeId, então apenas limpamos
         localStorage.removeItem('cart');
+        localStorage.removeItem('cart_version');
         localStorage.removeItem('cart_version');
       }
       localStorage.setItem('cart_migrated_v3', 'true');
