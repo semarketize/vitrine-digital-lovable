@@ -114,6 +114,39 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_sessions: {
+        Row: {
+          created_at: string | null
+          id: string
+          ip_address: string | null
+          is_active: boolean | null
+          last_activity_at: string | null
+          user_agent: string | null
+          user_email: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          is_active?: boolean | null
+          last_activity_at?: string | null
+          user_agent?: string | null
+          user_email?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          is_active?: boolean | null
+          last_activity_at?: string | null
+          user_agent?: string | null
+          user_email?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           content: string
@@ -182,6 +215,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      compliance_requests: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          id: string
+          notes: string | null
+          processed_at: string | null
+          processed_by: string | null
+          request_type: string
+          requested_data: Json | null
+          status: string | null
+          user_email: string | null
+          user_id: string
+          user_name: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          request_type: string
+          requested_data?: Json | null
+          status?: string | null
+          user_email?: string | null
+          user_id: string
+          user_name?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          request_type?: string
+          requested_data?: Json | null
+          status?: string | null
+          user_email?: string | null
+          user_id?: string
+          user_name?: string | null
+        }
+        Relationships: []
       }
       customer_addresses: {
         Row: {
@@ -1174,6 +1252,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_goals: {
+        Row: {
+          achieved_value: number | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          metric_type: string
+          period_end: string
+          period_start: string
+          period_type: string
+          target_value: number
+          updated_at: string | null
+        }
+        Insert: {
+          achieved_value?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          metric_type: string
+          period_end: string
+          period_start: string
+          period_type: string
+          target_value: number
+          updated_at?: string | null
+        }
+        Update: {
+          achieved_value?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          metric_type?: string
+          period_end?: string
+          period_start?: string
+          period_type?: string
+          target_value?: number
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       product_categories: {
         Row: {
@@ -2310,6 +2427,78 @@ export type Database = {
           slug?: string
           trial_days?: number | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      system_alerts: {
+        Row: {
+          alert_type: string
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          is_resolved: boolean | null
+          message: string | null
+          metadata: Json | null
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string | null
+          title: string
+        }
+        Insert: {
+          alert_type: string
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          is_resolved?: boolean | null
+          message?: string | null
+          metadata?: Json | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string | null
+          title: string
+        }
+        Update: {
+          alert_type?: string
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          is_resolved?: boolean | null
+          message?: string | null
+          metadata?: Json | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      system_health_logs: {
+        Row: {
+          check_type: string
+          created_at: string | null
+          error_message: string | null
+          id: string
+          metadata: Json | null
+          response_time_ms: number | null
+          status: string
+        }
+        Insert: {
+          check_type: string
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          response_time_ms?: number | null
+          status: string
+        }
+        Update: {
+          check_type?: string
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          response_time_ms?: number | null
+          status?: string
         }
         Relationships: []
       }
