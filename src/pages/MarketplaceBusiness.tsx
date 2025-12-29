@@ -12,7 +12,7 @@ import { MarketplaceBusinessOffers } from "@/components/marketplace/business/Mar
 import { MarketplaceBusinessLinks } from "@/components/marketplace/business/MarketplaceBusinessLinks";
 import { MarketplaceBusinessHours } from "@/components/marketplace/business/MarketplaceBusinessHours";
 import { MarketplaceBusinessReviews } from "@/components/marketplace/business/MarketplaceBusinessReviews";
-import { MarketplaceWhatsAppButton } from "@/components/marketplace/business/MarketplaceWhatsAppButton";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useEffect, useRef } from "react";
@@ -203,9 +203,6 @@ export default function MarketplaceBusiness() {
           />
         )}
       </main>
-
-      {/* WhatsApp Button fixo circular */}
-      <MarketplaceWhatsAppButton whatsapp={store.whatsapp} storeName={store.name} storeId={store.id} />
 
       <BottomNavigation />
     </div>
