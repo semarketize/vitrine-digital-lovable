@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ExternalLink, Monitor, Smartphone, Tablet } from "lucide-react";
 import { useState } from "react";
+import { StorePreviewContent } from "@/components/admin/StorePreviewContent";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const StorePreview = () => {
   const navigate = useNavigate();
@@ -18,7 +20,7 @@ const StorePreview = () => {
     },
   });
 
-  const { data: store } = useQuery({
+  const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
@@ -38,20 +40,32 @@ const StorePreview = () => {
     }
   };
 
-  const getIframeWidth = () => {
+  const getContainerStyles = () => {
     switch (deviceView) {
       case "mobile":
-        return "375px";
+        return {
+          width: "375px",
+          height: "667px",
+          borderRadius: "2rem",
+        };
       case "tablet":
-        return "768px";
+        return {
+          width: "768px",
+          height: "1024px",
+          borderRadius: "1.5rem",
+        };
       default:
-        return "100%";
+        return {
+          width: "100%",
+          height: "100%",
+          borderRadius: "0.5rem",
+        };
     }
   };
 
   return (
     <div className="h-screen flex flex-col bg-muted/20">
-      <header className="bg-background border-b px-6 py-4">
+      <header className="bg-background border-b px-6 py-4 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => navigate("/admin")}>
@@ -97,22 +111,26 @@ const StorePreview = () => {
       </header>
 
       <main className="flex-1 overflow-hidden flex items-center justify-center p-6">
-        <div
-          className="bg-background rounded-lg shadow-2xl overflow-hidden transition-all duration-300"
-          style={{
-            width: getIframeWidth(),
-            height: deviceView === "mobile" ? "667px" : "100%",
-            maxHeight: "100%",
-          }}
-        >
-          {store?.slug && (
-            <iframe
-              src={`/store/${store.slug}`}
-              className="w-full h-full"
-              title="Store Preview"
-            />
-          )}
-        </div>
+        {isLoadingStore ? (
+          <Skeleton className="w-full h-full max-w-4xl" />
+        ) : store?.id ? (
+          <div
+            className="bg-background shadow-2xl overflow-hidden transition-all duration-300 flex flex-col"
+            style={{
+              ...getContainerStyles(),
+              maxHeight: "100%",
+              border: deviceView !== "desktop" ? "8px solid hsl(var(--border))" : undefined,
+            }}
+          >
+            <div className="flex-1 overflow-auto">
+              <StorePreviewContent storeId={store.id} store={store} />
+            </div>
+          </div>
+        ) : (
+          <div className="text-center text-muted-foreground">
+            <p>Nenhuma loja encontrada</p>
+          </div>
+        )}
       </main>
     </div>
   );
