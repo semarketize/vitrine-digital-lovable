@@ -15,6 +15,10 @@ interface VariantSettingsType {
   is_addon: boolean;
   price_type: "fixed" | "per_selection";
   prices_per_value: Record<string, number>;
+  // Stock control fields
+  track_stock?: boolean;
+  stock_per_value?: Record<string, number | null>;
+  low_stock_threshold?: number;
 }
 
 interface Variant {

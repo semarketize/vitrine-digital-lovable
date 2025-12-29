@@ -10,11 +10,11 @@ import {
   Plus, 
   X, 
   GripVertical, 
-  Settings2,
   ChevronDown,
   ChevronUp,
   Star,
-  CircleDollarSign
+  CircleDollarSign,
+  Package
 } from "lucide-react";
 import {
   Collapsible,
@@ -32,6 +32,10 @@ export interface VariantTypeConfig {
   is_addon: boolean;
   price_type: "fixed" | "per_selection";
   prices_per_value: Record<string, number>;
+  // Stock control fields
+  track_stock: boolean;
+  stock_per_value: Record<string, number | null>;
+  low_stock_threshold: number;
 }
 
 interface VariantTypeCardProps {
@@ -52,6 +56,7 @@ export const VariantTypeCard = ({
   const [showPrices, setShowPrices] = useState(
     isAddon || Object.values(config.prices_per_value).some((p) => p !== 0)
   );
+  const [showStock, setShowStock] = useState(config.track_stock ?? false);
 
   const handleAddValue = () => {
     if (!newValue.trim()) return;
@@ -64,6 +69,10 @@ export const VariantTypeCard = ({
         ...config.prices_per_value,
         [newValue.trim()]: 0,
       },
+      stock_per_value: {
+        ...(config.stock_per_value || {}),
+        [newValue.trim()]: null,
+      },
     });
     setNewValue("");
   };
@@ -72,10 +81,14 @@ export const VariantTypeCard = ({
     const newPrices = { ...config.prices_per_value };
     delete newPrices[value];
 
+    const newStock = { ...(config.stock_per_value || {}) };
+    delete newStock[value];
+
     onChange({
       ...config,
       values: config.values.filter((v) => v !== value),
       prices_per_value: newPrices,
+      stock_per_value: newStock,
     });
   };
 
@@ -89,6 +102,16 @@ export const VariantTypeCard = ({
     });
   };
 
+  const handleStockChange = (value: string, stock: number | null) => {
+    onChange({
+      ...config,
+      stock_per_value: {
+        ...(config.stock_per_value || {}),
+        [value]: stock,
+      },
+    });
+  };
+
   const handleToggle = (field: keyof VariantTypeConfig, value: boolean) => {
     onChange({
       ...config,
@@ -96,10 +119,80 @@ export const VariantTypeCard = ({
     });
   };
 
+  const handleTrackStockToggle = (checked: boolean) => {
+    setShowStock(checked);
+    onChange({
+      ...config,
+      track_stock: checked,
+      // Initialize stock values if enabling
+      stock_per_value: checked 
+        ? config.values.reduce((acc, v) => ({ 
+            ...acc, 
+            [v]: config.stock_per_value?.[v] ?? null 
+          }), {})
+        : {},
+    });
+  };
+
+  const handleLowStockThresholdChange = (threshold: number) => {
+    onChange({
+      ...config,
+      low_stock_threshold: threshold,
+    });
+  };
+
   const getIconColor = () => {
     if (isAddon) return "text-amber-600";
     if (config.is_required) return "text-blue-600";
     return "text-slate-600";
+  };
+
+  // Stock status helpers
+  const getStockStatus = (value: string) => {
+    if (!config.track_stock) return null;
+    const stock = config.stock_per_value?.[value];
+    if (stock === null || stock === undefined) return "untracked";
+    if (stock <= 0) return "out";
+    if (stock <= (config.low_stock_threshold || 5)) return "low";
+    return "ok";
+  };
+
+  const getStockIndicator = (value: string) => {
+    const status = getStockStatus(value);
+    switch (status) {
+      case "out": return <span title="Esgotado" className="text-red-500">🔴</span>;
+      case "low": return <span title="Estoque baixo" className="text-yellow-500">🟡</span>;
+      case "ok": return <span title="Estoque OK" className="text-green-500">🟢</span>;
+      case "untracked": return <span title="Sem controle" className="text-gray-400">⚪</span>;
+      default: return null;
+    }
+  };
+
+  // Stock summary for collapsed view
+  const getStockSummary = () => {
+    if (!config.track_stock) return null;
+    
+    const out = config.values.filter(v => getStockStatus(v) === "out").length;
+    const low = config.values.filter(v => getStockStatus(v) === "low").length;
+    
+    if (out > 0 || low > 0) {
+      return (
+        <div className="flex gap-1">
+          {out > 0 && (
+            <Badge variant="destructive" className="text-[10px] h-5">
+              {out} esgotado{out > 1 ? 's' : ''}
+            </Badge>
+          )}
+          {low > 0 && (
+            <Badge variant="secondary" className="text-[10px] h-5 bg-yellow-100 text-yellow-800">
+              {low} baixo{low > 1 ? 's' : ''}
+            </Badge>
+          )}
+        </div>
+      );
+    }
+    
+    return null;
   };
 
   return (
@@ -113,7 +206,7 @@ export const VariantTypeCard = ({
           <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
           
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className={cn("font-semibold", getIconColor())}>
                 {config.name}
               </span>
@@ -133,9 +226,18 @@ export const VariantTypeCard = ({
                   Adicional
                 </Badge>
               )}
+              {config.track_stock && (
+                <Badge variant="outline" className="text-[10px] h-5 gap-1 border-blue-300 text-blue-600">
+                  <Package className="h-3 w-3" />
+                  Estoque
+                </Badge>
+              )}
             </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {config.values.length} {config.values.length === 1 ? "opção" : "opções"}
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-xs text-muted-foreground">
+                {config.values.length} {config.values.length === 1 ? "opção" : "opções"}
+              </span>
+              {!isExpanded && getStockSummary()}
             </div>
           </div>
 
@@ -196,34 +298,54 @@ export const VariantTypeCard = ({
                   Ajuste de Preço
                 </Label>
               </div>
+
+              <div className="flex items-center gap-2">
+                <Switch
+                  id={`stock-${config.id}`}
+                  checked={showStock}
+                  onCheckedChange={handleTrackStockToggle}
+                />
+                <Label htmlFor={`stock-${config.id}`} className="text-sm cursor-pointer flex items-center gap-1">
+                  <Package className="h-3 w-3" />
+                  Controlar Estoque
+                </Label>
+              </div>
             </div>
+
+            {/* Low Stock Threshold */}
+            {showStock && (
+              <div className="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                <Label htmlFor={`threshold-${config.id}`} className="text-sm whitespace-nowrap">
+                  Limite estoque baixo:
+                </Label>
+                <Input
+                  id={`threshold-${config.id}`}
+                  type="number"
+                  min="1"
+                  value={config.low_stock_threshold || 5}
+                  onChange={(e) => handleLowStockThresholdChange(parseInt(e.target.value) || 5)}
+                  className="h-7 w-20 text-xs"
+                />
+                <span className="text-xs text-muted-foreground">unidades</span>
+              </div>
+            )}
 
             {/* Values List */}
             <div className="space-y-2">
               <Label className="text-sm">Opções</Label>
-              <div className="flex flex-wrap gap-2">
+              <div className="space-y-2">
                 {config.values.map((value) => (
                   <div
                     key={value}
-                    className={cn(
-                      "flex items-center gap-1 px-2 py-1 rounded-md border bg-background",
-                      showPrices && "flex-col items-stretch gap-2 p-2"
-                    )}
+                    className="flex items-center gap-2 p-2 rounded-md border bg-background"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">{value}</span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemoveValue(value)}
-                        className="h-5 w-5 p-0 hover:bg-destructive/20"
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-sm font-medium truncate">{value}</span>
+                      {showStock && getStockIndicator(value)}
                     </div>
+                    
                     {showPrices && (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <span className="text-xs text-muted-foreground">+R$</span>
                         <Input
                           type="number"
@@ -237,6 +359,33 @@ export const VariantTypeCard = ({
                         />
                       </div>
                     )}
+                    
+                    {showStock && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="text-xs text-muted-foreground">Qtd:</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={config.stock_per_value?.[value] ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            handleStockChange(value, val === "" ? null : parseInt(val) || 0);
+                          }}
+                          placeholder="—"
+                          className="h-7 w-16 text-xs"
+                        />
+                      </div>
+                    )}
+                    
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveValue(value)}
+                      className="h-6 w-6 p-0 hover:bg-destructive/20 shrink-0"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
                   </div>
                 ))}
               </div>
