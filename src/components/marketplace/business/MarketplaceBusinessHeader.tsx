@@ -18,10 +18,17 @@ interface Store {
   store_rating_count?: number | null;
 }
 
+interface CTAConfig {
+  label: string;
+  url: string | null;
+  show: boolean;
+}
+
 interface MarketplaceBusinessHeaderProps {
   store: Store;
   citySlug: string;
   hasLogo?: boolean;
+  ctaConfig?: CTAConfig;
 }
 
 function isStoreOpen(businessHours: Json | null): boolean {
@@ -47,10 +54,16 @@ function isStoreOpen(businessHours: Json | null): boolean {
   return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
 }
 
-export function MarketplaceBusinessHeader({ store, citySlug, hasLogo }: MarketplaceBusinessHeaderProps) {
+export function MarketplaceBusinessHeader({ store, citySlug, hasLogo, ctaConfig }: MarketplaceBusinessHeaderProps) {
   const isOpen = isStoreOpen(store.business_hours);
   const rating = store.store_rating_average || 0;
   const reviewCount = store.store_rating_count || 0;
+
+  // Determine if CTA should be shown and what URL to use
+  const showCTA = ctaConfig?.show ?? true;
+  const ctaLabel = ctaConfig?.label || "Ver Vitrine";
+  const ctaUrl = ctaConfig?.url || `/vitrine/${store.slug}`;
+  const isExternalLink = ctaUrl.startsWith('http://') || ctaUrl.startsWith('https://');
 
   return (
     <div className={`${hasLogo ? 'pt-12 sm:pt-14' : 'pt-4'}`}>
@@ -106,14 +119,25 @@ export function MarketplaceBusinessHeader({ store, citySlug, hasLogo }: Marketpl
         </div>
 
         {/* Right side - Action button */}
-        <div className="sm:pt-1">
-          <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
-            <Link to={`/vitrine/${store.slug}`}>
-              <ExternalLink className="h-4 w-4" />
-              Ver Vitrine
-            </Link>
-          </Button>
-        </div>
+        {showCTA && (
+          <div className="sm:pt-1">
+            {isExternalLink ? (
+              <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
+                <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                  {ctaLabel}
+                </a>
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
+                <Link to={ctaUrl}>
+                  <ExternalLink className="h-4 w-4" />
+                  {ctaLabel}
+                </Link>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

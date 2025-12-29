@@ -943,6 +943,8 @@ export type Database = {
         Row: {
           banner_url: string | null
           created_at: string | null
+          cta_button_label: string | null
+          cta_button_url: string | null
           facebook_url: string | null
           google_maps_url: string | null
           id: string
@@ -950,6 +952,7 @@ export type Database = {
           is_published: boolean | null
           show_business_hours: boolean | null
           show_coupons: boolean | null
+          show_cta_button: boolean | null
           show_offers: boolean | null
           show_reviews: boolean | null
           store_id: string
@@ -960,6 +963,8 @@ export type Database = {
         Insert: {
           banner_url?: string | null
           created_at?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
           facebook_url?: string | null
           google_maps_url?: string | null
           id?: string
@@ -967,6 +972,7 @@ export type Database = {
           is_published?: boolean | null
           show_business_hours?: boolean | null
           show_coupons?: boolean | null
+          show_cta_button?: boolean | null
           show_offers?: boolean | null
           show_reviews?: boolean | null
           store_id: string
@@ -977,6 +983,8 @@ export type Database = {
         Update: {
           banner_url?: string | null
           created_at?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
           facebook_url?: string | null
           google_maps_url?: string | null
           id?: string
@@ -984,6 +992,7 @@ export type Database = {
           is_published?: boolean | null
           show_business_hours?: boolean | null
           show_coupons?: boolean | null
+          show_cta_button?: boolean | null
           show_offers?: boolean | null
           show_reviews?: boolean | null
           store_id?: string
