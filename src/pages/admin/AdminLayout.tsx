@@ -132,7 +132,7 @@ const AdminLayout = () => {
   };
 
   const openSupportWhatsApp = () => {
-    window.open("https://wa.me/5575991234567?text=Olá! Preciso de ajuda com minha loja suspensa.", "_blank");
+    window.open("https://wa.me/5575992794737?text=Olá! Preciso de ajuda com minha loja suspensa.", "_blank");
   };
 
   // Show blocked store screen

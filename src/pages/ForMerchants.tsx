@@ -788,7 +788,7 @@ export default function ForMerchants() {
                           Enviar E-mail
                         </Button>
                       </a>
-                      <a href="https://wa.me/5500000000000" target="_blank" rel="noopener noreferrer">
+                      <a href="https://wa.me/5575992794737" target="_blank" rel="noopener noreferrer">
                         <Button size="lg" className="gap-2">
                           <MessageCircle className="h-5 w-5" />
                           WhatsApp
@@ -866,8 +866,8 @@ export default function ForMerchants() {
                     </a>
                   </li>
                   <li>
-                    <a href="https://wa.me/5500000000000" className="hover:text-primary transition-colors">
-                      (00) 0000-0000
+                    <a href="https://wa.me/5575992794737" className="hover:text-primary transition-colors">
+                      (75) 9 9279-4737
                     </a>
                   </li>
                 </ul>
