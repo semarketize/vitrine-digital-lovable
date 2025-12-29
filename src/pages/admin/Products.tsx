@@ -166,15 +166,17 @@ const Products = () => {
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Produtos</h1>
-          <p className="text-muted-foreground">Gerencie o catálogo da sua loja</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Produtos</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">Gerencie o catálogo da sua loja</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row w-full sm:w-auto">
-          <Button variant="outline" onClick={() => setIsCategoryDialogOpen(true)} className="w-full sm:w-auto">
+          <Button variant="outline" onClick={() => setIsCategoryDialogOpen(true)} className="w-full sm:w-auto shadow-sm hover:shadow-md transition-all">
             <FolderTree className="mr-2 h-4 w-4" />
             Gerenciar Categorias
           </Button>
-          <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }} className="w-full sm:w-auto">
+          <Button onClick={() => { setSelectedProductId(null); setIsDialogOpen(true); }} className="w-full sm:w-auto shadow-sm hover:shadow-md transition-all">
             <Plus className="mr-2 h-4 w-4" />
             Novo Produto
           </Button>
@@ -182,21 +184,41 @@ const Products = () => {
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card className="p-6">
+        <Card className="group p-6 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+              <Package className="w-5 h-5" />
+            </div>
+          </div>
           <div className="text-sm font-medium text-muted-foreground">Total de Produtos</div>
-          <div className="text-3xl font-bold mt-2">{products?.length || 0}</div>
+          <div className="text-3xl font-bold tracking-tight mt-1">{products?.length || 0}</div>
         </Card>
-        <Card className="p-6">
+        <Card className="group p-6 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="p-2.5 rounded-xl bg-green-500/10 text-green-600 group-hover:bg-green-500 group-hover:text-white transition-colors">
+              <Package className="w-5 h-5" />
+            </div>
+          </div>
           <div className="text-sm font-medium text-muted-foreground">Produtos Ativos</div>
-          <div className="text-3xl font-bold mt-2 text-success">{activeProducts}</div>
+          <div className="text-3xl font-bold tracking-tight mt-1 text-green-600">{activeProducts}</div>
         </Card>
-        <Card className="p-6">
+        <Card className="group p-6 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="p-2.5 rounded-xl bg-gray-500/10 text-gray-500 group-hover:bg-gray-500 group-hover:text-white transition-colors">
+              <Package className="w-5 h-5" />
+            </div>
+          </div>
           <div className="text-sm font-medium text-muted-foreground">Produtos Inativos</div>
-          <div className="text-3xl font-bold mt-2 text-muted-foreground">{inactiveProducts}</div>
+          <div className="text-3xl font-bold tracking-tight mt-1 text-muted-foreground">{inactiveProducts}</div>
         </Card>
-        <Card className="p-6">
+        <Card className="group p-6 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+              <Package className="w-5 h-5" />
+            </div>
+          </div>
           <div className="text-sm font-medium text-muted-foreground">Estoque Baixo</div>
-          <div className="text-3xl font-bold mt-2 text-warning">{lowStockProducts}</div>
+          <div className="text-3xl font-bold tracking-tight mt-1 text-amber-600">{lowStockProducts}</div>
         </Card>
       </div>
 

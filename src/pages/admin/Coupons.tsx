@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Plus, Info } from "lucide-react";
+import { Plus, Info, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -91,18 +91,29 @@ const Coupons = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Cupons de Desconto</h1>
-          <p className="text-muted-foreground">Crie e gerencie cupons promocionais</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Cupons de Desconto</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">Crie e gerencie cupons promocionais</p>
         </div>
-        <Button onClick={() => { setSelectedCouponId(null); setIsDialogOpen(true); }}>
+        <Button onClick={() => { setSelectedCouponId(null); setIsDialogOpen(true); }} className="shadow-sm hover:shadow-md transition-all">
           <Plus className="mr-2 h-4 w-4" />
           Novo Cupom
         </Button>
       </div>
 
-      <Card>
+      <Card className="shadow-sm">
+        <CardHeader className="pb-3 border-b">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600">
+              <Ticket className="w-5 h-5" />
+            </div>
+            <CardTitle className="text-base">Seus Cupons ({coupons?.length || 0})</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow>
@@ -210,6 +221,7 @@ const Coupons = () => {
             })}
           </TableBody>
         </Table>
+        </CardContent>
       </Card>
 
       <CouponDialog

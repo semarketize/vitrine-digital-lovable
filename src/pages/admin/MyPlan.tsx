@@ -124,8 +124,10 @@ export default function MyPlan() {
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Meu Plano</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Meu Plano</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Visualize seu plano atual e uso de recursos
           </p>
         </div>
