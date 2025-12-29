@@ -196,18 +196,20 @@ const AdminLayout = () => {
 
   const SidebarContent = () => (
     <>
-      <div className="p-4">
+      {/* Sidebar Header */}
+      <div className="p-5 border-b border-border/50">
         <div className="flex items-center justify-center">
           <img 
             src={vitrineLogo} 
             alt="Vitrine Digital" 
-            className="h-14 w-auto"
+            className="h-12 w-auto transition-transform hover:scale-105"
           />
         </div>
       </div>
 
-      <nav className="flex-1 px-3">
-        <div className="space-y-0.5">
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-4">
+        <div className="space-y-1">
           {navigation.map((item) => {
             const badge = getBadge(item.href);
             return (
@@ -218,49 +220,63 @@ const AdminLayout = () => {
                 onClick={() => isMobile && setMobileMenuOpen(false)}
                 data-tour={item.tourId}
                 className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
+                  `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? "bg-primary text-primary-foreground font-medium"
-                      : "text-foreground hover:bg-muted"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
                   }`
                 }
               >
-                <item.icon className="w-4 h-4" />
-                <span className="flex-1">{item.name}</span>
-                {badge}
+                {({ isActive }) => (
+                  <>
+                    <div className={`p-1.5 rounded-lg transition-colors ${
+                      isActive 
+                        ? "bg-primary-foreground/20" 
+                        : "bg-transparent group-hover:bg-muted"
+                    }`}>
+                      <item.icon className="w-4 h-4" />
+                    </div>
+                    <span className="flex-1">{item.name}</span>
+                    {badge}
+                  </>
+                )}
               </NavLink>
             );
           })}
         </div>
 
+        {/* Store Card */}
         {store && (
-          <div className="mt-6 p-3 border rounded-md bg-muted/40">
-            <div className="text-xs font-semibold mb-2 text-muted-foreground">SUA VITRINE</div>
-            <div className="flex items-center gap-2 mb-2">
+          <div className="mt-6 p-3.5 rounded-xl bg-gradient-to-br from-muted/80 to-muted/40 border border-border/50">
+            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 mb-2.5">SUA VITRINE</div>
+            <div className="flex items-center gap-2.5 mb-3">
               {store.logo_url ? (
-                <img src={store.logo_url} alt={store.name} className="w-8 h-8 rounded object-cover" />
+                <img src={store.logo_url} alt={store.name} className="w-9 h-9 rounded-lg object-cover ring-2 ring-background shadow-sm" />
               ) : (
-                <div className="w-8 h-8 rounded bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
+                <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold shadow-sm">
                   {store.name.charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-xs truncate">{store.name}</div>
-                <div className="text-[10px] text-muted-foreground">Ativa</div>
+                <div className="font-semibold text-sm truncate">{store.name}</div>
+                <div className="flex items-center gap-1">
+                  <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                  <span className="text-[10px] text-muted-foreground">Ativa</span>
+                </div>
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="flex gap-2">
               <Button 
-                variant="outline" 
+                variant="secondary" 
                 size="sm" 
-                className="w-full gap-2 h-7 text-xs" 
+                className="flex-1 gap-1.5 h-8 text-xs font-medium shadow-sm" 
                 onClick={copyStoreLink}
                 data-tour="copy-link"
               >
                 <Copy className="w-3 h-3" />
-                Copiar Link
+                Copiar
               </Button>
-              <Button variant="outline" size="sm" className="w-full gap-2 h-7 text-xs" onClick={viewStore}>
+              <Button variant="outline" size="sm" className="flex-1 gap-1.5 h-8 text-xs font-medium" onClick={viewStore}>
                 <Eye className="w-3 h-3" />
                 Preview
               </Button>
@@ -309,19 +325,25 @@ const AdminLayout = () => {
         )}
       </nav>
 
-      <div className="p-3 border-t border-border">
-        <div className="flex items-center gap-2">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+      {/* User Footer */}
+      <div className="p-3 border-t border-border/50 bg-muted/20">
+        <div className="flex items-center gap-2.5">
+          <Avatar className="h-9 w-9 ring-2 ring-background shadow-sm">
+            <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
               {user?.email?.charAt(0).toUpperCase() || "U"}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-xs truncate">{user?.email?.split("@")[0] || "Usuário"}</div>
+            <div className="font-semibold text-sm truncate">{user?.email?.split("@")[0] || "Usuário"}</div>
             <div className="text-[10px] text-muted-foreground truncate">{user?.email || ""}</div>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleLogout}>
-            <LogOut className="w-3.5 h-3.5" />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" 
+            onClick={handleLogout}
+          >
+            <LogOut className="w-4 h-4" />
           </Button>
         </div>
       </div>
@@ -339,28 +361,28 @@ const AdminLayout = () => {
 
       {/* Mobile Header */}
       {isMobile && (
-        <header className="fixed top-0 left-0 right-0 h-14 bg-background border-b border-border z-50 flex items-center justify-between px-4">
+        <header className="fixed top-0 left-0 right-0 h-14 bg-background/95 backdrop-blur-lg border-b border-border/50 z-50 flex items-center justify-between px-4 shadow-soft">
           <div className="flex items-center">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="mr-3">
+                <Button variant="ghost" size="icon" className="mr-3 hover:bg-muted/80">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-0">
+              <SheetContent side="left" className="w-72 p-0">
                 <div className="h-full flex flex-col">
                   <SidebarContent />
                 </div>
               </SheetContent>
             </Sheet>
-            <img src={vitrineLogo} alt="Vitrine Digital" className="h-10 w-auto" />
+            <img src={vitrineLogo} alt="Vitrine Digital" className="h-9 w-auto" />
           </div>
           {isDashboard && <NotificationBell />}
         </header>
       )}
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-56 bg-background border-r border-border flex-col">
+      <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-60 bg-background border-r border-border/50 flex-col shadow-soft">
         <SidebarContent />
       </aside>
 
@@ -372,7 +394,7 @@ const AdminLayout = () => {
       )}
 
       {/* Main Content */}
-      <main className={`p-6 ${isMobile ? 'pt-20' : 'lg:ml-56'}`}>
+      <main className={`min-h-screen bg-muted/30 ${isMobile ? 'p-4 pt-20' : 'lg:ml-60 p-6'}`}>
         <Outlet />
       </main>
 

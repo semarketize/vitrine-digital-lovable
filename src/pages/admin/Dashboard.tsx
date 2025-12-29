@@ -240,23 +240,29 @@ const Dashboard = () => {
         />
       )}
       
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
+        {/* Greeting */}
         <div>
-          <h1 className="text-3xl sm:text-4xl font-bold">Olá, {user?.email?.split("@")[0] || "Usuário"} 👋</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            Olá, <span className="text-gradient-primary">{user?.email?.split("@")[0] || "Usuário"}</span> 👋
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm">Aqui está o resumo da sua loja</p>
         </div>
         
-        {/* Banner Carousel - positioned after greeting */}
+        {/* Banner Carousel */}
         <AdminBannerCarousel />
+        
+        {/* Actions Bar */}
         <div className="flex flex-wrap items-center gap-3">
           {newOrdersCount > 0 && (
-            <Button variant="default" size="sm" className="gap-2 animate-pulse" onClick={() => setNewOrdersCount(0)}>
+            <Button variant="default" size="sm" className="gap-2 animate-pulse shadow-glow-primary" onClick={() => setNewOrdersCount(0)}>
               <Bell className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{newOrdersCount} {newOrdersCount === 1 ? "novo pedido" : "novos pedidos"}</span>
               <span className="sm:hidden">{newOrdersCount}</span>
             </Button>
           )}
           <Select value={dateRange} onValueChange={setDateRange}>
-            <SelectTrigger className="w-full sm:w-44">
+            <SelectTrigger className="w-full sm:w-44 bg-background">
               <Calendar className="w-3.5 h-3.5 mr-2" />
               <SelectValue />
             </SelectTrigger>
@@ -266,7 +272,7 @@ const Dashboard = () => {
               <SelectItem value="90">Últimos 90 dias</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial" onClick={copyStoreLink}>
+          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial bg-background hover:shadow-sm transition-shadow" onClick={copyStoreLink}>
             <Copy className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Copiar Link</span>
           </Button>
@@ -542,105 +548,126 @@ const Dashboard = () => {
       ) : (
         /* ========== REGULAR DASHBOARD WITH DATA ========== */
         <>
+          {/* Metrics Grid */}
           <div className="grid gap-4 md:grid-cols-4">
-            <Card className="border-border">
+            <Card className="admin-metric-card group border-border/50 bg-background hover-lift">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                  FATURAMENTO TOTAL
+                <CardTitle className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
+                  Faturamento Total
                 </CardTitle>
-                <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+                <div className="metric-icon p-2 rounded-xl bg-emerald-100 text-emerald-600">
+                  <DollarSign className="w-4 h-4" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">R$ {totalRevenue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <div className="text-2xl font-bold tracking-tight">R$ {totalRevenue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+                  <TrendingUp className="w-3 h-3 text-emerald-500" />
                   {orders?.filter(o => o.status === "converted").length || 0} vendas
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-primary/50 bg-primary/5">
+            <Card className="admin-metric-card group border-primary/30 bg-primary/5 hover-lift">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                  OPORTUNIDADES
+                <CardTitle className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
+                  Oportunidades
                 </CardTitle>
-                <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+                <div className="p-2 rounded-xl bg-primary/20 text-primary">
+                  <FileText className="w-4 h-4" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{pendingOrders}</div>
-                <p className="text-xs text-primary mt-1 font-medium">
+                <div className="text-2xl font-bold tracking-tight">{pendingOrders}</div>
+                <p className="text-xs text-primary mt-1.5 font-semibold">
                   Valor total: R$ {pendingValue.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-border">
+            <Card className="admin-metric-card group border-border/50 bg-background hover-lift">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                  TICKET MÉDIO
+                <CardTitle className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
+                  Ticket Médio
                 </CardTitle>
-                <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+                <div className="metric-icon p-2 rounded-xl bg-blue-100 text-blue-600">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">R$ {avgTicket.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <div className="text-2xl font-bold tracking-tight">R$ {avgTicket.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <p className="text-xs text-muted-foreground mt-1.5">
                   {orders?.filter(o => o.status === "converted").length || 0} vendas convertidas
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-border">
+            <Card className="admin-metric-card group border-border/50 bg-background hover-lift">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground tracking-wide">
-                  TAXA DE CONVERSÃO
+                <CardTitle className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
+                  Taxa de Conversão
                 </CardTitle>
-                <Package className="w-3.5 h-3.5 text-muted-foreground" />
+                <div className="metric-icon p-2 rounded-xl bg-purple-100 text-purple-600">
+                  <Package className="w-4 h-4" />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{conversionRate.toFixed(1)}%</div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <div className="text-2xl font-bold tracking-tight">{conversionRate.toFixed(1)}%</div>
+                <p className="text-xs text-muted-foreground mt-1.5">
                   {orders?.filter(o => o.status === "converted").length || 0} de {orders?.length || 0} pedidos
                 </p>
               </CardContent>
             </Card>
           </div>
 
+          {/* Charts */}
           {salesChartData.length > 0 && (
             <div className="grid gap-4 md:grid-cols-2">
-              <Card>
+              <Card className="hover-lift border-border/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <TrendingUp className="w-4 h-4" />
+                    <div className="p-1.5 rounded-lg bg-primary/10">
+                      <TrendingUp className="w-4 h-4 text-primary" />
+                    </div>
                     Vendas dos Últimos 7 Dias
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={salesChartData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" />
-                      <YAxis />
-                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`} />
-                      <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <Tooltip 
+                        formatter={(value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
+                        contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}
+                      />
+                      <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ fill: 'hsl(var(--primary))' }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="hover-lift border-border/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Package className="w-4 h-4" />
+                    <div className="p-1.5 rounded-lg bg-primary/10">
+                      <Package className="w-4 h-4 text-primary" />
+                    </div>
                     Top 5 Produtos
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={200}>
                     <BarChart data={topProducts}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                      <YAxis />
-                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`} />
-                      <Bar dataKey="revenue" fill="hsl(var(--primary))" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <Tooltip 
+                        formatter={(value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
+                        contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}
+                      />
+                      <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -648,25 +675,32 @@ const Dashboard = () => {
             </div>
           )}
 
+          {/* Bottom Cards */}
           <div className="grid gap-4 md:grid-cols-2">
-            <Card>
+            <Card className="hover-lift border-border/50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <FileText className="w-4 h-4" />
+                  <div className="p-1.5 rounded-lg bg-primary/10">
+                    <FileText className="w-4 h-4 text-primary" />
+                  </div>
                   Últimos Pedidos
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {orders?.slice(0, 5).map((order) => (
-                    <div key={order.id} className="flex items-center justify-between border-b pb-2.5 last:border-0">
+                    <div key={order.id} className="flex items-center justify-between border-b border-border/50 pb-3 last:border-0 last:pb-0">
                       <div>
                         <div className="font-semibold text-sm">{order.order_number}</div>
                         <div className="text-xs text-muted-foreground">{order.customer_name}</div>
                       </div>
                       <div className="text-right">
                         <div className="font-semibold text-sm">R$ {Number(order.total_amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className={`text-xs font-medium ${
+                          order.status === "converted" ? "text-success" :
+                          order.status === "pending" ? "text-warning" :
+                          "text-destructive"
+                        }`}>
                           {order.status === "pending" && "Pendente"}
                           {order.status === "converted" && "Convertido"}
                           {order.status === "cancelled" && "Cancelado"}
@@ -679,12 +713,14 @@ const Dashboard = () => {
             </Card>
 
             <Card 
-              className="cursor-pointer hover:shadow-lg transition-shadow border-primary/50 bg-gradient-to-br from-primary/5 to-primary/10"
+              className="cursor-pointer hover-lift border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10"
               onClick={() => navigate("/admin/reports")}
             >
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <BarChart3 className="w-4 h-4" />
+                  <div className="p-1.5 rounded-lg bg-primary/20">
+                    <BarChart3 className="w-4 h-4 text-primary" />
+                  </div>
                   Relatórios Financeiros
                 </CardTitle>
               </CardHeader>
@@ -692,7 +728,7 @@ const Dashboard = () => {
                 <div className="text-sm text-muted-foreground mb-4">
                   Análise detalhada de custos, lucros e produtos mais rentáveis
                 </div>
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="w-full shadow-sm hover:shadow-md transition-shadow">
                   Ver Relatório Completo
                 </Button>
               </CardContent>
