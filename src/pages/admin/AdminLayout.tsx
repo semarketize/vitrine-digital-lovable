@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -18,8 +18,11 @@ import { NotificationBell } from "@/components/marketing/NotificationBell";
 import { FloatingWhatsAppButton } from "@/components/admin/FloatingWhatsAppButton";
 const AdminLayout = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const isMobile = useIsMobile();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  const isDashboard = location.pathname === "/admin" || location.pathname === "/admin/";
   
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -352,7 +355,7 @@ const AdminLayout = () => {
             </Sheet>
             <img src={vitrineLogo} alt="Vitrine Digital" className="h-10 w-auto" />
           </div>
-          <NotificationBell />
+          {isDashboard && <NotificationBell />}
         </header>
       )}
 
@@ -361,8 +364,8 @@ const AdminLayout = () => {
         <SidebarContent />
       </aside>
 
-      {/* Desktop Notification Bell */}
-      {!isMobile && (
+      {/* Desktop Notification Bell - Only on Dashboard */}
+      {!isMobile && isDashboard && (
         <div className="hidden lg:block fixed top-4 right-6 z-40">
           <NotificationBell />
         </div>
