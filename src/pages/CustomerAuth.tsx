@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
@@ -39,6 +40,11 @@ const CustomerAuth = () => {
   
   // Tab state - respect URL param
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "login");
+
+  // Forgot password state
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   // Get redirect URL - prioritize: redirect param > selected city > home
   const getRedirectUrl = () => {
@@ -115,6 +121,35 @@ const CustomerAuth = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!forgotEmail) {
+      toast.error("Digite seu email");
+      return;
+    }
+
+    const emailValidation = z.string().email().safeParse(forgotEmail);
+    if (!emailValidation.success) {
+      toast.error("Email inválido");
+      return;
+    }
+
+    setIsResettingPassword(true);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    if (error) {
+      toast.error("Erro ao enviar email de recuperação: " + error.message);
+    } else {
+      toast.success("Email de recuperação enviado! Verifique sua caixa de entrada.");
+      setShowForgotPassword(false);
+      setForgotEmail("");
+    }
+
+    setIsResettingPassword(false);
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -240,6 +275,15 @@ const CustomerAuth = () => {
                     required
                     className="h-12"
                   />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotPassword(true)}
+                      className="text-sm text-primary hover:underline"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  </div>
                 </div>
 
                 <Button 
@@ -437,6 +481,38 @@ const CustomerAuth = () => {
           </div>
         </div>
       </div>
+
+      {/* Forgot Password Dialog */}
+      <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Recuperar Senha</DialogTitle>
+            <DialogDescription>
+              Digite seu email para receber um link de recuperação de senha
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="forgot-email">Email</Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                value={forgotEmail}
+                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="seu@email.com"
+                className="h-12"
+              />
+            </div>
+            <Button 
+              onClick={handleForgotPassword} 
+              disabled={isResettingPassword}
+              className="w-full h-12"
+            >
+              {isResettingPassword ? "Enviando..." : "Enviar Link de Recuperação"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
