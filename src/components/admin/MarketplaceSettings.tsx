@@ -7,8 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Upload, Trash2, Plus, GripVertical, Pencil, Globe, ExternalLink } from "lucide-react";
+import { Upload, Trash2, Plus, GripVertical, Pencil, Globe, ExternalLink, ImageIcon } from "lucide-react";
 import { MarketplaceHighlightDialog } from "./MarketplaceHighlightDialog";
+import { PromotionBannerDialog } from "./PromotionBannerDialog";
 import { MarketplacePreview } from "./MarketplacePreview";
 import { MarketplaceAnalytics } from "./MarketplaceAnalytics";
 import { compressImage } from "@/lib/imageCompression";
@@ -45,10 +46,23 @@ interface Highlight {
   is_active: boolean;
 }
 
+interface PromotionBanner {
+  id: string;
+  title: string | null;
+  image_url: string;
+  destination_type: string;
+  destination_url: string | null;
+  destination_message: string | null;
+  order_position: number;
+  is_active: boolean;
+}
+
 export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
   const queryClient = useQueryClient();
   const [highlightDialogOpen, setHighlightDialogOpen] = useState(false);
   const [editingHighlight, setEditingHighlight] = useState<Highlight | null>(null);
+  const [promoBannerDialogOpen, setPromoBannerDialogOpen] = useState(false);
+  const [editingPromoBanner, setEditingPromoBanner] = useState<PromotionBanner | null>(null);
 
   const [formData, setFormData] = useState<MarketplaceProfile>({
     store_id: storeId,
@@ -112,6 +126,21 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     },
   });
 
+  // Fetch promotion banners
+  const { data: promotionBanners } = useQuery({
+    queryKey: ["promotion-banners-admin", storeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("promotion_banners")
+        .select("*")
+        .eq("store_id", storeId)
+        .order("order_position");
+
+      if (error) throw error;
+      return data as PromotionBanner[];
+    },
+  });
+
   useEffect(() => {
     if (profile) {
       setFormData({
@@ -170,6 +199,21 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     onSuccess: () => {
       toast.success("Destaque removido!");
       queryClient.invalidateQueries({ queryKey: ["marketplace-highlights-admin", storeId] });
+    },
+  });
+
+  // Delete promotion banner mutation
+  const deletePromoBannerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("promotion_banners")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Banner removido!");
+      queryClient.invalidateQueries({ queryKey: ["promotion-banners-admin", storeId] });
     },
   });
 
@@ -368,6 +412,75 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
         </CardContent>
       </Card>
 
+      {/* Promotion Banners */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-orange-500" />
+              Banners Promocionais
+            </CardTitle>
+            <CardDescription>
+              Banners verticais (3:4) exibidos na seção "Ofertas do Dia"
+            </CardDescription>
+          </div>
+          <Button onClick={() => { setEditingPromoBanner(null); setPromoBannerDialogOpen(true); }}>
+            <Plus className="h-4 w-4 mr-2" />
+            Adicionar
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {promotionBanners?.length ? (
+            <div className="space-y-2">
+              {promotionBanners.map((banner) => (
+                <div
+                  key={banner.id}
+                  className="flex items-center gap-4 p-3 border rounded-lg"
+                >
+                  <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+                  <div className="w-12 h-16 rounded-lg overflow-hidden bg-muted border-2 border-orange-200">
+                    <img
+                      src={banner.image_url}
+                      alt={banner.title || "Banner"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-medium">{banner.title || "Sem título"}</p>
+                    <p className="text-sm text-muted-foreground capitalize">
+                      {banner.destination_type.replace("_", " ")}
+                    </p>
+                  </div>
+                  <Badge variant={banner.is_active ? "default" : "secondary"}>
+                    {banner.is_active ? "Ativo" : "Inativo"}
+                  </Badge>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => { setEditingPromoBanner(banner); setPromoBannerDialogOpen(true); }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      onClick={() => deletePromoBannerMutation.mutate(banner.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-muted-foreground py-4">
+              Nenhum banner promocional adicionado
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Social Links */}
       <Card>
         <CardHeader>
@@ -485,6 +598,18 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
         onSuccess={() => {
           setHighlightDialogOpen(false);
           queryClient.invalidateQueries({ queryKey: ["marketplace-highlights-admin", storeId] });
+        }}
+      />
+
+      {/* Promotion Banner Dialog */}
+      <PromotionBannerDialog
+        open={promoBannerDialogOpen}
+        onOpenChange={setPromoBannerDialogOpen}
+        storeId={storeId}
+        banner={editingPromoBanner}
+        onSuccess={() => {
+          setPromoBannerDialogOpen(false);
+          queryClient.invalidateQueries({ queryKey: ["promotion-banners-admin", storeId] });
         }}
       />
     </div>

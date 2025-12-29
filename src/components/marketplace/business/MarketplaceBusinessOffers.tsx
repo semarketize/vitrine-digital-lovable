@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Badge } from "@/components/ui/badge";
 import { Flame } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
 import { SectionHeader, HorizontalScroll } from "../shared";
+import { OfferProductCard } from "./OfferProductCard";
+import { PromotionBannerCard } from "./PromotionBannerCard";
 
 interface Product {
   id: string;
@@ -13,11 +13,24 @@ interface Product {
   product_images: { image_url: string }[];
 }
 
-interface MarketplaceBusinessOffersProps {
-  storeId: string;
+interface PromotionBanner {
+  id: string;
+  title: string | null;
+  image_url: string;
+  destination_type: string;
+  destination_url: string | null;
+  destination_message: string | null;
+  order_position: number;
+  is_active: boolean;
 }
 
-export function MarketplaceBusinessOffers({ storeId }: MarketplaceBusinessOffersProps) {
+interface MarketplaceBusinessOffersProps {
+  storeId: string;
+  storeWhatsapp?: string;
+}
+
+export function MarketplaceBusinessOffers({ storeId, storeWhatsapp }: MarketplaceBusinessOffersProps) {
+  // Fetch products with active discounts
   const { data: products } = useQuery({
     queryKey: ["marketplace-business-offers", storeId],
     queryFn: async () => {
@@ -37,11 +50,27 @@ export function MarketplaceBusinessOffers({ storeId }: MarketplaceBusinessOffers
     },
   });
 
-  if (!products?.length) return null;
+  // Fetch promotion banners
+  const { data: banners } = useQuery({
+    queryKey: ["promotion-banners", storeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("promotion_banners")
+        .select("*")
+        .eq("store_id", storeId)
+        .eq("is_active", true)
+        .order("order_position");
 
-  const calculateDiscount = (current: number, original: number) => {
-    return Math.round(((original - current) / original) * 100);
-  };
+      if (error) throw error;
+      return data as PromotionBanner[];
+    },
+  });
+
+  const hasProducts = products && products.length > 0;
+  const hasBanners = banners && banners.length > 0;
+
+  // If no products and no banners, don't render the section
+  if (!hasProducts && !hasBanners) return null;
 
   return (
     <section className="space-y-4">
@@ -52,46 +81,29 @@ export function MarketplaceBusinessOffers({ storeId }: MarketplaceBusinessOffers
         title="Ofertas do Dia"
       />
       
-      <HorizontalScroll>
-        {products.map((product) => (
-          <div
-            key={product.id}
-            className="flex-shrink-0 w-40 sm:w-48 rounded-2xl overflow-hidden border border-border/40 bg-card hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group"
-          >
-            <div className="relative aspect-square bg-muted overflow-hidden">
-              {product.product_images?.[0]?.image_url ? (
-                <img
-                  src={product.product_images[0].image_url}
-                  alt={product.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
-                  Sem imagem
-                </div>
-              )}
-              {product.original_price && (
-                <Badge className="absolute top-2 left-2 bg-orange-500 hover:bg-orange-600 text-white border-0 font-semibold">
-                  -{calculateDiscount(product.current_price, product.original_price)}%
-                </Badge>
-              )}
-            </div>
-            <div className="p-3 space-y-1">
-              <p className="text-sm font-medium line-clamp-2 leading-tight">{product.name}</p>
-              <div className="pt-1">
-                {product.original_price && (
-                  <p className="text-xs text-muted-foreground line-through">
-                    {formatCurrency(product.original_price)}
-                  </p>
-                )}
-                <p className="text-lg font-bold text-green-600 dark:text-green-500">
-                  {formatCurrency(product.current_price)}
-                </p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </HorizontalScroll>
+      <div className="space-y-3">
+        {/* Line 1: Products with discounts */}
+        {hasProducts && (
+          <HorizontalScroll>
+            {products.map((product) => (
+              <OfferProductCard key={product.id} product={product} />
+            ))}
+          </HorizontalScroll>
+        )}
+
+        {/* Line 2: Promotion banners (3:4 vertical) */}
+        {hasBanners && (
+          <HorizontalScroll>
+            {banners.map((banner) => (
+              <PromotionBannerCard 
+                key={banner.id} 
+                banner={banner} 
+                storeWhatsapp={storeWhatsapp}
+              />
+            ))}
+          </HorizontalScroll>
+        )}
+      </div>
     </section>
   );
 }
