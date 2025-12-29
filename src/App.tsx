@@ -37,6 +37,7 @@ const ForMerchants = lazy(() => import("./pages/ForMerchants"));
 const ParaEmpresas = lazy(() => import("./pages/ParaEmpresas"));
 const CustomerAuth = lazy(() => import("./pages/CustomerAuth"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Store = lazy(() => import("./pages/Store"));
 const AboutStore = lazy(() => import("./pages/AboutStore"));
 const ProductDetails = lazy(() => import("./pages/ProductDetails"));
@@ -144,6 +145,7 @@ const App = () => (
                 
                 {/* Customer routes */}
                 <Route path="/cliente/auth" element={<Suspense fallback={<LoadingFallback />}><CustomerAuth /></Suspense>} />
+                <Route path="/reset-password" element={<Suspense fallback={<LoadingFallback />}><ResetPassword /></Suspense>} />
                 <Route 
                   path="/minha-conta" 
                   element={

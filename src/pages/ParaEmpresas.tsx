@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { SEOHead } from "@/components/SEOHead";
@@ -95,6 +96,11 @@ export default function ParaEmpresas() {
   // Login states
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+
+  // Forgot password states
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   // Signup states
   const [signupEmail, setSignupEmail] = useState("");
@@ -200,6 +206,35 @@ export default function ParaEmpresas() {
 
     toast.success("Login realizado com sucesso!");
     // Navigation handled by onAuthStateChange
+  };
+
+  const handleForgotPassword = async () => {
+    if (!forgotEmail) {
+      toast.error("Digite seu email");
+      return;
+    }
+
+    const emailValidation = z.string().email().safeParse(forgotEmail);
+    if (!emailValidation.success) {
+      toast.error("Email inválido");
+      return;
+    }
+
+    setIsResettingPassword(true);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    if (error) {
+      toast.error("Erro ao enviar email de recuperação: " + error.message);
+    } else {
+      toast.success("Email de recuperação enviado! Verifique sua caixa de entrada.");
+      setShowForgotPassword(false);
+      setForgotEmail("");
+    }
+
+    setIsResettingPassword(false);
   };
 
   const checkMarketplaceCoverage = async (cityName: string) => {
@@ -720,6 +755,16 @@ export default function ParaEmpresas() {
                         />
                       </div>
 
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setShowForgotPassword(true)}
+                          className="text-sm text-primary hover:underline"
+                        >
+                          Esqueci minha senha
+                        </button>
+                      </div>
+
                       <Button 
                         type="submit" 
                         className="w-full h-10" 
@@ -922,6 +967,38 @@ export default function ParaEmpresas() {
             </div>
           </>
         )}
+
+        {/* Forgot Password Dialog */}
+        <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Recuperar Senha</DialogTitle>
+              <DialogDescription>
+                Digite seu email para receber um link de recuperação de senha
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="forgot-email-merchant">Email</Label>
+                <Input
+                  id="forgot-email-merchant"
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  className="h-12"
+                />
+              </div>
+              <Button 
+                onClick={handleForgotPassword} 
+                disabled={isResettingPassword}
+                className="w-full h-12"
+              >
+                {isResettingPassword ? "Enviando..." : "Enviar Link de Recuperação"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </>
   );
