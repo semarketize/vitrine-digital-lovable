@@ -32,8 +32,8 @@ All colors MUST be HSL.
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
+    --border: 220 13% 90%;
+    --input: 220 13% 90%;
     --ring: 221 69% 49%;
 
     --radius: 0.75rem;
@@ -47,14 +47,21 @@ All colors MUST be HSL.
     --admin-banner: 221 69% 49%;
     --trust-seal: 220 13% 13%;
     
+    /* Admin panel refined */
+    --admin-bg: 220 20% 97%;
+    --admin-card: 0 0% 100%;
+    
+    /* Sidebar refined */
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 220 13% 13%;
     --sidebar-primary: 221 69% 49%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 14% 96%;
     --sidebar-accent-foreground: 220 13% 13%;
-    --sidebar-border: 220 13% 88%;
+    --sidebar-border: 220 13% 92%;
     --sidebar-ring: 221 69% 49%;
+    --sidebar-hover: 221 69% 97%;
+    --sidebar-active: 221 69% 95%;
   }
   .dark {
     --radius: 0.75rem;
@@ -190,10 +197,19 @@ All colors MUST be HSL.
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 .shadow-card {
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
 }
 .shadow-card-hover {
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.06);
+}
+.shadow-soft {
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.06);
+}
+.shadow-medium {
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.1);
+}
+.shadow-glow-primary {
+  box-shadow: 0 4px 14px -4px hsla(221, 69%, 49%, 0.25);
 }
 
 /* Smooth transitions */
@@ -208,6 +224,58 @@ All colors MUST be HSL.
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari and Opera */
+}
+
+/* Hover lift effect */
+.hover-lift {
+  @apply transition-all duration-200;
+}
+.hover-lift:hover {
+  @apply -translate-y-0.5;
+  box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.1);
+}
+
+/* Card entrance animation */
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-card-enter {
+  animation: card-enter 0.3s ease-out forwards;
+}
+
+/* Admin sidebar navigation styles */
+.admin-nav-link {
+  @apply relative flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-all duration-200;
+}
+.admin-nav-link:hover {
+  @apply bg-muted/60;
+}
+.admin-nav-link.active {
+  @apply bg-primary text-primary-foreground font-medium;
+}
+.admin-nav-link.active::before {
+  content: '';
+  @apply absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-primary-foreground rounded-r-full opacity-50;
+}
+
+/* Admin metric card styles */
+.admin-metric-card {
+  @apply relative overflow-hidden transition-all duration-200;
+}
+.admin-metric-card:hover {
+  @apply shadow-medium -translate-y-0.5;
+}
+.admin-metric-card .metric-icon {
+  @apply p-2.5 rounded-xl transition-colors duration-200;
+}
+.admin-metric-card:hover .metric-icon {
+  @apply bg-primary text-primary-foreground;
+}
+
+/* Text gradient for headings */
+.text-gradient-primary {
+  @apply bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent;
 }
 
 /* CSS Containment for performance optimization */
