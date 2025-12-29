@@ -15,6 +15,7 @@ import { useProductVariants } from "@/hooks/use-product-variants";
 import { useCart } from "@/contexts/CartContext";
 import { RelatedProducts } from "@/components/store/RelatedProducts";
 import { ProductReviews } from "@/components/store/ProductReviews";
+import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -28,6 +29,7 @@ const ProductDetails = () => {
   const { slug, productId } = useParams();
   const navigate = useNavigate();
   const { addToCart, setCurrentStore, cartCount } = useCart();
+  const { buildStoreUrl } = useStoreRouteContext();
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
@@ -308,7 +310,7 @@ const ProductDetails = () => {
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to={`/store/${slug}`} className="flex items-center gap-1">
+                  <Link to={buildStoreUrl(slug || '')} className="flex items-center gap-1">
                     {store?.name || "Loja"}
                   </Link>
                 </BreadcrumbLink>
@@ -319,7 +321,7 @@ const ProductDetails = () => {
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
                     <BreadcrumbLink asChild>
-                      <Link to={`/store/${slug}?category=${parentCategory.id}`}>
+                      <Link to={`${buildStoreUrl(slug || '')}?category=${parentCategory.id}`}>
                         {parentCategory.name}
                       </Link>
                     </BreadcrumbLink>
@@ -332,7 +334,7 @@ const ProductDetails = () => {
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
                     <BreadcrumbLink asChild>
-                      <Link to={`/store/${slug}?category=${product.product_categories[0].id}`}>
+                      <Link to={`${buildStoreUrl(slug || '')}?category=${product.product_categories[0].id}`}>
                         {product.product_categories[0].name}
                       </Link>
                     </BreadcrumbLink>

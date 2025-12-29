@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { ProductCard } from "./ProductCard";
+import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 
 interface RelatedProductsProps {
   products: any[];
@@ -9,11 +10,12 @@ interface RelatedProductsProps {
 export const RelatedProducts = ({ products, store }: RelatedProductsProps) => {
   const navigate = useNavigate();
   const { slug } = useParams();
+  const { buildProductUrl } = useStoreRouteContext();
 
   if (!products || products.length === 0) return null;
 
   const handleProductClick = (productId: string) => {
-    navigate(`/store/${slug}/product/${productId}`);
+    navigate(buildProductUrl(slug || '', productId));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

@@ -24,7 +24,7 @@ export default function MarketplaceProduct() {
               {selectedCity}
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <Link to={`/${citySlug}/store/${slug}`} className="hover:text-foreground transition-colors">
+            <Link to={`/${citySlug}/${slug}`} className="hover:text-foreground transition-colors">
               {slug}
             </Link>
             <ChevronRight className="h-4 w-4" />
