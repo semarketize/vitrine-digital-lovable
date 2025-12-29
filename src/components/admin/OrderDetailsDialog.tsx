@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Trash2, StickyNote, Save } from "lucide-react";
+import { Trash2, StickyNote, Save, ShoppingBag, User, MapPin, Package } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface OrderDetailsDialogProps {
@@ -89,12 +89,22 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Detalhes do Pedido #{order.order_number}</DialogTitle>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+              <ShoppingBag className="h-5 w-5" />
+            </div>
+            <DialogTitle>Detalhes do Pedido #{order.order_number}</DialogTitle>
+          </div>
         </DialogHeader>
 
         <div className="space-y-6">
-          <div>
-            <h3 className="font-semibold mb-2">Informações do Cliente</h3>
+          <div className="p-4 rounded-lg border bg-muted/30">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+                <User className="h-4 w-4" />
+              </div>
+              <h3 className="font-semibold">Informações do Cliente</h3>
+            </div>
             <div className="space-y-1 text-sm">
               <p><span className="font-medium">Nome:</span> {order.customer_name}</p>
               <p><span className="font-medium">Telefone:</span> {order.customer_phone}</p>
@@ -104,8 +114,13 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
           </div>
 
           {order.delivery_option === "delivery" && (
-            <div>
-              <h3 className="font-semibold mb-2">Endereço de Entrega</h3>
+            <div className="p-4 rounded-lg border bg-muted/30">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="p-1.5 rounded-lg bg-green-500/10 text-green-600">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <h3 className="font-semibold">Endereço de Entrega</h3>
+              </div>
               <div className="space-y-1 text-sm">
                 <p>{order.delivery_address}</p>
                 <p>CEP: {order.delivery_zip_code}</p>
@@ -113,11 +128,16 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
             </div>
           )}
 
-          <div>
-            <h3 className="font-semibold mb-2">Itens do Pedido</h3>
+          <div className="p-4 rounded-lg border bg-muted/30">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600">
+                <Package className="h-4 w-4" />
+              </div>
+              <h3 className="font-semibold">Itens do Pedido</h3>
+            </div>
             <div className="space-y-2">
               {order.order_items.map((item: any) => (
-                <div key={item.id} className="flex justify-between text-sm">
+                <div key={item.id} className="flex justify-between text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
                   <span>{item.quantity}x {item.product_name}</span>
                   <span className="font-medium">R$ {item.total_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
@@ -155,6 +175,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
                 variant={order.status === "pending" ? "default" : "outline"}
                 size="sm"
                 onClick={() => handleUpdateStatus("pending")}
+                className="shadow-sm hover:shadow-md transition-all"
               >
                 Pendente
               </Button>
@@ -162,6 +183,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
                 variant={order.status === "converted" ? "default" : "outline"}
                 size="sm"
                 onClick={() => handleUpdateStatus("converted")}
+                className="shadow-sm hover:shadow-md transition-all"
               >
                 Convertido
               </Button>
@@ -169,6 +191,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
                 variant={order.status === "cancelled" ? "destructive" : "outline"}
                 size="sm"
                 onClick={() => handleUpdateStatus("cancelled")}
+                className="shadow-sm hover:shadow-md transition-all"
               >
                 Cancelado
               </Button>
@@ -194,7 +217,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
                 size="sm"
                 onClick={handleSaveNotes}
                 disabled={isSavingNotes}
-                className="gap-2"
+                className="gap-2 shadow-sm hover:shadow-md transition-all"
               >
                 <Save className="h-4 w-4" />
                 {isSavingNotes ? "Salvando..." : "Salvar Observação"}

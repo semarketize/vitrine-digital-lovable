@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Ticket, Settings2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +145,12 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle>{couponId ? "Editar Cupom" : "Novo Cupom"}</DialogTitle>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600">
+              <Ticket className="h-5 w-5" />
+            </div>
+            <DialogTitle>{couponId ? "Editar Cupom" : "Novo Cupom"}</DialogTitle>
+          </div>
         </DialogHeader>
         <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -227,7 +232,12 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
           )}
 
           <div className="space-y-4 pt-4 border-t">
-            <h3 className="font-semibold text-sm">Restrições de Uso</h3>
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600">
+                <Settings2 className="h-4 w-4" />
+              </div>
+              <h3 className="font-semibold text-sm">Restrições de Uso</h3>
+            </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -342,7 +352,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isLoading}>
+              <Button type="submit" disabled={isLoading} className="shadow-sm hover:shadow-md transition-all">
                 {isLoading ? "Salvando..." : "Salvar"}
               </Button>
             </div>

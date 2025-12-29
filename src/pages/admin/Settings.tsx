@@ -741,15 +741,17 @@ const Settings = () => {
           <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg sm:text-xl md:text-2xl font-bold truncate">
-            {activeTab === 'basic' && 'Dados Básicos'}
-            {activeTab === 'contact' && 'Localização e Contato'}
-            {activeTab === 'delivery' && 'Entrega'}
-            {activeTab === 'appearance' && 'Aparência'}
-            {activeTab === 'marketing' && 'Marketing'}
-            {activeTab === 'marketplace' && 'Marketplace'}
-            {activeTab === 'notifications' && 'Notificações'}
-            {activeTab === 'logs' && 'Logs de Atividade'}
+          <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight truncate">
+            <span className="text-gradient-primary">
+              {activeTab === 'basic' && 'Dados Básicos'}
+              {activeTab === 'contact' && 'Localização e Contato'}
+              {activeTab === 'delivery' && 'Entrega'}
+              {activeTab === 'appearance' && 'Aparência'}
+              {activeTab === 'marketing' && 'Marketing'}
+              {activeTab === 'marketplace' && 'Marketplace'}
+              {activeTab === 'notifications' && 'Notificações'}
+              {activeTab === 'logs' && 'Logs de Atividade'}
+            </span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground truncate">
             {activeTab === 'basic' && 'Nome, CNPJ e URL'}
@@ -804,7 +806,7 @@ const Settings = () => {
 
         <TabsContent value="basic">
           <form onSubmit={handleSaveBasic}>
-            <Card>
+            <Card className="shadow-sm hover:shadow-md transition-all duration-200">
               <CardContent className="pt-6 space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">

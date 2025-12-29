@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, Tag, Check, X, Loader2 } from "lucide-react";
+import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { validateCoupon } from "@/lib/coupons";
 import { z } from "zod";
@@ -253,13 +253,23 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Lançar Novo Pedido</DialogTitle>
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+              <ShoppingBag className="h-5 w-5" />
+            </div>
+            <DialogTitle>Lançar Novo Pedido</DialogTitle>
+          </div>
         </DialogHeader>
 
         <div className="space-y-6">
           {/* Dados do Cliente */}
-          <div className="border rounded-lg p-4 space-y-4">
-            <h3 className="font-semibold">Dados do Cliente</h3>
+          <div className="border rounded-lg p-4 space-y-4 hover:shadow-sm transition-all">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+                <User className="h-4 w-4" />
+              </div>
+              <h3 className="font-semibold">Dados do Cliente</h3>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Nome *</Label>
@@ -339,10 +349,15 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
           </div>
 
           {/* Produtos */}
-          <div className="border rounded-lg p-4 space-y-4">
+          <div className="border rounded-lg p-4 space-y-4 hover:shadow-sm transition-all">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold">Produtos</h3>
-              <Button size="sm" onClick={addItem} type="button">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600">
+                  <Package className="h-4 w-4" />
+                </div>
+                <h3 className="font-semibold">Produtos</h3>
+              </div>
+              <Button size="sm" onClick={addItem} type="button" className="shadow-sm hover:shadow-md transition-all">
                 <Plus className="w-4 h-4 mr-2" />
                 Adicionar Produto
               </Button>
@@ -398,9 +413,11 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
           </div>
 
           {/* Cupom de Desconto */}
-          <div className="border rounded-lg p-4 space-y-4">
+          <div className="border rounded-lg p-4 space-y-4 hover:shadow-sm transition-all">
             <div className="flex items-center gap-2">
-              <Tag className="w-4 h-4 text-muted-foreground" />
+              <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600">
+                <Tag className="w-4 h-4" />
+              </div>
               <h3 className="font-semibold">Cupom de Desconto</h3>
             </div>
 
@@ -455,8 +472,13 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
 
           {/* Resumo do Pedido */}
           {items.length > 0 && (
-            <div className="border rounded-lg p-4 space-y-2">
-              <h3 className="font-semibold mb-3">Resumo do Pedido</h3>
+            <div className="border rounded-lg p-4 space-y-2 bg-muted/30 hover:shadow-sm transition-all">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="p-1.5 rounded-lg bg-green-500/10 text-green-600">
+                  <Receipt className="w-4 h-4" />
+                </div>
+                <h3 className="font-semibold">Resumo do Pedido</h3>
+              </div>
               
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>

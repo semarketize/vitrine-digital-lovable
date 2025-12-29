@@ -77,10 +77,12 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
 
   if (isLoading) {
     return (
-      <Card>
+      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
+            <div className="p-2 rounded-xl bg-orange-500/10 text-orange-600">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
             Alertas de Estoque
           </CardTitle>
         </CardHeader>
@@ -102,10 +104,12 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
 
   if (allLowStock.length === 0) {
     return (
-      <Card>
+      <Card className="shadow-sm hover:shadow-md transition-all duration-200">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-green-600" />
+            <div className="p-2 rounded-xl bg-green-500/10 text-green-600">
+              <Package className="h-5 w-5" />
+            </div>
             Estoque OK
           </CardTitle>
           <CardDescription>
@@ -117,10 +121,12 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
   }
 
   return (
-    <Card>
+    <Card className="shadow-sm hover:shadow-md transition-all duration-200">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-orange-600" />
+          <div className="p-2 rounded-xl bg-orange-500/10 text-orange-600">
+            <AlertTriangle className="h-5 w-5" />
+          </div>
           Alertas de Estoque
         </CardTitle>
         <CardDescription>
@@ -131,11 +137,11 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
         {outOfStock.slice(0, 3).map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between p-2 rounded-lg border border-destructive/20 bg-destructive/5"
+            className="flex items-center justify-between p-2 rounded-lg border border-destructive/20 bg-destructive/5 hover:bg-destructive/10 transition-colors"
           >
             <div className="flex-1">
               <p className="font-medium text-sm">{item.name}</p>
-              <Badge variant="destructive" className="mt-1">
+              <Badge variant="destructive" className="mt-1 shadow-sm">
                 Esgotado
               </Badge>
             </div>
@@ -143,6 +149,7 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
               size="sm"
               variant="outline"
               onClick={() => navigate(`/admin/products?edit=${item.editId}`)}
+              className="shadow-sm hover:shadow-md transition-all"
             >
               Editar
             </Button>
@@ -152,11 +159,11 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
         {lowStock.slice(0, 3).map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between p-2 rounded-lg border border-orange-200 dark:border-orange-900 bg-orange-50 dark:bg-orange-950/20"
+            className="flex items-center justify-between p-2 rounded-lg border border-orange-200 dark:border-orange-900 bg-orange-50 dark:bg-orange-950/20 hover:bg-orange-100 dark:hover:bg-orange-950/30 transition-colors"
           >
             <div className="flex-1">
               <p className="font-medium text-sm">{item.name}</p>
-              <Badge variant="secondary" className="mt-1">
+              <Badge variant="secondary" className="mt-1 shadow-sm">
                 {item.stock_quantity} restantes
               </Badge>
             </div>
@@ -164,6 +171,7 @@ export function LowStockAlert({ storeId }: LowStockAlertProps) {
               size="sm"
               variant="outline"
               onClick={() => navigate(`/admin/products?edit=${item.editId}`)}
+              className="shadow-sm hover:shadow-md transition-all"
             >
               Editar
             </Button>
