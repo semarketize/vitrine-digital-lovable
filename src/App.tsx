@@ -38,6 +38,8 @@ const ParaEmpresas = lazy(() => import("./pages/ParaEmpresas"));
 const CustomerAuth = lazy(() => import("./pages/CustomerAuth"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Store = lazy(() => import("./pages/Store"));
 const AboutStore = lazy(() => import("./pages/AboutStore"));
 const ProductDetails = lazy(() => import("./pages/ProductDetails"));
@@ -146,6 +148,8 @@ const App = () => (
                 {/* Customer routes */}
                 <Route path="/cliente/auth" element={<Suspense fallback={<LoadingFallback />}><CustomerAuth /></Suspense>} />
                 <Route path="/reset-password" element={<Suspense fallback={<LoadingFallback />}><ResetPassword /></Suspense>} />
+                <Route path="/termos" element={<Suspense fallback={<LoadingFallback />}><TermsOfService /></Suspense>} />
+                <Route path="/privacidade" element={<Suspense fallback={<LoadingFallback />}><PrivacyPolicy /></Suspense>} />
                 <Route 
                   path="/minha-conta" 
                   element={
