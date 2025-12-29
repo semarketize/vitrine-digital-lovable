@@ -23,8 +23,18 @@ export function normalizeUrl(url: string | null | undefined): string | null {
 
 /**
  * Checks if a URL is valid and non-empty
+ * Validates that the URL has a proper format
  */
 export function isValidUrl(url: string | null | undefined): boolean {
   if (!url || url.trim() === '') return false;
-  return true;
+  const trimmed = url.trim();
+  
+  // Check if it already has a valid protocol
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || 
+      trimmed.startsWith('tel:') || trimmed.startsWith('mailto:')) {
+    return true;
+  }
+  
+  // Check if it has a basic domain pattern (word.word)
+  return /^[\w-]+(\.[\w-]+)+/.test(trimmed);
 }
