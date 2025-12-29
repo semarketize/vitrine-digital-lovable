@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Package, Star } from "lucide-react";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
+import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 
 interface ProductCardProps {
   product: any;
@@ -18,6 +19,7 @@ export const ProductCard = ({
 }: ProductCardProps) => {
   const navigate = useNavigate();
   const { slug } = useParams();
+  const { buildProductUrl } = useStoreRouteContext();
   const primaryColor = store?.primary_color || "#2563eb";
 
   // VALIDAÇÃO CRÍTICA: Verificar se produto tem dados válidos
@@ -31,7 +33,7 @@ export const ProductCard = ({
   const originalPrice = product.original_price ?? 0;
 
   const handleCardClick = () => {
-    navigate(`/store/${slug}/product/${product.id}`);
+    navigate(buildProductUrl(slug || '', product.id));
   };
 
   const discountPercent =
