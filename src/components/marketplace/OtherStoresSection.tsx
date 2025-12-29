@@ -79,9 +79,6 @@ export const OtherStoresSection = memo(function OtherStoresSection({
     <section className="space-y-4">
       {/* Section Header */}
       <SectionHeader
-        icon={StoreIcon}
-        iconBgColor="from-muted to-muted/50"
-        iconColor="text-muted-foreground"
         title="Outras Vitrines"
         subtitle={`Mais lojas em ${cityName}`}
       />

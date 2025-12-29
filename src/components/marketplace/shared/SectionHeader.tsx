@@ -1,7 +1,7 @@
 import { LucideIcon } from "lucide-react";
 
 interface SectionHeaderProps {
-  icon: LucideIcon;
+  icon?: LucideIcon;
   iconBgColor?: string;
   iconColor?: string;
   title: string;
@@ -17,9 +17,11 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <div className="flex items-center gap-3">
-      <div className={`p-2.5 sm:p-3 bg-gradient-to-br ${iconBgColor} rounded-xl shadow-sm`}>
-        <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
-      </div>
+      {Icon && (
+        <div className={`p-2.5 sm:p-3 bg-gradient-to-br ${iconBgColor} rounded-xl shadow-sm`}>
+          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${iconColor}`} />
+        </div>
+      )}
       <div>
         <h2 className="text-base sm:text-xl font-bold">{title}</h2>
         {subtitle && (
