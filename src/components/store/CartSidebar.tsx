@@ -41,6 +41,21 @@ const getSessionId = () => {
   return sessionId;
 };
 
+// Rate limiting for abandoned cart saves - prevents abuse
+const CART_RATE_LIMIT_MS = 5000; // 5 seconds between saves
+const canSaveAbandonedCart = (): boolean => {
+  const sessionId = getSessionId();
+  const rateLimitKey = `cart_rate_${sessionId}`;
+  const lastSave = localStorage.getItem(rateLimitKey);
+  
+  if (lastSave && Date.now() - parseInt(lastSave) < CART_RATE_LIMIT_MS) {
+    return false;
+  }
+  
+  localStorage.setItem(rateLimitKey, Date.now().toString());
+  return true;
+};
+
 export const CartSidebar = ({
   open,
   onOpenChange,
@@ -84,9 +99,12 @@ export const CartSidebar = ({
     return sum + (item.product.current_price + priceAdjustment) * item.quantity;
   }, 0);
 
-  // Save abandoned cart data
+  // Save abandoned cart data with rate limiting to prevent abuse
   const saveAbandonedCart = useCallback(async (checkoutStep: string) => {
     if (!storeId || items.length === 0) return;
+    
+    // Rate limiting check - skip save if too frequent
+    if (!canSaveAbandonedCart()) return;
 
     const sessionId = getSessionId();
     const cartItems = items.map(item => ({
