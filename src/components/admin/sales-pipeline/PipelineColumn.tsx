@@ -38,15 +38,15 @@ export const PipelineColumn = ({
   const totalValue = orders.reduce((sum, o) => sum + Number(o.total_amount), 0);
 
   const variantStyles = {
-    warning: "border-amber-500/30 bg-amber-500/5",
-    success: "border-green-500/30 bg-green-500/5",
-    destructive: "border-red-500/30 bg-red-500/5",
+    warning: "border-l-4 border-l-amber-500 bg-amber-500/5",
+    success: "border-l-4 border-l-green-500 bg-green-500/5",
+    destructive: "border-l-4 border-l-red-500 bg-red-500/5",
   };
 
   const headerStyles = {
-    warning: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    success: "bg-green-500/10 text-green-700 dark:text-green-400",
-    destructive: "bg-red-500/10 text-red-700 dark:text-red-400",
+    warning: "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400",
+    success: "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400",
+    destructive: "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400",
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -71,7 +71,7 @@ export const PipelineColumn = ({
   return (
     <Card
       className={cn(
-        "flex flex-col h-[500px] transition-all",
+        "flex flex-col h-[500px] transition-all duration-200 shadow-sm hover:shadow-md",
         variantStyles[variant],
         isDragOver && "ring-2 ring-primary scale-[1.02]"
       )}
@@ -80,15 +80,15 @@ export const PipelineColumn = ({
       onDrop={handleDrop}
     >
       {/* Header */}
-      <div className={cn("p-3 rounded-t-lg", headerStyles[variant])}>
+      <div className={cn("p-3 rounded-t-lg border-b", headerStyles[variant])}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="font-semibold text-sm">{title}</h3>
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-xs shadow-sm">
               {orders.length}
             </Badge>
           </div>
-          <div className="text-xs font-medium">
+          <div className="text-xs font-bold">
             {formatCurrency(totalValue)}
           </div>
         </div>

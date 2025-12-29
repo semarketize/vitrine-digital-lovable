@@ -77,17 +77,19 @@ export function SetupChecklist({
   }
 
   return (
-    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background mb-6">
+    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background mb-6 shadow-sm hover:shadow-md transition-all duration-200">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
+            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+              <Sparkles className="h-5 w-5" />
+            </div>
             <CardTitle className="text-lg">Configure sua loja</CardTitle>
           </div>
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground transition-colors"
             onClick={onDismiss}
           >
             <X className="h-4 w-4" />
@@ -113,9 +115,13 @@ export function SetupChecklist({
               onClick={!step.completed && step.action ? step.action : undefined}
             >
               {step.completed ? (
-                <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                <div className="p-1.5 rounded-lg bg-green-500/10">
+                  <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                </div>
               ) : (
-                <Circle className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                <div className="p-1.5 rounded-lg bg-muted">
+                  <Circle className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                </div>
               )}
               <div className="flex-1 min-w-0">
                 <p className={`text-sm font-medium ${step.completed ? "text-muted-foreground line-through" : ""}`}>
@@ -131,7 +137,7 @@ export function SetupChecklist({
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="text-primary hover:text-primary/80 gap-1"
+                  className="text-primary hover:text-primary/80 gap-1 shadow-sm hover:shadow-md transition-all"
                   onClick={(e) => {
                     e.stopPropagation();
                     step.action?.();
@@ -148,8 +154,10 @@ export function SetupChecklist({
           ))}
           
           {/* Share store link - always available */}
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-background hover:bg-muted/30 cursor-pointer mt-2 border border-dashed border-muted-foreground/30">
-            <Share2 className="h-5 w-5 text-primary flex-shrink-0" />
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-background hover:bg-muted/30 cursor-pointer mt-2 border border-dashed border-muted-foreground/30 transition-colors">
+            <div className="p-1.5 rounded-lg bg-primary/10">
+              <Share2 className="h-5 w-5 text-primary flex-shrink-0" />
+            </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">Compartilhar sua loja</p>
               <p className="text-xs text-muted-foreground">

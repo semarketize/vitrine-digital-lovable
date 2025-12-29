@@ -194,7 +194,7 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
         return (
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-primary mb-4">
-              <div className="p-2 rounded-full bg-primary/10">
+              <div className="p-2.5 rounded-xl bg-primary/10">
                 <MapPin className="h-5 w-5" />
               </div>
               <div>
@@ -220,6 +220,7 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
                     variant="outline" 
                     onClick={fetchCep}
                     disabled={isFetchingCep || location.cep.length < 8}
+                    className="shadow-sm hover:shadow-md transition-all"
                   >
                     {isFetchingCep ? <Loader2 className="h-4 w-4 animate-spin" /> : "Buscar"}
                   </Button>
@@ -227,9 +228,11 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
               </div>
               
               {location.city && (
-                <div className="p-3 rounded-lg bg-muted/50 flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-600" />
-                  <span className="text-sm">
+                <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 flex items-center gap-2">
+                  <div className="p-1 rounded-full bg-green-500/10">
+                    <Check className="h-4 w-4 text-green-600" />
+                  </div>
+                  <span className="text-sm font-medium text-green-700 dark:text-green-400">
                     {location.city}, {location.state}
                   </span>
                 </div>
@@ -242,7 +245,7 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
         return (
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-primary mb-4">
-              <div className="p-2 rounded-full bg-primary/10">
+              <div className="p-2.5 rounded-xl bg-primary/10">
                 <Truck className="h-5 w-5" />
               </div>
               <div>
@@ -300,7 +303,7 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
         return (
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-primary mb-4">
-              <div className="p-2 rounded-full bg-primary/10">
+              <div className="p-2.5 rounded-xl bg-primary/10">
                 <Package className="h-5 w-5" />
               </div>
               <div>
@@ -345,7 +348,7 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
         return (
           <div className="space-y-4 text-center">
             <div className="flex justify-center mb-4">
-              <div className="p-4 rounded-full bg-green-100">
+              <div className="p-4 rounded-xl bg-green-100 dark:bg-green-950/50">
                 <Sparkles className="h-8 w-8 text-green-600" />
               </div>
             </div>
@@ -357,18 +360,19 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
               </p>
             </div>
             
-            <div className="p-4 rounded-lg bg-muted/50">
+            <div className="p-4 rounded-lg bg-muted/50 border">
               <p className="text-sm font-mono break-all mb-3">
                 {window.location.origin}/store/{storeSlug}
               </p>
               <div className="flex gap-2 justify-center">
-                <Button variant="outline" size="sm" onClick={copyStoreLink}>
+                <Button variant="outline" size="sm" onClick={copyStoreLink} className="shadow-sm hover:shadow-md transition-all">
                   Copiar Link
                 </Button>
                 <Button 
                   variant="outline" 
                   size="sm"
                   onClick={() => window.open(`/store/${storeSlug}`, "_blank")}
+                  className="shadow-sm hover:shadow-md transition-all"
                 >
                   <ExternalLink className="h-4 w-4 mr-1" />
                   Visualizar
@@ -415,7 +419,7 @@ export function QuickSetupWizard({ open, onComplete, storeId, storeSlug }: Quick
                 Pular
               </Button>
             )}
-            <Button onClick={handleNext} disabled={isLoading}>
+            <Button onClick={handleNext} disabled={isLoading} className="shadow-sm hover:shadow-md transition-all">
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-1" />
               ) : null}
