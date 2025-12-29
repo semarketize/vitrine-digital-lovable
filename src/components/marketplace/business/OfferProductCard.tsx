@@ -42,15 +42,15 @@ export function OfferProductCard({ product, onClick }: OfferProductCardProps) {
           </Badge>
         )}
       </div>
-      <div className="p-2 space-y-0.5">
-        <p className="text-xs font-medium line-clamp-1 leading-tight">{product.name}</p>
+      <div className="p-3 space-y-1">
+        <p className="text-sm font-medium line-clamp-2 leading-tight">{product.name}</p>
         <div>
           {product.original_price && (
-            <p className="text-[10px] text-muted-foreground line-through">
+            <p className="text-xs text-muted-foreground line-through">
               {formatCurrency(product.original_price)}
             </p>
           )}
-          <p className="text-sm font-bold text-green-600 dark:text-green-500">
+          <p className="text-base font-bold text-green-600 dark:text-green-500">
             {formatCurrency(product.current_price)}
           </p>
         </div>
