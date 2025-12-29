@@ -1,5 +1,6 @@
-import { useEffect, useState, useMemo, lazy, Suspense } from "react";
+import { useMemo, lazy, Suspense, useCallback } from "react";
 import { useParams, Navigate, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
@@ -12,6 +13,7 @@ import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSe
 import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { useEffect, useState } from "react";
 
 // Lazy load sections less critical for initial render
 const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
@@ -45,56 +47,59 @@ function MarketplaceCityContent() {
   const { city: citySlug } = useParams<{ city: string }>();
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
-  const [city, setCity] = useState<City | null>(null);
-  const [stores, setStores] = useState<Store[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
   const [selectedSegment, setSelectedSegment] = useState("all");
 
+  // Fetch city data with React Query
+  const { 
+    data: city, 
+    isLoading: isCityLoading, 
+    isError: isCityError 
+  } = useQuery({
+    queryKey: ["marketplace-city", citySlug],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_cities")
+        .select("*")
+        .eq("slug", citySlug)
+        .eq("is_active", true)
+        .gt("stores_count", 0)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as City | null;
+    },
+    enabled: !!citySlug,
+    staleTime: 1000 * 60 * 10, // 10 minutes cache
+  });
+
+  // Fetch stores only when we have city data
+  const { data: stores = [], isLoading: isStoresLoading } = useQuery({
+    queryKey: ["marketplace-city-stores", city?.name],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores_public")
+        .select(`
+          id, slug, name, description, logo_url, business_segment, city, created_at,
+          store_rating_average, store_rating_count,
+          marketplace_store_profiles!inner(is_published)
+        `)
+        .eq("city", city!.name)
+        .eq("marketplace_store_profiles.is_published", true)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as Store[];
+    },
+    enabled: !!city?.name,
+    staleTime: 1000 * 60 * 5, // 5 minutes cache
+  });
+
+  // Update context when city loads
   useEffect(() => {
-    if (citySlug) {
-      loadCityAndStores(citySlug);
+    if (city) {
+      updateSelectedCity(city.name, city.slug);
     }
-  }, [citySlug]);
-
-  async function loadCityAndStores(slug: string) {
-    setIsLoading(true);
-    
-    const { data: cityData, error: cityError } = await supabase
-      .from("marketplace_cities")
-      .select("*")
-      .eq("slug", slug)
-      .eq("is_active", true)
-      .gt("stores_count", 0)
-      .maybeSingle();
-
-    if (cityError || !cityData) {
-      setNotFound(true);
-      setIsLoading(false);
-      return;
-    }
-
-    setCity(cityData);
-    updateSelectedCity(cityData.name, cityData.slug);
-
-    // Fetch only stores with published marketplace profiles
-    const { data: storesData, error: storesError } = await supabase
-      .from("stores_public")
-      .select(`
-        id, slug, name, description, logo_url, business_segment, city, created_at,
-        store_rating_average, store_rating_count,
-        marketplace_store_profiles!inner(is_published)
-      `)
-      .eq("city", cityData.name)
-      .eq("marketplace_store_profiles.is_published", true)
-      .order("created_at", { ascending: false });
-
-    if (!storesError) {
-      setStores(storesData || []);
-    }
-
-    setIsLoading(false);
-  }
+  }, [city, updateSelectedCity]);
 
   // Get segment counts for the carousel
   const segmentCounts = useMemo(() => {
@@ -108,13 +113,15 @@ function MarketplaceCityContent() {
   }, [stores]);
 
   // Navigate to category page
-  const handleNavigateToCategory = (categorySlug: string) => {
+  const handleNavigateToCategory = useCallback((categorySlug: string) => {
     navigate(`/${citySlug}/categoria/${categorySlug}`);
-  };
+  }, [citySlug, navigate]);
 
-  if (notFound) {
+  if (isCityError || (city === null && !isCityLoading)) {
     return <Navigate to="/" replace />;
   }
+
+  const isLoading = isCityLoading || isStoresLoading;
 
   if (isLoading) {
     return (
