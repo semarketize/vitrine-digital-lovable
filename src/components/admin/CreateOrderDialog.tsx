@@ -9,6 +9,16 @@ import { toast } from "sonner";
 import { Plus, Trash2, Tag, Check, X, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { validateCoupon } from "@/lib/coupons";
+import { z } from "zod";
+
+// Schema de validação Zod
+const orderSchema = z.object({
+  name: z.string().trim().min(2, "Nome deve ter no mínimo 2 caracteres").max(100, "Nome deve ter no máximo 100 caracteres"),
+  phone: z.string().trim().min(10, "Telefone deve ter no mínimo 10 dígitos").max(20, "Telefone inválido").regex(/^[\d\s()+-]+$/, "Telefone contém caracteres inválidos"),
+  document: z.string().max(20, "Documento muito longo").optional().or(z.literal("")),
+  address: z.string().max(500, "Endereço muito longo").optional().or(z.literal("")),
+  zip_code: z.string().max(10, "CEP inválido").optional().or(z.literal("")),
+});
 import { formatCurrency } from "@/lib/utils";
 
 interface CreateOrderDialogProps {
@@ -126,9 +136,18 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
 
   const handleSubmit = async () => {
     try {
-      // Validar campos obrigatórios
-      if (!customerData.name || !customerData.phone) {
-        toast.error("Preencha nome e telefone do cliente");
+      // Validar campos com Zod
+      const validation = orderSchema.safeParse({
+        name: customerData.name || "",
+        phone: customerData.phone || "",
+        document: customerData.document || "",
+        address: customerData.address || "",
+        zip_code: customerData.zip_code || "",
+      });
+
+      if (!validation.success) {
+        const firstError = validation.error.issues[0];
+        toast.error(firstError.message);
         return;
       }
 
