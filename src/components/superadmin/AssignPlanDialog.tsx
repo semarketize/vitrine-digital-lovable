@@ -23,26 +23,31 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { Store, Package, Ticket, FolderOpen, ImageIcon } from "lucide-react";
 
-interface Store {
+interface UserStore {
   id: string;
   name: string;
-  slug: string;
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  stores: UserStore[];
 }
 
 interface AssignPlanDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  store: Store | null;
-  currentPlanId?: string;
+  user: User | null;
   onSuccess: () => void;
 }
 
 export function AssignPlanDialog({
   open,
   onOpenChange,
-  store,
-  currentPlanId,
+  user,
   onSuccess,
 }: AssignPlanDialogProps) {
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
@@ -73,17 +78,40 @@ export function AssignPlanDialog({
   });
 
   const { data: currentSubscription } = useQuery({
-    queryKey: ["store-subscription", store?.id],
-    enabled: !!store?.id,
+    queryKey: ["user-subscription-admin", user?.id],
+    enabled: !!user?.id,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("store_subscriptions")
+        .from("user_subscriptions")
         .select("*, plan:subscription_plans(*)")
-        .eq("store_id", store!.id)
+        .eq("user_id", user!.id)
         .single();
 
       if (error && error.code !== "PGRST116") throw error;
       return data;
+    },
+  });
+
+  // Fetch resource counts across all user's stores
+  const { data: resourceCounts } = useQuery({
+    queryKey: ["user-resource-counts-admin", user?.id, user?.stores],
+    enabled: !!user?.id && !!user?.stores && user.stores.length > 0,
+    queryFn: async () => {
+      const storeIds = user!.stores.map(s => s.id);
+
+      const [productsRes, couponsRes, categoriesRes, bannersRes] = await Promise.all([
+        supabase.from("products").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+        supabase.from("discount_coupons").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+        supabase.from("product_categories").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+        supabase.from("store_banners").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+      ]);
+
+      return {
+        products: productsRes.count || 0,
+        coupons: couponsRes.count || 0,
+        categories: categoriesRes.count || 0,
+        banners: bannersRes.count || 0,
+      };
     },
   });
 
@@ -122,13 +150,13 @@ export function AssignPlanDialog({
   }, [currentSubscription, open]);
 
   const handleSubmit = async () => {
-    if (!store || !selectedPlanId) return;
+    if (!user || !selectedPlanId) return;
 
     setIsSubmitting(true);
 
     try {
       const { data: userData } = await supabase.auth.getUser();
-      const userId = userData.user?.id;
+      const adminUserId = userData.user?.id;
 
       // Prepare custom limits if enabled
       const customLimitsData = useCustomLimits
@@ -144,12 +172,12 @@ export function AssignPlanDialog({
       if (currentSubscription) {
         // Update existing subscription
         const { error: updateError } = await supabase
-          .from("store_subscriptions")
+          .from("user_subscriptions")
           .update({
             plan_id: selectedPlanId,
             expires_at: expiresAt || null,
             custom_limits: customLimitsData,
-            assigned_by: userId,
+            assigned_by: adminUserId,
           })
           .eq("id", currentSubscription.id);
 
@@ -158,10 +186,11 @@ export function AssignPlanDialog({
         // Log history if plan changed
         if (currentSubscription.plan_id !== selectedPlanId) {
           await supabase.from("subscription_history").insert({
-            store_id: store.id,
+            store_id: user.stores[0]?.id || user.id, // Legacy compatibility
+            user_id: user.id,
             old_plan_id: currentSubscription.plan_id,
             new_plan_id: selectedPlanId,
-            changed_by: userId,
+            changed_by: adminUserId,
             reason: reason || null,
           });
         }
@@ -170,24 +199,25 @@ export function AssignPlanDialog({
       } else {
         // Create new subscription
         const { error: insertError } = await supabase
-          .from("store_subscriptions")
+          .from("user_subscriptions")
           .insert({
-            store_id: store.id,
+            user_id: user.id,
             plan_id: selectedPlanId,
             status: "active",
             expires_at: expiresAt || null,
             custom_limits: customLimitsData,
-            assigned_by: userId,
+            assigned_by: adminUserId,
           });
 
         if (insertError) throw insertError;
 
         // Log history
         await supabase.from("subscription_history").insert({
-          store_id: store.id,
+          store_id: user.stores[0]?.id || user.id, // Legacy compatibility
+          user_id: user.id,
           old_plan_id: null,
           new_plan_id: selectedPlanId,
-          changed_by: userId,
+          changed_by: adminUserId,
           reason: reason || "Atribuição inicial",
         });
 
@@ -207,15 +237,57 @@ export function AssignPlanDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Gerenciar Plano da Loja</DialogTitle>
+          <DialogTitle>Gerenciar Plano do Usuário</DialogTitle>
           <DialogDescription>
-            {store?.name} ({store?.slug})
+            {user?.name} ({user?.email})
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* User's Stores */}
+          {user?.stores && user.stores.length > 0 && (
+            <div className="p-3 rounded-lg bg-muted/50">
+              <p className="text-sm text-muted-foreground mb-2 flex items-center gap-2">
+                <Store className="h-4 w-4" />
+                Lojas do usuário ({user.stores.length})
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {user.stores.map((store) => (
+                  <Badge key={store.id} variant="secondary" className="text-xs">
+                    {store.name}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Resource Usage */}
+          {resourceCounts && (
+            <div className="p-3 rounded-lg border">
+              <p className="text-sm font-medium mb-2">Uso atual de recursos (todas as lojas)</p>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="flex items-center gap-1">
+                  <Package className="h-3 w-3 text-blue-500" />
+                  <span>Produtos: {resourceCounts.products}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Ticket className="h-3 w-3 text-green-500" />
+                  <span>Cupons: {resourceCounts.coupons}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <FolderOpen className="h-3 w-3 text-amber-500" />
+                  <span>Categorias: {resourceCounts.categories}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <ImageIcon className="h-3 w-3 text-pink-500" />
+                  <span>Banners: {resourceCounts.banners}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {currentSubscription && (
             <div className="p-3 rounded-lg bg-muted">
               <p className="text-sm text-muted-foreground">Plano Atual</p>

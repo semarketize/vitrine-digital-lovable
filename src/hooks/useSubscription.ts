@@ -49,36 +49,58 @@ interface ResourceCounts {
   banners: number;
 }
 
-export function useSubscription(storeId?: string) {
-  // Fetch subscription with plan details
-  const { data: subscriptionData, isLoading: isLoadingSubscription } = useQuery({
-    queryKey: ["store-subscription", storeId],
-    enabled: !!storeId,
+interface UserStore {
+  id: string;
+  name: string;
+}
+
+export function useSubscription(userId?: string) {
+  // Fetch user's stores
+  const { data: userStores } = useQuery({
+    queryKey: ["user-stores", userId],
+    enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("store_subscriptions")
+        .from("stores")
+        .select("id, name")
+        .eq("user_id", userId!);
+
+      if (error) throw error;
+      return data as UserStore[];
+    },
+  });
+
+  // Fetch subscription with plan details from user_subscriptions
+  const { data: subscriptionData, isLoading: isLoadingSubscription } = useQuery({
+    queryKey: ["user-subscription", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_subscriptions")
         .select(`
           *,
           plan:subscription_plans(*)
         `)
-        .eq("store_id", storeId!)
+        .eq("user_id", userId!)
         .single();
 
-      if (error) throw error;
+      if (error && error.code !== "PGRST116") throw error;
       return data;
     },
   });
 
-  // Fetch resource counts
+  // Fetch resource counts across ALL user's stores
   const { data: resourceCounts, isLoading: isLoadingCounts } = useQuery({
-    queryKey: ["store-resource-counts", storeId],
-    enabled: !!storeId,
+    queryKey: ["user-resource-counts", userId, userStores?.map(s => s.id)],
+    enabled: !!userId && !!userStores && userStores.length > 0,
     queryFn: async () => {
+      const storeIds = userStores!.map(s => s.id);
+
       const [productsRes, couponsRes, categoriesRes, bannersRes] = await Promise.all([
-        supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId!),
-        supabase.from("discount_coupons").select("id", { count: "exact", head: true }).eq("store_id", storeId!),
-        supabase.from("product_categories").select("id", { count: "exact", head: true }).eq("store_id", storeId!),
-        supabase.from("store_banners").select("id", { count: "exact", head: true }).eq("store_id", storeId!),
+        supabase.from("products").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+        supabase.from("discount_coupons").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+        supabase.from("product_categories").select("id", { count: "exact", head: true }).in("store_id", storeIds),
+        supabase.from("store_banners").select("id", { count: "exact", head: true }).in("store_id", storeIds),
       ]);
 
       return {
@@ -172,6 +194,7 @@ export function useSubscription(storeId?: string) {
     plan,
     subscription,
     resourceCounts,
+    userStores: userStores || [],
     isLoading: isLoadingSubscription || isLoadingCounts,
 
     // Resource checks

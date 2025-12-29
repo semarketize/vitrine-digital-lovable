@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Search, 
   Store, 
@@ -21,8 +20,9 @@ import {
   Users as UsersIcon,
   UserX,
   UserCheck,
-  Clock,
-  AlertTriangle
+  AlertTriangle,
+  CreditCard,
+  Star
 } from "lucide-react";
 import { toast } from "sonner";
 import { 
@@ -45,6 +45,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
+import { AssignPlanDialog } from "@/components/superadmin/AssignPlanDialog";
+
+interface UserStore {
+  id: string;
+  name: string;
+}
 
 interface UserWithDetails {
   id: string;
@@ -57,10 +63,16 @@ interface UserWithDetails {
   is_store_owner: boolean;
   store_name?: string;
   store_id?: string;
+  stores: UserStore[];
   is_admin: boolean;
   is_suspended?: boolean;
   suspended_at?: string | null;
   suspended_reason?: string | null;
+  // Plan info
+  plan_name?: string;
+  plan_slug?: string;
+  subscription_status?: string;
+  has_custom_limits?: boolean;
 }
 
 const SuperAdminUsers = () => {
@@ -72,10 +84,11 @@ const SuperAdminUsers = () => {
   const [userToSuspend, setUserToSuspend] = useState<UserWithDetails | null>(null);
   const [userToReactivate, setUserToReactivate] = useState<UserWithDetails | null>(null);
   const [suspendReason, setSuspendReason] = useState("");
-  const [inactivityFilter, setInactivityFilter] = useState<string>("all");
+  const [planDialogOpen, setPlanDialogOpen] = useState(false);
+  const [userForPlan, setUserForPlan] = useState<UserWithDetails | null>(null);
   const queryClient = useQueryClient();
 
-  // Fetch all users with their roles
+  // Fetch all users with their roles and subscriptions
   const { data: users, isLoading } = useQuery({
     queryKey: ["superadmin-users"],
     queryFn: async () => {
@@ -86,7 +99,7 @@ const SuperAdminUsers = () => {
       
       if (customersError) throw customersError;
 
-      // Get all store owners
+      // Get all stores
       const { data: stores, error: storesError } = await supabase
         .from("stores")
         .select("id, name, user_id, created_at");
@@ -101,9 +114,26 @@ const SuperAdminUsers = () => {
       
       if (adminsError) throw adminsError;
 
+      // Get all user subscriptions
+      const { data: subscriptions, error: subscriptionsError } = await supabase
+        .from("user_subscriptions")
+        .select("user_id, status, custom_limits, plan:subscription_plans(name, slug)");
+      
+      if (subscriptionsError) throw subscriptionsError;
+
       const adminIds = new Set(admins?.map(a => a.user_id) || []);
-      const storeOwnerMap = new Map(stores?.map(s => [s.user_id, s]) || []);
       const customerMap = new Map(customers?.map(c => [c.id, c]) || []);
+      
+      // Group stores by user_id
+      const storesByUser = new Map<string, UserStore[]>();
+      stores?.forEach(store => {
+        const existing = storesByUser.get(store.user_id) || [];
+        existing.push({ id: store.id, name: store.name });
+        storesByUser.set(store.user_id, existing);
+      });
+
+      // Map subscriptions by user_id
+      const subscriptionMap = new Map(subscriptions?.map(s => [s.user_id, s]) || []);
 
       // Combine all unique user IDs
       const allUserIds = new Set([
@@ -114,24 +144,30 @@ const SuperAdminUsers = () => {
 
       const usersWithDetails: UserWithDetails[] = Array.from(allUserIds).map(userId => {
         const customer = customerMap.get(userId);
-        const store = storeOwnerMap.get(userId);
+        const userStores = storesByUser.get(userId) || [];
         const isAdmin = adminIds.has(userId);
+        const subscription = subscriptionMap.get(userId);
 
         return {
           id: userId,
           email: customer?.email || "Verificar no perfil",
-          created_at: customer?.created_at || store?.created_at || new Date().toISOString(),
+          created_at: customer?.created_at || userStores[0]?.id ? stores?.find(s => s.user_id === userId)?.created_at : new Date().toISOString(),
           last_sign_in_at: null,
           is_customer: !!customer,
           customer_name: customer?.name,
           customer_phone: customer?.phone,
-          is_store_owner: !!store,
-          store_name: store?.name,
-          store_id: store?.id,
+          is_store_owner: userStores.length > 0,
+          store_name: userStores[0]?.name,
+          store_id: userStores[0]?.id,
+          stores: userStores,
           is_admin: isAdmin,
           is_suspended: customer?.is_suspended || false,
           suspended_at: customer?.suspended_at,
           suspended_reason: customer?.suspended_reason,
+          plan_name: (subscription?.plan as any)?.name,
+          plan_slug: (subscription?.plan as any)?.slug,
+          subscription_status: subscription?.status,
+          has_custom_limits: !!subscription?.custom_limits,
         };
       });
 
@@ -244,7 +280,7 @@ const SuperAdminUsers = () => {
     }
   });
 
-  // Filter users based on search, tab, and inactivity
+  // Filter users based on search and tab
   const filterUsers = (users: UserWithDetails[], type: "all" | "customers" | "store_owners" | "admins" | "suspended") => {
     let filtered = users;
 
@@ -287,6 +323,11 @@ const SuperAdminUsers = () => {
     setReactivateDialogOpen(true);
   };
 
+  const openPlanDialog = (user: UserWithDetails) => {
+    setUserForPlan(user);
+    setPlanDialogOpen(true);
+  };
+
   const handleSuspendUser = () => {
     if (!userToSuspend || !suspendReason.trim()) {
       toast.error("Informe o motivo da suspensão");
@@ -317,12 +358,38 @@ const SuperAdminUsers = () => {
     );
   };
 
+  const getPlanBadge = (user: UserWithDetails) => {
+    if (!user.plan_name) {
+      return <span className="text-xs text-muted-foreground">Sem plano</span>;
+    }
+
+    const statusColor = user.subscription_status === 'active' 
+      ? 'bg-green-100 text-green-700 border-green-200'
+      : user.subscription_status === 'trial'
+      ? 'bg-blue-100 text-blue-700 border-blue-200'
+      : 'bg-red-100 text-red-700 border-red-200';
+
+    return (
+      <div className="flex items-center gap-1">
+        <Badge variant="outline" className={statusColor}>
+          {user.plan_name}
+        </Badge>
+        {user.has_custom_limits && (
+          <span title="Limites customizados">
+            <Star className="w-3 h-3 text-amber-500" />
+          </span>
+        )}
+      </div>
+    );
+  };
+
   const UserTable = ({ users, showSuspendAction = true }: { users: UserWithDetails[]; showSuspendAction?: boolean }) => (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Usuário</TableHead>
           <TableHead>Tipo</TableHead>
+          <TableHead>Plano</TableHead>
           <TableHead>Cadastro</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right">Ações</TableHead>
@@ -331,7 +398,7 @@ const SuperAdminUsers = () => {
       <TableBody>
         {users.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+            <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
               Nenhum usuário encontrado
             </TableCell>
           </TableRow>
@@ -375,6 +442,9 @@ const SuperAdminUsers = () => {
                   )}
                 </div>
               </TableCell>
+              <TableCell>
+                {getPlanBadge(user)}
+              </TableCell>
               <TableCell className="text-sm">
                 {new Date(user.created_at).toLocaleDateString("pt-BR")}
               </TableCell>
@@ -387,9 +457,20 @@ const SuperAdminUsers = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => showUserDetails(user)}
+                    title="Ver detalhes"
                   >
                     <Eye className="w-4 h-4" />
                   </Button>
+                  {user.is_store_owner && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openPlanDialog(user)}
+                      title="Gerenciar plano"
+                    >
+                      <CreditCard className="w-4 h-4" />
+                    </Button>
+                  )}
                   {showSuspendAction && user.is_customer && !user.is_admin && (
                     <>
                       {user.is_suspended ? (
@@ -635,6 +716,16 @@ const SuperAdminUsers = () => {
                 </div>
               )}
 
+              {/* Plan info */}
+              {selectedUser.plan_name && (
+                <div>
+                  <div className="text-sm font-medium text-muted-foreground">Plano</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    {getPlanBadge(selectedUser)}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <div className="text-sm font-medium text-muted-foreground">ID</div>
                 <div className="text-xs font-mono bg-muted px-2 py-1 rounded">
@@ -653,10 +744,16 @@ const SuperAdminUsers = () => {
                   </div>
                 </>
               )}
-              {selectedUser.store_name && (
+              {selectedUser.stores && selectedUser.stores.length > 0 && (
                 <div>
-                  <div className="text-sm font-medium text-muted-foreground">Loja</div>
-                  <div className="text-sm">{selectedUser.store_name}</div>
+                  <div className="text-sm font-medium text-muted-foreground">Lojas ({selectedUser.stores.length})</div>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {selectedUser.stores.map((store) => (
+                      <Badge key={store.id} variant="secondary" className="text-xs">
+                        {store.name}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               )}
               <div>
@@ -763,6 +860,21 @@ const SuperAdminUsers = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Assign Plan Dialog */}
+      <AssignPlanDialog
+        open={planDialogOpen}
+        onOpenChange={setPlanDialogOpen}
+        user={userForPlan ? {
+          id: userForPlan.id,
+          name: userForPlan.customer_name || userForPlan.store_name || userForPlan.email.split("@")[0],
+          email: userForPlan.email,
+          stores: userForPlan.stores,
+        } : null}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+        }}
+      />
     </div>
   );
 };
