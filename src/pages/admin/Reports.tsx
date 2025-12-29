@@ -302,8 +302,10 @@ export default function Reports() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Relatórios</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Relatórios</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Análise completa de vendas, lucros e performance
           </p>
         </div>
@@ -318,7 +320,7 @@ export default function Reports() {
               <SelectItem value="90">Últimos 90 dias</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={exportToPDF}>
+          <Button variant="outline" onClick={exportToPDF} className="shadow-sm hover:shadow-md transition-all">
             <FileText className="w-4 h-4 mr-2" />
             PDF
           </Button>
@@ -344,15 +346,19 @@ export default function Reports() {
         <TabsContent value="overview" className="space-y-6 mt-6">
           {/* Main Metrics Cards */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
               <CardHeader className="pb-2">
-                <CardTitle className="text-xs font-medium flex items-center gap-2 text-muted-foreground">
-                  <DollarSign className="w-4 h-4" />
+                <div className="flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                    <DollarSign className="w-5 h-5" />
+                  </div>
+                </div>
+                <CardTitle className="text-xs font-medium text-muted-foreground mt-2">
                   FATURAMENTO
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold tracking-tight">
                   R$ {currentMetrics?.revenue.toFixed(2) || "0.00"}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
@@ -364,15 +370,19 @@ export default function Reports() {
               </CardContent>
             </Card>
 
-            <Card className="border-green-500/50 bg-green-50 dark:bg-green-950/30">
+            <Card className="group border-green-500/50 bg-green-50 dark:bg-green-950/30 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
               <CardHeader className="pb-2">
-                <CardTitle className="text-xs font-medium flex items-center gap-2 text-muted-foreground">
-                  <TrendingUp className="w-4 h-4" />
+                <div className="flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-green-500/20 text-green-600 group-hover:bg-green-500 group-hover:text-white transition-colors">
+                    <TrendingUp className="w-5 h-5" />
+                  </div>
+                </div>
+                <CardTitle className="text-xs font-medium text-muted-foreground mt-2">
                   LUCRO LÍQUIDO
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">
+                <div className="text-2xl font-bold tracking-tight text-green-600">
                   R$ {currentMetrics?.profit.toFixed(2) || "0.00"}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -381,15 +391,19 @@ export default function Reports() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
               <CardHeader className="pb-2">
-                <CardTitle className="text-xs font-medium flex items-center gap-2 text-muted-foreground">
-                  <ShoppingCart className="w-4 h-4" />
+                <div className="flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                    <ShoppingCart className="w-5 h-5" />
+                  </div>
+                </div>
+                <CardTitle className="text-xs font-medium text-muted-foreground mt-2">
                   TICKET MÉDIO
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold tracking-tight">
                   R$ {currentMetrics?.averageTicket.toFixed(2) || "0.00"}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
@@ -399,15 +413,19 @@ export default function Reports() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
               <CardHeader className="pb-2">
-                <CardTitle className="text-xs font-medium flex items-center gap-2 text-muted-foreground">
-                  <Users className="w-4 h-4" />
+                <div className="flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                    <Users className="w-5 h-5" />
+                  </div>
+                </div>
+                <CardTitle className="text-xs font-medium text-muted-foreground mt-2">
                   CLIENTES
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold tracking-tight">
                   {currentMetrics?.uniqueCustomers || 0}
                 </div>
                 <div className="flex items-center gap-2 mt-1">

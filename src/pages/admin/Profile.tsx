@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { LogOut } from "lucide-react";
+import { LogOut, User, Phone, MapPin, Building2, Globe, FileText, Mail, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const Profile = () => {
@@ -75,34 +75,61 @@ const Profile = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Perfil</h1>
-          <p className="text-muted-foreground">Gerencie suas informações pessoais</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Perfil</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">Gerencie suas informações pessoais</p>
         </div>
-        <Button variant="outline" onClick={handleLogout}>
+        <Button variant="outline" onClick={handleLogout} className="shadow-sm hover:shadow-md transition-all">
           <LogOut className="mr-2 h-4 w-4" />
           Sair
         </Button>
       </div>
 
-      <Card className="p-6">
-        <div className="space-y-4 mb-6">
-          <div>
-            <Label className="text-muted-foreground">Email</Label>
-            <p className="font-medium">{user?.email}</p>
+      <Card className="shadow-sm hover:shadow-md transition-all duration-200">
+        <CardHeader className="border-b">
+          <div className="flex items-center gap-4">
+            <div className="p-4 rounded-full bg-primary/10 text-primary">
+              <User className="w-6 h-6" />
+            </div>
+            <div>
+              <CardTitle>Suas Informações</CardTitle>
+              <CardDescription>{user?.email}</CardDescription>
+            </div>
           </div>
-          <div>
-            <Label className="text-muted-foreground">Membro desde</Label>
-            <p className="font-medium">
-              {user?.created_at && format(new Date(user.created_at), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
-            </p>
+        </CardHeader>
+        <CardContent className="pt-6">
+        <div className="grid gap-4 sm:grid-cols-2 mb-6 p-4 bg-muted/50 rounded-lg">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Mail className="w-4 h-4 text-primary" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Email</p>
+              <p className="font-medium text-sm">{user?.email}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Calendar className="w-4 h-4 text-primary" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Membro desde</p>
+              <p className="font-medium text-sm">
+                {user?.created_at && format(new Date(user.created_at), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+              </p>
+            </div>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="phone">Telefone</Label>
+            <Label htmlFor="phone" className="flex items-center gap-2">
+              <Phone className="w-4 h-4 text-muted-foreground" />
+              Telefone
+            </Label>
             <Input
               id="phone"
               name="phone"
@@ -113,7 +140,10 @@ const Profile = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="address">Endereço</Label>
+            <Label htmlFor="address" className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-muted-foreground" />
+              Endereço
+            </Label>
             <Input
               id="address"
               name="address"
@@ -123,7 +153,10 @@ const Profile = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="bio">Biografia</Label>
+            <Label htmlFor="bio" className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-muted-foreground" />
+              Biografia
+            </Label>
             <Textarea
               id="bio"
               name="bio"
@@ -134,7 +167,10 @@ const Profile = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="company">Empresa</Label>
+            <Label htmlFor="company" className="flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-muted-foreground" />
+              Empresa
+            </Label>
             <Input
               id="company"
               name="company"
@@ -144,7 +180,10 @@ const Profile = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="website">Website</Label>
+            <Label htmlFor="website" className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-muted-foreground" />
+              Website
+            </Label>
             <Input
               id="website"
               name="website"
@@ -154,10 +193,11 @@ const Profile = () => {
             />
           </div>
 
-          <Button type="submit" disabled={isLoading}>
+          <Button type="submit" disabled={isLoading} className="shadow-sm hover:shadow-md transition-all">
             {isLoading ? "Salvando..." : "Salvar Alterações"}
           </Button>
         </form>
+        </CardContent>
       </Card>
     </div>
   );

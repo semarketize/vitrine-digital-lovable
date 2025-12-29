@@ -64,17 +64,17 @@ export const ProductCard = ({ product, onEdit, onDuplicate, onRefetch }: Product
   };
 
   return (
-    <Card className="overflow-hidden">
-      <div className="aspect-square relative bg-muted">
+    <Card className="overflow-hidden group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
+      <div className="aspect-square relative bg-muted overflow-hidden">
         {mainImage ? (
-          <img src={mainImage} alt={product.name} className="w-full h-full object-cover" />
+          <img src={mainImage} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground">
             Sem imagem
           </div>
         )}
         {product.is_featured && (
-          <Badge className="absolute top-2 left-2">Destaque</Badge>
+          <Badge className="absolute top-2 left-2 shadow-sm">Destaque</Badge>
         )}
       </div>
       <div className="p-4 space-y-3">

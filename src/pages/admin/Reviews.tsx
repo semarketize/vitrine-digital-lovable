@@ -211,12 +211,14 @@ const Reviews = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Avaliações</h1>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Avaliações</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Gerencie as avaliações dos seus produtos
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()}>
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="shadow-sm hover:shadow-md transition-all">
           <RefreshCw className="w-4 h-4 mr-2" />
           Atualizar
         </Button>
@@ -224,56 +226,56 @@ const Reviews = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card>
+        <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <MessageSquare className="w-5 h-5 text-primary" />
+              <div className="p-2.5 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                <MessageSquare className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="text-2xl font-bold tracking-tight">{stats.total}</p>
                 <p className="text-xs text-muted-foreground">Total</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/20">
-                <CheckCircle className="w-5 h-5 text-green-600" />
+              <div className="p-2.5 rounded-xl bg-green-500/10 text-green-600 group-hover:bg-green-500 group-hover:text-white transition-colors">
+                <CheckCircle className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.approved}</p>
+                <p className="text-2xl font-bold tracking-tight">{stats.approved}</p>
                 <p className="text-xs text-muted-foreground">Aprovadas</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/20">
-                <Clock className="w-5 h-5 text-amber-600" />
+              <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                <Clock className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.pending}</p>
+                <p className="text-2xl font-bold tracking-tight">{stats.pending}</p>
                 <p className="text-xs text-muted-foreground">Pendentes</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/20">
-                <Star className="w-5 h-5 text-amber-500" />
+              <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                <Star className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.averageRating}</p>
+                <p className="text-2xl font-bold tracking-tight">{stats.averageRating}</p>
                 <p className="text-xs text-muted-foreground">Média</p>
               </div>
             </div>

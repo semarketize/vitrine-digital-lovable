@@ -31,7 +31,7 @@ export const PipelineCard = ({ order, onViewDetails, isDragging }: PipelineCardP
   return (
     <Card 
       className={cn(
-        "p-3 cursor-grab active:cursor-grabbing transition-all",
+        "p-3 cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-md",
         isDragging && "opacity-50 rotate-2 scale-105 shadow-lg"
       )}
       draggable

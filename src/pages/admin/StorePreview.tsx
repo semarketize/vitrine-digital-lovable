@@ -65,14 +65,14 @@ const StorePreview = () => {
 
   return (
     <div className="h-screen flex flex-col bg-muted/20">
-      <header className="bg-background border-b px-6 py-4 shrink-0">
+      <header className="bg-background/95 backdrop-blur-lg border-b border-border/50 px-6 py-4 shrink-0 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/admin")}>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/admin")} className="hover:bg-muted/80 transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-xl font-bold">Preview da Vitrine Digital</h1>
+              <h1 className="text-xl font-bold tracking-tight">Preview da Vitrine Digital</h1>
               <p className="text-sm text-muted-foreground">
                 {store?.name} - /{store?.slug}
               </p>
@@ -84,6 +84,7 @@ const StorePreview = () => {
                 variant={deviceView === "desktop" ? "secondary" : "ghost"}
                 size="icon"
                 onClick={() => setDeviceView("desktop")}
+                className="transition-all duration-200"
               >
                 <Monitor className="h-4 w-4" />
               </Button>
@@ -91,6 +92,7 @@ const StorePreview = () => {
                 variant={deviceView === "tablet" ? "secondary" : "ghost"}
                 size="icon"
                 onClick={() => setDeviceView("tablet")}
+                className="transition-all duration-200"
               >
                 <Tablet className="h-4 w-4" />
               </Button>
@@ -98,11 +100,12 @@ const StorePreview = () => {
                 variant={deviceView === "mobile" ? "secondary" : "ghost"}
                 size="icon"
                 onClick={() => setDeviceView("mobile")}
+                className="transition-all duration-200"
               >
                 <Smartphone className="h-4 w-4" />
               </Button>
             </div>
-            <Button variant="outline" onClick={openInNewTab}>
+            <Button variant="outline" onClick={openInNewTab} className="shadow-sm hover:shadow-md transition-all">
               <ExternalLink className="h-4 w-4 mr-2" />
               Abrir em nova aba
             </Button>

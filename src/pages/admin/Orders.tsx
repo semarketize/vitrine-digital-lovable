@@ -217,15 +217,17 @@ const Orders = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Pipeline de Vendas</h1>
-          <p className="text-muted-foreground text-sm">Gerencie pedidos e recupere carrinhos abandonados</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <span className="text-gradient-primary">Pipeline de Vendas</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">Gerencie pedidos e recupere carrinhos abandonados</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 flex-1 sm:flex-initial" size={isMobile ? "sm" : "default"}>
+          <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 flex-1 sm:flex-initial shadow-sm hover:shadow-md transition-all" size={isMobile ? "sm" : "default"}>
             <Plus className="w-4 h-4" />
             {!isMobile && "Lançar Pedido"}
           </Button>
-          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial" onClick={exportToPDF}>
+          <Button variant="outline" size="sm" className="gap-2 flex-1 sm:flex-initial shadow-sm hover:shadow-md transition-all" onClick={exportToPDF}>
             <FileText className="w-4 h-4" />
             {!isMobile ? "Exportar PDF" : "PDF"}
           </Button>
