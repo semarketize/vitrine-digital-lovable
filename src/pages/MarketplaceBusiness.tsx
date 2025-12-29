@@ -166,6 +166,11 @@ export default function MarketplaceBusiness() {
           store={store}
           citySlug={city || ""}
           hasLogo={hasLogo}
+          ctaConfig={{
+            label: profile?.cta_button_label || "Ver Vitrine",
+            url: profile?.cta_button_url || null,
+            show: profile?.show_cta_button ?? true,
+          }}
         />
 
         {/* Links de redes sociais */}

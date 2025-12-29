@@ -33,6 +33,9 @@ interface MarketplaceProfile {
   show_reviews: boolean;
   show_business_hours: boolean;
   is_published: boolean;
+  cta_button_label: string;
+  cta_button_url: string | null;
+  show_cta_button: boolean;
 }
 
 interface Highlight {
@@ -77,6 +80,9 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     show_reviews: true,
     show_business_hours: true,
     is_published: false,
+    cta_button_label: "Ver Vitrine",
+    cta_button_url: null,
+    show_cta_button: true,
   });
 
   // Fetch store data to check if city is configured
@@ -157,6 +163,9 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
         show_reviews: profile.show_reviews ?? true,
         show_business_hours: profile.show_business_hours ?? true,
         is_published: profile.is_published ?? false,
+        cta_button_label: profile.cta_button_label ?? "Ver Vitrine",
+        cta_button_url: profile.cta_button_url ?? null,
+        show_cta_button: profile.show_cta_button ?? true,
       });
     }
   }, [profile]);
@@ -532,6 +541,49 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
               />
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* CTA Button Configuration */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Botão de Destaque</CardTitle>
+          <CardDescription>
+            Configure o botão principal exibido no topo da sua página
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="show_cta_button">Mostrar botão de destaque</Label>
+            <Switch
+              id="show_cta_button"
+              checked={formData.show_cta_button}
+              onCheckedChange={(checked) => setFormData({ ...formData, show_cta_button: checked })}
+            />
+          </div>
+          {formData.show_cta_button && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <div className="space-y-2">
+                <Label>Texto do botão</Label>
+                <Input
+                  placeholder="Ex: Ver Vitrine, Acessar Loja, Saiba Mais"
+                  value={formData.cta_button_label}
+                  onChange={(e) => setFormData({ ...formData, cta_button_label: e.target.value || "Ver Vitrine" })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Link de destino</Label>
+                <Input
+                  placeholder="https://seusite.com ou /vitrine/slug"
+                  value={formData.cta_button_url || ""}
+                  onChange={(e) => setFormData({ ...formData, cta_button_url: e.target.value || null })}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Deixe em branco para direcionar à vitrine padrão
+                </p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

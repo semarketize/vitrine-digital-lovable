@@ -1,6 +1,7 @@
 import { MapPin, Instagram, Phone, Globe, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
+import { normalizeUrl, isValidUrl } from "@/lib/urlUtils";
 
 interface MarketplaceProfile {
   instagram_url: string | null;
@@ -47,40 +48,40 @@ export function MarketplaceBusinessLinks({ profile, whatsapp, storeId }: Marketp
     {
       icon: MapPin,
       label: "Localização",
-      url: profile?.google_maps_url,
-      show: !!profile?.google_maps_url,
+      url: normalizeUrl(profile?.google_maps_url),
+      show: isValidUrl(profile?.google_maps_url),
       color: "text-red-500",
       bgColor: "bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20",
     },
     {
       icon: Instagram,
       label: "Instagram",
-      url: profile?.instagram_url,
-      show: !!profile?.instagram_url,
+      url: normalizeUrl(profile?.instagram_url),
+      show: isValidUrl(profile?.instagram_url),
       color: "text-pink-500",
       bgColor: "bg-pink-50 dark:bg-pink-500/10 hover:bg-pink-100 dark:hover:bg-pink-500/20",
     },
     {
       icon: Facebook,
       label: "Facebook",
-      url: profile?.facebook_url,
-      show: !!profile?.facebook_url,
+      url: normalizeUrl(profile?.facebook_url),
+      show: isValidUrl(profile?.facebook_url),
       color: "text-blue-600",
       bgColor: "bg-blue-50 dark:bg-blue-500/10 hover:bg-blue-100 dark:hover:bg-blue-500/20",
     },
     {
       icon: TikTokIcon,
       label: "TikTok",
-      url: profile?.tiktok_url,
-      show: !!profile?.tiktok_url,
+      url: normalizeUrl(profile?.tiktok_url),
+      show: isValidUrl(profile?.tiktok_url),
       color: "text-foreground",
       bgColor: "bg-muted hover:bg-muted/80",
     },
     {
       icon: Globe,
       label: "Site",
-      url: profile?.website_url,
-      show: !!profile?.website_url,
+      url: normalizeUrl(profile?.website_url),
+      show: isValidUrl(profile?.website_url),
       color: "text-primary",
       bgColor: "bg-primary/10 hover:bg-primary/20",
     },
