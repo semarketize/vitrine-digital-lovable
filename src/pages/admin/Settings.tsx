@@ -22,6 +22,8 @@ import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import { MarketplaceSettings } from "@/components/admin/MarketplaceSettings";
 import { ActivityLogsTab } from "@/components/admin/settings/ActivityLogsTab";
 import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
+import { BusinessHoursEditor } from "@/components/admin/BusinessHoursEditor";
+import { Json } from "@/integrations/supabase/types";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -343,6 +345,26 @@ const Settings = () => {
       toast.error("Erro ao salvar: " + error.message);
     } else {
       toast.success("Contato salvo!");
+      refetchStore();
+    }
+
+    setIsSaving(false);
+  };
+
+  const handleSaveBusinessHours = async (hours: Record<string, string>) => {
+    if (!store) return;
+
+    setIsSaving(true);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ business_hours: hours as unknown as Json })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao salvar horários: " + error.message);
+    } else {
+      toast.success("Horários salvos com sucesso!");
       refetchStore();
     }
 
@@ -954,6 +976,15 @@ const Settings = () => {
               </CardContent>
             </Card>
           </form>
+
+          {/* Business Hours Editor */}
+          <div className="mt-6">
+            <BusinessHoursEditor
+              initialHours={store?.business_hours as Record<string, string> | null}
+              onSave={handleSaveBusinessHours}
+              isSaving={isSaving}
+            />
+          </div>
         </TabsContent>
 
         <TabsContent value="delivery" className="space-y-6">
