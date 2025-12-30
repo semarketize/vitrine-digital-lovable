@@ -16,7 +16,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 
-const Store = () => {
+interface StoreProps {
+  hideStoreHeader?: boolean;
+}
+
+const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const { isAuthenticated } = useUnifiedAuth();
@@ -287,6 +291,7 @@ const Store = () => {
       onSelectCategory={setSelectedCategory}
       genderFilters={genderFilters}
       onToggleGender={handleToggleGender}
+      hideHeader={hideStoreHeader}
     >
       <SEOHead
         title={store?.name || "Loja"}

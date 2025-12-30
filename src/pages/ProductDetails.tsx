@@ -28,7 +28,11 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-const ProductDetails = () => {
+interface ProductDetailsProps {
+  hideStoreHeader?: boolean;
+}
+
+const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const { slug, productId } = useParams();
   const navigate = useNavigate();
   const { addToCart, setCurrentStore, cartCount } = useCart();
@@ -43,6 +47,43 @@ const ProductDetails = () => {
       const { data, error } = await supabase.from("stores").select("*").eq("slug", slug).single();
       if (error) throw error;
       return data;
+    },
+  });
+
+  // Fetch categories with hierarchy - para o menu lateral funcionar
+  const { data: categories } = useQuery({
+    queryKey: ["store-categories", store?.id],
+    enabled: !!store?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("id, name, order_position, parent_category_id, level")
+        .eq("store_id", store!.id)
+        .order("level")
+        .order("order_position", { ascending: true });
+      
+      if (error) throw error;
+      
+      // Build hierarchy tree
+      const categoryMap = new Map();
+      const rootCategories: any[] = [];
+      
+      data?.forEach(cat => {
+        categoryMap.set(cat.id, { ...cat, subcategories: [] });
+      });
+      
+      data?.forEach(cat => {
+        if (cat.parent_category_id) {
+          const parent = categoryMap.get(cat.parent_category_id);
+          if (parent) {
+            parent.subcategories.push(categoryMap.get(cat.id));
+          }
+        } else {
+          rootCategories.push(categoryMap.get(cat.id));
+        }
+      });
+      
+      return { flat: data || [], tree: rootCategories, map: categoryMap };
     },
   });
 
@@ -292,7 +333,7 @@ const ProductDetails = () => {
   if (typeof product.current_price !== 'number' || isNaN(product.current_price)) {
     console.error('ProductDetails: Produto com preço inválido', product);
     return (
-      <StoreLayout store={store}>
+      <StoreLayout store={store} categories={categories?.tree || []} hideHeader={hideStoreHeader}>
         <div className="min-h-screen flex items-center justify-center p-4">
           <Alert variant="destructive" className="max-w-md">
             <AlertCircle className="h-4 w-4" />
@@ -309,7 +350,7 @@ const ProductDetails = () => {
   const currentImage = images[selectedImageIndex]?.image_url || "";
 
   return (
-    <StoreLayout store={store}>
+    <StoreLayout store={store} categories={categories?.tree || []} hideHeader={hideStoreHeader}>
       <SEOHead title={`${product.name} - ${store?.name}`} description={product.description || ""} />
       
       <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
