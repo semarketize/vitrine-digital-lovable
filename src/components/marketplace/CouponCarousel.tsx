@@ -112,7 +112,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       {/* Section Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base sm:text-xl font-bold">Cupons</h2>
+          <h2 className="text-base sm:text-xl font-bold">Cupons disponíveis</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">Economize nas suas compras</p>
         </div>
         <Button
