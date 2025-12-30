@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 // Lazy load sections less critical for initial render
 const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
 const OtherStoresSection = lazy(() => import("@/components/marketplace/OtherStoresSection").then(m => ({ default: m.OtherStoresSection })));
+const TrendingProductsSection = lazy(() => import("@/components/marketplace/TrendingProductsSection").then(m => ({ default: m.TrendingProductsSection })));
 
 // Lazy load GlobalPopup
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
@@ -206,6 +207,17 @@ function MarketplaceCityContent() {
 
         {/* Featured Banners Carousel (no title) */}
         <FeaturedBannersCarousel />
+
+        {/* Trending Products - "Em Alta" */}
+        {city && (
+          <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+            <TrendingProductsSection
+              cityName={city.name}
+              citySlug={citySlug || ""}
+              maxItems={8}
+            />
+          </Suspense>
+        )}
 
         {/* New Stores Section - "Novas Vitrines na sua Cidade" */}
         {city && stores.length > 0 && (
