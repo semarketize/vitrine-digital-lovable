@@ -193,15 +193,6 @@ function MarketplaceCityContent() {
           cityState={city?.state || undefined}
         />
 
-        {/* Promo Section - "Ofertas Especiais" */}
-        {city && (
-          <PromoSection 
-            cityName={city.name} 
-            citySlug={citySlug || ""} 
-            maxItems={8}
-          />
-        )}
-
         {/* Coupon Carousel - "Cupons de Desconto" */}
         {city && (
           <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
@@ -211,6 +202,15 @@ function MarketplaceCityContent() {
               maxItems={6}
             />
           </Suspense>
+        )}
+
+        {/* Promo Section - "Ofertas Especiais" */}
+        {city && (
+          <PromoSection 
+            cityName={city.name} 
+            citySlug={citySlug || ""} 
+            maxItems={8}
+          />
         )}
 
         {/* Featured Banners Carousel */}
