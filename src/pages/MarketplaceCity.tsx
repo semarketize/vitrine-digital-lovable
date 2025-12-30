@@ -9,8 +9,7 @@ import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { GeoBannerCarousel } from "@/components/marketplace/GeoBannerCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBannersCarousel";
-import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSection";
-import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
+import { AllStoresSection } from "@/components/marketplace/AllStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
@@ -18,7 +17,6 @@ import { useEffect, useState } from "react";
 
 // Lazy load sections less critical for initial render
 const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
-const OtherStoresSection = lazy(() => import("@/components/marketplace/OtherStoresSection").then(m => ({ default: m.OtherStoresSection })));
 
 // Lazy load GlobalPopup
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
@@ -195,27 +193,6 @@ function MarketplaceCityContent() {
           cityState={city?.state || undefined}
         />
 
-        {/* Featured Stores - "Vitrines Famosas" (curated by super admin) */}
-        {city && (
-          <FeaturedStoresSection
-            cityName={city.name}
-            citySlug={citySlug || ""}
-            maxItems={6}
-          />
-        )}
-
-        {/* Featured Banners Carousel (no title) */}
-        <FeaturedBannersCarousel />
-
-        {/* New Stores Section - "Novas Vitrines na sua Cidade" */}
-        {city && stores.length > 0 && (
-          <NewStoresSection
-            stores={stores}
-            citySlug={citySlug || ""}
-            cityName={city.name}
-          />
-        )}
-
         {/* Promo Section - "Ofertas Especiais" */}
         {city && (
           <PromoSection 
@@ -225,7 +202,7 @@ function MarketplaceCityContent() {
           />
         )}
 
-        {/* Coupon Carousel - Lazy loaded */}
+        {/* Coupon Carousel - "Cupons de Desconto" */}
         {city && (
           <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
             <CouponCarousel
@@ -236,17 +213,17 @@ function MarketplaceCityContent() {
           </Suspense>
         )}
 
+        {/* Featured Banners Carousel */}
+        <FeaturedBannersCarousel />
 
-        {/* Other Stores - Lazy loaded */}
-        {city && (
-          <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
-            <OtherStoresSection
-              stores={stores}
-              citySlug={citySlug || ""}
-              cityName={city.name}
-              initialCount={14}
-            />
-          </Suspense>
+        {/* All Stores Section - "Vitrines Famosas" with lazy loading */}
+        {city && stores.length > 0 && (
+          <AllStoresSection
+            stores={stores}
+            citySlug={citySlug || ""}
+            cityName={city.name}
+            batchSize={6}
+          />
         )}
 
         {/* Personalized Recommendations - only for authenticated users */}
