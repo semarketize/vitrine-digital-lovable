@@ -4,15 +4,17 @@ import { ProfileTab } from "@/components/customer/ProfileTab";
 import { OrdersTab } from "@/components/customer/OrdersTab";
 import { FavoritesTab } from "@/components/customer/FavoritesTab";
 import { NotificationsTab } from "@/components/customer/NotificationsTab";
+import { AlertsTab } from "@/components/customer/AlertsTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, Plus, Store, Bell } from "lucide-react";
+import { AlertCircle, Plus, Store, Bell, BellRing } from "lucide-react";
 import { useState } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSmartNotifications } from "@/hooks/useSmartNotifications";
+import { useAvailabilityAlerts } from "@/hooks/useAvailabilityAlerts";
 
 const MyAccount = () => {
   const [searchParams] = useSearchParams();
@@ -86,10 +88,14 @@ const MyAccount = () => {
         <h1 className="text-3xl font-bold mb-6">Minha Conta</h1>
 
         <Tabs defaultValue={defaultTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="profile">Meu Perfil</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="profile">Perfil</TabsTrigger>
             <TabsTrigger value="orders">Compras</TabsTrigger>
             <TabsTrigger value="favorites">Favoritos</TabsTrigger>
+            <TabsTrigger value="alerts" className="gap-1">
+              <BellRing className="h-4 w-4" />
+              Alertas
+            </TabsTrigger>
             <TabsTrigger value="notifications" className="gap-1">
               <Bell className="h-4 w-4" />
               Notificações
@@ -106,6 +112,10 @@ const MyAccount = () => {
 
           <TabsContent value="favorites" className="mt-6">
             <FavoritesTab />
+          </TabsContent>
+
+          <TabsContent value="alerts" className="mt-6">
+            <AlertsTab />
           </TabsContent>
 
           <TabsContent value="notifications" className="mt-6">

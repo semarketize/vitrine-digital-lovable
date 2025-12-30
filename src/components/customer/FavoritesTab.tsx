@@ -1,16 +1,24 @@
+import { useState, useMemo } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Heart, Package, Store, ExternalLink, Trash2 } from "lucide-react";
+import { Heart, Package, Store, ExternalLink, Sparkles, AlertTriangle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
+import { AvailabilityAlertButton } from "@/components/shared/AvailabilityAlertButton";
+import { PriceAlertButton } from "@/components/shared/PriceAlertButton";
 import { RecommendedProducts } from "@/components/store/RecommendedProducts";
+import { cn } from "@/lib/utils";
+
+type FilterType = "all" | "on_sale" | "available" | "out_of_stock";
 
 export function FavoritesTab() {
   const { productFavorites, storeFavorites, isLoading: favoritesLoading } = useFavorites();
+  const [filter, setFilter] = useState<FilterType>("all");
 
   // Fetch product details for favorited products
   const { data: products = [], isLoading: productsLoading } = useQuery({
@@ -28,6 +36,8 @@ export function FavoritesTab() {
           current_price,
           original_price,
           discount_active,
+          stock_quantity,
+          created_at,
           store_id,
           stores:store_id (
             name,
@@ -67,6 +77,32 @@ export function FavoritesTab() {
   });
 
   const isLoading = favoritesLoading || productsLoading || storesLoading;
+
+  // Filter products based on selected filter
+  const filteredProducts = useMemo(() => {
+    return products.filter((product: any) => {
+      switch (filter) {
+        case "on_sale":
+          return product.discount_active && product.original_price > product.current_price;
+        case "available":
+          return product.stock_quantity === null || product.stock_quantity > 0;
+        case "out_of_stock":
+          return product.stock_quantity !== null && product.stock_quantity <= 0;
+        default:
+          return true;
+      }
+    });
+  }, [products, filter]);
+
+  // Count for each filter
+  const filterCounts = useMemo(() => {
+    return {
+      all: products.length,
+      on_sale: products.filter((p: any) => p.discount_active && p.original_price > p.current_price).length,
+      available: products.filter((p: any) => p.stock_quantity === null || p.stock_quantity > 0).length,
+      out_of_stock: products.filter((p: any) => p.stock_quantity !== null && p.stock_quantity <= 0).length,
+    };
+  }, [products]);
 
   if (isLoading) {
     return (
@@ -108,14 +144,69 @@ export function FavoritesTab() {
             <Package className="h-5 w-5" />
             Produtos Favoritos ({products.length})
           </h3>
+          
+          {/* Filters */}
+          <div className="flex flex-wrap gap-2 mb-4">
+            <Button
+              variant={filter === "all" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter("all")}
+            >
+              Todos ({filterCounts.all})
+            </Button>
+            <Button
+              variant={filter === "on_sale" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter("on_sale")}
+              className={filter === "on_sale" ? "" : "text-red-600 border-red-200 hover:bg-red-50"}
+            >
+              <Sparkles className="h-3 w-3 mr-1" />
+              Em Promoção ({filterCounts.on_sale})
+            </Button>
+            <Button
+              variant={filter === "available" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter("available")}
+            >
+              Disponíveis ({filterCounts.available})
+            </Button>
+            <Button
+              variant={filter === "out_of_stock" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter("out_of_stock")}
+              className={filter === "out_of_stock" ? "" : "text-orange-600 border-orange-200 hover:bg-orange-50"}
+            >
+              <AlertTriangle className="h-3 w-3 mr-1" />
+              Esgotados ({filterCounts.out_of_stock})
+            </Button>
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {products.map((product: any) => {
+            {filteredProducts.map((product: any) => {
               const mainImage = product.product_images
                 ?.sort((a: any, b: any) => (a.order_position || 0) - (b.order_position || 0))[0]?.image_url;
               const store = product.stores;
               
+              const isOutOfStock = product.stock_quantity !== null && product.stock_quantity <= 0;
+              const isLowStock = product.stock_quantity !== null && product.stock_quantity > 0 && product.stock_quantity <= 5;
+              const isOnSale = product.discount_active && product.original_price > product.current_price;
+              const discountPercent = isOnSale 
+                ? Math.round(((product.original_price - product.current_price) / product.original_price) * 100)
+                : 0;
+              const savings = isOnSale ? (product.original_price - product.current_price) : 0;
+              
+              // Check if product is new (created within last 7 days)
+              const isNew = product.created_at && 
+                (new Date().getTime() - new Date(product.created_at).getTime()) < 7 * 24 * 60 * 60 * 1000;
+              
               return (
-                <Card key={product.id} className="overflow-hidden">
+                <Card 
+                  key={product.id} 
+                  className={cn(
+                    "overflow-hidden transition-opacity",
+                    isOutOfStock && "opacity-70"
+                  )}
+                >
                   <CardContent className="p-0">
                     <div className="flex gap-4 p-4">
                       <div className="relative w-24 h-24 flex-shrink-0 bg-muted rounded-lg overflow-hidden">
@@ -130,6 +221,30 @@ export function FavoritesTab() {
                             <Package className="h-8 w-8 text-muted-foreground" />
                           </div>
                         )}
+                        
+                        {/* Status Badges on Image */}
+                        <div className="absolute top-1 left-1 flex flex-col gap-1">
+                          {isOnSale && (
+                            <Badge className="bg-red-500 text-white text-xs px-1.5 py-0.5">
+                              -{discountPercent}%
+                            </Badge>
+                          )}
+                          {isOutOfStock && (
+                            <Badge variant="destructive" className="text-xs px-1.5 py-0.5">
+                              Esgotado
+                            </Badge>
+                          )}
+                          {isLowStock && !isOutOfStock && (
+                            <Badge className="bg-orange-500 text-white text-xs px-1.5 py-0.5">
+                              Últimas {product.stock_quantity}
+                            </Badge>
+                          )}
+                          {isNew && !isOutOfStock && (
+                            <Badge className="bg-green-500 text-white text-xs px-1.5 py-0.5">
+                              Novo
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                       
                       <div className="flex-1 min-w-0">
@@ -139,16 +254,44 @@ export function FavoritesTab() {
                             {store.name}
                           </p>
                         )}
-                        <div className="mt-2 flex items-baseline gap-2">
+                        
+                        <div className="mt-2 flex items-baseline gap-2 flex-wrap">
                           <span className="font-semibold text-primary">
                             R$ {product.current_price.toFixed(2)}
                           </span>
-                          {product.discount_active && product.original_price && (
-                            <span className="text-sm text-muted-foreground line-through">
-                              R$ {product.original_price.toFixed(2)}
-                            </span>
+                          {isOnSale && (
+                            <>
+                              <span className="text-sm text-muted-foreground line-through">
+                                R$ {product.original_price.toFixed(2)}
+                              </span>
+                              <Badge variant="outline" className="text-green-600 text-xs">
+                                Economize R$ {savings.toFixed(2)}
+                              </Badge>
+                            </>
                           )}
                         </div>
+                        
+                        {/* Alert buttons for out of stock */}
+                        {isOutOfStock && (
+                          <div className="mt-2">
+                            <AvailabilityAlertButton 
+                              productId={product.id} 
+                              isOutOfStock={isOutOfStock}
+                              size="sm"
+                            />
+                          </div>
+                        )}
+                        
+                        {/* Price alert for available products */}
+                        {!isOutOfStock && (
+                          <div className="mt-2">
+                            <PriceAlertButton
+                              productId={product.id}
+                              currentPrice={product.current_price}
+                              size="sm"
+                            />
+                          </div>
+                        )}
                       </div>
                       
                       <div className="flex flex-col gap-2">
@@ -167,6 +310,12 @@ export function FavoritesTab() {
               );
             })}
           </div>
+          
+          {filteredProducts.length === 0 && (
+            <p className="text-center text-muted-foreground py-8">
+              Nenhum produto encontrado com esse filtro
+            </p>
+          )}
         </section>
       )}
 
