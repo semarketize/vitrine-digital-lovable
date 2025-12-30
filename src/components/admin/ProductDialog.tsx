@@ -332,6 +332,42 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     setExistingImages(newImages);
   };
 
+  // Set an existing image as primary (move to first position)
+  const setExistingImageAsPrimary = async (index: number) => {
+    if (index === 0) return; // Already primary
+    
+    const newImages = [...existingImages];
+    const [selected] = newImages.splice(index, 1);
+    newImages.unshift(selected);
+    
+    // Update order_position for all images
+    const updates = newImages.map((img, idx) => 
+      supabase.from("product_images").update({ order_position: idx }).eq("id", img.id)
+    );
+    
+    await Promise.all(updates);
+    setExistingImages(newImages);
+    toast.success("Imagem definida como principal");
+  };
+
+  // Set a new image as primary (move to first position in preview)
+  const setNewImageAsPrimary = (index: number) => {
+    if (index === 0) return; // Already primary
+    
+    const newFiles = [...imageFiles];
+    const newPreviews = [...imagePreviews];
+    
+    const [selectedFile] = newFiles.splice(index, 1);
+    const [selectedPreview] = newPreviews.splice(index, 1);
+    
+    newFiles.unshift(selectedFile);
+    newPreviews.unshift(selectedPreview);
+    
+    setImageFiles(newFiles);
+    setImagePreviews(newPreviews);
+    toast.success("Imagem definida como principal");
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setValidationErrors([]);
@@ -888,10 +924,21 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 {existingImages.map((img, index) => (
                   <div key={img.id} className="relative group">
                     <img src={img.image_url} alt="" className="w-full h-24 object-cover rounded border" />
-                    {index === 0 && (
-                      <div className="absolute top-1 left-1 bg-yellow-500 text-white p-1 rounded text-xs flex items-center gap-1">
-                        <Star className="h-3 w-3" /> Principal
+                    {index === 0 ? (
+                      <div className="absolute top-1 left-1 bg-yellow-500 text-white p-1 rounded text-xs flex items-center gap-1 shadow-md">
+                        <Star className="h-3 w-3 fill-current" /> Principal
                       </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="absolute top-1 left-1 h-6 px-1.5 text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => setExistingImageAsPrimary(index)}
+                        title="Definir como principal"
+                      >
+                        <Star className="h-3 w-3 mr-1" /> Principal
+                      </Button>
                     )}
                     <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {index > 0 && (
@@ -936,11 +983,22 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 {imagePreviews.map((preview, index) => (
                   <div key={index} className="relative group">
                     <img src={preview} alt="" className="w-full h-24 object-cover rounded border" />
-                    {existingImages.length === 0 && index === 0 && (
-                      <div className="absolute top-1 left-1 bg-yellow-500 text-white p-1 rounded text-xs flex items-center gap-1">
-                        <Star className="h-3 w-3" /> Principal
+                    {existingImages.length === 0 && index === 0 ? (
+                      <div className="absolute top-1 left-1 bg-yellow-500 text-white p-1 rounded text-xs flex items-center gap-1 shadow-md">
+                        <Star className="h-3 w-3 fill-current" /> Principal
                       </div>
-                    )}
+                    ) : existingImages.length === 0 && index > 0 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="absolute top-1 left-1 h-6 px-1.5 text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => setNewImageAsPrimary(index)}
+                        title="Definir como principal"
+                      >
+                        <Star className="h-3 w-3 mr-1" /> Principal
+                      </Button>
+                    ) : null}
                     <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {index > 0 && (
                         <Button

@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Package, Star } from "lucide-react";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
 import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
+import { getProductPrimaryImage } from "@/lib/productUtils";
 
 interface ProductCardProps {
   product: any;
@@ -41,7 +42,7 @@ export const ProductCard = ({
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0;
 
-  const imageUrl = product.product_images?.[0]?.image_url || "";
+  const imageUrl = getProductPrimaryImage(product);
 
   return (
     <Card
