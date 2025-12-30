@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,9 +14,17 @@ interface FeaturedBanner {
   image_url: string;
   link_url: string | null;
   display_order: number;
+  target_type: string | null;
+  target_states: string[] | null;
+  target_cities: string[] | null;
 }
 
-export function FeaturedBannersCarousel() {
+interface FeaturedBannersCarouselProps {
+  citySlug?: string;
+  cityState?: string;
+}
+
+export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBannersCarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { 
       loop: true, 
@@ -29,7 +37,7 @@ export function FeaturedBannersCarousel() {
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
 
-  const { data: banners, isLoading } = useQuery({
+  const { data: allBanners, isLoading } = useQuery({
     queryKey: ["marketplace-featured-banners"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -41,6 +49,33 @@ export function FeaturedBannersCarousel() {
       return data as FeaturedBanner[];
     },
   });
+
+  // Filter banners by geo-targeting
+  const banners = useMemo(() => {
+    if (!allBanners) return [];
+
+    return allBanners.filter((banner) => {
+      const targetType = banner.target_type || "all";
+
+      // Show to everyone
+      if (targetType === "all") return true;
+
+      // Filter by state
+      if (targetType === "state" && cityState) {
+        const states = banner.target_states || [];
+        return states.length === 0 || states.includes(cityState);
+      }
+
+      // Filter by city
+      if (targetType === "city" && citySlug) {
+        const cities = banner.target_cities || [];
+        return cities.length === 0 || cities.includes(citySlug);
+      }
+
+      // If no city context provided, show only "all" type banners
+      return targetType === "all";
+    });
+  }, [allBanners, citySlug, cityState]);
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);

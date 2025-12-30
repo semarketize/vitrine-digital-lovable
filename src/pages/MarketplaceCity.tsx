@@ -214,7 +214,10 @@ function MarketplaceCityContent() {
         )}
 
         {/* Featured Banners Carousel */}
-        <FeaturedBannersCarousel />
+        <FeaturedBannersCarousel 
+          citySlug={citySlug}
+          cityState={city?.state || undefined}
+        />
 
         {/* All Stores Section - "Vitrines Famosas" with lazy loading */}
         {city && stores.length > 0 && (
