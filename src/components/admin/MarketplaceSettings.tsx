@@ -574,7 +574,7 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
               <div className="space-y-2">
                 <Label>Link de destino</Label>
                 <Input
-                  placeholder="https://seusite.com ou /vitrine/slug"
+                  placeholder="https://seusite.com ou /store/slug"
                   value={formData.cta_button_url || ""}
                   onChange={(e) => setFormData({ ...formData, cta_button_url: e.target.value || null })}
                 />

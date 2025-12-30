@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, MapPin, Star } from "lucide-react";
@@ -40,8 +39,7 @@ export function MarketplaceBusinessHeader({ store, citySlug, hasLogo, ctaConfig 
   // Determine if CTA should be shown and what URL to use
   const showCTA = ctaConfig?.show ?? true;
   const ctaLabel = ctaConfig?.label || "Ver Vitrine";
-  const ctaUrl = ctaConfig?.url || `/vitrine/${store.slug}`;
-  const isExternalLink = ctaUrl.startsWith('http://') || ctaUrl.startsWith('https://');
+  const ctaUrl = ctaConfig?.url || `/store/${store.slug}`;
 
   return (
     <div className={`${hasLogo ? 'pt-12 sm:pt-14' : 'pt-4'}`}>
@@ -99,21 +97,12 @@ export function MarketplaceBusinessHeader({ store, citySlug, hasLogo, ctaConfig 
         {/* Right side - Action button */}
         {showCTA && (
           <div className="sm:pt-1">
-            {isExternalLink ? (
-              <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
-                <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4" />
-                  {ctaLabel}
-                </a>
-              </Button>
-            ) : (
-              <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
-                <Link to={ctaUrl}>
-                  <ExternalLink className="h-4 w-4" />
-                  {ctaLabel}
-                </Link>
-              </Button>
-            )}
+            <Button asChild variant="outline" className="w-full sm:w-auto gap-2 hover:shadow-md transition-shadow">
+              <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" />
+                {ctaLabel}
+              </a>
+            </Button>
           </div>
         )}
       </div>
