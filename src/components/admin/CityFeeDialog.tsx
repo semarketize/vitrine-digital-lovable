@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,6 +71,9 @@ export const CityFeeDialog = ({ open, onOpenChange, storeId, onSuccess }: CityFe
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Adicionar Frete por Cidade</DialogTitle>
+          <DialogDescription className="sr-only">
+            Adicionar taxa de entrega por cidade
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">

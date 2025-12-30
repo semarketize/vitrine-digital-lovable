@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,6 +137,9 @@ export function MarketplaceHighlightDialog({
           <DialogTitle>
             {highlight ? "Editar Destaque" : "Novo Destaque"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Gerenciar destaque do marketplace
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -151,6 +151,9 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
             </div>
             <DialogTitle>{couponId ? "Editar Cupom" : "Novo Cupom"}</DialogTitle>
           </div>
+          <DialogDescription className="sr-only">
+            Gerenciar cupom de desconto
+          </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
           <form onSubmit={handleSubmit} className="space-y-6">
