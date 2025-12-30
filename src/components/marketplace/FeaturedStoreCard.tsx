@@ -16,6 +16,7 @@ interface FeaturedStoreCardProps {
   citySlug: string;
   rating?: number | null;
   ratingCount?: number | null;
+  isNew?: boolean;
 }
 
 export const FeaturedStoreCard = memo(function FeaturedStoreCard({
@@ -29,6 +30,7 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
   citySlug,
   rating,
   ratingCount,
+  isNew,
 }: FeaturedStoreCardProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
@@ -99,6 +101,15 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
           </div>
         </div>
 
+        {/* New badge - top left */}
+        {isNew && (
+          <div className="absolute top-3 left-3 z-10">
+            <Badge className="bg-emerald-500 text-white text-xs shadow-lg rounded-lg px-2.5 py-1 border-0">
+              Novidade
+            </Badge>
+          </div>
+        )}
+
         {/* Rating - top right - only show if store has reviews */}
         {hasRating && (
           <div className="absolute top-3 right-3">
@@ -126,5 +137,6 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
   );
 }, (prev, next) => 
   prev.slug === next.slug && 
-  prev.rating === next.rating
+  prev.rating === next.rating &&
+  prev.isNew === next.isNew
 );
