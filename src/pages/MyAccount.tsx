@@ -3,14 +3,16 @@ import { CustomerLayout } from "@/components/customer/CustomerLayout";
 import { ProfileTab } from "@/components/customer/ProfileTab";
 import { OrdersTab } from "@/components/customer/OrdersTab";
 import { FavoritesTab } from "@/components/customer/FavoritesTab";
+import { NotificationsTab } from "@/components/customer/NotificationsTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, Plus, Store } from "lucide-react";
+import { AlertCircle, Plus, Store, Bell } from "lucide-react";
 import { useState } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSmartNotifications } from "@/hooks/useSmartNotifications";
 
 const MyAccount = () => {
   const [searchParams] = useSearchParams();
@@ -84,10 +86,14 @@ const MyAccount = () => {
         <h1 className="text-3xl font-bold mb-6">Minha Conta</h1>
 
         <Tabs defaultValue={defaultTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="profile">Meu Perfil</TabsTrigger>
-            <TabsTrigger value="orders">Minhas Compras</TabsTrigger>
+            <TabsTrigger value="orders">Compras</TabsTrigger>
             <TabsTrigger value="favorites">Favoritos</TabsTrigger>
+            <TabsTrigger value="notifications" className="gap-1">
+              <Bell className="h-4 w-4" />
+              Notificações
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="mt-6">
@@ -100,6 +106,10 @@ const MyAccount = () => {
 
           <TabsContent value="favorites" className="mt-6">
             <FavoritesTab />
+          </TabsContent>
+
+          <TabsContent value="notifications" className="mt-6">
+            <NotificationsTab />
           </TabsContent>
         </Tabs>
       </div>

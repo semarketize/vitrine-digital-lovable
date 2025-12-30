@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
-import { NotificationBell } from "@/components/marketing/NotificationBell";
+import { SmartNotificationBell } from "@/components/customer/SmartNotificationBell";
 import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete";
 
 interface City {
@@ -189,7 +189,7 @@ export function MarketplaceHeader() {
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <NotificationBell />
+            {isAuthenticated && <SmartNotificationBell />}
 
             {/* User menu */}
             {isAuthenticated ? (

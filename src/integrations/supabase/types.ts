@@ -1095,6 +1095,54 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          back_in_stock: boolean | null
+          coupon_expiring: boolean | null
+          created_at: string | null
+          email_enabled: boolean | null
+          id: string
+          price_drops: boolean | null
+          product_recommendations: boolean | null
+          push_enabled: boolean | null
+          quiet_hours_end: string | null
+          quiet_hours_start: string | null
+          store_promotions: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          back_in_stock?: boolean | null
+          coupon_expiring?: boolean | null
+          created_at?: string | null
+          email_enabled?: boolean | null
+          id?: string
+          price_drops?: boolean | null
+          product_recommendations?: boolean | null
+          push_enabled?: boolean | null
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          store_promotions?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          back_in_stock?: boolean | null
+          coupon_expiring?: boolean | null
+          created_at?: string | null
+          email_enabled?: boolean | null
+          id?: string
+          price_drops?: boolean | null
+          product_recommendations?: boolean | null
+          push_enabled?: boolean | null
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          store_promotions?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           cost_price: number | null
@@ -2499,6 +2547,51 @@ export type Database = {
           metadata?: Json | null
           response_time_ms?: number | null
           status?: string
+        }
+        Relationships: []
+      }
+      user_notifications: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          image_url: string | null
+          is_push_sent: boolean | null
+          is_read: boolean | null
+          link_url: string | null
+          message: string
+          metadata: Json | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_push_sent?: boolean | null
+          is_read?: boolean | null
+          link_url?: string | null
+          message: string
+          metadata?: Json | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_push_sent?: boolean | null
+          is_read?: boolean | null
+          link_url?: string | null
+          message?: string
+          metadata?: Json | null
+          title?: string
+          type?: string
+          user_id?: string
         }
         Relationships: []
       }

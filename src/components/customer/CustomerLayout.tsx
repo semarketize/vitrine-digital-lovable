@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut, User, ShoppingBag, Store } from "lucide-react";
+import { LogOut, User, ShoppingBag, Store, Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
+import { SmartNotificationBell } from "@/components/customer/SmartNotificationBell";
 
 interface CustomerLayoutProps {
   children: React.ReactNode;
@@ -45,7 +46,8 @@ export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
             <img src={vitrineLogo} alt="Vitrine Digital" className="h-8" />
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <SmartNotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
@@ -73,6 +75,10 @@ export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
                 <DropdownMenuItem onClick={() => navigate("/minha-conta?tab=orders")}>
                   <ShoppingBag className="mr-2 h-4 w-4" />
                   Minhas Compras
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/minha-conta?tab=notifications")}>
+                  <Bell className="mr-2 h-4 w-4" />
+                  Notificações
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="mr-2 h-4 w-4" />
