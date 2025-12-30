@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -259,6 +259,9 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
             </div>
             <DialogTitle>Lançar Novo Pedido</DialogTitle>
           </div>
+          <DialogDescription className="sr-only">
+            Criar novo pedido manual
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">

@@ -11,6 +11,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -296,6 +297,9 @@ export const AddressSelector = ({
             <DialogTitle>
               {editingAddress ? "Editar Endereço" : "Novo Endereço"}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Formulário para adicionar ou editar endereço de entrega
+            </DialogDescription>
           </DialogHeader>
           <AddressForm
             onSubmit={handleAddressFormSubmit}

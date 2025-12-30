@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -303,6 +304,9 @@ export const NewProductVariantsManager = ({
                 </>
               )}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Criar novo tipo de variação ou adicional
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">

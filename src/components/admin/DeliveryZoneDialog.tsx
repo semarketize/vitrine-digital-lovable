@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,6 +77,9 @@ export const DeliveryZoneDialog = ({ open, onOpenChange, storeId, onSuccess }: D
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Adicionar Zona de Entrega</DialogTitle>
+          <DialogDescription className="sr-only">
+            Adicionar zona de entrega por distância
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

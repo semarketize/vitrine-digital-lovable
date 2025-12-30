@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -680,6 +680,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           <DialogTitle>
             {productId ? "Editar Produto" : duplicateData ? "Duplicar Produto" : "Novo Produto"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Formulário para gerenciar produto
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
           {/* Validation errors display */}

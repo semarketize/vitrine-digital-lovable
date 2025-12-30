@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -95,6 +95,9 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
             </div>
             <DialogTitle>Detalhes do Pedido #{order.order_number}</DialogTitle>
           </div>
+          <DialogDescription className="sr-only">
+            Detalhes completos do pedido
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">

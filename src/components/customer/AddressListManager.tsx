@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -129,6 +130,9 @@ export const AddressListManager = () => {
             <DialogTitle>
               {editingAddress ? "Editar Endereço" : "Novo Endereço"}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Formulário para gerenciar endereço
+            </DialogDescription>
           </DialogHeader>
           <AddressForm
             onSubmit={handleSubmit}
