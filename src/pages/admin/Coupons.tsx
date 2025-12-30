@@ -1,5 +1,16 @@
 import { useState } from "react";
+import { SEOHead } from "@/components/SEOHead";
 import { Plus, Info, Ticket } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -25,17 +36,26 @@ const Coupons = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedCouponId, setSelectedCouponId] = useState<string | null>(null);
 
-  const { data: store } = useQuery({
-    queryKey: ["store"],
+  const [deleteCouponId, setDeleteCouponId] = useState<string | null>(null);
+
+  const { data: user } = useQuery({
+    queryKey: ["user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+      return user;
+    },
+  });
+
+  const { data: store } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
         .select("*")
-        .eq("user_id", user.id)
-        .single();
+        .eq("user_id", user!.id)
+        .maybeSingle();
       
       if (error) throw error;
       return data;
@@ -72,13 +92,13 @@ const Coupons = () => {
     refetch();
   };
 
-  const handleDelete = async (couponId: string) => {
-    if (!confirm("Deseja realmente excluir este cupom?")) return;
+  const handleDelete = async () => {
+    if (!deleteCouponId) return;
 
     const { error } = await supabase
       .from("discount_coupons")
       .delete()
-      .eq("id", couponId);
+      .eq("id", deleteCouponId);
 
     if (error) {
       toast.error("Erro ao excluir cupom");
@@ -86,11 +106,17 @@ const Coupons = () => {
     }
 
     toast.success("Cupom excluído com sucesso");
+    setDeleteCouponId(null);
     refetch();
   };
 
   return (
     <div className="space-y-6">
+      <SEOHead
+        title="Cupons - Admin"
+        description="Crie e gerencie cupons promocionais"
+        noindex={true}
+      />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -210,7 +236,7 @@ const Coupons = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDelete(coupon.id)}
+                        onClick={() => setDeleteCouponId(coupon.id)}
                       >
                         Excluir
                       </Button>
@@ -231,6 +257,21 @@ const Coupons = () => {
         storeId={store?.id}
         onSuccess={refetch}
       />
+
+      <AlertDialog open={!!deleteCouponId} onOpenChange={(open) => !open && setDeleteCouponId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir cupom?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. O cupom será removido permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
