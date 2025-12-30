@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, X, Clock, Store, Package, Trash2, ArrowRight } from "lucide-react";
+import { Search, X, Clock, Store, Package, Trash2, ArrowRight, Tag, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useMarketplaceSearch } from "@/hooks/useMarketplaceSearch";
+import { useMarketplaceSearch, SearchSuggestion } from "@/hooks/useMarketplaceSearch";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +41,10 @@ export function SearchAutocomplete({
   const {
     suggestions,
     searchHistory,
+    trending,
     saveSearch,
     clearHistory,
+    removeFromHistory,
   } = useMarketplaceSearch({ initialQuery: displayValue });
   
   // Sync internal query when controlled value changes
@@ -62,11 +64,18 @@ export function SearchAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Combine history and suggestions
+  // Group suggestions by type
+  const groupedSuggestions = {
+    categories: suggestions.filter(s => s.type === 'category'),
+    stores: suggestions.filter(s => s.type === 'store'),
+    products: suggestions.filter(s => s.type === 'product'),
+  };
+
+  // Combine history and suggestions for keyboard nav
   const allItems = [
     ...searchHistory.map(h => ({ type: 'history' as const, name: h.query })),
     ...suggestions,
-  ].slice(0, 8);
+  ].slice(0, 12);
 
   // Handle outside click
   useEffect(() => {
@@ -98,6 +107,15 @@ export function SearchAutocomplete({
     navigate(searchPath);
     onResultClick?.();
   }, [navigate, selectedCitySlug, saveSearch, onResultClick]);
+
+  const handleCategoryClick = (categoryId: string, categoryName: string) => {
+    setIsOpen(false);
+    const categoryPath = selectedCitySlug 
+      ? `/${selectedCitySlug}/categoria/${categoryId}`
+      : `/categoria/${categoryId}`;
+    navigate(categoryPath);
+    onResultClick?.();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,7 +159,12 @@ export function SearchAutocomplete({
     inputRef.current?.focus();
   };
 
-  const getIcon = (type: 'history' | 'product' | 'store') => {
+  const handleRemoveHistoryItem = (e: React.MouseEvent, query: string) => {
+    e.stopPropagation();
+    removeFromHistory(query);
+  };
+
+  const getIcon = (type: SearchSuggestion['type']) => {
     switch (type) {
       case 'history':
         return <Clock className="h-4 w-4 text-muted-foreground" />;
@@ -149,7 +172,13 @@ export function SearchAutocomplete({
         return <Store className="h-4 w-4 text-primary" />;
       case 'product':
         return <Package className="h-4 w-4 text-muted-foreground" />;
+      case 'category':
+        return <Tag className="h-4 w-4 text-primary" />;
     }
+  };
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price);
   };
 
   return (
@@ -186,66 +215,172 @@ export function SearchAutocomplete({
       </form>
 
       {/* Dropdown */}
-      {isOpen && (displayValue.length > 0 || searchHistory.length > 0) && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-50">
-          {/* No query - show history */}
-          {!displayValue && searchHistory.length > 0 && (
+      {isOpen && (displayValue.length > 0 || searchHistory.length > 0 || trending.length > 0) && (
+        <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-50 max-h-[70vh] overflow-y-auto">
+          {/* No query - show history and trending */}
+          {!displayValue && (
             <>
-              <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Buscas recentes
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 text-xs text-muted-foreground hover:text-destructive"
-                  onClick={clearHistory}
-                >
-                  <Trash2 className="h-3 w-3 mr-1" />
-                  Limpar
-                </Button>
-              </div>
-              <div className="py-1">
-                {searchHistory.map((item, index) => (
-                  <button
-                    key={`history-${item.query}-${index}`}
-                    className={cn(
-                      "w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors",
-                      selectedIndex === index && "bg-accent"
-                    )}
-                    onClick={() => handleSearch(item.query)}
-                  >
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="flex-1 text-sm">{item.query}</span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
-                ))}
-              </div>
+              {/* Recent searches */}
+              {searchHistory.length > 0 && (
+                <>
+                  <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Buscas recentes
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 text-xs text-muted-foreground hover:text-destructive"
+                      onClick={clearHistory}
+                    >
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      Limpar
+                    </Button>
+                  </div>
+                  <div className="py-1">
+                    {searchHistory.map((item, index) => (
+                      <button
+                        key={`history-${item.query}-${index}`}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors group",
+                          selectedIndex === index && "bg-accent"
+                        )}
+                        onClick={() => handleSearch(item.query)}
+                      >
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <span className="flex-1 text-sm">{item.query}</span>
+                        <button
+                          onClick={(e) => handleRemoveHistoryItem(e, item.query)}
+                          className="opacity-0 group-hover:opacity-100 p-1 hover:bg-destructive/10 rounded transition-opacity"
+                        >
+                          <X className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+                        </button>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* Trending searches */}
+              {trending.length > 0 && (
+                <>
+                  <div className="px-4 py-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+                      <TrendingUp className="h-3 w-3" />
+                      Em alta
+                    </span>
+                  </div>
+                  <div className="py-1">
+                    {trending.map((term, index) => (
+                      <button
+                        key={`trending-${term}-${index}`}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors"
+                        onClick={() => handleSearch(term)}
+                      >
+                        <TrendingUp className="h-4 w-4 text-primary" />
+                        <span className="flex-1 text-sm capitalize">{term}</span>
+                        <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
 
-          {/* With query - show suggestions */}
+          {/* With query - show grouped suggestions */}
           {displayValue.length >= 2 && suggestions.length > 0 && (
-            <div className="py-1">
-              {suggestions.map((item, index) => (
-                <button
-                  key={`${item.type}-${item.name}-${index}`}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors",
-                    selectedIndex === index && "bg-accent"
-                  )}
-                  onClick={() => handleSearch(item.name)}
-                >
-                  {getIcon(item.type)}
-                  <span className="flex-1 text-sm">
-                    {highlightMatch(item.name, displayValue)}
-                  </span>
-                  <span className="text-xs text-muted-foreground capitalize">
-                    {item.type === 'store' ? 'Loja' : 'Produto'}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <>
+              {/* Categories */}
+              {groupedSuggestions.categories.length > 0 && (
+                <>
+                  <div className="px-4 py-2 border-b border-border/50">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Categorias
+                    </span>
+                  </div>
+                  <div className="py-1">
+                    {groupedSuggestions.categories.map((item, index) => (
+                      <button
+                        key={`category-${item.id}-${index}`}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors"
+                        onClick={() => item.id && handleCategoryClick(item.id, item.name)}
+                      >
+                        <Tag className="h-4 w-4 text-primary" />
+                        <span className="flex-1 text-sm">
+                          {highlightMatch(item.name, displayValue)}
+                        </span>
+                        <span className="text-xs text-muted-foreground">Categoria</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* Stores */}
+              {groupedSuggestions.stores.length > 0 && (
+                <>
+                  <div className="px-4 py-2 border-b border-border/50">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Lojas
+                    </span>
+                  </div>
+                  <div className="py-1">
+                    {groupedSuggestions.stores.map((item, index) => (
+                      <button
+                        key={`store-${item.id}-${index}`}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors"
+                        onClick={() => handleSearch(item.name)}
+                      >
+                        {item.image_url ? (
+                          <img 
+                            src={item.image_url} 
+                            alt={item.name}
+                            className="h-8 w-8 rounded-full object-cover border border-border"
+                          />
+                        ) : (
+                          <Store className="h-4 w-4 text-primary" />
+                        )}
+                        <span className="flex-1 text-sm">
+                          {highlightMatch(item.name, displayValue)}
+                        </span>
+                        <span className="text-xs text-muted-foreground">Loja</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* Products */}
+              {groupedSuggestions.products.length > 0 && (
+                <>
+                  <div className="px-4 py-2 border-b border-border/50">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Produtos
+                    </span>
+                  </div>
+                  <div className="py-1">
+                    {groupedSuggestions.products.map((item, index) => (
+                      <button
+                        key={`product-${item.id}-${index}`}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors"
+                        onClick={() => handleSearch(item.name)}
+                      >
+                        <Package className="h-4 w-4 text-muted-foreground" />
+                        <span className="flex-1 text-sm">
+                          {highlightMatch(item.name, displayValue)}
+                        </span>
+                        {item.price && (
+                          <span className="text-xs font-medium text-primary">
+                            {formatPrice(item.price)}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
 
           {/* Query too short */}

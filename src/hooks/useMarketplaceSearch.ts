@@ -6,9 +6,12 @@ import { useDebounce } from "@/hooks/useDebounce";
 
 export interface SearchFilters {
   category?: string;
+  segment?: string;
   minPrice?: number;
   maxPrice?: number;
   minRating?: number;
+  inStock?: boolean;
+  onSale?: boolean;
   sortBy?: 'relevance' | 'price_asc' | 'price_desc' | 'rating';
 }
 
@@ -29,9 +32,13 @@ export interface SearchResult {
   relevance: number;
 }
 
-interface SearchSuggestion {
-  type: 'product' | 'store' | 'history';
+export interface SearchSuggestion {
+  type: 'product' | 'store' | 'history' | 'category';
+  id?: string;
   name: string;
+  image_url?: string;
+  price?: number;
+  store_name?: string;
 }
 
 interface SearchHistoryItem {
@@ -79,9 +86,12 @@ export function useMarketplaceSearch(options?: UseMarketplaceSearchOptions) {
         search_query: debouncedQuery,
         city_filter: selectedCity || null,
         category_filter: filters.category || null,
+        segment_filter: filters.segment || null,
         min_price: filters.minPrice || null,
         max_price: filters.maxPrice || null,
         min_rating: filters.minRating || null,
+        in_stock_only: filters.inStock || false,
+        on_sale_only: filters.onSale || false,
         result_limit: 50,
         result_offset: 0,
       });
@@ -105,40 +115,84 @@ export function useMarketplaceSearch(options?: UseMarketplaceSearchOptions) {
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
-  // Autocomplete suggestions
+  // Autocomplete suggestions with categories
   const { data: suggestions } = useQuery({
     queryKey: ["search-suggestions", debouncedQuery],
     queryFn: async (): Promise<SearchSuggestion[]> => {
       if (!debouncedQuery || debouncedQuery.length < 2) return [];
       
-      const [productsResult, storesResult] = await Promise.all([
+      const [productsResult, storesResult, categoriesResult] = await Promise.all([
         supabase
           .from("products")
-          .select("name")
+          .select("id, name, current_price, store_id")
           .ilike("name", `%${debouncedQuery}%`)
           .eq("is_active", true)
           .limit(5),
         supabase
           .from("stores_public")
-          .select("name")
+          .select("id, name, logo_url")
           .ilike("name", `%${debouncedQuery}%`)
+          .limit(3),
+        supabase
+          .from("marketplace_categories")
+          .select("id, name, label")
+          .or(`name.ilike.%${debouncedQuery}%,label.ilike.%${debouncedQuery}%`)
+          .eq("is_active", true)
           .limit(3),
       ]);
       
-      const productSuggestions = (productsResult.data || []).map(p => ({ 
+      const categorySuggestions: SearchSuggestion[] = (categoriesResult.data || []).map(c => ({ 
+        type: 'category' as const, 
+        id: c.id,
+        name: c.label || c.name,
+      }));
+      
+      const storeSuggestions: SearchSuggestion[] = (storesResult.data || []).map(s => ({ 
+        type: 'store' as const,
+        id: s.id,
+        name: s.name,
+        image_url: s.logo_url,
+      }));
+      
+      const productSuggestions: SearchSuggestion[] = (productsResult.data || []).map(p => ({ 
         type: 'product' as const, 
-        name: p.name 
+        id: p.id,
+        name: p.name,
+        price: p.current_price,
       }));
       
-      const storeSuggestions = (storesResult.data || []).map(s => ({ 
-        type: 'store' as const, 
-        name: s.name 
-      }));
-      
-      return [...storeSuggestions, ...productSuggestions];
+      return [...categorySuggestions, ...storeSuggestions, ...productSuggestions];
     },
     enabled: debouncedQuery.length >= 2,
     staleTime: 1000 * 60 * 2, // 2 minutes
+  });
+
+  // Trending searches
+  const { data: trending } = useQuery({
+    queryKey: ["search-trending"],
+    queryFn: async (): Promise<string[]> => {
+      const { data } = await supabase
+        .from("search_history")
+        .select("query")
+        .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+        .order("created_at", { ascending: false })
+        .limit(100);
+      
+      if (!data) return [];
+      
+      // Count occurrences and return top 5
+      const counts = data.reduce((acc: Record<string, number>, item) => {
+        const q = item.query.toLowerCase().trim();
+        acc[q] = (acc[q] || 0) + 1;
+        return acc;
+      }, {});
+      
+      return Object.entries(counts)
+        .sort(([, a], [, b]) => (b as number) - (a as number))
+        .slice(0, 5)
+        .map(([q]) => q);
+    },
+    staleTime: 1000 * 60 * 30, // 30 minutes
   });
 
   // Search history
@@ -211,6 +265,28 @@ export function useMarketplaceSearch(options?: UseMarketplaceSearchOptions) {
     queryClient.invalidateQueries({ queryKey: ["search-history"] });
   }, [queryClient]);
 
+  // Remove individual history item
+  const removeFromHistory = useCallback(async (queryToRemove: string) => {
+    const { data: session } = await supabase.auth.getSession();
+    const sessionId = getSessionId();
+    
+    if (session?.session?.user?.id) {
+      await supabase
+        .from("search_history")
+        .delete()
+        .eq("user_id", session.session.user.id)
+        .eq("query", queryToRemove);
+    } else {
+      await supabase
+        .from("search_history")
+        .delete()
+        .eq("session_id", sessionId)
+        .eq("query", queryToRemove);
+    }
+    
+    queryClient.invalidateQueries({ queryKey: ["search-history"] });
+  }, [queryClient]);
+
   // Separate results by type
   const { products, stores } = useMemo(() => ({
     products: results?.filter(r => r.result_type === 'product') || [],
@@ -226,11 +302,13 @@ export function useMarketplaceSearch(options?: UseMarketplaceSearchOptions) {
     products,
     stores,
     suggestions: suggestions || [],
+    trending: trending || [],
     searchHistory: searchHistory || [],
     isLoading,
     error,
     saveSearch: saveSearchMutation.mutate,
     clearHistory,
+    removeFromHistory,
     debouncedQuery,
   };
 }

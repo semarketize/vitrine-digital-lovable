@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useParams, Link } from "react-router-dom";
-import { Search, Package, Store, ArrowLeft } from "lucide-react";
+import { Search, Package, Store, ArrowLeft, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
@@ -50,6 +51,12 @@ export default function MarketplaceSearch() {
     setFilters(newFilters);
   };
 
+  const removeFilter = (filterKey: keyof SearchFiltersType) => {
+    const newFilters = { ...filters };
+    delete newFilters[filterKey];
+    setFilters(newFilters);
+  };
+
   const displayResults = activeTab === 'products' 
     ? products 
     : activeTab === 'stores' 
@@ -59,6 +66,30 @@ export default function MarketplaceSearch() {
   const pageTitle = query 
     ? `Busca: ${query} | Vitrine Digital` 
     : 'Buscar | Vitrine Digital';
+
+  // Get filter labels for chips
+  const getFilterLabel = (key: keyof SearchFiltersType, value: unknown): string => {
+    switch (key) {
+      case 'minPrice':
+        return `A partir de R$ ${value}`;
+      case 'maxPrice':
+        return `Até R$ ${value}`;
+      case 'minRating':
+        return `${value}+ estrelas`;
+      case 'inStock':
+        return 'Em estoque';
+      case 'onSale':
+        return 'Em promoção';
+      case 'segment':
+        return String(value);
+      case 'category':
+        return 'Categoria';
+      default:
+        return String(value);
+    }
+  };
+
+  const activeFilterEntries = Object.entries(filters).filter(([_, value]) => value !== undefined && value !== false);
 
   return (
     <>
@@ -108,6 +139,31 @@ export default function MarketplaceSearch() {
 
               {/* Results */}
               <div className="flex-1 min-w-0">
+                {/* Active filter chips */}
+                {activeFilterEntries.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {activeFilterEntries.map(([key, value]) => (
+                      <Badge 
+                        key={key} 
+                        variant="secondary" 
+                        className="gap-1 pr-1 cursor-pointer hover:bg-secondary/80"
+                        onClick={() => removeFilter(key as keyof SearchFiltersType)}
+                      >
+                        {getFilterLabel(key as keyof SearchFiltersType, value)}
+                        <X className="h-3 w-3 ml-1" />
+                      </Badge>
+                    ))}
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 text-xs text-muted-foreground"
+                      onClick={() => setFilters({})}
+                    >
+                      Limpar todos
+                    </Button>
+                  </div>
+                )}
+
                 {/* Tabs */}
                 <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
                   <div className="flex items-center justify-between mb-4 flex-wrap gap-4">

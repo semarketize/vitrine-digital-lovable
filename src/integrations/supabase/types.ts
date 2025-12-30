@@ -2837,34 +2837,66 @@ export type Database = {
         }
         Returns: boolean
       }
-      search_marketplace: {
-        Args: {
-          category_filter?: string
-          city_filter?: string
-          max_price?: number
-          min_price?: number
-          min_rating?: number
-          result_limit?: number
-          result_offset?: number
-          search_query: string
-        }
-        Returns: {
-          category_name: string
-          city: string
-          description: string
-          id: string
-          image_url: string
-          name: string
-          original_price: number
-          price: number
-          rating: number
-          relevance: number
-          result_type: string
-          store_id: string
-          store_name: string
-          store_slug: string
-        }[]
-      }
+      search_marketplace:
+        | {
+            Args: {
+              category_filter?: string
+              city_filter?: string
+              max_price?: number
+              min_price?: number
+              min_rating?: number
+              result_limit?: number
+              result_offset?: number
+              search_query: string
+            }
+            Returns: {
+              category_name: string
+              city: string
+              description: string
+              id: string
+              image_url: string
+              name: string
+              original_price: number
+              price: number
+              rating: number
+              relevance: number
+              result_type: string
+              store_id: string
+              store_name: string
+              store_slug: string
+            }[]
+          }
+        | {
+            Args: {
+              category_filter?: string
+              city_filter?: string
+              in_stock_only?: boolean
+              max_price?: number
+              min_price?: number
+              min_rating?: number
+              on_sale_only?: boolean
+              result_limit?: number
+              result_offset?: number
+              search_query: string
+              segment_filter?: string
+            }
+            Returns: {
+              category_name: string
+              city: string
+              description: string
+              id: string
+              image_url: string
+              name: string
+              original_price: number
+              price: number
+              rating: number
+              relevance: number
+              result_type: string
+              store_id: string
+              store_name: string
+              store_slug: string
+            }[]
+          }
     }
     Enums: {
       app_role: "admin" | "user" | "customer"
