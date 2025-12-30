@@ -13,6 +13,7 @@ import { FeaturedStoresSection } from "@/components/marketplace/FeaturedStoresSe
 import { NewStoresSection } from "@/components/marketplace/NewStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { useEffect, useState } from "react";
 
 // Lazy load sections less critical for initial render
@@ -21,6 +22,10 @@ const OtherStoresSection = lazy(() => import("@/components/marketplace/OtherStor
 
 // Lazy load GlobalPopup
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
+
+// Lazy load recommendations
+const RecentlyViewed = lazy(() => import("@/components/store/RecentlyViewed").then(m => ({ default: m.RecentlyViewed })));
+const BasedOnFavorites = lazy(() => import("@/components/store/BasedOnFavorites").then(m => ({ default: m.BasedOnFavorites })));
 
 interface Store {
   id: string;
@@ -47,6 +52,7 @@ function MarketplaceCityContent() {
   const { city: citySlug } = useParams<{ city: string }>();
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
+  const { isAuthenticated } = useUnifiedAuth();
   const [selectedSegment, setSelectedSegment] = useState("all");
 
   // Fetch city data with React Query
@@ -241,6 +247,18 @@ function MarketplaceCityContent() {
               initialCount={14}
             />
           </Suspense>
+        )}
+
+        {/* Personalized Recommendations - only for authenticated users */}
+        {isAuthenticated && (
+          <>
+            <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
+              <RecentlyViewed limit={8} className="mt-6" />
+            </Suspense>
+            <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
+              <BasedOnFavorites limit={8} className="mt-6" />
+            </Suspense>
+          </>
         )}
       </main>
 
