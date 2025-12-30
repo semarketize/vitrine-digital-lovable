@@ -13,13 +13,13 @@ const AboutStore = () => {
 
   // Fetch store data
   const { data: store, isLoading } = useQuery({
-    queryKey: ["store", slug],
+    queryKey: ["store", "by-slug", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
         .select("*")
         .eq("slug", slug)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

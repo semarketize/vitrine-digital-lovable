@@ -41,10 +41,10 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
-  const { data: store } = useQuery({
-    queryKey: ["store", slug],
+  const { data: store, isLoading: isLoadingStore } = useQuery({
+    queryKey: ["store", "by-slug", slug],
     queryFn: async () => {
-      const { data, error } = await supabase.from("stores").select("*").eq("slug", slug).single();
+      const { data, error } = await supabase.from("stores").select("*").eq("slug", slug).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -94,7 +94,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     }
   }, [store?.id, setCurrentStore]);
 
-  const { data: product, isLoading } = useQuery({
+  const { data: product, isLoading: isLoadingProduct } = useQuery({
     queryKey: ["product", productId],
     enabled: !!productId,
     queryFn: async () => {
@@ -102,7 +102,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
         .from("products")
         .select("*, product_images(*), product_categories(*)")
         .eq("id", productId)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -127,7 +127,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
         .from("product_categories")
         .select("*")
         .eq("id", parentId)
-        .single();
+        .maybeSingle();
       
       if (error) throw error;
       return data;
@@ -326,8 +326,26 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   const discountPercent = finalOriginalPrice && finalOriginalPrice > finalPrice ? Math.round(((finalOriginalPrice - finalPrice) / finalOriginalPrice) * 100) : 0;
 
+  const isLoading = isLoadingStore || isLoadingProduct;
+  
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" /></div>;
-  if (!product) return <div className="min-h-screen flex items-center justify-center"><p>Produto não encontrado</p></div>;
+  
+  if (!product) {
+    return (
+      <StoreLayout store={store} categories={categories?.tree || []} hideHeader={hideStoreHeader}>
+        <SEOHead title="Produto não encontrado" description="O produto que você está procurando não existe." />
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold mb-2">Produto não encontrado</h1>
+            <p className="text-muted-foreground mb-4">O produto que você está procurando não existe ou foi removido.</p>
+            <Button onClick={() => navigate(buildStoreUrl(slug || ''))}>
+              Voltar para a loja
+            </Button>
+          </div>
+        </div>
+      </StoreLayout>
+    );
+  }
   
   // Validação crítica de produto com preço inválido
   if (typeof product.current_price !== 'number' || isNaN(product.current_price)) {
