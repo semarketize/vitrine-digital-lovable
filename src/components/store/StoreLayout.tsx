@@ -16,6 +16,7 @@ interface StoreLayoutProps {
   onSelectCategory?: (category: string | null) => void;
   genderFilters?: string[];
   onToggleGender?: (gender: string) => void;
+  hideHeader?: boolean;
 }
 
 export const StoreLayout = ({
@@ -26,6 +27,7 @@ export const StoreLayout = ({
   onSelectCategory = () => {},
   genderFilters = [],
   onToggleGender = () => {},
+  hideHeader = false,
 }: StoreLayoutProps) => {
   const { slug } = useParams();
   const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
@@ -46,15 +48,17 @@ export const StoreLayout = ({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-      <StoreHeader
-        store={store}
-        cartCount={cartCount}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onMenuClick={() => setIsSidebarOpen(true)}
-        onCartClick={() => setIsCartOpen(true)}
-        onSearchClick={() => setIsSearchModalOpen(true)}
-      />
+      {!hideHeader && (
+        <StoreHeader
+          store={store}
+          cartCount={cartCount}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onMenuClick={() => setIsSidebarOpen(true)}
+          onCartClick={() => setIsCartOpen(true)}
+          onSearchClick={() => setIsSearchModalOpen(true)}
+        />
+      )}
 
       <CategorySidebar
         isOpen={isSidebarOpen}

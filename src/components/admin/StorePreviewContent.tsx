@@ -9,7 +9,7 @@ import FeaturedProducts from "@/components/store/FeaturedProducts";
 import ProductGrid from "@/components/store/ProductGrid";
 import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
 import { LoadingProductCard } from "@/components/ui/loading-skeleton";
-import { StoreHeader } from "@/components/store/StoreHeader";
+import { StoreLayout } from "@/components/store/StoreLayout";
 
 interface StorePreviewContentProps {
   storeId: string;
@@ -18,7 +18,7 @@ interface StorePreviewContentProps {
 
 export function StorePreviewContent({ storeId, store }: StorePreviewContentProps) {
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   // Fetch products
   const { data: products, isLoading: isLoadingProducts } = useQuery({
@@ -43,7 +43,7 @@ export function StorePreviewContent({ storeId, store }: StorePreviewContentProps
     },
   });
 
-  // Fetch categories
+  // Fetch categories with hierarchy
   const { data: categories } = useQuery({
     queryKey: ["preview-store-categories", storeId],
     enabled: !!storeId,
@@ -88,18 +88,12 @@ export function StorePreviewContent({ storeId, store }: StorePreviewContentProps
   }, [products]);
 
   return (
-    <div className="min-h-full bg-background">
-      {/* Store Header */}
-      <StoreHeader 
-        store={store} 
-        cartCount={0}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onMenuClick={() => {}}
-        onCartClick={() => {}}
-        onSearchClick={() => {}}
-      />
-
+    <StoreLayout
+      store={store}
+      categories={categories?.tree || []}
+      selectedCategory={selectedCategory}
+      onSelectCategory={setSelectedCategory}
+    >
       {/* Banner */}
       {storeId && (
         <div className="w-full px-3 sm:px-4 lg:px-8 pt-4 sm:pt-6 lg:pt-8">
@@ -145,6 +139,6 @@ export function StorePreviewContent({ storeId, store }: StorePreviewContentProps
         open={!!selectedProduct}
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       />
-    </div>
+    </StoreLayout>
   );
 }

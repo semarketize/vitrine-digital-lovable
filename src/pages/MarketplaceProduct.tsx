@@ -33,8 +33,8 @@ export default function MarketplaceProduct() {
         </div>
       </div>
 
-      {/* Product content */}
-      <ProductDetails />
+      {/* Product content - hide store header since we have MarketplaceHeader */}
+      <ProductDetails hideStoreHeader={true} />
     </>
   );
 }
