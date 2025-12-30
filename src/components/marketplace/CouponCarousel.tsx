@@ -1,12 +1,13 @@
 import { memo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronRight, Store } from "lucide-react";
+import { ChevronRight, Store, Ticket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
+import { SectionHeader } from "./shared/SectionHeader";
 
 interface CouponWithStore {
   id: string;
@@ -111,10 +112,13 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
     <section className="space-y-4">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base sm:text-xl font-bold">Cupons disponíveis</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">Economize nas suas compras</p>
-        </div>
+        <SectionHeader
+          icon={Ticket}
+          iconBgColor="from-violet-500/10 to-violet-500/5"
+          iconColor="text-violet-500"
+          title="Cupons disponíveis"
+          subtitle="Economize nas suas compras"
+        />
         <Button
           variant="ghost"
           size="sm"
