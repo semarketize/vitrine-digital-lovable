@@ -56,29 +56,26 @@ const SuperAdminDashboard = () => {
     },
   });
 
-  // Fetch alerts (stores without sales)
+  // Fetch alerts (stores without sales) - optimized to avoid N+1
   const { data: alerts } = useQuery({
     queryKey: ["admin-alerts"],
     queryFn: async () => {
+      // Get all stores
       const { data: stores } = await supabase
         .from("stores")
         .select("id, name");
 
-      if (!stores) return [];
+      if (!stores || stores.length === 0) return [];
 
-      const storesWithoutSales = [];
-      for (const store of stores) {
-        const { count } = await supabase
-          .from("orders")
-          .select("*", { count: "exact", head: true })
-          .eq("store_id", store.id);
-        
-        if (count === 0) {
-          storesWithoutSales.push(store);
-        }
-      }
+      // Get all store_ids that have at least one order
+      const { data: ordersData } = await supabase
+        .from("orders")
+        .select("store_id");
 
-      return storesWithoutSales;
+      const storesWithOrders = new Set(ordersData?.map(o => o.store_id) || []);
+
+      // Filter stores that have no orders
+      return stores.filter(store => !storesWithOrders.has(store.id));
     },
   });
 

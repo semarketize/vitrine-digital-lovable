@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
-import { Shield, Users, Store, BarChart3, Settings, LogOut, Menu, Megaphone, LayoutGrid, CreditCard } from "lucide-react";
+import { Shield, Users, Store, BarChart3, Settings, LogOut, Menu, Megaphone, LayoutGrid, CreditCard, DollarSign, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
@@ -31,6 +31,8 @@ const SuperAdminLayout = () => {
     { name: "Marketplace", href: "/superadmin/marketplace", icon: LayoutGrid },
     { name: "Relatórios", href: "/superadmin/reports", icon: BarChart3 },
     { name: "Marketing", href: "/superadmin/marketing", icon: Megaphone },
+    { name: "Financeiro", href: "/superadmin/finance", icon: DollarSign },
+    { name: "Segurança", href: "/superadmin/security", icon: Lock },
     { name: "Configurações", href: "/superadmin/settings", icon: Settings },
   ];
 

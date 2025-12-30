@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Edit, Crown, Star } from "lucide-react";
+import { Plus, Edit, Crown, Star, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PlanDialog } from "@/components/superadmin/PlanDialog";
 
@@ -77,42 +77,49 @@ export default function Plans() {
     },
   });
 
-  const handleToggleActive = async (plan: Plan) => {
-    const { error } = await supabase
-      .from("subscription_plans")
-      .update({ is_active: !plan.is_active })
-      .eq("id", plan.id);
-
-    if (error) {
+  const toggleActiveMutation = useMutation({
+    mutationFn: async (plan: Plan) => {
+      const { error } = await supabase
+        .from("subscription_plans")
+        .update({ is_active: !plan.is_active })
+        .eq("id", plan.id);
+      if (error) throw error;
+      return plan;
+    },
+    onSuccess: (plan) => {
+      toast.success(`Plano ${plan.is_active ? "desativado" : "ativado"}`);
+      refetch();
+    },
+    onError: () => {
       toast.error("Erro ao atualizar plano");
-      return;
-    }
+    },
+  });
 
-    toast.success(`Plano ${plan.is_active ? "desativado" : "ativado"}`);
-    refetch();
-  };
+  const setDefaultMutation = useMutation({
+    mutationFn: async (plan: Plan) => {
+      // First, remove default from all plans
+      await supabase
+        .from("subscription_plans")
+        .update({ is_default: false })
+        .neq("id", plan.id);
 
-  const handleSetDefault = async (plan: Plan) => {
-    // First, remove default from all plans
-    await supabase
-      .from("subscription_plans")
-      .update({ is_default: false })
-      .neq("id", plan.id);
+      // Then set this plan as default
+      const { error } = await supabase
+        .from("subscription_plans")
+        .update({ is_default: true })
+        .eq("id", plan.id);
 
-    // Then set this plan as default
-    const { error } = await supabase
-      .from("subscription_plans")
-      .update({ is_default: true })
-      .eq("id", plan.id);
-
-    if (error) {
+      if (error) throw error;
+      return plan;
+    },
+    onSuccess: (plan) => {
+      toast.success(`${plan.name} definido como plano padrão`);
+      refetch();
+    },
+    onError: () => {
       toast.error("Erro ao definir plano padrão");
-      return;
-    }
-
-    toast.success(`${plan.name} definido como plano padrão`);
-    refetch();
-  };
+    },
+  });
 
   const handleEdit = (plan: Plan) => {
     setSelectedPlan(plan);
@@ -173,7 +180,8 @@ export default function Plans() {
                 </div>
                 <Switch
                   checked={plan.is_active}
-                  onCheckedChange={() => handleToggleActive(plan)}
+                  onCheckedChange={() => toggleActiveMutation.mutate(plan)}
+                  disabled={toggleActiveMutation.isPending}
                 />
               </div>
             </CardHeader>
@@ -227,9 +235,14 @@ export default function Plans() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => handleSetDefault(plan)}
+                    onClick={() => setDefaultMutation.mutate(plan)}
+                    disabled={setDefaultMutation.isPending}
                   >
-                    Definir Padrão
+                    {setDefaultMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      "Definir Padrão"
+                    )}
                   </Button>
                 )}
               </div>
