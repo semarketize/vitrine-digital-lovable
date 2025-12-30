@@ -69,6 +69,8 @@ const SuperAdminReports = lazy(() => import("./pages/superadmin/Reports"));
 const SuperAdminMarketing = lazy(() => import("./pages/superadmin/Marketing"));
 const SuperAdminSettings = lazy(() => import("./pages/superadmin/Settings"));
 const SuperAdminPlans = lazy(() => import("./pages/superadmin/Plans"));
+const SuperAdminFinance = lazy(() => import("./pages/superadmin/Finance"));
+const SuperAdminSecurity = lazy(() => import("./pages/superadmin/Security"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -188,6 +190,8 @@ const App = () => (
                   <Route path="marketplace" element={<Suspense fallback={<LoadingFallback />}><SuperAdminMarketplace /></Suspense>} />
                   <Route path="reports" element={<Suspense fallback={<LoadingFallback />}><SuperAdminReports /></Suspense>} />
                   <Route path="marketing" element={<Suspense fallback={<LoadingFallback />}><SuperAdminMarketing /></Suspense>} />
+                  <Route path="finance" element={<Suspense fallback={<LoadingFallback />}><SuperAdminFinance /></Suspense>} />
+                  <Route path="security" element={<Suspense fallback={<LoadingFallback />}><SuperAdminSecurity /></Suspense>} />
                   <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><SuperAdminSettings /></Suspense>} />
                 </Route>
                 

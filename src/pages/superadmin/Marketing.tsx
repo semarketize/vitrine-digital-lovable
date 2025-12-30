@@ -23,6 +23,48 @@ import NotificationsManager from "@/components/superadmin/NotificationsManager";
 import FeaturedBannersManager from "@/components/superadmin/FeaturedBannersManager";
 import FeaturedStoresManager from "@/components/superadmin/FeaturedStoresManager";
 
+interface MarketingBannerType {
+  id: string;
+  title: string;
+  image_url: string;
+  admin_image_url: string | null;
+  link_url: string | null;
+  position: string | null;
+  page_placement: string | null;
+  mobile_only: boolean | null;
+  is_active: boolean | null;
+  display_order: number | null;
+  start_date: string | null;
+  end_date: string | null;
+  has_date_range: boolean | null;
+  target_type: string | null;
+  target_states: string[] | null;
+  target_cities: string[] | null;
+  created_at: string | null;
+}
+
+interface MarketingPopupType {
+  id: string;
+  title: string | null;
+  content: string | null;
+  image_url: string | null;
+  image_height: string | null;
+  image_link_url: string | null;
+  popup_type: string | null;
+  button_text: string | null;
+  button_url: string | null;
+  position: string | null;
+  display_frequency: string | null;
+  is_active: boolean | null;
+  start_date: string | null;
+  end_date: string | null;
+  has_date_range: boolean | null;
+  target_type: string | null;
+  target_states: string[] | null;
+  target_cities: string[] | null;
+  created_at: string | null;
+}
+
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
   { value: "AL", label: "Alagoas" },
@@ -65,8 +107,8 @@ const PAGE_PLACEMENT_OPTIONS = [
 
 export default function SuperAdminMarketing() {
   const queryClient = useQueryClient();
-  const [selectedBanner, setSelectedBanner] = useState<any>(null);
-  const [selectedPopup, setSelectedPopup] = useState<any>(null);
+  const [selectedBanner, setSelectedBanner] = useState<Partial<MarketingBannerType> | null>(null);
+  const [selectedPopup, setSelectedPopup] = useState<Partial<MarketingPopupType> | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [adminBannerFile, setAdminBannerFile] = useState<File | null>(null);
   const [popupFile, setPopupFile] = useState<File | null>(null);

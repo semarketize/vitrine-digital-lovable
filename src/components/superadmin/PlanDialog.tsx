@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -183,6 +184,9 @@ export function PlanDialog({ open, onOpenChange, plan, onSuccess }: PlanDialogPr
           <DialogTitle>
             {isEditing ? `Editar Plano: ${plan.name}` : "Novo Plano"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Formulário para criar ou editar plano de assinatura
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
