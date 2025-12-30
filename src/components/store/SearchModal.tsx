@@ -1,4 +1,5 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, X } from "lucide-react";
@@ -27,6 +28,10 @@ export const SearchModal = ({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md p-0 gap-0 bg-transparent border-0 shadow-none [&>button]:hidden">
+        <VisuallyHidden>
+          <DialogTitle>Buscar Produtos</DialogTitle>
+          <DialogDescription>Pesquise por produtos na loja</DialogDescription>
+        </VisuallyHidden>
         <div className="w-full bg-white rounded-2xl p-6 shadow-2xl relative">
           {/* Close button - positioned with better spacing */}
           <Button

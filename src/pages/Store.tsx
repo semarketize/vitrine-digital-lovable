@@ -41,13 +41,13 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     }
   }, [searchParams]);
   const { data: store, isLoading: isLoadingStore } = useQuery({
-    queryKey: ["store", slug],
+    queryKey: ["store", "by-slug", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
         .select("*")
         .eq("slug", slug)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -74,18 +74,22 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     return allowedPattern.test(sanitized) ? sanitized : '';
   };
 
-  // Load GTM and Facebook Pixel with enhanced security
+  // Load GTM and Facebook Pixel with enhanced security and cleanup
   useEffect(() => {
     if (!store) return;
+
+    let gtmScript: HTMLScriptElement | null = null;
+    let fbScript: HTMLScriptElement | null = null;
 
     // Google Tag Manager - validate, sanitize, and load
     if (store.google_tag_manager_id) {
       const gtmId = sanitizeTrackingId(store.google_tag_manager_id, /^GTM-[A-Z0-9]{6,10}$/);
       if (gtmId && isValidGtmId(gtmId)) {
         // Create script using DOM methods instead of innerHTML for security
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
+        gtmScript = document.createElement('script');
+        gtmScript.async = true;
+        gtmScript.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
+        gtmScript.id = `gtm-script-${store.id}`;
         
         // Initialize dataLayer safely
         (window as any).dataLayer = (window as any).dataLayer || [];
@@ -94,7 +98,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
           event: 'gtm.js'
         });
         
-        document.head.appendChild(script);
+        document.head.appendChild(gtmScript);
       }
     }
 
@@ -103,11 +107,12 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       const pixelId = store.facebook_pixel_id.replace(/\D/g, ''); // Keep only digits
       if (pixelId && isValidPixelId(pixelId)) {
         // Create Facebook Pixel script using DOM methods
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        fbScript = document.createElement('script');
+        fbScript.async = true;
+        fbScript.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        fbScript.id = `fb-pixel-script-${store.id}`;
         
-        script.onload = () => {
+        fbScript.onload = () => {
           // Initialize fbq safely after script loads
           if ((window as any).fbq) {
             (window as any).fbq('init', pixelId);
@@ -128,10 +133,20 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
           (window as any)._fbq = fbq;
         }
         
-        document.head.appendChild(script);
+        document.head.appendChild(fbScript);
       }
     }
-  }, [store]);
+
+    // Cleanup function to remove scripts on unmount or store change
+    return () => {
+      if (gtmScript && gtmScript.parentNode) {
+        gtmScript.parentNode.removeChild(gtmScript);
+      }
+      if (fbScript && fbScript.parentNode) {
+        fbScript.parentNode.removeChild(fbScript);
+      }
+    };
+  }, [store?.id]);
 
   // Fetch products
   const { data: products, isLoading: isLoadingProducts } = useQuery({
@@ -259,6 +274,29 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   };
 
   const hasFilters = searchQuery || selectedCategory || genderFilters.length > 0;
+
+  // Show "Store not found" message
+  if (!isLoadingStore && !store) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
+        <SEOHead
+          title="Loja não encontrada"
+          description="A loja que você está procurando não existe."
+        />
+        <Card className="max-w-md w-full">
+          <CardContent className="text-center py-12">
+            <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+              <StoreIcon className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h2 className="text-xl font-bold mb-2">Loja não encontrada</h2>
+            <p className="text-muted-foreground">
+              A loja que você está procurando não existe ou foi removida.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   // Show blocked store message
   if (store?.is_blocked) {

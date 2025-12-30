@@ -1,4 +1,5 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -233,6 +234,10 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto border-2">
+        <VisuallyHidden>
+          <DialogTitle>{product.name}</DialogTitle>
+          <DialogDescription>Detalhes do produto {product.name}</DialogDescription>
+        </VisuallyHidden>
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
         <div className="grid md:grid-cols-2 gap-6">
           <div className="space-y-4">

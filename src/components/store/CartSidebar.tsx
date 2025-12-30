@@ -238,16 +238,16 @@ export const CartSidebar = ({
     }
   }, [defaultAddress, deliveryAddress]);
 
-  // Fetch store settings for minimum order
+  // Fetch store settings for minimum order and blocked status
   const { data: store } = useQuery({
     queryKey: ['store-settings', storeId],
     enabled: !!storeId,
     queryFn: async () => {
       const { data } = await supabase
         .from('stores')
-        .select('minimum_order_enabled, minimum_order_value')
+        .select('minimum_order_enabled, minimum_order_value, is_blocked')
         .eq('id', storeId!)
-        .single();
+        .maybeSingle();
       return data;
     },
   });
@@ -397,6 +397,12 @@ export const CartSidebar = ({
     
     if (!storeId) {
       toast.error("Erro: loja não identificada");
+      return;
+    }
+
+    // Verificar se a loja está bloqueada
+    if ((store as any)?.is_blocked) {
+      toast.error("Esta loja está temporariamente indisponível");
       return;
     }
 

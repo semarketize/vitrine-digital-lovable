@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Menu, Search, ShoppingBag, BadgeCheck, X } from "lucide-react";
+import { useDebounce } from "@/hooks/useDebounce";
 
 interface StoreHeaderProps {
   store: any;
@@ -22,14 +23,28 @@ export const StoreHeader = ({
   onCartClick,
   onSearchClick,
 }: StoreHeaderProps) => {
-  const [showClearButton, setShowClearButton] = useState(false);
+  const [localSearchValue, setLocalSearchValue] = useState(searchQuery);
+  const [showClearButton, setShowClearButton] = useState(searchQuery.length > 0);
+  const debouncedSearchValue = useDebounce(localSearchValue, 300);
+
+  // Sync debounced value to parent
+  useEffect(() => {
+    onSearchChange(debouncedSearchValue);
+  }, [debouncedSearchValue, onSearchChange]);
+
+  // Sync external searchQuery to local state
+  useEffect(() => {
+    setLocalSearchValue(searchQuery);
+    setShowClearButton(searchQuery.length > 0);
+  }, [searchQuery]);
 
   const handleSearchChange = (value: string) => {
-    onSearchChange(value);
+    setLocalSearchValue(value);
     setShowClearButton(value.length > 0);
   };
 
   const handleClearSearch = () => {
+    setLocalSearchValue("");
     onSearchChange("");
     setShowClearButton(false);
   };
@@ -103,9 +118,9 @@ export const StoreHeader = ({
             <div className="hidden sm:block w-full max-w-md">
               <div className="relative w-full rounded-full border-2 border-slate-200 bg-white hover:border-blue-300 focus-within:border-blue-400 focus-within:shadow-lg transition-all duration-300">
                 <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
-                <Input
+              <Input
                   placeholder="Buscar produtos..."
-                  value={searchQuery}
+                  value={localSearchValue}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-9 sm:pl-12 pr-10 bg-transparent border-0 text-sm sm:text-base h-10 sm:h-12 placeholder:text-slate-400 focus:ring-0 focus-visible:ring-0 focus:border-0 font-medium rounded-full"
                 />
