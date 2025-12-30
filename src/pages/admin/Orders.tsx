@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { SEOHead } from "@/components/SEOHead";
 import { Search, Info, Plus, Phone, Calendar, DollarSign, Trash2, FileText, LayoutGrid, List, ShoppingCart, Filter } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
@@ -79,17 +80,24 @@ const Orders = () => {
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30days");
   const isMobile = useIsMobile();
 
-  const { data: store } = useQuery({
-    queryKey: ["store"],
+  const { data: user } = useQuery({
+    queryKey: ["user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+      return user;
+    },
+  });
+
+  const { data: store } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
         .select("*")
-        .eq("user_id", user.id)
-        .single();
+        .eq("user_id", user!.id)
+        .maybeSingle();
       
       if (error) throw error;
       return data;
@@ -214,6 +222,11 @@ const Orders = () => {
 
   return (
     <div className="space-y-6">
+      <SEOHead
+        title="Pedidos - Admin"
+        description="Gerencie seus pedidos e carrinhos abandonados"
+        noindex={true}
+      />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

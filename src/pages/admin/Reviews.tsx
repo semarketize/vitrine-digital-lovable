@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEOHead } from "@/components/SEOHead";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -208,6 +210,11 @@ const Reviews = () => {
 
   return (
     <div className="space-y-6">
+      <SEOHead
+        title="Avaliações - Admin"
+        description="Gerencie as avaliações dos seus produtos"
+        noindex={true}
+      />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -470,6 +477,9 @@ const Reviews = () => {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Responder Avaliação</DialogTitle>
+            <DialogDescription className="sr-only">
+              Formulário para responder à avaliação do cliente
+            </DialogDescription>
           </DialogHeader>
           
           {selectedReview && (

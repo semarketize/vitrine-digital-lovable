@@ -43,17 +43,24 @@ const Products = () => {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [duplicateData, setDuplicateData] = useState<DuplicateProductData | null>(null);
 
-  const { data: store } = useQuery({
-    queryKey: ["store"],
+  const { data: user } = useQuery({
+    queryKey: ["user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
-      
+      return user;
+    },
+  });
+
+  const { data: store } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
         .select("*")
-        .eq("user_id", user.id)
-        .single();
+        .eq("user_id", user!.id)
+        .maybeSingle();
       
       if (error) throw error;
       return data;

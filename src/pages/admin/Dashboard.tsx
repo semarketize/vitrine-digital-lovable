@@ -72,7 +72,7 @@ const Dashboard = () => {
         .from("stores")
         .select("*")
         .eq("user_id", user!.id)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -133,9 +133,10 @@ const Dashboard = () => {
       .subscribe();
 
     return () => {
+      channel.unsubscribe();
       supabase.removeChannel(channel);
     };
-  }, [store?.id]);
+  }, [store?.id, playOrderSound]);
 
   const totalRevenue = orders?.filter(o => o.status === "converted").reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
   const pendingOrders = orders?.filter(o => o.status === "pending").length || 0;
