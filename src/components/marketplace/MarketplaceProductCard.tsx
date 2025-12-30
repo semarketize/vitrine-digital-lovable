@@ -1,6 +1,6 @@
 import { memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Store, Tag, TrendingUp } from "lucide-react";
+import { Store, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
@@ -19,7 +19,6 @@ interface MarketplaceProductCardProps {
   citySlug: string;
   categoryName?: string;
   isNew?: boolean;
-  isTrending?: boolean;
 }
 
 export const MarketplaceProductCard = memo(function MarketplaceProductCard({
@@ -35,7 +34,6 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
   citySlug,
   categoryName,
   isNew,
-  isTrending,
 }: MarketplaceProductCardProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
@@ -90,20 +88,10 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
         )}
 
         {/* New Badge */}
-        {isNew && !hasDiscount && !isTrending && (
+        {isNew && !hasDiscount && (
           <div className="absolute top-2.5 left-2.5">
             <Badge className="bg-blue-500 text-white font-bold px-2.5 py-1 text-xs shadow-lg rounded-lg">
               Novo
-            </Badge>
-          </div>
-        )}
-
-        {/* Trending Badge */}
-        {isTrending && !hasDiscount && !isNew && (
-          <div className="absolute top-2.5 left-2.5">
-            <Badge className="bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold px-2.5 py-1 text-xs shadow-lg rounded-lg flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
-              Em Alta
             </Badge>
           </div>
         )}
@@ -150,6 +138,5 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
 }, (prev, next) => 
   prev.productId === next.productId && 
   prev.currentPrice === next.currentPrice &&
-  prev.discountActive === next.discountActive &&
-  prev.isTrending === next.isTrending
+  prev.discountActive === next.discountActive
 );
