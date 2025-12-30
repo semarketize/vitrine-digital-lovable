@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sortProductImages } from "@/lib/productUtils";
+import { SectionHeader } from "./shared/SectionHeader";
 
 interface PromoProduct {
   id: string;
@@ -111,12 +112,13 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     <section className="space-y-4">
       {/* Section Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base sm:text-xl font-bold">Ofertas Especiais</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Descontos imperdíveis para você
-          </p>
-        </div>
+        <SectionHeader
+          icon={Tag}
+          iconBgColor="from-red-500/10 to-red-500/5"
+          iconColor="text-red-500"
+          title="Ofertas Especiais"
+          subtitle="Descontos imperdíveis para você"
+        />
         <Button 
           variant="ghost" 
           size="sm" 

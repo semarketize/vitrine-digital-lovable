@@ -141,7 +141,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   // Single banner - no carousel
   if (banners.length === 1) {
     return (
-      <section className="w-full">
+      <section className="w-full rounded-xl ring-1 ring-border/20 shadow-sm overflow-hidden">
         <BannerImage banner={banners[0]} />
       </section>
     );
@@ -149,7 +149,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
   return (
     <section className="relative group w-full">
-      <div className="overflow-hidden rounded-xl" ref={emblaRef}>
+      <div className="overflow-hidden rounded-xl ring-1 ring-border/20 shadow-sm" ref={emblaRef}>
         <div className="flex">
           {banners.map((banner) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0">

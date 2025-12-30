@@ -52,7 +52,7 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
   return (
     <div
       onClick={handleClick}
-      className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40 cursor-pointer"
+      className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-lg ring-1 ring-border/20 hover:ring-primary/30 hover:-translate-y-0.5 transition-all duration-300 ease-out border-0 cursor-pointer"
     >
       {/* Product Image */}
       <div className="relative aspect-[4/3] bg-muted overflow-hidden contain-layout">

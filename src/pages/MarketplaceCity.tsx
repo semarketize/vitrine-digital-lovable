@@ -167,7 +167,7 @@ function MarketplaceCityContent() {
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gradient-to-b from-background via-slate-50/30 to-background dark:from-background dark:via-slate-900/20 dark:to-background flex flex-col">
       <SEOHead
         title={`Lojas em ${city?.name} - Vitrine Digital`}
         description={`Encontre ${stores.length} lojas em ${city?.name}. Promoções, cupons, restaurantes, mercados e muito mais.`}
@@ -175,7 +175,7 @@ function MarketplaceCityContent() {
       
       <MarketplaceHeader />
       
-      <main className="container py-4 pb-24 md:pb-8 space-y-5 sm:space-y-6 overflow-x-hidden">
+      <main className="container py-6 pb-24 md:pb-8 space-y-6 sm:space-y-8 overflow-x-hidden">
         {/* Category Carousel - Seamless integration with header */}
         <div className="-mt-4 pt-2">
           <CategoryCarousel
@@ -246,7 +246,7 @@ function MarketplaceCityContent() {
       <Suspense fallback={null}>
         <GlobalPopup position="marketplace" />
       </Suspense>
-    </>
+    </div>
   );
 }
 

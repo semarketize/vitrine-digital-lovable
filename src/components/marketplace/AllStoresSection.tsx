@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { FeaturedStoreCard } from "./FeaturedStoreCard";
 import { SectionHeader } from "./shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2 } from "lucide-react";
+import { Loader2, Store } from "lucide-react";
 
 interface Store {
   id: string;
@@ -124,6 +124,9 @@ export const AllStoresSection = memo(function AllStoresSection({
   return (
     <section className="space-y-4">
       <SectionHeader
+        icon={Store}
+        iconBgColor="from-primary/10 to-primary/5"
+        iconColor="text-primary"
         title="Vitrines Famosas"
         subtitle={`As mais populares em ${cityName}`}
       />

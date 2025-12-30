@@ -47,7 +47,7 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
   return (
     <div
       onClick={handleClick}
-      className="group relative block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40 cursor-pointer"
+      className="group relative block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-lg ring-1 ring-border/20 hover:ring-primary/30 hover:-translate-y-0.5 transition-all duration-300 ease-out cursor-pointer"
     >
       {/* Banner Image */}
       <div className="relative aspect-[16/9] bg-gradient-to-br from-muted to-muted/50 overflow-hidden contain-layout">
