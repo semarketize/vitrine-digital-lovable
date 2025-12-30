@@ -18,24 +18,38 @@ const ResetPassword = () => {
   const [hasSession, setHasSession] = useState<boolean | null>(null);
 
   useEffect(() => {
-    // Check if user has a valid session from the reset link
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log("Auth event:", event, "Session:", !!session);
+      
+      if (event === "PASSWORD_RECOVERY") {
+        setHasSession(true);
+      } else if (event === "SIGNED_IN" && session) {
+        // User might have come from a recovery link
+        setHasSession(true);
+      }
+    });
+
+    // THEN check for existing session
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      setHasSession(!!session);
+      console.log("Initial session check:", !!session);
       
-      if (!session) {
-        toast.error("Link de recuperação inválido ou expirado. Solicite um novo.");
+      if (session) {
+        setHasSession(true);
+      } else {
+        // Check URL hash for recovery token (Supabase sometimes uses hash-based tokens)
+        const hash = window.location.hash;
+        if (hash && hash.includes("type=recovery")) {
+          console.log("Recovery token found in URL hash");
+          // Let the auth state change handler process it
+        } else {
+          setHasSession(false);
+        }
       }
     };
 
     checkSession();
-
-    // Listen for auth state changes (when user clicks reset link)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
-        setHasSession(true);
-      }
-    });
 
     return () => subscription.unsubscribe();
   }, []);
