@@ -8,6 +8,7 @@ import { MarketplaceStoreCard } from "@/components/marketplace/MarketplaceStoreC
 import { SubcategoryCarousel } from "@/components/marketplace/SubcategoryCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
+import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -355,6 +356,13 @@ export default function MarketplaceCategory() {
             </div>
           </div>
         </section>
+
+        {/* Page Banner */}
+        <PageBanner 
+          placement="category" 
+          citySlug={citySlug} 
+          cityState={city?.state || undefined}
+        />
 
         {/* Subcategory Carousel - Only shows if there are subcategories */}
         {subcategories.length > 0 && currentCategory && citySlug && (

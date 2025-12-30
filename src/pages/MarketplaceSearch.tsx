@@ -10,6 +10,7 @@ import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete";
 import { SearchFilters } from "@/components/marketplace/SearchFilters";
 import { SearchResultCard } from "@/components/marketplace/SearchResultCard";
+import { PageBanner } from "@/components/marketplace/PageBanner";
 import { useMarketplaceSearch, SearchFilters as SearchFiltersType } from "@/hooks/useMarketplaceSearch";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { SEOHead } from "@/components/SEOHead";
@@ -126,6 +127,13 @@ export default function MarketplaceSearch() {
               />
             </div>
           </div>
+
+          {/* Page Banner - Desktop only */}
+          <PageBanner 
+            placement="search" 
+            citySlug={citySlug}
+            className="mb-6 hidden lg:block"
+          />
 
           {/* Results section */}
           {query && query.length >= 2 ? (

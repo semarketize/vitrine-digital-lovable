@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { MarketplaceProductCard } from "@/components/marketplace/MarketplaceProductCard";
+import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -206,6 +207,13 @@ export default function MarketplacePromotions() {
             </Select>
           </div>
         </div>
+
+        {/* Page Banner */}
+        <PageBanner 
+          placement="promotions" 
+          citySlug={citySlug}
+          className="mb-6"
+        />
 
         {/* Products Grid */}
         {isLoading ? (

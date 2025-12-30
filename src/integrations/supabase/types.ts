@@ -633,6 +633,8 @@ export type Database = {
           image_url: string
           is_active: boolean | null
           link_url: string | null
+          mobile_only: boolean | null
+          page_placement: string | null
           position: string | null
           start_date: string | null
           target_cities: string[] | null
@@ -651,6 +653,8 @@ export type Database = {
           image_url: string
           is_active?: boolean | null
           link_url?: string | null
+          mobile_only?: boolean | null
+          page_placement?: string | null
           position?: string | null
           start_date?: string | null
           target_cities?: string[] | null
@@ -669,6 +673,8 @@ export type Database = {
           image_url?: string
           is_active?: boolean | null
           link_url?: string | null
+          mobile_only?: boolean | null
+          page_placement?: string | null
           position?: string | null
           start_date?: string | null
           target_cities?: string[] | null
