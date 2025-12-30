@@ -106,7 +106,6 @@ export function FeaturedBannersCarousel() {
                   onClick={() => handleBannerClick(banner)}
                   className={cn(
                     "w-full aspect-[16/7] rounded-xl overflow-hidden relative",
-                    "transition-transform duration-300 hover:scale-[1.02]",
                     banner.link_url ? "cursor-pointer" : "cursor-default"
                   )}
                 >
@@ -116,8 +115,6 @@ export function FeaturedBannersCarousel() {
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
-                  {/* Optional gradient overlay for text readability */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 hover:opacity-100 transition-opacity" />
                 </button>
               </div>
             ))}
