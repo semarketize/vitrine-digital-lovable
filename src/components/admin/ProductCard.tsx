@@ -6,6 +6,7 @@ import { Edit, Trash2, Package, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
+import { getProductPrimaryImage } from "@/lib/productUtils";
 
 interface ProductCardProps {
   product: any;
@@ -15,7 +16,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard = ({ product, onEdit, onDuplicate, onRefetch }: ProductCardProps) => {
-  const mainImage = product.product_images?.[0]?.image_url;
+  const mainImage = getProductPrimaryImage(product);
 
   const { data: variantsCount } = useQuery({
     queryKey: ["product-variants-count", product.id],

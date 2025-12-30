@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles } from "lucide-react";
+import { sortProductImages } from "@/lib/productUtils";
 
 interface Product {
   id: string;
@@ -58,15 +59,18 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
       .limit(maxItems);
 
     if (!error && data) {
-      const formattedProducts = data.map((p: any) => ({
-        id: p.id,
-        name: p.name,
-        current_price: p.current_price,
-        original_price: p.original_price,
-        discount_active: p.discount_active,
-        store: p.store,
-        images: p.images || [],
-      }));
+      const formattedProducts = data.map((p: any) => {
+        const sortedImages = sortProductImages(p.images || []);
+        return {
+          id: p.id,
+          name: p.name,
+          current_price: p.current_price,
+          original_price: p.original_price,
+          discount_active: p.discount_active,
+          store: p.store,
+          images: sortedImages,
+        };
+      });
       setProducts(formattedProducts);
     }
 

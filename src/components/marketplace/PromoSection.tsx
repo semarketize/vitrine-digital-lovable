@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { sortProductImages } from "@/lib/productUtils";
 
 interface PromoProduct {
   id: string;
@@ -63,19 +64,22 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
         return [];
       }
 
-      return (data || []).map((p: any): PromoProduct => ({
-        id: p.id,
-        name: p.name,
-        current_price: p.current_price,
-        original_price: p.original_price,
-        discount_active: p.discount_active,
-        image_url: p.product_images?.[0]?.image_url || null,
-        category_name: p.product_categories?.name || null,
-        store_id: p.stores.id,
-        store_name: p.stores.name,
-        store_slug: p.stores.slug,
-        store_logo: p.stores.logo_url,
-      }));
+      return (data || []).map((p: any): PromoProduct => {
+        const sortedImages = sortProductImages(p.product_images || []);
+        return {
+          id: p.id,
+          name: p.name,
+          current_price: p.current_price,
+          original_price: p.original_price,
+          discount_active: p.discount_active,
+          image_url: sortedImages[0]?.image_url || null,
+          category_name: p.product_categories?.name || null,
+          store_id: p.stores.id,
+          store_name: p.stores.name,
+          store_slug: p.stores.slug,
+          store_logo: p.stores.logo_url,
+        };
+      });
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     gcTime: 1000 * 60 * 10, // 10 minutes
