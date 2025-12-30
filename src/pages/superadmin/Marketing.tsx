@@ -53,6 +53,16 @@ const BRAZILIAN_STATES = [
   { value: "TO", label: "Tocantins" },
 ];
 
+// Page placement options for banners
+const PAGE_PLACEMENT_OPTIONS = [
+  { value: "home", label: "Página Inicial (Home)" },
+  { value: "category", label: "Páginas de Categoria" },
+  { value: "promotions", label: "Página de Promoções" },
+  { value: "coupons", label: "Página de Cupons" },
+  { value: "search", label: "Página de Busca" },
+  { value: "all", label: "Todas as Páginas Internas" },
+];
+
 export default function SuperAdminMarketing() {
   const queryClient = useQueryClient();
   const [selectedBanner, setSelectedBanner] = useState<any>(null);
@@ -68,6 +78,9 @@ export default function SuperAdminMarketing() {
   const [bannerValidation, setBannerValidation] = useState<ImageValidationResult | null>(null);
   const [adminBannerValidation, setAdminBannerValidation] = useState<ImageValidationResult | null>(null);
   const [bannerPosition, setBannerPosition] = useState<string>("marketplace");
+  const [bannerPagePlacement, setBannerPagePlacement] = useState<string>("home");
+  const [bannerMobileOnly, setBannerMobileOnly] = useState<boolean>(false);
+  const [bannerPageFilter, setBannerPageFilter] = useState<string>("all");
   
   // Popup preview state
   const [popupPreview, setPopupPreview] = useState({ 
@@ -290,6 +303,8 @@ export default function SuperAdminMarketing() {
       setSelectedCities(selectedBanner.target_cities || []);
       setBannerPosition(selectedBanner.position || "marketplace");
       setBannerHasDateRange(selectedBanner.has_date_range || false);
+      setBannerPagePlacement(selectedBanner.page_placement || "home");
+      setBannerMobileOnly(selectedBanner.mobile_only || false);
       setBannerPreview({
         title: selectedBanner.title || "",
         imageUrl: selectedBanner.image_url || "",
@@ -302,6 +317,8 @@ export default function SuperAdminMarketing() {
       setSelectedCities([]);
       setBannerPosition("marketplace");
       setBannerHasDateRange(false);
+      setBannerPagePlacement("home");
+      setBannerMobileOnly(false);
       setBannerPreview({ title: "", imageUrl: "", adminImageUrl: "", linkUrl: "" });
       setBannerFilePreview(null);
       setAdminBannerFilePreview(null);
@@ -407,6 +424,8 @@ export default function SuperAdminMarketing() {
         target_type: targetType,
         target_states: targetType === "state" ? selectedStates : [],
         target_cities: targetType === "city" ? selectedCities : [],
+        page_placement: bannerPagePlacement,
+        mobile_only: bannerMobileOnly,
       };
 
       if (data.id) {
@@ -432,6 +451,8 @@ export default function SuperAdminMarketing() {
       setSelectedStates([]);
       setSelectedCities([]);
       setBannerPosition("marketplace");
+      setBannerPagePlacement("home");
+      setBannerMobileOnly(false);
     },
     onError: (error) => {
       toast.error("Erro ao salvar banner");
@@ -642,6 +663,51 @@ export default function SuperAdminMarketing() {
                         </SelectContent>
                       </Select>
                     </div>
+
+                    {/* Page Placement - only for marketplace banners */}
+                    {(bannerPosition === "marketplace" || bannerPosition === "both") && (
+                      <div className="space-y-2 p-4 border rounded-lg bg-green-50/50 dark:bg-green-950/20">
+                        <Label className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 text-green-600" />
+                          Página de Exibição
+                        </Label>
+                        <Select value={bannerPagePlacement} onValueChange={setBannerPagePlacement}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {PAGE_PLACEMENT_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {bannerPagePlacement === "home" && "Exibido na página inicial de cada cidade"}
+                          {bannerPagePlacement === "category" && "Exibido nas páginas de categorias (Restaurantes, Moda, etc.)"}
+                          {bannerPagePlacement === "promotions" && "Exibido na página de promoções"}
+                          {bannerPagePlacement === "coupons" && "Exibido na página de cupons"}
+                          {bannerPagePlacement === "search" && "Exibido na página de busca"}
+                          {bannerPagePlacement === "all" && "Exibido em todas as páginas internas (exceto home)"}
+                        </p>
+
+                        {/* Mobile Only Toggle */}
+                        <div className="flex items-center justify-between pt-2 border-t">
+                          <div>
+                            <Label htmlFor="mobile_only" className="text-sm">Apenas Mobile</Label>
+                            <p className="text-xs text-muted-foreground">
+                              Exibir apenas em dispositivos móveis
+                            </p>
+                          </div>
+                          <Switch
+                            id="mobile_only"
+                            checked={bannerMobileOnly}
+                            onCheckedChange={setBannerMobileOnly}
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     {/* Marketplace Banner Image - shown for marketplace or both */}
                     {(bannerPosition === "marketplace" || bannerPosition === "both") && (
@@ -1006,8 +1072,28 @@ export default function SuperAdminMarketing() {
             </Dialog>
           </div>
 
+          {/* Filter by Page */}
+          <div className="flex items-center gap-4 mb-4">
+            <Label className="text-sm whitespace-nowrap">Filtrar por página:</Label>
+            <Select value={bannerPageFilter} onValueChange={setBannerPageFilter}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as páginas</SelectItem>
+                {PAGE_PLACEMENT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {banners?.map((banner) => {
+            {banners
+              ?.filter((banner) => bannerPageFilter === "all" || banner.page_placement === bannerPageFilter)
+              .map((banner) => {
               const now = new Date();
               const startDate = banner.start_date ? new Date(banner.start_date) : null;
               const endDate = banner.end_date ? new Date(banner.end_date) : null;
@@ -1015,6 +1101,7 @@ export default function SuperAdminMarketing() {
               const isExpired = endDate && endDate < now;
               
               const formatDate = (date: Date) => date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+              const getPageLabel = (placement: string) => PAGE_PLACEMENT_OPTIONS.find(p => p.value === placement)?.label || placement;
               
               return (
                 <Card key={banner.id} className={isExpired ? "opacity-60" : ""}>
@@ -1026,6 +1113,9 @@ export default function SuperAdminMarketing() {
                     {isExpired && (
                       <Badge className="absolute top-2 left-2 bg-red-500">Expirado</Badge>
                     )}
+                    {banner.mobile_only && (
+                      <Badge className="absolute top-2 right-2 bg-purple-500">📱 Mobile</Badge>
+                    )}
                   </CardHeader>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-2">
@@ -1034,10 +1124,13 @@ export default function SuperAdminMarketing() {
                         {banner.is_active ? "Ativo" : "Inativo"}
                       </Badge>
                     </div>
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      <Badge variant="outline">{banner.position}</Badge>
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      <Badge variant="outline" className="text-xs">{banner.position}</Badge>
+                      <Badge variant="outline" className="text-xs bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
+                        {getPageLabel(banner.page_placement || "home")}
+                      </Badge>
                       {getGeoTargetBadge(banner)}
-                      <Badge variant="outline">Ordem: {banner.display_order}</Badge>
+                      <Badge variant="outline" className="text-xs">Ordem: {banner.display_order}</Badge>
                     </div>
                     {(startDate || endDate) && (
                       <div className="flex items-center gap-1 text-xs text-muted-foreground mb-3">

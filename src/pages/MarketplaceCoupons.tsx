@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
+import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -133,6 +134,13 @@ export default function MarketplaceCoupons() {
             </div>
           </div>
         </div>
+
+        {/* Page Banner */}
+        <PageBanner 
+          placement="coupons" 
+          citySlug={citySlug}
+          cityState={city?.state || undefined}
+        />
 
         {/* Loading */}
         {isLoading && (

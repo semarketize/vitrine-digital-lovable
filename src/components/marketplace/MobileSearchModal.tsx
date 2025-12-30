@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete";
+import { PageBanner } from "@/components/marketplace/PageBanner";
 
 interface MobileSearchModalProps {
   isOpen: boolean;
@@ -9,6 +11,8 @@ interface MobileSearchModalProps {
 }
 
 export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
+  const { city: citySlug } = useParams<{ city?: string }>();
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -40,6 +44,15 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
           autoFocus 
           placeholder="Buscar lojas e produtos..."
           onResultClick={onClose}
+        />
+      </div>
+
+      {/* Mobile Search Banner */}
+      <div className="p-3">
+        <PageBanner 
+          placement="search" 
+          citySlug={citySlug}
+          mobileOnly
         />
       </div>
     </div>
