@@ -162,11 +162,8 @@ const App = () => (
                 
                 {/* Direct store links (for merchants to share) */}
                 <Route path="/store/:slug" element={<Suspense fallback={<LoadingFallback />}><Store /></Suspense>} />
-                <Route path="/vitrine/:slug" element={<Suspense fallback={<LoadingFallback />}><Store /></Suspense>} />
                 <Route path="/store/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><ProductDetails /></Suspense>} />
-                <Route path="/vitrine/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><ProductDetails /></Suspense>} />
                 <Route path="/store/:slug/about" element={<Suspense fallback={<LoadingFallback />}><AboutStore /></Suspense>} />
-                <Route path="/vitrine/:slug/about" element={<Suspense fallback={<LoadingFallback />}><AboutStore /></Suspense>} />
                 
                 {/* Admin routes */}
                 <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><AdminLayout /></Suspense></ProtectedRoute>}>

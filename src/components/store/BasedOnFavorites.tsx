@@ -61,9 +61,9 @@ export function BasedOnFavorites({
           const mainImage = sortedImages[0]?.image_url;
           const store = product.stores as { name: string; slug: string } | null;
           const productUrl = store?.slug
-            ? `/vitrine/${store.slug}/product/${product.id}`
+            ? `/store/${store.slug}/product/${product.id}`
             : storeSlug
-            ? `/vitrine/${storeSlug}/product/${product.id}`
+            ? `/store/${storeSlug}/product/${product.id}`
             : "#";
 
           const discountPercent =
