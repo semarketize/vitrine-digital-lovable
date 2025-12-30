@@ -16,6 +16,9 @@ import { useCart } from "@/contexts/CartContext";
 import { RelatedProducts } from "@/components/store/RelatedProducts";
 import { ProductReviews } from "@/components/store/ProductReviews";
 import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
+import { useViewHistory } from "@/hooks/useViewHistory";
+import { RecentlyViewed } from "@/components/store/RecentlyViewed";
+import { RecommendedProducts } from "@/components/store/RecommendedProducts";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -30,6 +33,7 @@ const ProductDetails = () => {
   const navigate = useNavigate();
   const { addToCart, setCurrentStore, cartCount } = useCart();
   const { buildStoreUrl } = useStoreRouteContext();
+  const { addToHistory } = useViewHistory();
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
@@ -62,6 +66,13 @@ const ProductDetails = () => {
       return data;
     },
   });
+
+  // Track product view for recommendations
+  useEffect(() => {
+    if (product?.id && store?.id) {
+      addToHistory(product.id, store.id, product.category_id || undefined);
+    }
+  }, [product?.id, store?.id, product?.category_id, addToHistory]);
 
   // Fetch parent category if product has a category with parent
   const { data: parentCategory } = useQuery({
@@ -776,6 +787,21 @@ const ProductDetails = () => {
         {relatedProducts && relatedProducts.length > 0 && (
           <RelatedProducts products={relatedProducts} store={store} />
         )}
+
+        {/* Recomendações Personalizadas */}
+        <RecentlyViewed
+          currentProductId={product.id}
+          storeId={store?.id}
+          storeSlug={slug}
+          limit={8}
+        />
+
+        <RecommendedProducts
+          storeId={store?.id}
+          storeSlug={slug}
+          excludeProductIds={[product.id]}
+          limit={8}
+        />
 
         {/* Avaliações dos Clientes */}
         {product && (

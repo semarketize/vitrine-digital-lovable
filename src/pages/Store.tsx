@@ -13,10 +13,13 @@ import ProductGrid from "@/components/store/ProductGrid";
 import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
 import { LoadingProductCard } from "@/components/ui/loading-skeleton";
 import { Card, CardContent } from "@/components/ui/card";
+import { RecentlyViewed } from "@/components/store/RecentlyViewed";
+import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 
 const Store = () => {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
+  const { isAuthenticated } = useUnifiedAuth();
   
   // UI States
   const [searchQuery, setSearchQuery] = useState("");
@@ -33,8 +36,6 @@ const Store = () => {
       setSelectedCategory(categoryFromUrl);
     }
   }, [searchParams]);
-
-  // Fetch store data - owner can always see their store
   const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", slug],
     queryFn: async () => {
@@ -334,6 +335,15 @@ const Store = () => {
                 ? "Tente ajustar sua busca ou filtros para encontrar produtos."
                 : "Esta loja ainda não possui produtos cadastrados."
             }
+          />
+        )}
+
+        {/* Recomendações - Visto Recentemente */}
+        {isAuthenticated && store?.id && (
+          <RecentlyViewed
+            storeId={store.id}
+            storeSlug={slug}
+            limit={8}
           />
         )}
       </main>

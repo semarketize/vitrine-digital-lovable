@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Heart, Package, Store, ExternalLink, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
+import { RecommendedProducts } from "@/components/store/RecommendedProducts";
 
 export function FavoritesTab() {
   const { productFavorites, storeFavorites, isLoading: favoritesLoading } = useFavorites();
@@ -224,6 +225,9 @@ export function FavoritesTab() {
           </div>
         </section>
       )}
+
+      {/* Você Pode Gostar - based on favorites */}
+      <RecommendedProducts limit={8} className="mt-6" />
     </div>
   );
 }

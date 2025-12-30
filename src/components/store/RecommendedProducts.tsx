@@ -1,0 +1,134 @@
+import { Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useRecommendations } from "@/hooks/useRecommendations";
+import { sortProductImages } from "@/lib/productUtils";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface RecommendedProductsProps {
+  storeId?: string;
+  storeSlug?: string;
+  excludeProductIds?: string[];
+  limit?: number;
+  className?: string;
+}
+
+export function RecommendedProducts({
+  storeId,
+  storeSlug,
+  excludeProductIds = [],
+  limit = 8,
+  className = "",
+}: RecommendedProductsProps) {
+  const { recommendedProducts, isLoading, hasRecommendations } = useRecommendations({
+    storeId,
+    excludeProductIds,
+    limit,
+  });
+
+  if (isLoading) {
+    return (
+      <section className={`mt-8 border-t border-border pt-6 ${className}`}>
+        <div className="flex items-center gap-3 mb-4">
+          <Skeleton className="h-10 w-10 rounded-xl" />
+          <Skeleton className="h-6 w-48" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-square rounded-xl" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (!hasRecommendations || recommendedProducts.length === 0) return null;
+
+  return (
+    <section className={`mt-8 border-t border-border pt-6 ${className}`}>
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-xl bg-amber-500/10">
+          <Sparkles className="h-5 w-5 text-amber-500" />
+        </div>
+        <h2 className="text-lg sm:text-xl font-bold text-foreground">
+          Você Pode Gostar
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
+        {recommendedProducts.slice(0, limit).map((product) => {
+          const sortedImages = sortProductImages(product.product_images || []);
+          const mainImage = sortedImages[0]?.image_url;
+          const store = product.stores as { name: string; slug: string } | null;
+          const productUrl = store?.slug
+            ? `/vitrine/${store.slug}/product/${product.id}`
+            : storeSlug
+            ? `/vitrine/${storeSlug}/product/${product.id}`
+            : "#";
+
+          const discountPercent =
+            product.discount_active && product.original_price
+              ? Math.round(
+                  ((product.original_price - product.current_price) /
+                    product.original_price) *
+                    100
+                )
+              : 0;
+
+          return (
+            <Link
+              key={product.id}
+              to={productUrl}
+              className="group block bg-card rounded-xl overflow-hidden border border-border hover:border-primary/50 hover:shadow-md transition-all"
+            >
+              <div className="aspect-square relative bg-muted">
+                {mainImage ? (
+                  <img
+                    src={mainImage}
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                    <Sparkles className="h-8 w-8" />
+                  </div>
+                )}
+                {discountPercent > 0 && (
+                  <span className="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">
+                    -{discountPercent}%
+                  </span>
+                )}
+              </div>
+              <div className="p-2 sm:p-3">
+                <h3 className="text-sm font-medium truncate text-foreground group-hover:text-primary transition-colors">
+                  {product.name}
+                </h3>
+                {store && (
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">
+                    {store.name}
+                  </p>
+                )}
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="text-sm font-semibold text-green-600 dark:text-green-500">
+                    R$ {product.current_price.toFixed(2)}
+                  </span>
+                  {product.discount_active && product.original_price && (
+                    <span className="text-xs text-muted-foreground line-through">
+                      R$ {product.original_price.toFixed(2)}
+                    </span>
+                  )}
+                </div>
+                {product.rating_average && product.rating_average > 0 && (
+                  <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                    <span className="text-amber-500">★</span>
+                    <span>{product.rating_average.toFixed(1)}</span>
+                  </div>
+                )}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
