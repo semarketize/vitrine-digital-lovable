@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Filter, X, Star, ChevronDown } from "lucide-react";
+import { Filter, X, Star, ChevronDown, Package, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -32,6 +33,11 @@ interface Category {
   label: string;
 }
 
+interface Segment {
+  name: string;
+  count: number;
+}
+
 interface SearchFiltersProps {
   filters: SearchFiltersType;
   onFiltersChange: (filters: SearchFiltersType) => void;
@@ -40,6 +46,7 @@ interface SearchFiltersProps {
 
 export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchFiltersProps) {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [segments, setSegments] = useState<Segment[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [priceRange, setPriceRange] = useState<[number, number]>([
     filters.minPrice || 0,
@@ -48,6 +55,7 @@ export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchF
 
   useEffect(() => {
     loadCategories();
+    loadSegments();
   }, []);
 
   async function loadCategories() {
@@ -60,6 +68,31 @@ export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchF
     
     if (data) {
       setCategories(data);
+    }
+  }
+
+  async function loadSegments() {
+    const { data } = await supabase
+      .from("stores_public")
+      .select("business_segment")
+      .not("business_segment", "is", null);
+    
+    if (data) {
+      // Count unique segments
+      const segmentCounts = data.reduce((acc: Record<string, number>, store) => {
+        const segment = store.business_segment;
+        if (segment) {
+          acc[segment] = (acc[segment] || 0) + 1;
+        }
+        return acc;
+      }, {});
+      
+      setSegments(
+        Object.entries(segmentCounts)
+          .map(([name, count]) => ({ name, count }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 10)
+      );
     }
   }
 
@@ -89,10 +122,31 @@ export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchF
     });
   };
 
+  const handleSegmentFilter = (segment: string) => {
+    onFiltersChange({
+      ...filters,
+      segment: filters.segment === segment ? undefined : segment,
+    });
+  };
+
   const handleSortChange = (sortBy: string) => {
     onFiltersChange({
       ...filters,
       sortBy: sortBy as SearchFiltersType['sortBy'],
+    });
+  };
+
+  const handleInStockChange = (checked: boolean) => {
+    onFiltersChange({
+      ...filters,
+      inStock: checked || undefined,
+    });
+  };
+
+  const handleOnSaleChange = (checked: boolean) => {
+    onFiltersChange({
+      ...filters,
+      onSale: checked || undefined,
     });
   };
 
@@ -103,9 +157,12 @@ export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchF
 
   const activeFiltersCount = [
     filters.category,
+    filters.segment,
     filters.minPrice,
     filters.maxPrice,
     filters.minRating,
+    filters.inStock,
+    filters.onSale,
   ].filter(Boolean).length;
 
   const FilterContent = () => (
@@ -128,6 +185,67 @@ export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchF
           </SelectContent>
         </Select>
       </div>
+
+      {/* Quick filters */}
+      <div className="space-y-3">
+        <Label className="text-sm font-medium">Filtros rápidos</Label>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Package className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">Apenas em estoque</span>
+            </div>
+            <Switch 
+              checked={filters.inStock || false} 
+              onCheckedChange={handleInStockChange}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Percent className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">Apenas promoções</span>
+            </div>
+            <Switch 
+              checked={filters.onSale || false} 
+              onCheckedChange={handleOnSaleChange}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Segments */}
+      {segments.length > 0 && (
+        <Collapsible defaultOpen>
+          <CollapsibleTrigger className="flex w-full items-center justify-between py-2">
+            <Label className="text-sm font-medium">Segmento</Label>
+            <ChevronDown className="h-4 w-4" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-2 space-y-1">
+            {segments.map((segment) => (
+              <button
+                key={segment.name}
+                onClick={() => handleSegmentFilter(segment.name)}
+                className={cn(
+                  "w-full text-left px-3 py-2 rounded-md text-sm transition-colors flex justify-between items-center",
+                  filters.segment === segment.name 
+                    ? "bg-primary text-primary-foreground" 
+                    : "hover:bg-accent"
+                )}
+              >
+                <span>{segment.name}</span>
+                <span className={cn(
+                  "text-xs",
+                  filters.segment === segment.name 
+                    ? "text-primary-foreground/70" 
+                    : "text-muted-foreground"
+                )}>
+                  {segment.count}
+                </span>
+              </button>
+            ))}
+          </CollapsibleContent>
+        </Collapsible>
+      )}
 
       {/* Categories */}
       <Collapsible defaultOpen>
