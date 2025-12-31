@@ -12,6 +12,7 @@ import {
   MapPin
 } from "lucide-react";
 import { formatBusinessHours } from "@/lib/businessHours";
+import { normalizeUrl } from "@/lib/urlUtils";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -141,7 +142,7 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
               <div className="flex items-center gap-3 pt-2">
                 {socialLinks?.instagram_url && (
                   <a 
-                    href={socialLinks.instagram_url} 
+                    href={normalizeUrl(socialLinks.instagram_url) || '#'} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
@@ -152,7 +153,7 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
                 )}
                 {socialLinks?.facebook_url && (
                   <a 
-                    href={socialLinks.facebook_url} 
+                    href={normalizeUrl(socialLinks.facebook_url) || '#'} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
@@ -163,7 +164,7 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
                 )}
                 {socialLinks?.tiktok_url && (
                   <a 
-                    href={socialLinks.tiktok_url} 
+                    href={normalizeUrl(socialLinks.tiktok_url) || '#'} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
@@ -174,7 +175,7 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
                 )}
                 {store.youtube_url && (
                   <a 
-                    href={store.youtube_url} 
+                    href={normalizeUrl(store.youtube_url) || '#'} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
