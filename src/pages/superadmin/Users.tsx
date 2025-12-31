@@ -22,7 +22,8 @@ import {
   UserCheck,
   AlertTriangle,
   CreditCard,
-  Star
+  Star,
+  UserPlus
 } from "lucide-react";
 import { toast } from "sonner";
 import { 
@@ -46,6 +47,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import { AssignPlanDialog } from "@/components/superadmin/AssignPlanDialog";
+import { CreateUserDialog } from "@/components/superadmin/CreateUserDialog";
 
 interface UserStore {
   id: string;
@@ -86,6 +88,7 @@ const SuperAdminUsers = () => {
   const [suspendReason, setSuspendReason] = useState("");
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
   const [userForPlan, setUserForPlan] = useState<UserWithDetails | null>(null);
+  const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
   const queryClient = useQueryClient();
 
   // Fetch all users with their roles and subscriptions
@@ -606,13 +609,21 @@ const SuperAdminUsers = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UsersIcon className="w-5 h-5" />
-            Todos os Usuários
-          </CardTitle>
-          <CardDescription>
-            Gerencie clientes, lojistas e administradores
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <UsersIcon className="w-5 h-5" />
+                Todos os Usuários
+              </CardTitle>
+              <CardDescription>
+                Gerencie clientes, lojistas e administradores
+              </CardDescription>
+            </div>
+            <Button onClick={() => setCreateUserDialogOpen(true)}>
+              <UserPlus className="w-4 h-4 mr-2" />
+              Criar Usuário
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {/* Search */}
@@ -874,6 +885,12 @@ const SuperAdminUsers = () => {
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
         }}
+      />
+
+      {/* Create User Dialog */}
+      <CreateUserDialog
+        open={createUserDialogOpen}
+        onOpenChange={setCreateUserDialogOpen}
       />
     </div>
   );
