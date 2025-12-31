@@ -3,7 +3,6 @@ import {
   Instagram, 
   Facebook, 
   Youtube, 
-  Globe, 
   Phone, 
   Mail, 
   Clock,
@@ -92,11 +91,10 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
   const currentYear = new Date().getFullYear();
   const primaryColor = store.primary_color || '#3b82f6';
   
-  // Check if there's any social link
+  // Check if there's any social link (only social media, not website)
   const hasSocialLinks = socialLinks?.instagram_url || 
     socialLinks?.facebook_url || 
     socialLinks?.tiktok_url || 
-    socialLinks?.website_url || 
     store.youtube_url;
 
   // Check if there's contact info
@@ -185,17 +183,6 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
                     <Youtube className="w-5 h-5" />
                   </a>
                 )}
-                {socialLinks?.website_url && (
-                  <a 
-                    href={socialLinks.website_url} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
-                    aria-label="Website"
-                  >
-                    <Globe className="w-5 h-5" />
-                  </a>
-                )}
               </div>
             )}
           </div>
@@ -206,7 +193,7 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
             <ul className="space-y-2">
               <li>
                 <Link 
-                  to={`/store/${store.slug}/sobre`}
+                  to={`/store/${store.slug}/about`}
                   className="text-sm text-white/80 hover:text-white transition-colors"
                 >
                   Sobre Nós
