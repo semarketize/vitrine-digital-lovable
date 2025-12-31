@@ -726,6 +726,8 @@ const Settings = () => {
           banners={banners || []}
           onNavigate={handleNavigateToSection}
           isLoading={isLoadingStore}
+          isBasicPlan={isBasicPlan}
+          onUpgrade={() => navigate("/admin/my-plan")}
         />
 
         <BannerDialog
