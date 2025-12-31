@@ -473,6 +473,7 @@ export type Database = {
           is_active: boolean | null
           max_discount_amount: number | null
           min_purchase_amount: number | null
+          show_on_marketplace: boolean | null
           store_id: string
           updated_at: string | null
           usage_count: number | null
@@ -490,6 +491,7 @@ export type Database = {
           is_active?: boolean | null
           max_discount_amount?: number | null
           min_purchase_amount?: number | null
+          show_on_marketplace?: boolean | null
           store_id: string
           updated_at?: string | null
           usage_count?: number | null
@@ -507,6 +509,7 @@ export type Database = {
           is_active?: boolean | null
           max_discount_amount?: number | null
           min_purchase_amount?: number | null
+          show_on_marketplace?: boolean | null
           store_id?: string
           updated_at?: string | null
           usage_count?: number | null

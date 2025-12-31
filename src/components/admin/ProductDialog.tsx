@@ -785,6 +785,30 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             )}
           </div>
 
+          {/* Marketplace Visibility - Only show when discount is active */}
+          {discountActive && (
+            <div className="flex items-center justify-between p-3 bg-blue-50/50 dark:bg-blue-950/20 rounded-lg border border-blue-100 dark:border-blue-900">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="show_on_marketplace" className="text-sm font-medium">
+                    Exibir no Marketplace
+                  </Label>
+                  <Badge variant="outline" className="text-xs bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-400">
+                    Vitrine Digital
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Disponibilizar este produto em promoção para clientes do marketplace
+                </p>
+              </div>
+              <Switch
+                id="show_on_marketplace"
+                checked={showOnMarketplace}
+                onCheckedChange={setShowOnMarketplace}
+              />
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="cost_price">Preço de Custo (Opcional)</Label>
             <Input

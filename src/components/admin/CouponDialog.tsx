@@ -13,9 +13,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { CalendarIcon, Ticket, Settings2 } from "lucide-react";
+import { CalendarIcon, Ticket, Settings2, Globe } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 interface CouponDialogProps {
   open: boolean;
@@ -31,6 +32,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
   const [validFrom, setValidFrom] = useState<Date | undefined>(undefined);
   const [validUntil, setValidUntil] = useState<Date | undefined>(undefined);
   const [discountType, setDiscountType] = useState<"fixed" | "percentage">("percentage");
+  const [showOnMarketplace, setShowOnMarketplace] = useState(true);
 
   const { data: coupon } = useQuery({
     queryKey: ["coupon", couponId],
@@ -59,6 +61,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
         setValidUntil(undefined);
       }
       setDiscountType(coupon.discount_type || "percentage");
+      setShowOnMarketplace((coupon as any).show_on_marketplace !== false);
     }
   }, [coupon]);
 
@@ -121,6 +124,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       max_discount_amount: maxDiscount ? parseFloat(maxDiscount) : null,
       usage_limit: usageLimit ? parseInt(usageLimit) : null,
       description: description || null,
+      show_on_marketplace: showOnMarketplace,
     };
 
     let result;
@@ -349,6 +353,29 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Marketplace Visibility */}
+          <div className="space-y-4 pt-4 border-t">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="show-on-marketplace">Exibir no Marketplace</Label>
+                  <Badge variant="outline" className="text-xs">
+                    <Globe className="w-3 h-3 mr-1" />
+                    Vitrine Digital
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Disponibilizar este cupom para clientes do marketplace
+                </p>
+              </div>
+              <Switch
+                id="show-on-marketplace"
+                checked={showOnMarketplace}
+                onCheckedChange={setShowOnMarketplace}
+              />
+            </div>
           </div>
 
             <div className="flex justify-end gap-2 pt-4">
