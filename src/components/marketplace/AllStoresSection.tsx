@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, useRef, useEffect, useCallback } from "react";
+import { memo, useMemo, useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { FeaturedStoreCard } from "./FeaturedStoreCard";
@@ -6,7 +6,7 @@ import { SectionHeader } from "./shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, Store } from "lucide-react";
 
-interface Store {
+interface MarketplaceListing {
   id: string;
   slug: string;
   name: string;
@@ -14,27 +14,31 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   city: string;
+  state: string | null;
   created_at: string | null;
   store_rating_average: number | null;
   store_rating_count: number | null;
+  listing_type: 'store' | 'business';
+  is_published: boolean;
+  banner_url: string | null;
 }
 
 interface AllStoresSectionProps {
-  stores: Store[];
+  listings: MarketplaceListing[];
   citySlug: string;
   cityName: string;
   batchSize?: number;
 }
 
 // Calculate popularity score for sorting
-const calculatePopularityScore = (store: Store): number => {
-  const rating = store.store_rating_average || 0;
-  const reviewCount = store.store_rating_count || 0;
+const calculatePopularityScore = (listing: MarketplaceListing): number => {
+  const rating = listing.store_rating_average || 0;
+  const reviewCount = listing.store_rating_count || 0;
   return rating * 2 + Math.log(reviewCount + 1) * 1.5;
 };
 
-// Check if store is new (created within last 30 days)
-const isNewStore = (createdAt: string | null): boolean => {
+// Check if listing is new (created within last 30 days)
+const isNewListing = (createdAt: string | null): boolean => {
   if (!createdAt) return false;
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -42,7 +46,7 @@ const isNewStore = (createdAt: string | null): boolean => {
 };
 
 export const AllStoresSection = memo(function AllStoresSection({
-  stores,
+  listings,
   citySlug,
   cityName,
   batchSize = 6,
@@ -51,19 +55,22 @@ export const AllStoresSection = memo(function AllStoresSection({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Sort stores by popularity
-  const sortedStores = useMemo(() => {
-    return [...stores].sort((a, b) => {
+  // Sort listings by popularity
+  const sortedListings = useMemo(() => {
+    return [...listings].sort((a, b) => {
       return calculatePopularityScore(b) - calculatePopularityScore(a);
     });
-  }, [stores]);
+  }, [listings]);
 
-  // Get visible store IDs for banner fetching
+  // Get visible store IDs for banner fetching (only for stores, businesses have banner_url in view)
   const visibleStoreIds = useMemo(() => {
-    return sortedStores.slice(0, visibleCount).map(s => s.id);
-  }, [sortedStores, visibleCount]);
+    return sortedListings
+      .slice(0, visibleCount)
+      .filter(l => l.listing_type === 'store' && !l.banner_url)
+      .map(s => s.id);
+  }, [sortedListings, visibleCount]);
 
-  // Fetch banners for visible stores
+  // Fetch banners for visible stores that don't have banner_url from view
   const { data: storeBanners = new Map() } = useQuery({
     queryKey: ["all-stores-banners", visibleStoreIds],
     queryFn: async () => {
@@ -95,11 +102,11 @@ export const AllStoresSection = memo(function AllStoresSection({
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && visibleCount < sortedStores.length && !isLoadingMore) {
+        if (entries[0].isIntersecting && visibleCount < sortedListings.length && !isLoadingMore) {
           setIsLoadingMore(true);
           // Simulate slight delay for smooth UX
           setTimeout(() => {
-            setVisibleCount(prev => Math.min(prev + batchSize, sortedStores.length));
+            setVisibleCount(prev => Math.min(prev + batchSize, sortedListings.length));
             setIsLoadingMore(false);
           }, 300);
         }
@@ -112,12 +119,12 @@ export const AllStoresSection = memo(function AllStoresSection({
     }
 
     return () => observer.disconnect();
-  }, [visibleCount, sortedStores.length, batchSize, isLoadingMore]);
+  }, [visibleCount, sortedListings.length, batchSize, isLoadingMore]);
 
-  const displayedStores = sortedStores.slice(0, visibleCount);
-  const hasMore = visibleCount < sortedStores.length;
+  const displayedListings = sortedListings.slice(0, visibleCount);
+  const hasMore = visibleCount < sortedListings.length;
 
-  if (stores.length === 0) {
+  if (listings.length === 0) {
     return null;
   }
 
@@ -132,20 +139,21 @@ export const AllStoresSection = memo(function AllStoresSection({
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {displayedStores.map((store) => (
+        {displayedListings.map((listing) => (
           <FeaturedStoreCard
-            key={store.id}
-            slug={store.slug}
-            name={store.name}
-            description={store.description || undefined}
-            logo_url={store.logo_url || undefined}
-            banner_url={storeBanners.get(store.id)}
-            business_segment={store.business_segment || undefined}
-            city={store.city}
+            key={listing.id}
+            slug={listing.slug}
+            name={listing.name}
+            description={listing.description || undefined}
+            logo_url={listing.logo_url || undefined}
+            banner_url={listing.banner_url || storeBanners.get(listing.id)}
+            business_segment={listing.business_segment || undefined}
+            city={listing.city}
             citySlug={citySlug}
-            rating={store.store_rating_average}
-            ratingCount={store.store_rating_count}
-            isNew={isNewStore(store.created_at)}
+            rating={listing.store_rating_average}
+            ratingCount={listing.store_rating_count}
+            isNew={isNewListing(listing.created_at)}
+            listingType={listing.listing_type}
           />
         ))}
       </div>

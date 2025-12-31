@@ -32,6 +32,7 @@ import Marketplace from "./pages/Marketplace";
 const MarketplaceCity = lazy(() => import("./pages/MarketplaceCity"));
 const MarketplaceCategory = lazy(() => import("./pages/MarketplaceCategory"));
 const MarketplaceBusiness = lazy(() => import("./pages/MarketplaceBusiness"));
+const MarketplaceBusinessProfile = lazy(() => import("./pages/MarketplaceBusinessProfile"));
 const MarketplacePromotions = lazy(() => import("./pages/MarketplacePromotions"));
 const MarketplaceCoupons = lazy(() => import("./pages/MarketplaceCoupons"));
 const MarketplaceSearch = lazy(() => import("./pages/MarketplaceSearch"));
@@ -221,6 +222,7 @@ const App = () => (
                 <Route path="/:city/categoria/:categorySlug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCategory /></Suspense>} />
                 <Route path="/:city/promocoes" element={<Suspense fallback={<LoadingFallback />}><MarketplacePromotions /></Suspense>} />
                 <Route path="/:city/cupons" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCoupons /></Suspense>} />
+                <Route path="/:city/negocio/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceBusinessProfile /></Suspense>} />
                 <Route path="/:city/:slug" element={<Suspense fallback={<LoadingFallback />}><MarketplaceBusiness /></Suspense>} />
                 <Route path="/:city" element={<Suspense fallback={<LoadingFallback />}><MarketplaceCity /></Suspense>} />
                 <Route path="/" element={<Marketplace />} />

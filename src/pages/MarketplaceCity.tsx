@@ -25,7 +25,7 @@ const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then
 const RecentlyViewed = lazy(() => import("@/components/store/RecentlyViewed").then(m => ({ default: m.RecentlyViewed })));
 const BasedOnFavorites = lazy(() => import("@/components/store/BasedOnFavorites").then(m => ({ default: m.BasedOnFavorites })));
 
-interface Store {
+interface MarketplaceListing {
   id: string;
   slug: string;
   name: string;
@@ -33,9 +33,13 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   city: string;
+  state: string | null;
   created_at: string | null;
   store_rating_average: number | null;
   store_rating_count: number | null;
+  listing_type: 'store' | 'business';
+  is_published: boolean;
+  banner_url: string | null;
 }
 
 interface City {
@@ -76,23 +80,19 @@ function MarketplaceCityContent() {
     staleTime: 1000 * 60 * 10, // 10 minutes cache
   });
 
-  // Fetch stores only when we have city data
-  const { data: stores = [], isLoading: isStoresLoading } = useQuery({
-    queryKey: ["marketplace-city-stores", city?.name],
+  // Fetch all marketplace listings (PRO stores + basic businesses)
+  const { data: listings = [], isLoading: isListingsLoading } = useQuery({
+    queryKey: ["marketplace-city-listings", city?.name],
     queryFn: async () => {
+      // Query the unified view
       const { data, error } = await supabase
-        .from("stores_public")
-        .select(`
-          id, slug, name, description, logo_url, business_segment, city, created_at,
-          store_rating_average, store_rating_count,
-          marketplace_store_profiles!inner(is_published)
-        `)
+        .from("marketplace_listings_public")
+        .select("*")
         .eq("city", city!.name)
-        .eq("marketplace_store_profiles.is_published", true)
         .order("created_at", { ascending: false });
-
+      
       if (error) throw error;
-      return (data || []) as Store[];
+      return (data || []) as unknown as MarketplaceListing[];
     },
     enabled: !!city?.name,
     staleTime: 1000 * 60 * 5, // 5 minutes cache
@@ -107,14 +107,14 @@ function MarketplaceCityContent() {
 
   // Get segment counts for the carousel
   const segmentCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: stores.length };
-    stores.forEach((s) => {
+    const counts: Record<string, number> = { all: listings.length };
+    listings.forEach((s) => {
       if (s.business_segment) {
         counts[s.business_segment] = (counts[s.business_segment] || 0) + 1;
       }
     });
     return counts;
-  }, [stores]);
+  }, [listings]);
 
   // Navigate to category page
   const handleNavigateToCategory = useCallback((categorySlug: string) => {
@@ -125,7 +125,7 @@ function MarketplaceCityContent() {
     return <Navigate to="/" replace />;
   }
 
-  const isLoading = isCityLoading || isStoresLoading;
+  const isLoading = isCityLoading || isListingsLoading;
 
   if (isLoading) {
     return (
@@ -170,7 +170,7 @@ function MarketplaceCityContent() {
     <div className="min-h-screen bg-gradient-to-b from-background via-slate-50/30 to-background dark:from-background dark:via-slate-900/20 dark:to-background flex flex-col">
       <SEOHead
         title={`Lojas em ${city?.name} - Vitrine Digital`}
-        description={`Encontre ${stores.length} lojas em ${city?.name}. Promoções, cupons, restaurantes, mercados e muito mais.`}
+        description={`Encontre ${listings.length} lojas em ${city?.name}. Promoções, cupons, restaurantes, mercados e muito mais.`}
       />
       
       <MarketplaceHeader />
@@ -219,10 +219,10 @@ function MarketplaceCityContent() {
           cityState={city?.state || undefined}
         />
 
-        {/* All Stores Section - "Vitrines Famosas" with lazy loading */}
-        {city && stores.length > 0 && (
+        {/* All Listings Section - "Vitrines Famosas" with lazy loading */}
+        {city && listings.length > 0 && (
           <AllStoresSection
-            stores={stores}
+            listings={listings}
             citySlug={citySlug || ""}
             cityName={city.name}
             batchSize={6}
