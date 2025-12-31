@@ -865,6 +865,7 @@ export type Database = {
           state: string | null
           store_id: string | null
           updated_at: string | null
+          use_store_data: boolean | null
           user_id: string
           whatsapp: string | null
           zip_code: string | null
@@ -898,6 +899,7 @@ export type Database = {
           state?: string | null
           store_id?: string | null
           updated_at?: string | null
+          use_store_data?: boolean | null
           user_id: string
           whatsapp?: string | null
           zip_code?: string | null
@@ -931,6 +933,7 @@ export type Database = {
           state?: string | null
           store_id?: string | null
           updated_at?: string | null
+          use_store_data?: boolean | null
           user_id?: string
           whatsapp?: string | null
           zip_code?: string | null
