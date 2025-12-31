@@ -84,7 +84,7 @@ const Settings = () => {
     },
   });
 
-  const { data: store, refetch: refetchStore } = useQuery({
+  const { data: store, refetch: refetchStore, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
@@ -103,6 +103,7 @@ const Settings = () => {
       
       return data;
     },
+    placeholderData: (previousData) => previousData, // Mantém dados anteriores enquanto recarrega
   });
 
   const { data: banners, refetch: refetchBanners } = useQuery({
@@ -161,25 +162,21 @@ const Settings = () => {
     },
   });
 
-  // Initialize address values when store data loads
+  // Initialize address values when store data loads - use store as single dependency for robustness
   useEffect(() => {
-    if (store?.city) setCityValue(store.city);
-    if (store?.state) setStateValue(store.state);
-    if (store?.zip_code) {
-      setZipCodeValue(formatZipCode(store.zip_code));
+    if (store) {
+      setCityValue(store.city || "");
+      setStateValue(store.state || "");
+      setZipCodeValue(store.zip_code ? formatZipCode(store.zip_code) : "");
+      setStreetValue(store.street || "");
+      setNeighborhoodValue(store.neighborhood || "");
+      setStreetNumberValue(store.street_number || "");
+      setComplementValue(store.complement || "");
+      
+      // Se tem CEP e estado, marcar como verificado
+      setIsCepVerified(!!(store.zip_code && store.state));
     }
-    if (store?.street) setStreetValue(store.street);
-    if (store?.neighborhood) setNeighborhoodValue(store.neighborhood);
-    if (store?.street_number) setStreetNumberValue(store.street_number);
-    if (store?.complement) setComplementValue(store.complement || "");
-    
-    // Se tem CEP mas não tem estado, buscar automaticamente os dados
-    if (store?.zip_code && !store?.state) {
-      setIsCepVerified(false);
-    } else if (store?.zip_code && store?.state) {
-      setIsCepVerified(true);
-    }
-  }, [store?.city, store?.state, store?.zip_code, store?.street, store?.neighborhood, store?.street_number, store?.complement]);
+  }, [store]);
 
   // Initialize segment value from store
   useEffect(() => {
@@ -736,6 +733,7 @@ const Settings = () => {
           banners={banners || []}
           marketplaceProfile={marketplaceProfile}
           onNavigate={handleNavigateToSection}
+          isLoading={isLoadingStore}
         />
 
         <BannerDialog
