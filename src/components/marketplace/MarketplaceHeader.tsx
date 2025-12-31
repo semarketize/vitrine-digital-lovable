@@ -24,6 +24,8 @@ import { useState, useEffect } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 import { SmartNotificationBell } from "@/components/customer/SmartNotificationBell";
 import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete";
+import { useQueryClient } from "@tanstack/react-query";
+import { performFullLogout } from "@/lib/authUtils";
 
 interface City {
   id: string;
@@ -36,6 +38,7 @@ export function MarketplaceHeader() {
   const { selectedCity, setSelectedCity } = useMarketplace();
   const { userId, userEmail, isAuthenticated, isCustomer, isStoreOwner, displayName } = useUnifiedAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [cities, setCities] = useState<City[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredCities, setFilteredCities] = useState<City[]>([]);
@@ -75,9 +78,8 @@ export function MarketplaceHeader() {
   }
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await performFullLogout(queryClient, navigate, "/");
     toast.success("Logout realizado com sucesso");
-    navigate("/");
   };
 
   const getInitials = (name: string) => {

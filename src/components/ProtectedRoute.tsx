@@ -24,8 +24,13 @@ export const ProtectedRoute = ({
       setIsLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserId(session?.user?.id || null);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        setUserId(null);
+        setIsLoading(false);
+      } else {
+        setUserId(session?.user?.id || null);
+      }
     });
 
     return () => subscription.unsubscribe();

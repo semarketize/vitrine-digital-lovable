@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
 import { lazy, Suspense, useEffect } from "react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
+import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
 import { MarketplaceAuthProvider } from "@/contexts/MarketplaceAuthContext";
 import { LoginPromptModal } from "@/components/marketplace/LoginPromptModal";
@@ -125,11 +126,28 @@ const VersionCheck = () => {
   return null;
 };
 
+// Global auth state listener to clear cache on logout
+const AuthStateListener = () => {
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        // Clear React Query cache globally when user logs out
+        queryClient.clear();
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  return null;
+};
+
 const App = () => (
   <GlobalErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <VersionCheck />
+        <AuthStateListener />
         <OfflineIndicator />
         <UpdatePrompt />
         <Toaster />

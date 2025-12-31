@@ -11,9 +11,12 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { LogOut, User, Phone, MapPin, Building2, Globe, FileText, Mail, Calendar } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { performFullLogout } from "@/lib/authUtils";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
 
   const { data: user } = useQuery({
@@ -69,8 +72,8 @@ const Profile = () => {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/");
+    await performFullLogout(queryClient, navigate, "/para-empresas/auth");
+    toast.success("Logout realizado com sucesso");
   };
 
   return (

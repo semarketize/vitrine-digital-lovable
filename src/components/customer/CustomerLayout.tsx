@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { LogOut, User, ShoppingBag, Store, Bell } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
+import { useQueryClient } from "@tanstack/react-query";
+import { performFullLogout } from "@/lib/authUtils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,12 +22,12 @@ interface CustomerLayoutProps {
 
 export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { customer, isStoreOwner, displayName } = useUnifiedAuth();
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await performFullLogout(queryClient, navigate, "/");
     toast.success("Logout realizado com sucesso");
-    navigate("/");
   };
 
   const getInitials = (name: string) => {

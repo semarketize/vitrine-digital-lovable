@@ -8,9 +8,13 @@ import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { performFullLogout } from "@/lib/authUtils";
+import { toast } from "sonner";
 
 const SuperAdminLayout = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
@@ -37,8 +41,8 @@ const SuperAdminLayout = () => {
   ];
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/");
+    await performFullLogout(queryClient, navigate, "/");
+    toast.success("Logout realizado com sucesso");
   };
 
   const SidebarContent = () => (

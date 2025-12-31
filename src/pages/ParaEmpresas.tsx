@@ -500,7 +500,21 @@ export default function ParaEmpresas() {
                     size="sm" 
                     className="text-muted-foreground hover:text-foreground mt-1"
                     onClick={async () => {
-                      await supabase.auth.signOut();
+                      try {
+                        await supabase.auth.signOut();
+                      } catch (e) {
+                        console.warn("SignOut warning:", e);
+                      }
+                      // Clear all Supabase tokens from storage
+                      const keysToRemove = Object.keys(localStorage).filter(
+                        key => key.startsWith('sb-') || key.includes('supabase')
+                      );
+                      keysToRemove.forEach(key => localStorage.removeItem(key));
+                      const sessionKeys = Object.keys(sessionStorage).filter(
+                        key => key.startsWith('sb-') || key.includes('supabase')
+                      );
+                      sessionKeys.forEach(key => sessionStorage.removeItem(key));
+                      
                       setIsLoggedInWithoutStore(false);
                       setCurrentUserEmail("");
                       toast.info("Você foi desconectado");
