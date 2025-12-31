@@ -7,7 +7,8 @@ import {
   CheckCircle2, 
   AlertCircle,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Lock
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ interface SettingsSectionCardProps {
   icon: React.ElementType;
   status: { complete: boolean; summary: string };
   isHighlighted?: boolean;
+  isLocked?: boolean;
   onClick: () => void;
 }
 
@@ -40,47 +42,68 @@ const SettingsSectionCard = ({
   icon: Icon,
   status,
   isHighlighted,
+  isLocked,
   onClick,
 }: SettingsSectionCardProps) => {
   return (
     <Card 
       className={cn(
-        "cursor-pointer transition-all duration-200 hover:shadow-md hover:border-primary/50 group overflow-hidden",
-        isHighlighted && "border-amber-400 bg-amber-50/50 dark:bg-amber-950/20",
-        status.complete && "border-green-200 dark:border-green-900"
+        "cursor-pointer transition-all duration-200 group overflow-hidden",
+        isLocked 
+          ? "opacity-70 border-dashed border-muted-foreground/30 hover:border-primary/50" 
+          : "hover:shadow-md hover:border-primary/50",
+        !isLocked && isHighlighted && "border-amber-400 bg-amber-50/50 dark:bg-amber-950/20",
+        !isLocked && status.complete && "border-green-200 dark:border-green-900"
       )}
       onClick={onClick}
     >
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-start gap-3">
           <div className={cn(
-            "w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 transition-colors",
-            status.complete 
-              ? "bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400" 
-              : isHighlighted 
-                ? "bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400"
-                : "bg-muted text-muted-foreground"
+            "w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 transition-colors relative",
+            isLocked
+              ? "bg-muted/50 text-muted-foreground"
+              : status.complete 
+                ? "bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400" 
+                : isHighlighted 
+                  ? "bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400"
+                  : "bg-muted text-muted-foreground"
           )}>
             <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+            {isLocked && (
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-primary flex items-center justify-center">
+                <Lock className="w-2.5 h-2.5 text-primary-foreground" />
+              </div>
+            )}
           </div>
           
           <div className="flex-1 min-w-0 overflow-hidden">
             <div className="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
               <h3 className="font-semibold text-xs sm:text-sm">{title}</h3>
-              {status.complete ? (
-                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap">
+              {isLocked ? (
+                <Badge className="bg-primary/10 text-primary border-primary/20 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap">
+                  <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5" />
+                  PRO
+                </Badge>
+              ) : status.complete ? (
+                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap dark:bg-green-950/50 dark:text-green-400 dark:border-green-800">
                   <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5" />
                   Completo
                 </Badge>
               ) : (
-                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap">
+                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0 whitespace-nowrap dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800">
                   <AlertCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5" />
                   Pendente
                 </Badge>
               )}
             </div>
             <p className="text-[10px] sm:text-xs text-muted-foreground mb-1 sm:mb-2 line-clamp-2">{description}</p>
-            <p className="text-[10px] sm:text-xs font-medium truncate">{status.summary}</p>
+            <p className={cn(
+              "text-[10px] sm:text-xs font-medium truncate",
+              isLocked && "text-muted-foreground"
+            )}>
+              {isLocked ? "Faça upgrade para acessar" : status.summary}
+            </p>
           </div>
           
           <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-1" />
@@ -97,6 +120,8 @@ interface SettingsOverviewProps {
   banners: any[];
   onNavigate: (tab: string) => void;
   isLoading?: boolean;
+  isBasicPlan?: boolean;
+  onUpgrade?: () => void;
 }
 
 export const SettingsOverview = ({
