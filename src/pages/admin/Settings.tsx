@@ -77,6 +77,13 @@ const Settings = () => {
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [segmentValue, setSegmentValue] = useState("");
+  
+  // Controlled inputs for basic and contact forms
+  const [nameValue, setNameValue] = useState("");
+  const [cnpjValue, setCnpjValue] = useState("");
+  const [descriptionValue, setDescriptionValue] = useState("");
+  const [slugValue, setSlugValue] = useState("");
+  const [whatsappValue, setWhatsappValue] = useState("");
 
   // Check feature access for advanced settings
   const { isBasicPlan, hasAccess: hasAdvancedSettings } = useFeatureAccess("advanced_settings");
@@ -155,9 +162,17 @@ const Settings = () => {
   });
 
 
-  // Initialize address values when store data loads - use store as single dependency for robustness
+  // Initialize all form values when store data loads
   useEffect(() => {
     if (store) {
+      // Basic form fields
+      setNameValue(store.name || "");
+      setCnpjValue(store.cnpj || "");
+      setDescriptionValue(store.description || "");
+      setSlugValue(store.slug || "");
+      
+      // Contact form fields
+      setWhatsappValue(store.whatsapp || "");
       setCityValue(store.city || "");
       setStateValue(store.state || "");
       setZipCodeValue(store.zip_code ? formatZipCode(store.zip_code) : "");
@@ -261,15 +276,14 @@ const Settings = () => {
     if (!store) return;
 
     setIsSaving(true);
-    const formData = new FormData(e.currentTarget);
 
     const { error } = await supabase
       .from("stores")
       .update({
-        name: formData.get("name") as string,
-        cnpj: formData.get("cnpj") as string || null,
-        description: formData.get("description") as string || null,
-        slug: formData.get("slug") as string,
+        name: nameValue,
+        cnpj: cnpjValue || null,
+        description: descriptionValue || null,
+        slug: slugValue,
       })
       .eq("id", store.id);
 
@@ -288,11 +302,14 @@ const Settings = () => {
     if (!store) return;
 
     setIsSaving(true);
-    const formData = new FormData(e.currentTarget);
-    
-    const zipCode = formData.get("zip_code") as string;
 
     // Validação de campos obrigatórios
+    if (!whatsappValue || whatsappValue.trim() === "") {
+      toast.error("WhatsApp é obrigatório");
+      setIsSaving(false);
+      return;
+    }
+
     if (!stateValue) {
       toast.error("Estado é obrigatório");
       setIsSaving(false);
@@ -315,7 +332,7 @@ const Settings = () => {
     const { error } = await supabase
       .from("stores")
       .update({
-        whatsapp: formData.get("whatsapp") as string,
+        whatsapp: whatsappValue,
         state: stateValue,
         city: cityValue,
         zip_code: zipCodeValue.replace(/\D/g, ''),
@@ -833,24 +850,48 @@ const Settings = () => {
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nome da Loja *</Label>
-                    <Input id="name" name="name" defaultValue={store?.name} required />
+                    <Input 
+                      id="name" 
+                      name="name" 
+                      value={nameValue} 
+                      onChange={(e) => setNameValue(e.target.value)} 
+                      required 
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="cnpj">CNPJ</Label>
-                    <Input id="cnpj" name="cnpj" defaultValue={store?.cnpj || ""} placeholder="00.000.000/0000-00" />
+                    <Input 
+                      id="cnpj" 
+                      name="cnpj" 
+                      value={cnpjValue} 
+                      onChange={(e) => setCnpjValue(e.target.value)} 
+                      placeholder="00.000.000/0000-00" 
+                    />
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="description">Descrição da Loja</Label>
-                  <Textarea id="description" name="description" rows={4} defaultValue={store?.description || ""} />
+                  <Textarea 
+                    id="description" 
+                    name="description" 
+                    rows={4} 
+                    value={descriptionValue} 
+                    onChange={(e) => setDescriptionValue(e.target.value)} 
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="slug">URL da Loja *</Label>
-                  <Input id="slug" name="slug" defaultValue={store?.slug} required />
+                  <Input 
+                    id="slug" 
+                    name="slug" 
+                    value={slugValue} 
+                    onChange={(e) => setSlugValue(e.target.value)} 
+                    required 
+                  />
                   <p className="text-xs text-muted-foreground">
-                    Sua loja estará em: {window.location.origin}/store/{store?.slug}
+                    Sua loja estará em: {window.location.origin}/store/{slugValue}
                   </p>
                 </div>
 
@@ -868,7 +909,14 @@ const Settings = () => {
               <CardContent className="pt-6 space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="whatsapp">WhatsApp *</Label>
-                  <Input id="whatsapp" name="whatsapp" defaultValue={store?.whatsapp} required placeholder="(00) 00000-0000" />
+                  <Input 
+                    id="whatsapp" 
+                    name="whatsapp" 
+                    value={whatsappValue} 
+                    onChange={(e) => setWhatsappValue(e.target.value)} 
+                    required 
+                    placeholder="(00) 00000-0000" 
+                  />
                   <p className="text-xs text-muted-foreground">
                     Número para receber pedidos via WhatsApp
                   </p>
