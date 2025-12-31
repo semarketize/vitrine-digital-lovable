@@ -325,18 +325,29 @@ export const SettingsOverview = ({
 
       {/* Section Cards - Single column on mobile */}
       <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2">
-        {sections.map((section) => (
-          <SettingsSectionCard
-            key={section.id}
-            id={section.id}
-            title={section.title}
-            description={section.description}
-            icon={section.icon}
-            status={status[section.id as keyof SettingsStatus]}
-            isHighlighted={section.id === firstIncomplete}
-            onClick={() => onNavigate(section.id === 'location' ? 'contact' : section.id)}
-          />
-        ))}
+        {sections.map((section) => {
+          const isLocked = isBasicPlan && proOnlySections.includes(section.id);
+          
+          return (
+            <SettingsSectionCard
+              key={section.id}
+              id={section.id}
+              title={section.title}
+              description={section.description}
+              icon={section.icon}
+              status={status[section.id as keyof SettingsStatus]}
+              isHighlighted={!isLocked && section.id === firstIncomplete}
+              isLocked={isLocked}
+              onClick={() => {
+                if (isLocked && onUpgrade) {
+                  onUpgrade();
+                } else if (!isLocked) {
+                  onNavigate(section.id === 'location' ? 'contact' : section.id);
+                }
+              }}
+            />
+          );
+        })}
       </div>
     </div>
   );
