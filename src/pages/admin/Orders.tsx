@@ -271,7 +271,7 @@ const Orders = () => {
       description="Receba e gerencie pedidos da sua vitrine online."
       benefits={["Pipeline de vendas", "Recuperação de carrinhos", "Notificações de pedidos", "Relatórios de vendas"]}
     >
-    <div className="space-y-6">
+      <div className="space-y-6">
       <SEOHead
         title="Pedidos - Admin"
         description="Gerencie seus pedidos e carrinhos abandonados"
@@ -583,7 +583,7 @@ const Orders = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </div>
     </FeatureGate>
   );
 };
