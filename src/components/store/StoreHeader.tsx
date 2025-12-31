@@ -118,21 +118,6 @@ export const StoreHeader = ({
               <Search className="w-5 h-5 text-slate-600" />
             </Button>
 
-            {/* Coupons button - only show when coupons available */}
-            {couponsCount > 0 && onCouponsClick && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onCouponsClick}
-                className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-orange-50 transition-all duration-200"
-              >
-                <Ticket className="w-5 h-5 text-orange-600" />
-                <span className="absolute -top-0.5 -right-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center ring-1 ring-white">
-                  {couponsCount > 9 ? "9+" : couponsCount}
-                </span>
-              </Button>
-            )}
-
             {/* Desktop: Search field */}
             <div className="hidden sm:block w-full max-w-md">
               <div className="relative w-full rounded-full border-2 border-slate-200 bg-white hover:border-blue-300 focus-within:border-blue-400 focus-within:shadow-lg transition-all duration-300">
@@ -155,6 +140,30 @@ export const StoreHeader = ({
                 )}
               </div>
             </div>
+
+            {/* Coupons button - only show when coupons available, positioned left of cart */}
+            {couponsCount > 0 && onCouponsClick && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onCouponsClick}
+                className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full transition-all duration-200"
+                style={{
+                  backgroundColor: `${store?.primary_color || '#3b82f6'}15`,
+                }}
+              >
+                <Ticket 
+                  className="w-5 h-5" 
+                  style={{ color: store?.primary_color || '#3b82f6' }}
+                />
+                <span 
+                  className="absolute -top-0.5 -right-0.5 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center ring-1 ring-white"
+                  style={{ backgroundColor: store?.primary_color || '#3b82f6' }}
+                >
+                  {couponsCount > 9 ? "9+" : couponsCount}
+                </span>
+              </Button>
+            )}
 
             {/* Cart button */}
             <Button
