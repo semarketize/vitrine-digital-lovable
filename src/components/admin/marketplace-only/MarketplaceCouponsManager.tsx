@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
-  Plus, Tag, Trash2, Copy, Check, Percent, DollarSign
+  Plus, Tag, Trash2, Copy, Check, Percent, DollarSign, Link2
 } from "lucide-react";
 import { useMarketplaceProfile, MarketplaceCoupon } from "@/hooks/useMarketplaceProfile";
 import { MarketplaceCouponDialog } from "./MarketplaceCouponDialog";
@@ -96,6 +96,7 @@ export function MarketplaceCouponsManager({ profileId }: MarketplaceCouponsManag
                 const expired = isExpired(coupon);
                 const maxUsed = isMaxUsed(coupon);
                 const inactive = !coupon.is_active || expired || maxUsed;
+                const isSynced = !!coupon.coupon_id;
 
                 return (
                   <div
@@ -120,11 +121,17 @@ export function MarketplaceCouponsManager({ profileId }: MarketplaceCouponsManag
 
                       {/* Info */}
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-lg">{coupon.code}</span>
                           <Badge variant={inactive ? 'secondary' : 'default'}>
                             {formatDiscount(coupon)} OFF
                           </Badge>
+                          {isSynced && (
+                            <Badge variant="outline" className="text-xs gap-1">
+                              <Link2 className="w-3 h-3" />
+                              Vitrine
+                            </Badge>
+                          )}
                           {expired && (
                             <Badge variant="destructive">Expirado</Badge>
                           )}
@@ -168,14 +175,17 @@ export function MarketplaceCouponsManager({ profileId }: MarketplaceCouponsManag
                           <Copy className="w-4 h-4" />
                         )}
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => setDeleteId(coupon.id)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {!isSynced && (
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setDeleteId(coupon.id)}
+                          className="text-destructive hover:text-destructive"
+                          title="Excluir cupom"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 );

@@ -58,6 +58,22 @@ export default function MarketplaceBusiness() {
     enabled: !!store?.id,
   });
 
+  // Fetch marketplace business profile for profileId (used by coupons)
+  const { data: businessProfile } = useQuery({
+    queryKey: ["marketplace-business-profile", store?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_business_profiles")
+        .select("id")
+        .eq("store_id", store!.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!store?.id,
+  });
+
   // Track page view once per session
   const viewTrackedRef = useRef(false);
   
@@ -184,7 +200,7 @@ export default function MarketplaceBusiness() {
         <MarketplaceHighlights storeId={store.id} whatsapp={store.whatsapp} />
 
         {/* Cupons */}
-        {showCoupons && <MarketplaceBusinessCoupons storeId={store.id} primaryColor={store.primary_color} />}
+        {showCoupons && <MarketplaceBusinessCoupons storeId={store.id} profileId={businessProfile?.id} primaryColor={store.primary_color} />}
 
         {/* Ofertas */}
         {showOffers && <MarketplaceBusinessOffers storeId={store.id} storeWhatsapp={store.whatsapp} />}

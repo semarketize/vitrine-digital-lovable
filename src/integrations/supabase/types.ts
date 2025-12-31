@@ -1097,7 +1097,7 @@ export type Database = {
           {
             foreignKeyName: "marketplace_coupons_coupon_id_fkey"
             columns: ["coupon_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "discount_coupons"
             referencedColumns: ["id"]
           },
