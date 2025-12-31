@@ -158,6 +158,7 @@ export const StoreLayout = ({
           open={isCouponsModalOpen}
           onOpenChange={setIsCouponsModalOpen}
           storeId={store.id}
+          primaryColor={store.primary_color}
         />
       )}
 
