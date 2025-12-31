@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
+import { PlanSelector } from "@/components/admin/PlanSelector";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
@@ -120,6 +121,7 @@ export default function ParaEmpresas() {
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
 
   useEffect(() => {
     // Check if user is already logged in
@@ -304,6 +306,11 @@ export default function ParaEmpresas() {
       toast.error("Você precisa aceitar os Termos de Uso e Política de Privacidade");
       return;
     }
+
+    if (!selectedPlanId) {
+      toast.error("Por favor, selecione um plano");
+      return;
+    }
     
     setIsLoading(true);
 
@@ -400,6 +407,23 @@ export default function ParaEmpresas() {
       toast.error("Erro ao criar loja: " + storeError.message);
       setIsLoading(false);
       return;
+    }
+
+    // Criar subscription com o plano escolhido
+    if (selectedPlanId) {
+      const { error: subscriptionError } = await supabase
+        .from("user_subscriptions")
+        .insert({
+          user_id: userId,
+          plan_id: selectedPlanId,
+          status: 'active',
+          assigned_by: userId
+        });
+      
+      if (subscriptionError) {
+        console.error("Erro ao criar subscription:", subscriptionError);
+        // Não bloquear o fluxo, o trigger de fallback vai criar
+      }
     }
 
     toast.success("Loja criada com sucesso!");
@@ -603,6 +627,11 @@ export default function ParaEmpresas() {
                     />
                   </div>
 
+                  <PlanSelector
+                    selectedPlanId={selectedPlanId}
+                    onPlanSelect={setSelectedPlanId}
+                  />
+
                   <div className="flex items-start space-x-3 pt-2">
                     <Checkbox 
                       id="merchant-terms-simple" 
@@ -621,7 +650,7 @@ export default function ParaEmpresas() {
                     </Label>
                   </div>
 
-                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms}>
+                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms || !selectedPlanId}>
                     <Store className="h-4 w-4 mr-2" />
                     {isLoading ? "Criando loja..." : "Criar Minha Loja"}
                   </Button>
@@ -947,6 +976,11 @@ export default function ParaEmpresas() {
                         />
                       </div>
 
+                      <PlanSelector
+                        selectedPlanId={selectedPlanId}
+                        onPlanSelect={setSelectedPlanId}
+                      />
+
                       <div className="space-y-1.5">
                         <Label htmlFor="signup-email">Email</Label>
                         <Input
@@ -995,7 +1029,7 @@ export default function ParaEmpresas() {
                       <Button 
                         type="submit" 
                         className="w-full h-10 mt-2" 
-                        disabled={isLoading}
+                        disabled={isLoading || !selectedPlanId}
                       >
                         <Store className="h-4 w-4 mr-2" />
                         {isLoading ? "Criando conta..." : "Criar Minha Loja"}
