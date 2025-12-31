@@ -29,6 +29,9 @@ export interface MarketplaceBusinessProfile {
   is_verified: boolean;
   rating_average: number;
   rating_count: number;
+  zip_code: string | null;
+  show_gallery: boolean;
+  show_contact_form: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -121,7 +124,7 @@ export function useMarketplaceProfile(userId?: string) {
   });
 
   const createProfileMutation = useMutation({
-    mutationFn: async (profileData: { name: string; slug: string; city: string; business_type?: string; business_segment?: string | null; state?: string | null; whatsapp?: string | null; description?: string | null }) => {
+    mutationFn: async (profileData: { name: string; slug: string; city: string; business_type?: string; business_segment?: string | null; state?: string | null; whatsapp?: string | null; description?: string | null; zip_code?: string | null }) => {
       const { data, error } = await supabase
         .from("marketplace_business_profiles")
         .insert({
@@ -134,6 +137,7 @@ export function useMarketplaceProfile(userId?: string) {
           state: profileData.state,
           whatsapp: profileData.whatsapp,
           description: profileData.description,
+          zip_code: profileData.zip_code,
         })
         .select()
         .single();
