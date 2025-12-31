@@ -17,6 +17,7 @@ interface FeaturedStoreCardProps {
   rating?: number | null;
   ratingCount?: number | null;
   isNew?: boolean;
+  listingType?: 'store' | 'business';
 }
 
 export const FeaturedStoreCard = memo(function FeaturedStoreCard({
@@ -31,6 +32,7 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
   rating,
   ratingCount,
   isNew,
+  listingType = 'store',
 }: FeaturedStoreCardProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
@@ -40,9 +42,13 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
 
   const handleClick = useCallback(() => {
     requireAuth(() => {
-      navigate(`/${citySlug}/${slug}`);
+      // Navigate based on listing type
+      const path = listingType === 'business' 
+        ? `/${citySlug}/negocio/${slug}`
+        : `/${citySlug}/${slug}`;
+      navigate(path);
     });
-  }, [requireAuth, navigate, citySlug, slug]);
+  }, [requireAuth, navigate, citySlug, slug, listingType]);
 
   return (
     <div

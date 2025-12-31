@@ -3224,6 +3224,25 @@ export type Database = {
       }
     }
     Views: {
+      marketplace_listings_public: {
+        Row: {
+          banner_url: string | null
+          business_segment: string | null
+          city: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          is_published: boolean | null
+          listing_type: string | null
+          logo_url: string | null
+          name: string | null
+          slug: string | null
+          state: string | null
+          store_rating_average: number | null
+          store_rating_count: number | null
+        }
+        Relationships: []
+      }
       stores_public: {
         Row: {
           business_hours: Json | null
