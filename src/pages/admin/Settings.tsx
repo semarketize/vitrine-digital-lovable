@@ -281,6 +281,21 @@ const Settings = () => {
     setIsCepVerified(false);
   };
 
+  const formatWhatsApp = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 11);
+    
+    if (digits.length === 0) return "";
+    if (digits.length <= 2) return `(${digits}`;
+    if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  };
+
+  const handleWhatsAppChange = (value: string) => {
+    const formatted = formatWhatsApp(value);
+    setWhatsappValue(formatted);
+    if (contactErrors.whatsapp) setContactErrors(prev => ({ ...prev, whatsapp: undefined }));
+  };
+
   const handleSaveBasic = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!store) return;
@@ -945,11 +960,9 @@ const Settings = () => {
                     id="whatsapp" 
                     name="whatsapp" 
                     value={whatsappValue} 
-                    onChange={(e) => {
-                      setWhatsappValue(e.target.value);
-                      if (contactErrors.whatsapp) setContactErrors(prev => ({ ...prev, whatsapp: undefined }));
-                    }} 
-                    placeholder="(00) 00000-0000" 
+                    onChange={(e) => handleWhatsAppChange(e.target.value)} 
+                    placeholder="(00) 00000-0000"
+                    maxLength={16}
                     className={contactErrors.whatsapp ? "border-destructive focus-visible:ring-destructive" : ""}
                   />
                   {contactErrors.whatsapp ? (
