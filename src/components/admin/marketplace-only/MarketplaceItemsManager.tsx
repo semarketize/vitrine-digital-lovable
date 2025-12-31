@@ -31,7 +31,7 @@ interface MarketplaceItemsManagerProps {
   businessType: string;
 }
 
-type FilterType = "all" | "featured" | "promotion";
+type FilterType = "all" | "featured" | "promotion" | "synced";
 
 export function MarketplaceItemsManager({ profileId, businessType }: MarketplaceItemsManagerProps) {
   const { items, deleteItem } = useMarketplaceProfile();
@@ -73,6 +73,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
     if (activeFilter === "all") return true;
     if (activeFilter === "featured") return item.is_featured;
     if (activeFilter === "promotion") return item.is_promotion && item.is_active;
+    if (activeFilter === "synced") return item.is_synced || item.product_id;
     return true;
   }) || [];
 
@@ -80,6 +81,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
   const allCount = items?.length || 0;
   const featuredCount = items?.filter(i => i.is_featured).length || 0;
   const promotionCount = items?.filter(i => i.is_promotion && i.is_active).length || 0;
+  const syncedCount = items?.filter(i => i.is_synced || i.product_id).length || 0;
 
   return (
     <>
@@ -102,7 +104,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
         <CardContent className="space-y-4">
           {/* Filter Tabs */}
           <Tabs value={activeFilter} onValueChange={(v) => setActiveFilter(v as FilterType)}>
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="all" className="gap-1.5">
                 <Filter className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Todos</span>
@@ -112,9 +114,18 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
                   </Badge>
                 )}
               </TabsTrigger>
+              <TabsTrigger value="synced" className="gap-1.5">
+                <Link2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Vitrine</span>
+                {syncedCount > 0 && (
+                  <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                    {syncedCount}
+                  </Badge>
+                )}
+              </TabsTrigger>
               <TabsTrigger value="featured" className="gap-1.5">
                 <Star className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Em Destaque</span>
+                <span className="hidden sm:inline">Destaque</span>
                 {featuredCount > 0 && (
                   <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
                     {featuredCount}
@@ -123,7 +134,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
               </TabsTrigger>
               <TabsTrigger value="promotion" className="gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Em Promoção</span>
+                <span className="hidden sm:inline">Promoção</span>
                 {promotionCount > 0 && (
                   <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
                     {promotionCount}
@@ -142,13 +153,17 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
                   ? `Nenhum ${itemLabel.toLowerCase()} cadastrado`
                   : activeFilter === "featured"
                     ? "Nenhum item em destaque"
-                    : "Nenhum item em promoção"
+                    : activeFilter === "synced"
+                      ? "Nenhum item sincronizado da vitrine"
+                      : "Nenhum item em promoção"
                 }
               </p>
               <p className="text-sm mt-1">
                 {activeFilter === "all" 
                   ? `Adicione ${itemsLabel.toLowerCase()} para exibir no marketplace`
-                  : "Marque itens como destaque ou promoção ao editá-los"
+                  : activeFilter === "synced"
+                    ? "Produtos em promoção da vitrine aparecem automaticamente aqui"
+                    : "Marque itens como destaque ou promoção ao editá-los"
                 }
               </p>
             </div>
@@ -193,7 +208,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
                       )}
 
                       {/* Synced from Vitrine Badge */}
-                      {item.product_id && (
+                      {(item.product_id || item.is_synced) && (
                         <Badge variant="secondary" className="gap-1">
                           <Link2 className="w-3 h-3" />
                           Vitrine
@@ -209,7 +224,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
                     )}
 
                     {/* Actions Menu - Only show for non-synced items */}
-                    {!item.product_id && (
+                    {!item.product_id && !item.is_synced && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button

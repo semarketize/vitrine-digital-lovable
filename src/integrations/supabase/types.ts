@@ -3331,6 +3331,51 @@ export type Database = {
           },
         ]
       }
+      marketplace_synced_coupons: {
+        Row: {
+          code: string | null
+          coupon_id: string | null
+          created_at: string | null
+          description: string | null
+          discount_type: string | null
+          discount_value: number | null
+          end_date: string | null
+          id: string | null
+          is_active: boolean | null
+          is_synced: boolean | null
+          max_uses: number | null
+          min_order_value: number | null
+          profile_id: string | null
+          start_date: string | null
+          used_count: number | null
+        }
+        Relationships: []
+      }
+      marketplace_synced_items: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          current_price: number | null
+          description: string | null
+          id: string | null
+          images: Json | null
+          is_active: boolean | null
+          is_featured: boolean | null
+          is_promotion: boolean | null
+          is_synced: boolean | null
+          item_type: string | null
+          name: string | null
+          order_position: number | null
+          original_price: number | null
+          product_id: string | null
+          profile_id: string | null
+          promotion_end_date: string | null
+          promotion_start_date: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
       stores_public: {
         Row: {
           business_hours: Json | null

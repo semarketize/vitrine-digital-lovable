@@ -261,13 +261,18 @@ export default function MarketplaceBusinessProfile() {
         {/* Galeria */}
         {showGallery && <MarketplaceBusinessGallery storeId={null} profileId={profile.id} />}
 
-        {/* Cupons */}
-        {showCoupons && <MarketplaceBusinessCoupons storeId={null} profileId={profile.id} />}
+        {/* Cupons - Pass store_id for synced coupons from vitrine */}
+        {showCoupons && (
+          <MarketplaceBusinessCoupons 
+            storeId={profile.store_id || undefined} 
+            profileId={profile.id} 
+          />
+        )}
 
-        {/* Ofertas - Note: MarketplaceBusinessOffers uses storeId for fetching */}
+        {/* Ofertas - Pass store_id for synced products from vitrine */}
         {showOffers && (
           <MarketplaceBusinessOffers 
-            storeId={profile.id} 
+            storeId={profile.store_id || profile.id} 
             storeWhatsapp={profile.whatsapp} 
           />
         )}
