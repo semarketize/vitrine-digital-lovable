@@ -42,7 +42,7 @@ export function PromotionBannerCard({ banner, storeWhatsapp }: PromotionBannerCa
         break;
       case "store":
         if (city && slug) {
-          navigate(`/${city}/${slug}`);
+          navigate(`/${city}/negocio/${slug}`);
         }
         break;
       case "external_url":
