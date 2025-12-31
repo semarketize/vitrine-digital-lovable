@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Menu, Search, ShoppingBag, BadgeCheck, X, Ticket } from "lucide-react";
@@ -6,6 +7,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 
 interface StoreHeaderProps {
   store: any;
+  storeSlug?: string;
   cartCount: number;
   searchQuery: string;
   onSearchChange: (query: string) => void;
@@ -18,6 +20,7 @@ interface StoreHeaderProps {
 
 export const StoreHeader = ({
   store,
+  storeSlug,
   cartCount,
   searchQuery,
   onSearchChange,
@@ -69,41 +72,47 @@ export const StoreHeader = ({
               <Menu className="w-5 h-5 sm:w-6 sm:h-6 text-slate-700" />
             </Button>
 
-            {/* Store Logo */}
-            <div className="relative flex-shrink-0">
-              {store?.logo_url ? (
-                <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden bg-white ring-2 ring-slate-200 shadow-md">
-                  <img
-                    src={store.logo_url}
-                    alt={store?.name || "Logo"}
-                    className="w-full h-full object-cover object-center"
-                    loading="eager"
-                  />
-                </div>
-              ) : (
-                <div
-                  className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base lg:text-lg shadow-md"
-                  style={{
-                    backgroundColor: store?.primary_color || "#1e40af",
-                  }}
-                >
-                  {store?.name?.[0]?.toUpperCase() || "L"}
-                </div>
-              )}
-            </div>
-
-            {/* Store Name and Badge */}
-            <div className="flex flex-col justify-center min-w-0 flex-1">
-              <h1 className="text-base sm:text-lg lg:text-xl font-bold leading-tight truncate text-slate-900">
-                {store?.name || "Loja"}
-              </h1>
-              <div className="flex items-center gap-1.5 mt-0.5 px-2 py-0.5 bg-blue-50 rounded-full w-fit">
-                <BadgeCheck className="w-3 h-3 text-blue-600 flex-shrink-0" />
-                <span className="text-xs font-semibold text-blue-600 tracking-wide">
-                  Verificada
-                </span>
+            {/* Store Logo and Name - Linked to store home */}
+            <Link 
+              to={storeSlug ? `/store/${storeSlug}` : "#"}
+              className="flex items-center gap-2 sm:gap-4 min-w-0"
+            >
+              {/* Store Logo */}
+              <div className="relative flex-shrink-0">
+                {store?.logo_url ? (
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full overflow-hidden bg-white ring-2 ring-slate-200 shadow-md">
+                    <img
+                      src={store.logo_url}
+                      alt={store?.name || "Logo"}
+                      className="w-full h-full object-cover object-center"
+                      loading="eager"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base lg:text-lg shadow-md"
+                    style={{
+                      backgroundColor: store?.primary_color || "#1e40af",
+                    }}
+                  >
+                    {store?.name?.[0]?.toUpperCase() || "L"}
+                  </div>
+                )}
               </div>
-            </div>
+
+              {/* Store Name and Badge */}
+              <div className="flex flex-col justify-center min-w-0 flex-1">
+                <h1 className="text-base sm:text-lg lg:text-xl font-bold leading-tight truncate text-slate-900">
+                  {store?.name || "Loja"}
+                </h1>
+                <div className="flex items-center gap-1.5 mt-0.5 px-2 py-0.5 bg-blue-50 rounded-full w-fit">
+                  <BadgeCheck className="w-3 h-3 text-blue-600 flex-shrink-0" />
+                  <span className="text-xs font-semibold text-blue-600 tracking-wide">
+                    Verificada
+                  </span>
+                </div>
+              </div>
+            </Link>
           </div>
 
           {/* Right side - Search, Coupons and Cart */}
