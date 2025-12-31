@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProductCard } from "@/components/admin/ProductCard";
 import { ProductDialog } from "@/components/admin/ProductDialog";
 import { CategoryManager } from "@/components/admin/CategoryManager";
+import { FeatureGate } from "@/components/admin/FeatureGate";
 
 export interface DuplicateProductData {
   name: string;
@@ -165,6 +166,12 @@ const Products = () => {
   const lowStockProducts = products?.filter((p) => p.stock_quantity !== null && p.stock_quantity < 5).length || 0;
 
   return (
+    <FeatureGate 
+      feature="own_store" 
+      featureLabel="Catálogo de Produtos"
+      description="Cadastre produtos com variantes, estoque e imagens para sua vitrine online."
+      benefits={["Produtos ilimitados", "Gestão de estoque", "Variantes (cor, tamanho)", "Imagens múltiplas"]}
+    >
     <div className="space-y-6">
       <SEOHead
         title="Produtos - Admin"

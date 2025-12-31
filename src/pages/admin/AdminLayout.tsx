@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, ChevronDown, ChevronRight, Boxes, TrendingUp, SlidersHorizontal, FileBarChart } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, ChevronDown, ChevronRight, Boxes, TrendingUp, SlidersHorizontal, FileBarChart, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useQueryClient } from "@tanstack/react-query";
 import { performFullLogout } from "@/lib/authUtils";
+import { useSubscription } from "@/hooks/useSubscription";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
@@ -52,6 +53,10 @@ const AdminLayout = () => {
       return data;
     },
   });
+
+  // Get subscription info for adaptive menu
+  const { hasFeature, plan, isLoading: isLoadingPlan } = useSubscription(user?.id);
+  const isBasicPlan = plan?.slug === "basico";
 
   const { setupStatus, shouldShowTour, completeTour, progress } = useOnboardingProgress(store?.id);
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -114,14 +119,15 @@ const AdminLayout = () => {
   };
 
   // Navigation organized into sections with submenus
+  // Menu adapts based on user's plan (Básico vs Profissional)
   
-  // VITRINE Section - Direct links
-  const vitrineDirectLinks = [
+  // VITRINE Section - Direct links (only for Professional plan)
+  const vitrineDirectLinks = isBasicPlan ? [] : [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard, tourId: "dashboard" },
   ];
 
-  // VITRINE Section - Collapsible submenus with DISTINCT icons
-  const vitrineSubmenus = [
+  // VITRINE Section - Collapsible submenus (only for Professional plan)
+  const vitrineSubmenus = isBasicPlan ? [] : [
     {
       name: "Gestão",
       icon: Boxes,
@@ -141,12 +147,19 @@ const AdminLayout = () => {
     },
   ];
 
-  // MARKETPLACE Section
-  const marketplaceNavigation = [
-    { name: "Meu Negócio", href: "/admin/marketplace", icon: Globe, tourId: "marketplace" },
-  ];
+  // MARKETPLACE Section - Adapts based on plan
+  const marketplaceNavigation = isBasicPlan 
+    ? [
+        { name: "Dashboard", href: "/admin", icon: LayoutDashboard, tourId: "dashboard" },
+        { name: "Meu Negócio", href: "/admin/marketplace", icon: Globe, tourId: "marketplace" },
+        { name: "Cupons", href: "/admin/coupons", icon: Tag, tourId: "coupons" },
+        { name: "Avaliações", href: "/admin/reviews", icon: Star, tourId: "reviews" },
+      ]
+    : [
+        { name: "Meu Negócio", href: "/admin/marketplace", icon: Globe, tourId: "marketplace" },
+      ];
 
-  // CONTA Section - Collapsible submenu with DISTINCT icon
+  // CONTA Section - Collapsible submenu
   const accountSubmenu = {
     name: "Configurações",
     icon: SlidersHorizontal,
@@ -313,62 +326,67 @@ const AdminLayout = () => {
       {/* Navigation - Scrollable */}
       <ScrollArea className="flex-1">
         <nav className="px-3 py-4 space-y-4">
-          {/* VITRINE Section */}
-          <div className="space-y-1">
-            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">VITRINE</div>
-            
-            {/* Direct links */}
-            {vitrineDirectLinks.map((item) => {
-              const badge = getBadge(item.href);
-              return (
-                <NavLink
-                  key={item.name}
-                  to={item.href}
-                  end={item.href === "/admin"}
-                  onClick={() => isMobile && setMobileMenuOpen(false)}
-                  data-tour={item.tourId}
-                  className={({ isActive }) =>
-                    `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                      isActive
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <div className={`p-1.5 rounded-lg transition-colors ${
-                        isActive 
-                          ? "bg-primary-foreground/20" 
-                          : "bg-transparent group-hover:bg-muted"
-                      }`}>
-                        <item.icon className="w-4 h-4" />
-                      </div>
-                      <span className="flex-1">{item.name}</span>
-                      {badge}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
+          {/* VITRINE Section - Only for Professional plan */}
+          {!isBasicPlan && vitrineDirectLinks.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">VITRINE</div>
+              
+              {/* Direct links */}
+              {vitrineDirectLinks.map((item) => {
+                const badge = getBadge(item.href);
+                return (
+                  <NavLink
+                    key={item.name}
+                    to={item.href}
+                    end={item.href === "/admin"}
+                    onClick={() => isMobile && setMobileMenuOpen(false)}
+                    data-tour={item.tourId}
+                    className={({ isActive }) =>
+                      `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <div className={`p-1.5 rounded-lg transition-colors ${
+                          isActive 
+                            ? "bg-primary-foreground/20" 
+                            : "bg-transparent group-hover:bg-muted"
+                        }`}>
+                          <item.icon className="w-4 h-4" />
+                        </div>
+                        <span className="flex-1">{item.name}</span>
+                        {badge}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
 
-            {/* Collapsible submenus */}
-            {vitrineSubmenus.map((submenu) => (
-              <CollapsibleSubmenu 
-                key={submenu.name} 
-                submenu={submenu} 
-                onItemClick={() => isMobile && setMobileMenuOpen(false)}
-              />
-            ))}
-          </div>
+              {/* Collapsible submenus */}
+              {vitrineSubmenus.map((submenu) => (
+                <CollapsibleSubmenu 
+                  key={submenu.name} 
+                  submenu={submenu} 
+                  onItemClick={() => isMobile && setMobileMenuOpen(false)}
+                />
+              ))}
+            </div>
+          )}
 
           {/* MARKETPLACE Section */}
           <div className="space-y-1">
-            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">MARKETPLACE</div>
+            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">
+              {isBasicPlan ? "MEU NEGÓCIO" : "MARKETPLACE"}
+            </div>
             {marketplaceNavigation.map((item) => (
               <NavLink
                 key={item.name}
                 to={item.href}
+                end={item.href === "/admin"}
                 onClick={() => isMobile && setMobileMenuOpen(false)}
                 data-tour={item.tourId}
                 className={({ isActive }) =>
@@ -393,6 +411,27 @@ const AdminLayout = () => {
                 )}
               </NavLink>
             ))}
+
+            {/* Upgrade CTA for Basic plan */}
+            {isBasicPlan && (
+              <div className="mt-3 mx-1 p-3 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <span className="text-xs font-semibold text-primary">Plano Profissional</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground mb-2">
+                  Desbloqueie vendas online, gestão de produtos e muito mais!
+                </p>
+                <Button 
+                  size="sm" 
+                  variant="default"
+                  className="w-full h-7 text-xs"
+                  onClick={() => navigate("/admin/my-plan")}
+                >
+                  Fazer Upgrade
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* CONTA Section */}

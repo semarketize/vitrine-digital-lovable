@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,11 +19,13 @@ import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
+import { useNavigate } from "react-router-dom";
 
 import { ActivityLogsTab } from "@/components/admin/settings/ActivityLogsTab";
 import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
 import { BusinessHoursEditor } from "@/components/admin/BusinessHoursEditor";
 import { Json } from "@/integrations/supabase/types";
+import { useFeatureAccess } from "@/components/admin/FeatureGate";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -57,6 +59,7 @@ const BRAZILIAN_STATES = [
 
 const Settings = () => {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
@@ -74,6 +77,9 @@ const Settings = () => {
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [segmentValue, setSegmentValue] = useState("");
+
+  // Check feature access for advanced settings
+  const { isBasicPlan, hasAccess: hasAdvancedSettings } = useFeatureAccess("advanced_settings");
 
   const { data: user } = useQuery({
     queryKey: ["user"],
@@ -791,26 +797,30 @@ const Settings = () => {
               <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Contato
             </TabsTrigger>
-            <TabsTrigger value="delivery" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-              <Truck className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-              Entrega
-            </TabsTrigger>
-            <TabsTrigger value="appearance" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-              <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-              Visual
-            </TabsTrigger>
-            <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-              <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-              Ads
-            </TabsTrigger>
-            <TabsTrigger value="notifications" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-              <Bell className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-              Push
-            </TabsTrigger>
-            <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-              <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-              Logs
-            </TabsTrigger>
+            {!isBasicPlan && (
+              <>
+                <TabsTrigger value="delivery" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <Truck className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Entrega
+                </TabsTrigger>
+                <TabsTrigger value="appearance" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Visual
+                </TabsTrigger>
+                <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Ads
+                </TabsTrigger>
+                <TabsTrigger value="notifications" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <Bell className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Push
+                </TabsTrigger>
+                <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Logs
+                </TabsTrigger>
+              </>
+            )}
           </TabsList>
         </div>
 

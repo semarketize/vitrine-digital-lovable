@@ -45,6 +45,7 @@ import { CartMetricsCards } from "@/components/admin/abandoned-carts/CartMetrics
 import { CartStatusFilterButtons, type CartStatusFilter } from "@/components/admin/abandoned-carts/CartStatusFilter";
 import { toast } from "sonner";
 import { exportOrdersToPDF } from "@/lib/exports";
+import { FeatureGate } from "@/components/admin/FeatureGate";
 
 type PeriodFilter = "today" | "7days" | "30days" | "90days" | "all";
 
@@ -264,6 +265,12 @@ const Orders = () => {
   };
 
   return (
+    <FeatureGate 
+      feature="orders_management" 
+      featureLabel="Gestão de Pedidos"
+      description="Receba e gerencie pedidos da sua vitrine online."
+      benefits={["Pipeline de vendas", "Recuperação de carrinhos", "Notificações de pedidos", "Relatórios de vendas"]}
+    >
     <div className="space-y-6">
       <SEOHead
         title="Pedidos - Admin"
