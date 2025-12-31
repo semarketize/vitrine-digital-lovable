@@ -73,7 +73,7 @@ export function MarketplaceCouponsManager({ profileId }: MarketplaceCouponsManag
               Meus Cupons
             </CardTitle>
             <CardDescription>
-              Cupons de desconto para seus clientes
+              Cupons de desconto para seus clientes. Cupons da vitrine são sincronizados automaticamente.
             </CardDescription>
           </div>
           <Button onClick={() => setDialogOpen(true)}>
@@ -96,7 +96,7 @@ export function MarketplaceCouponsManager({ profileId }: MarketplaceCouponsManag
                 const expired = isExpired(coupon);
                 const maxUsed = isMaxUsed(coupon);
                 const inactive = !coupon.is_active || expired || maxUsed;
-                const isSynced = !!coupon.coupon_id;
+                const isSynced = coupon.is_synced || !!coupon.coupon_id;
 
                 return (
                   <div

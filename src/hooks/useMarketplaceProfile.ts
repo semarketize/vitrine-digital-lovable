@@ -56,6 +56,7 @@ export interface MarketplaceItem {
   order_position: number;
   created_at: string;
   updated_at: string;
+  is_synced?: boolean;
 }
 
 export interface MarketplaceCoupon {
@@ -73,6 +74,7 @@ export interface MarketplaceCoupon {
   end_date: string | null;
   is_active: boolean;
   created_at: string;
+  is_synced?: boolean;
 }
 
 export function useMarketplaceProfile(userId?: string) {
@@ -93,33 +95,42 @@ export function useMarketplaceProfile(userId?: string) {
     },
   });
 
+  // Fetch synced items (from VIEW that combines vitrine + marketplace)
   const { data: items, isLoading: isLoadingItems } = useQuery({
-    queryKey: ["marketplace-items", profile?.id],
+    queryKey: ["marketplace-synced-items", profile?.id],
     enabled: !!profile?.id,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("marketplace_items")
+        .from("marketplace_synced_items")
         .select("*")
         .eq("profile_id", profile!.id)
         .order("order_position", { ascending: true });
       
       if (error) throw error;
-      return data as MarketplaceItem[];
+      
+      // Transform images from jsonb to string array
+      return (data || []).map((item: any) => ({
+        ...item,
+        images: item.images 
+          ? (item.images as any[]).map((img: any) => img.url || img) 
+          : [],
+      })) as (MarketplaceItem & { is_synced: boolean })[];
     },
   });
 
+  // Fetch synced coupons (from VIEW that combines vitrine + marketplace)
   const { data: coupons, isLoading: isLoadingCoupons } = useQuery({
-    queryKey: ["marketplace-coupons", profile?.id],
+    queryKey: ["marketplace-synced-coupons", profile?.id],
     enabled: !!profile?.id,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("marketplace_coupons")
+        .from("marketplace_synced_coupons")
         .select("*")
         .eq("profile_id", profile!.id)
         .order("created_at", { ascending: false });
       
       if (error) throw error;
-      return data as MarketplaceCoupon[];
+      return data as (MarketplaceCoupon & { is_synced: boolean })[];
     },
   });
 
