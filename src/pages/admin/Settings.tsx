@@ -1247,31 +1247,24 @@ const Settings = () => {
 
                 {/* Banners Promocionais - PRO ONLY */}
                 {isBasicPlan ? (
-                  <div className="relative border rounded-lg p-4">
-                    <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] rounded-lg z-10 flex items-center justify-center">
-                      <div className="text-center p-4">
-                        <Lock className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-sm font-medium">Recurso PRO</p>
-                        <p className="text-xs text-muted-foreground mb-2">Banners promocionais</p>
-                        <Button 
-                          type="button"
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => navigate("/admin/my-plan")}
-                        >
-                          Fazer Upgrade
-                        </Button>
+                  <div className="flex items-center justify-between p-3 border border-dashed rounded-lg bg-muted/30">
+                    <div className="flex items-center gap-3 opacity-60">
+                      <Palette className="w-5 h-5" />
+                      <div>
+                        <p className="text-sm font-medium">Banners Promocionais</p>
+                        <p className="text-xs text-muted-foreground">Configure banners para sua vitrine</p>
                       </div>
                     </div>
-                    <div className="opacity-40 pointer-events-none">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-semibold flex items-center gap-2">
-                          <Palette className="w-5 h-5" />
-                          Banners Promocionais
-                        </h3>
-                      </div>
-                      <p className="text-sm text-muted-foreground">Configure banners para sua vitrine</p>
-                    </div>
+                    <Button 
+                      type="button"
+                      variant="outline" 
+                      size="sm"
+                      className="gap-1.5 shrink-0"
+                      onClick={() => navigate("/admin/my-plan")}
+                    >
+                      <Lock className="w-3 h-3" />
+                      PRO
+                    </Button>
                   </div>
                 ) : (
                   <div>
@@ -1339,70 +1332,95 @@ const Settings = () => {
                   </div>
                 )}
 
-                {/* Filtro por Gênero - PRO ONLY */}
-                <div className={cn(
-                  "flex items-center justify-between",
-                  isBasicPlan && "opacity-50"
-                )}>
-                  <div>
-                    <Label htmlFor="gender_filter">Habilitar filtro por Gênero</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Exibe o filtro de gênero no catálogo
-                    </p>
+                {/* Recursos PRO - Layout compacto */}
+                {isBasicPlan ? (
+                  <div className="space-y-2 border border-dashed rounded-lg p-3 bg-muted/30">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 opacity-60">
+                        <span className="text-sm">Filtro por Gênero</span>
+                      </div>
+                      <Badge variant="outline" className="gap-1 text-xs">
+                        <Lock className="w-3 h-3" />
+                        PRO
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 opacity-60">
+                        <span className="text-sm">Visto Recentemente</span>
+                      </div>
+                      <Badge variant="outline" className="gap-1 text-xs">
+                        <Lock className="w-3 h-3" />
+                        PRO
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 opacity-60">
+                        <span className="text-sm">Rodapé na Vitrine</span>
+                      </div>
+                      <Badge variant="outline" className="gap-1 text-xs">
+                        <Lock className="w-3 h-3" />
+                        PRO
+                      </Badge>
+                    </div>
+                    <Button 
+                      type="button"
+                      variant="outline" 
+                      size="sm"
+                      className="w-full mt-2 gap-1.5"
+                      onClick={() => navigate("/admin/my-plan")}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Desbloquear recursos PRO
+                    </Button>
                   </div>
-                  {isBasicPlan ? (
-                    <Badge variant="outline" className="gap-1">
-                      <Lock className="w-3 h-3" />
-                      PRO
-                    </Badge>
-                  ) : (
-                    <Switch
-                      id="gender_filter"
-                      checked={store?.enable_gender_filter || false}
-                      onCheckedChange={handleToggleGenderFilter}
-                    />
-                  )}
-                </div>
+                ) : (
+                  <>
+                    {/* Filtro por Gênero */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="gender_filter">Habilitar filtro por Gênero</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Exibe o filtro de gênero no catálogo
+                        </p>
+                      </div>
+                      <Switch
+                        id="gender_filter"
+                        checked={store?.enable_gender_filter || false}
+                        onCheckedChange={handleToggleGenderFilter}
+                      />
+                    </div>
 
-                {/* Visto Recentemente - PRO ONLY */}
-                <div className={cn(
-                  "flex items-center justify-between",
-                  isBasicPlan && "opacity-50"
-                )}>
-                  <div>
-                    <Label htmlFor="recently_viewed">Exibir "Visto Recentemente"</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Mostra produtos que o cliente visualizou recentemente na loja
-                    </p>
-                  </div>
-                  {isBasicPlan ? (
-                    <Badge variant="outline" className="gap-1">
-                      <Lock className="w-3 h-3" />
-                      PRO
-                    </Badge>
-                  ) : (
-                    <Switch
-                      id="recently_viewed"
-                      checked={store?.show_recently_viewed !== false}
-                      onCheckedChange={handleToggleRecentlyViewed}
-                    />
-                  )}
-                </div>
+                    {/* Visto Recentemente */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="recently_viewed">Exibir "Visto Recentemente"</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Mostra produtos que o cliente visualizou recentemente na loja
+                        </p>
+                      </div>
+                      <Switch
+                        id="recently_viewed"
+                        checked={store?.show_recently_viewed !== false}
+                        onCheckedChange={handleToggleRecentlyViewed}
+                      />
+                    </div>
 
-                {/* Rodapé - DISPONÍVEL PARA TODOS */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="show_footer">Exibir Rodapé na Vitrine</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Mostra rodapé com informações da loja, contato e redes sociais
-                    </p>
-                  </div>
-                  <Switch
-                    id="show_footer"
-                    checked={store?.show_footer !== false}
-                    onCheckedChange={handleToggleFooter}
-                  />
-                </div>
+                    {/* Rodapé */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="show_footer">Exibir Rodapé na Vitrine</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Mostra rodapé com informações da loja, contato e redes sociais
+                        </p>
+                      </div>
+                      <Switch
+                        id="show_footer"
+                        checked={store?.show_footer !== false}
+                        onCheckedChange={handleToggleFooter}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <Button type="submit" disabled={isSaving}>
                   {isSaving ? "Salvando..." : "Salvar Alterações"}
