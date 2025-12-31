@@ -584,6 +584,7 @@ const Orders = () => {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </FeatureGate>
   );
 };
 
