@@ -2,3 +2,12 @@ project_id = "trcnjujwlvdizhtryyks"
 
 [functions.process-notifications]
 verify_jwt = false
+
+[functions.compress-image]
+verify_jwt = false
+
+[functions.send-order-email]
+verify_jwt = false
+
+[functions.create-user]
+verify_jwt = false
