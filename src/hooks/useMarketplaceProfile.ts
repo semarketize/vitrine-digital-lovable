@@ -43,6 +43,7 @@ export interface MarketplaceItem {
   current_price: number;
   original_price: number | null;
   is_promotion: boolean;
+  is_featured: boolean;
   promotion_start_date: string | null;
   promotion_end_date: string | null;
   images: string[];

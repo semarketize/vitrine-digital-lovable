@@ -851,8 +851,10 @@ export type Database = {
           rating_average: number | null
           rating_count: number | null
           show_business_hours: boolean | null
+          show_contact_form: boolean | null
           show_coupons: boolean | null
           show_cta_button: boolean | null
+          show_gallery: boolean | null
           show_offers: boolean | null
           show_reviews: boolean | null
           slug: string
@@ -881,8 +883,10 @@ export type Database = {
           rating_average?: number | null
           rating_count?: number | null
           show_business_hours?: boolean | null
+          show_contact_form?: boolean | null
           show_coupons?: boolean | null
           show_cta_button?: boolean | null
+          show_gallery?: boolean | null
           show_offers?: boolean | null
           show_reviews?: boolean | null
           slug: string
@@ -911,8 +915,10 @@ export type Database = {
           rating_average?: number | null
           rating_count?: number | null
           show_business_hours?: boolean | null
+          show_contact_form?: boolean | null
           show_coupons?: boolean | null
           show_cta_button?: boolean | null
+          show_gallery?: boolean | null
           show_offers?: boolean | null
           show_reviews?: boolean | null
           slug?: string
@@ -1044,6 +1050,70 @@ export type Database = {
         }
         Relationships: []
       }
+      marketplace_contact_requests: {
+        Row: {
+          created_at: string | null
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          message: string
+          notes: string | null
+          profile_id: string | null
+          status: string | null
+          store_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          message: string
+          notes?: string | null
+          profile_id?: string | null
+          status?: string | null
+          store_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          message?: string
+          notes?: string | null
+          profile_id?: string | null
+          status?: string | null
+          store_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_contact_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_contact_requests_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_contact_requests_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketplace_coupons: {
         Row: {
           code: string
@@ -1160,6 +1230,61 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      marketplace_gallery: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          id: string
+          image_url: string
+          is_active: boolean | null
+          order_position: number | null
+          profile_id: string | null
+          store_id: string | null
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean | null
+          order_position?: number | null
+          profile_id?: string | null
+          store_id?: string | null
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean | null
+          order_position?: number | null
+          profile_id?: string | null
+          store_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_gallery_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_gallery_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_gallery_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       marketplace_highlights: {
         Row: {
@@ -1324,8 +1449,10 @@ export type Database = {
           instagram_url: string | null
           is_published: boolean | null
           show_business_hours: boolean | null
+          show_contact_form: boolean | null
           show_coupons: boolean | null
           show_cta_button: boolean | null
+          show_gallery: boolean | null
           show_offers: boolean | null
           show_reviews: boolean | null
           store_id: string
@@ -1344,8 +1471,10 @@ export type Database = {
           instagram_url?: string | null
           is_published?: boolean | null
           show_business_hours?: boolean | null
+          show_contact_form?: boolean | null
           show_coupons?: boolean | null
           show_cta_button?: boolean | null
+          show_gallery?: boolean | null
           show_offers?: boolean | null
           show_reviews?: boolean | null
           store_id: string
@@ -1364,8 +1493,10 @@ export type Database = {
           instagram_url?: string | null
           is_published?: boolean | null
           show_business_hours?: boolean | null
+          show_contact_form?: boolean | null
           show_coupons?: boolean | null
           show_cta_button?: boolean | null
+          show_gallery?: boolean | null
           show_offers?: boolean | null
           show_reviews?: boolean | null
           store_id?: string
