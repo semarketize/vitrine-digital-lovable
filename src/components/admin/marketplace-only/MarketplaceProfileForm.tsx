@@ -39,7 +39,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
-        .select("id, name, logo_url, city, state, whatsapp, business_segment, description, zip_code")
+        .select("id, name, logo_url, city, state, whatsapp, business_segment, description, zip_code, street, neighborhood, street_number, complement")
         .eq("id", profile!.store_id!)
         .maybeSingle();
       
@@ -55,6 +55,10 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
     state: "",
     whatsapp: "",
     business_segment: "",
+    street: "",
+    neighborhood: "",
+    street_number: "",
+    complement: "",
     cta_button_label: "Fale Conosco",
     cta_button_url: "",
     show_cta_button: true,
@@ -81,6 +85,10 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         state: profile.state || "",
         whatsapp: profile.whatsapp || "",
         business_segment: profile.business_segment || "",
+        street: profile.street || "",
+        neighborhood: profile.neighborhood || "",
+        street_number: profile.street_number || "",
+        complement: profile.complement || "",
         cta_button_label: profile.cta_button_label || "Fale Conosco",
         cta_button_url: profile.cta_button_url || "",
         show_cta_button: profile.show_cta_button ?? true,
@@ -96,7 +104,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
           website: (profile.social_links as any)?.website || "",
         },
       });
-      setZipCode((profile as any).zip_code || "");
+      setZipCode(profile.zip_code || "");
     }
   }, [profile]);
 
@@ -114,6 +122,10 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         whatsapp: storeData.whatsapp || f.whatsapp,
         business_segment: storeData.business_segment || f.business_segment,
         description: storeData.description || f.description,
+        street: storeData.street || f.street,
+        neighborhood: storeData.neighborhood || f.neighborhood,
+        street_number: storeData.street_number || f.street_number,
+        complement: storeData.complement || f.complement,
       }));
       if (storeData.zip_code) {
         setZipCode(storeData.zip_code);
@@ -131,6 +143,10 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
           business_segment: storeData.business_segment || formData.business_segment,
           description: storeData.description || formData.description,
           zip_code: storeData.zip_code || zipCode.replace(/\D/g, "") || null,
+          street: storeData.street || formData.street || null,
+          neighborhood: storeData.neighborhood || formData.neighborhood || null,
+          street_number: storeData.street_number || formData.street_number || null,
+          complement: storeData.complement || formData.complement || null,
         } as any);
         toast.success("Dados sincronizados com as configurações da loja!");
       } catch {
@@ -241,6 +257,10 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         updateData.whatsapp = formData.whatsapp || null;
         updateData.business_segment = formData.business_segment || null;
         updateData.zip_code = zipCode.replace(/\D/g, "") || null;
+        updateData.street = formData.street || null;
+        updateData.neighborhood = formData.neighborhood || null;
+        updateData.street_number = formData.street_number || null;
+        updateData.complement = formData.complement || null;
       }
       
       await onUpdate(updateData);

@@ -842,6 +842,7 @@ export type Database = {
           business_segment: string | null
           business_type: string
           city: string
+          complement: string | null
           created_at: string | null
           cta_button_label: string | null
           cta_button_url: string | null
@@ -851,6 +852,7 @@ export type Database = {
           is_verified: boolean | null
           logo_url: string | null
           name: string
+          neighborhood: string | null
           rating_average: number | null
           rating_count: number | null
           show_business_hours: boolean | null
@@ -864,6 +866,8 @@ export type Database = {
           social_links: Json | null
           state: string | null
           store_id: string | null
+          street: string | null
+          street_number: string | null
           updated_at: string | null
           use_store_data: boolean | null
           user_id: string
@@ -876,6 +880,7 @@ export type Database = {
           business_segment?: string | null
           business_type?: string
           city: string
+          complement?: string | null
           created_at?: string | null
           cta_button_label?: string | null
           cta_button_url?: string | null
@@ -885,6 +890,7 @@ export type Database = {
           is_verified?: boolean | null
           logo_url?: string | null
           name: string
+          neighborhood?: string | null
           rating_average?: number | null
           rating_count?: number | null
           show_business_hours?: boolean | null
@@ -898,6 +904,8 @@ export type Database = {
           social_links?: Json | null
           state?: string | null
           store_id?: string | null
+          street?: string | null
+          street_number?: string | null
           updated_at?: string | null
           use_store_data?: boolean | null
           user_id: string
@@ -910,6 +918,7 @@ export type Database = {
           business_segment?: string | null
           business_type?: string
           city?: string
+          complement?: string | null
           created_at?: string | null
           cta_button_label?: string | null
           cta_button_url?: string | null
@@ -919,6 +928,7 @@ export type Database = {
           is_verified?: boolean | null
           logo_url?: string | null
           name?: string
+          neighborhood?: string | null
           rating_average?: number | null
           rating_count?: number | null
           show_business_hours?: boolean | null
@@ -932,6 +942,8 @@ export type Database = {
           social_links?: Json | null
           state?: string | null
           store_id?: string | null
+          street?: string | null
+          street_number?: string | null
           updated_at?: string | null
           use_store_data?: boolean | null
           user_id?: string

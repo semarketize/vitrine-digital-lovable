@@ -30,6 +30,10 @@ export interface MarketplaceBusinessProfile {
   rating_average: number;
   rating_count: number;
   zip_code: string | null;
+  street: string | null;
+  neighborhood: string | null;
+  street_number: string | null;
+  complement: string | null;
   show_gallery: boolean;
   show_contact_form: boolean;
   use_store_data: boolean;
@@ -151,7 +155,7 @@ export function useMarketplaceProfile(userId?: string) {
       // Buscar dados da loja para pré-popular e vincular
       const { data: store } = await supabase
         .from("stores")
-        .select("id, name, logo_url, city, state, whatsapp, business_segment, description, zip_code, business_hours")
+        .select("id, name, logo_url, city, state, whatsapp, business_segment, description, zip_code, business_hours, street, neighborhood, street_number, complement")
         .eq("user_id", userId!)
         .maybeSingle();
       
@@ -171,6 +175,10 @@ export function useMarketplaceProfile(userId?: string) {
           business_segment: useStoreData && store?.business_segment ? store.business_segment : profileData.business_segment,
           description: useStoreData && store?.description ? store.description : profileData.description,
           zip_code: useStoreData && store?.zip_code ? store.zip_code : profileData.zip_code,
+          street: useStoreData ? store?.street : null,
+          neighborhood: useStoreData ? store?.neighborhood : null,
+          street_number: useStoreData ? store?.street_number : null,
+          complement: useStoreData ? store?.complement : null,
           logo_url: useStoreData ? store?.logo_url : null,
           business_hours: useStoreData ? store?.business_hours : null,
           business_type: profileData.business_type || 'product',
