@@ -126,23 +126,29 @@ export default function ParaEmpresas() {
   useEffect(() => {
     // Check if user is already logged in
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        // Verificar se já tem loja
-        const { data: storeData } = await supabase
-          .from("stores")
-          .select("id")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
-        
-        if (storeData) {
-          // JÁ tem loja → ir para admin
-          navigate("/admin");
-        } else {
-          // NÃO tem loja → ficar na página e mostrar apenas cadastro de loja
-          setIsLoggedInWithoutStore(true);
-          setCurrentUserEmail(session.user.email || "");
-        }
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      // Se não há sessão válida ou houve erro, resetar estados
+      if (error || !session?.user) {
+        setIsLoggedInWithoutStore(false);
+        setCurrentUserEmail("");
+        return;
+      }
+
+      // Verificar se já tem loja
+      const { data: storeData } = await supabase
+        .from("stores")
+        .select("id")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+      
+      if (storeData) {
+        // JÁ tem loja → ir para admin
+        navigate("/admin");
+      } else {
+        // NÃO tem loja → ficar na página e mostrar apenas cadastro de loja
+        setIsLoggedInWithoutStore(true);
+        setCurrentUserEmail(session.user.email || "");
       }
     };
 
@@ -150,8 +156,12 @@ export default function ParaEmpresas() {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user && event === 'SIGNED_IN') {
-        // Recheck store on sign in
+      if (event === 'SIGNED_OUT') {
+        // Limpar estados quando usuário faz logout
+        setIsLoggedInWithoutStore(false);
+        setCurrentUserEmail("");
+      } else if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        // Recheck store on sign in or token refresh
         checkUser();
       }
     });
@@ -484,6 +494,20 @@ export default function ParaEmpresas() {
                   <p className="text-sm text-muted-foreground">
                     Conta: <span className="font-medium text-foreground">{currentUserEmail}</span>
                   </p>
+                  <Button 
+                    type="button"
+                    variant="link" 
+                    size="sm" 
+                    className="text-muted-foreground hover:text-foreground mt-1"
+                    onClick={async () => {
+                      await supabase.auth.signOut();
+                      setIsLoggedInWithoutStore(false);
+                      setCurrentUserEmail("");
+                      toast.info("Você foi desconectado");
+                    }}
+                  >
+                    Usar outra conta
+                  </Button>
                 </div>
 
                 <form onSubmit={handleSignup} className="space-y-4">
