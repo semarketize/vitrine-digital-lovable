@@ -2366,6 +2366,7 @@ export type Database = {
           secondary_color: string | null
           shipping_calculation_method: string | null
           shipping_policy: string | null
+          show_recently_viewed: boolean | null
           slug: string
           state: string | null
           store_rating_average: number | null
@@ -2415,6 +2416,7 @@ export type Database = {
           secondary_color?: string | null
           shipping_calculation_method?: string | null
           shipping_policy?: string | null
+          show_recently_viewed?: boolean | null
           slug: string
           state?: string | null
           store_rating_average?: number | null
@@ -2464,6 +2466,7 @@ export type Database = {
           secondary_color?: string | null
           shipping_calculation_method?: string | null
           shipping_policy?: string | null
+          show_recently_viewed?: boolean | null
           slug?: string
           state?: string | null
           store_rating_average?: number | null

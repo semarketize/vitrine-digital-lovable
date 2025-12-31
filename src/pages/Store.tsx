@@ -382,7 +382,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
         )}
 
         {/* Recomendações - Visto Recentemente */}
-        {isAuthenticated && store?.id && (
+        {isAuthenticated && store?.id && store?.show_recently_viewed !== false && (
           <RecentlyViewed
             storeId={store.id}
             storeSlug={slug}
