@@ -361,25 +361,45 @@ const Settings = () => {
     setIsSaving(true);
     setIsSyncingMarketplace(true);
 
-    // Usar cidade diretamente (já normalizada pela API ViaCEP)
+    // Preparar dados para salvar (usar null para valores vazios)
+    const cleanZipCode = zipCodeValue.replace(/\D/g, '');
+    const updateData = {
+      whatsapp: whatsappValue?.trim() || null,
+      state: stateValue?.trim() || null,
+      city: cityValue?.trim() || null,
+      zip_code: cleanZipCode || null,
+      street: streetValue?.trim() || null,
+      neighborhood: neighborhoodValue?.trim() || null,
+      street_number: streetNumberValue?.trim() || null,
+      complement: complementValue?.trim() || null,
+      business_segment: segmentValue || null,
+    };
+
+    console.log("[Settings] Salvando dados de contato:", updateData);
+
     const { error } = await supabase
       .from("stores")
-      .update({
-        whatsapp: whatsappValue,
-        state: stateValue,
-        city: cityValue,
-        zip_code: zipCodeValue.replace(/\D/g, ''),
-        street: streetValue || null,
-        neighborhood: neighborhoodValue || null,
-        street_number: streetNumberValue || null,
-        complement: complementValue || null,
-        business_segment: segmentValue || null,
-      })
+      .update(updateData)
       .eq("id", store.id);
 
     if (error) {
+      console.error("[Settings] Erro ao salvar:", error);
       toast.error("Erro ao salvar: " + error.message);
     } else {
+      // Verificar sincronização com marketplace
+      const { data: marketplaceProfile } = await supabase
+        .from("marketplace_business_profiles")
+        .select("zip_code, city, state, use_store_data")
+        .eq("store_id", store.id)
+        .maybeSingle();
+
+      if (marketplaceProfile?.use_store_data) {
+        console.log("[Settings] Perfil marketplace após sincronização:", marketplaceProfile);
+        if (cleanZipCode && marketplaceProfile.zip_code !== cleanZipCode) {
+          console.warn("[Settings] CEP não sincronizou corretamente. Store:", cleanZipCode, "Marketplace:", marketplaceProfile.zip_code);
+        }
+      }
+
       toast.success("Contato salvo e sincronizado com o Marketplace!");
       refetchStore();
     }
