@@ -13,13 +13,10 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
   
   const isProduct = result.result_type === 'product';
   
-  const linkPath = isProduct
-    ? selectedCitySlug
-      ? `/${selectedCitySlug}/loja/${result.store_slug}/produto/${result.id}`
-      : `/loja/${result.store_slug}/produto/${result.id}`
-    : selectedCitySlug
-      ? `/${selectedCitySlug}/loja/${result.store_slug}`
-      : `/loja/${result.store_slug}`;
+  // Navigate to marketplace business page (both products and stores go to /negocio/)
+  const linkPath = selectedCitySlug
+    ? `/${selectedCitySlug}/negocio/${result.store_slug}`
+    : `/negocio/${result.store_slug}`;
 
   const hasDiscount = isProduct && result.original_price && result.original_price > (result.price || 0);
   const discountPercent = hasDiscount
