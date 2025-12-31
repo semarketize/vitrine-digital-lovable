@@ -260,6 +260,9 @@ export const CategorySidebar = ({
         setExpandedCategories(prev => new Set([...prev, category.parent_category_id!]));
       }
     }
+    
+    // Close sidebar after selection for better UX
+    onClose();
   };
 
   const handleBreadcrumbClick = (crumbId: string | null) => {

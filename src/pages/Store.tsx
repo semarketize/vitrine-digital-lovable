@@ -22,24 +22,39 @@ interface StoreProps {
 
 const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const { slug } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated } = useUnifiedAuth();
   
   // UI States
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   
-  // Filter States
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  // Filter States - initialize from URL
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    () => searchParams.get("category")
+  );
   const [genderFilters, setGenderFilters] = useState<string[]>([]);
 
-  // Read category from URL on mount
+  // Sync category with URL when it changes externally (e.g., from ProductDetails breadcrumb)
   useEffect(() => {
     const categoryFromUrl = searchParams.get("category");
-    if (categoryFromUrl) {
+    if (categoryFromUrl !== selectedCategory) {
       setSelectedCategory(categoryFromUrl);
     }
   }, [searchParams]);
+
+  // Handler to update category and sync with URL
+  const handleCategoryChange = (categoryId: string | null) => {
+    setSelectedCategory(categoryId);
+    
+    if (categoryId) {
+      setSearchParams({ category: categoryId }, { replace: true });
+    } else {
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete("category");
+      setSearchParams(newParams, { replace: true });
+    }
+  };
   const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
     queryFn: async () => {
@@ -326,7 +341,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       store={store}
       categories={categories?.tree || []}
       selectedCategory={selectedCategory}
-      onSelectCategory={setSelectedCategory}
+      onSelectCategory={handleCategoryChange}
       genderFilters={genderFilters}
       onToggleGender={handleToggleGender}
       hideHeader={hideStoreHeader}
