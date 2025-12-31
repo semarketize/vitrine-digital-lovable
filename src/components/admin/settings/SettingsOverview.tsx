@@ -7,8 +7,7 @@ import {
   CheckCircle2, 
   AlertCircle,
   ChevronRight,
-  Sparkles,
-  Globe
+  Sparkles
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +22,6 @@ interface SettingsStatus {
   delivery: { complete: boolean; summary: string };
   appearance: { complete: boolean; summary: string };
   marketing: { complete: boolean; summary: string };
-  marketplace: { complete: boolean; summary: string };
 }
 
 interface SettingsSectionCardProps {
@@ -97,7 +95,6 @@ interface SettingsOverviewProps {
   zones: any[];
   cityFees: any[];
   banners: any[];
-  marketplaceProfile?: { is_published?: boolean } | null;
   onNavigate: (tab: string) => void;
   isLoading?: boolean;
 }
@@ -107,7 +104,6 @@ export const SettingsOverview = ({
   zones,
   cityFees,
   banners,
-  marketplaceProfile,
   onNavigate,
   isLoading = false,
 }: SettingsOverviewProps) => {
@@ -139,7 +135,7 @@ export const SettingsOverview = ({
 
         {/* Section Cards Skeleton */}
         <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
+          {[1, 2, 3, 4, 5].map((i) => (
             <Card key={i} className="overflow-hidden">
               <CardContent className="p-3 sm:p-4">
                 <div className="flex items-start gap-3">
@@ -193,14 +189,6 @@ export const SettingsOverview = ({
         ? `${store.google_tag_manager_id ? "GTM ✓" : ""} ${store.facebook_pixel_id ? "Pixel ✓" : ""}`
         : "Opcional: configure tracking",
     },
-    marketplace: {
-      complete: !!marketplaceProfile?.is_published,
-      summary: marketplaceProfile?.is_published 
-        ? "Publicado no marketplace ✓" 
-        : marketplaceProfile 
-          ? "Configurado mas não publicado" 
-          : "Configure sua página no marketplace",
-    },
   };
 
   // Calculate overall progress
@@ -242,12 +230,6 @@ export const SettingsOverview = ({
       title: "Marketing", 
       description: "Google Tag Manager e Facebook Pixel",
       icon: BarChart3 
-    },
-    { 
-      id: "marketplace", 
-      title: "Marketplace", 
-      description: "Banner, destaques e redes sociais",
-      icon: Globe 
     },
   ];
 

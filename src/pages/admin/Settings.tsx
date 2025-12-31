@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Globe, Bell, History } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
-import { MarketplaceSettings } from "@/components/admin/MarketplaceSettings";
+
 import { ActivityLogsTab } from "@/components/admin/settings/ActivityLogsTab";
 import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
 import { BusinessHoursEditor } from "@/components/admin/BusinessHoursEditor";
@@ -148,19 +148,6 @@ const Settings = () => {
     },
   });
 
-  const { data: marketplaceProfile } = useQuery({
-    queryKey: ["marketplace-profile-overview", store?.id],
-    enabled: !!store?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("marketplace_store_profiles")
-        .select("id, is_published")
-        .eq("store_id", store!.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
 
   // Initialize address values when store data loads - use store as single dependency for robustness
   useEffect(() => {
@@ -731,7 +718,6 @@ const Settings = () => {
           zones={zones || []}
           cityFees={cityFees || []}
           banners={banners || []}
-          marketplaceProfile={marketplaceProfile}
           onNavigate={handleNavigateToSection}
           isLoading={isLoadingStore}
         />
@@ -778,7 +764,6 @@ const Settings = () => {
               {activeTab === 'delivery' && 'Entrega'}
               {activeTab === 'appearance' && 'Aparência'}
               {activeTab === 'marketing' && 'Marketing'}
-              {activeTab === 'marketplace' && 'Marketplace'}
               {activeTab === 'notifications' && 'Notificações'}
               {activeTab === 'logs' && 'Logs de Atividade'}
             </span>
@@ -789,7 +774,6 @@ const Settings = () => {
             {activeTab === 'delivery' && 'Frete e retirada'}
             {activeTab === 'appearance' && 'Logo e cores'}
             {activeTab === 'marketing' && 'GTM e Pixel'}
-            {activeTab === 'marketplace' && 'Página do negócio no marketplace'}
             {activeTab === 'notifications' && 'Configure alertas de pedidos'}
             {activeTab === 'logs' && 'Histórico de alterações'}
           </p>
@@ -818,10 +802,6 @@ const Settings = () => {
             <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
               <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Ads
-            </TabsTrigger>
-            <TabsTrigger value="marketplace" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-              <Globe className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-              Marketplace
             </TabsTrigger>
             <TabsTrigger value="notifications" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
               <Bell className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
@@ -1339,9 +1319,6 @@ const Settings = () => {
           </form>
         </TabsContent>
 
-        <TabsContent value="marketplace">
-          {store?.id && <MarketplaceSettings storeId={store.id} />}
-        </TabsContent>
 
         <TabsContent value="notifications">
           <div className="space-y-6">
