@@ -1903,6 +1903,74 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_reservations: {
+        Row: {
+          created_at: string | null
+          expires_at: string
+          id: string
+          product_id: string | null
+          quantity: number
+          reserved_at: string
+          session_id: string
+          status: string
+          store_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          product_id?: string | null
+          quantity: number
+          reserved_at?: string
+          session_id: string
+          status?: string
+          store_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          product_id?: string | null
+          quantity?: number
+          reserved_at?: string
+          session_id?: string
+          status?: string
+          store_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_reservations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_reservations_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_reservations_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_reservations_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_activity_logs: {
         Row: {
           action_type: string
@@ -2808,29 +2876,58 @@ export type Database = {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
       }
+      cleanup_expired_reservations: { Args: never; Returns: number }
       cleanup_old_abandoned_carts: { Args: never; Returns: number }
-      create_order: {
-        Args: {
-          p_coupon_code: string
-          p_customer_document: string
-          p_customer_name: string
-          p_customer_phone: string
-          p_customer_type: Database["public"]["Enums"]["customer_type"]
-          p_delivery_address: string
-          p_delivery_option: Database["public"]["Enums"]["delivery_option"]
-          p_delivery_zip_code: string
-          p_discount_amount: number
-          p_items: Json
-          p_shipping_fee: number
-          p_store_id: string
-          p_subtotal: number
-          p_total_amount: number
-        }
-        Returns: {
-          order_id: string
-          order_number: string
-        }[]
+      complete_stock_reservation: {
+        Args: { p_session_id: string; p_store_id: string }
+        Returns: boolean
       }
+      create_order:
+        | {
+            Args: {
+              p_coupon_code: string
+              p_customer_document: string
+              p_customer_name: string
+              p_customer_phone: string
+              p_customer_type: Database["public"]["Enums"]["customer_type"]
+              p_delivery_address: string
+              p_delivery_option: Database["public"]["Enums"]["delivery_option"]
+              p_delivery_zip_code: string
+              p_discount_amount: number
+              p_items: Json
+              p_shipping_fee: number
+              p_store_id: string
+              p_subtotal: number
+              p_total_amount: number
+            }
+            Returns: {
+              order_id: string
+              order_number: string
+            }[]
+          }
+        | {
+            Args: {
+              p_coupon_code: string
+              p_customer_document: string
+              p_customer_name: string
+              p_customer_phone: string
+              p_customer_type: Database["public"]["Enums"]["customer_type"]
+              p_delivery_address: string
+              p_delivery_option: Database["public"]["Enums"]["delivery_option"]
+              p_delivery_zip_code: string
+              p_discount_amount: number
+              p_items: Json
+              p_session_id?: string
+              p_shipping_fee: number
+              p_store_id: string
+              p_subtotal: number
+              p_total_amount: number
+            }
+            Returns: {
+              order_id: string
+              order_number: string
+            }[]
+          }
       generate_city_slug: { Args: { city_name: string }; Returns: string }
       generate_order_number: { Args: never; Returns: string }
       get_marketplace_subcategory_ids: {
@@ -2851,6 +2948,23 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      release_stock_reservation: {
+        Args: { p_session_id: string; p_store_id?: string }
+        Returns: boolean
+      }
+      reserve_stock: {
+        Args: {
+          p_items: Json
+          p_reservation_minutes?: number
+          p_session_id: string
+          p_store_id: string
+        }
+        Returns: {
+          message: string
+          reservation_id: string
+          success: boolean
+        }[]
       }
       search_marketplace:
         | {
