@@ -48,6 +48,10 @@ export default function MarketplaceOnly() {
   const syncedItems = items?.filter(i => i.product_id) || [];
   const manualItems = items?.filter(i => !i.product_id) || [];
 
+  // Count coupons that are synced from vitrine vs manually added
+  const syncedCoupons = coupons?.filter(c => c.coupon_id) || [];
+  const manualCoupons = coupons?.filter(c => !c.coupon_id) || [];
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -230,7 +234,35 @@ export default function MarketplaceOnly() {
           />
         </TabsContent>
 
-        <TabsContent value="coupons" className="mt-6">
+        <TabsContent value="coupons" className="mt-6 space-y-4">
+          {/* Info card for Professional plan users with synced coupons */}
+          {!isBasicPlan && syncedCoupons.length > 0 && (
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription className="flex items-center justify-between">
+                <span>
+                  {syncedCoupons.length} {syncedCoupons.length === 1 ? 'cupom sincronizado' : 'cupons sincronizados'} da vitrine. 
+                  Para editar, vá até a seção Cupons.
+                </span>
+                <Link to="/admin/coupons">
+                  <Button variant="link" size="sm" className="gap-1 p-0 h-auto">
+                    Ir para Cupons <ArrowRight className="w-3 h-3" />
+                  </Button>
+                </Link>
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {!isBasicPlan && syncedCoupons.length === 0 && manualCoupons.length === 0 && (
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                Seus cupons da vitrine aparecerão automaticamente aqui quando você criá-los 
+                na seção Cupons.
+              </AlertDescription>
+            </Alert>
+          )}
+          
           <MarketplaceCouponsManager profileId={profile?.id} />
         </TabsContent>
       </Tabs>
