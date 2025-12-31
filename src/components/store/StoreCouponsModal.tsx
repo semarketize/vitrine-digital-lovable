@@ -27,9 +27,10 @@ interface StoreCouponsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   storeId: string;
+  primaryColor?: string;
 }
 
-export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsModalProps) {
+export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = "#3b82f6" }: StoreCouponsModalProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data: coupons, isLoading } = useQuery({
@@ -62,18 +63,16 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
     return `${formatCurrency(coupon.discount_value)} OFF`;
   };
 
-  const formatValidUntil = (date: string | null) => {
-    if (!date) return null;
-    return new Date(date).toLocaleDateString("pt-BR");
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95%] max-w-sm max-h-[75vh] overflow-hidden flex flex-col rounded-xl p-4">
         <DialogHeader className="pb-3 border-b">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <div className="p-1.5 rounded-full bg-gradient-to-br from-orange-100 to-amber-100">
-              <Ticket className="h-4 w-4 text-orange-600" />
+            <div 
+              className="p-1.5 rounded-full"
+              style={{ backgroundColor: `${primaryColor}15` }}
+            >
+              <Ticket className="h-4 w-4" style={{ color: primaryColor }} />
             </div>
             Cupons de Desconto
           </DialogTitle>
@@ -91,7 +90,11 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
               <button
                 key={coupon.id}
                 onClick={() => copyCode(coupon)}
-                className="w-full p-3 rounded-lg border-2 border-dashed border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 hover:border-orange-400 hover:from-orange-100 hover:to-amber-100 transition-all duration-200 text-left group relative overflow-hidden"
+                className="w-full p-3 rounded-lg border-2 border-dashed transition-all duration-200 text-left group relative overflow-hidden"
+                style={{
+                  borderColor: `${primaryColor}30`,
+                  backgroundColor: `${primaryColor}08`,
+                }}
               >
                 {/* Decorative circles */}
                 <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full" />
@@ -100,7 +103,10 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 mb-1.5">
-                      <Badge className="bg-orange-500 hover:bg-orange-600 text-white border-0 font-bold text-xs px-1.5 py-0">
+                      <Badge 
+                        className="text-white border-0 font-bold text-xs px-1.5 py-0"
+                        style={{ backgroundColor: primaryColor }}
+                      >
                         {coupon.discount_type === "percentage" ? (
                           <Percent className="h-2.5 w-2.5 mr-0.5" />
                         ) : (
@@ -110,7 +116,10 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
                       </Badge>
                     </div>
 
-                    <p className="font-mono font-bold text-orange-700 text-base tracking-widest">
+                    <p 
+                      className="font-mono font-bold text-base tracking-widest"
+                      style={{ color: primaryColor }}
+                    >
                       {coupon.code}
                     </p>
 
@@ -121,11 +130,13 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
                     )}
                   </div>
 
-                  <div className="flex-shrink-0 p-1.5 rounded-full bg-white shadow-sm group-hover:bg-orange-100 transition-colors">
+                  <div 
+                    className="flex-shrink-0 p-1.5 rounded-full bg-white shadow-sm transition-colors"
+                  >
                     {copiedId === coupon.id ? (
                       <Check className="h-4 w-4 text-green-600" />
                     ) : (
-                      <Copy className="h-4 w-4 text-orange-600" />
+                      <Copy className="h-4 w-4" style={{ color: primaryColor }} />
                     )}
                   </div>
                 </div>
