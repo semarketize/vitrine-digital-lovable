@@ -1240,6 +1240,7 @@ export type Database = {
           id: string
           images: Json | null
           is_active: boolean | null
+          is_featured: boolean | null
           is_promotion: boolean | null
           item_type: string
           name: string
@@ -1260,6 +1261,7 @@ export type Database = {
           id?: string
           images?: Json | null
           is_active?: boolean | null
+          is_featured?: boolean | null
           is_promotion?: boolean | null
           item_type?: string
           name: string
@@ -1280,6 +1282,7 @@ export type Database = {
           id?: string
           images?: Json | null
           is_active?: boolean | null
+          is_featured?: boolean | null
           is_promotion?: boolean | null
           item_type?: string
           name?: string
