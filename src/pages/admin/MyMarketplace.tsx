@@ -58,6 +58,8 @@ export default function MyMarketplace() {
     hasProfile,
     updateProfile,
     isUpdatingProfile,
+    deleteItem,
+    deleteCoupon,
   } = useMarketplaceProfile(user?.id);
 
   const { plan, subscription } = useSubscription(user?.id);
@@ -373,7 +375,9 @@ export default function MyMarketplace() {
         <TabsContent value="catalog" className="mt-6">
           <MarketplaceItemsManager 
             profileId={profile?.id} 
-            businessType={profile?.business_type || 'product'} 
+            businessType={profile?.business_type || 'product'}
+            items={items || []}
+            deleteItem={deleteItem}
           />
         </TabsContent>
 
@@ -393,7 +397,11 @@ export default function MyMarketplace() {
 
         {/* Coupons Tab */}
         <TabsContent value="coupons" className="mt-6">
-          <MarketplaceCouponsManager profileId={profile?.id} />
+          <MarketplaceCouponsManager 
+            profileId={profile?.id}
+            coupons={coupons || []}
+            deleteCoupon={deleteCoupon}
+          />
         </TabsContent>
 
         {/* Contacts Tab */}

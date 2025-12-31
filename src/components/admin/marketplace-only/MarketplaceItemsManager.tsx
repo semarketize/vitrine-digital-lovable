@@ -7,7 +7,7 @@ import {
   Plus, Package, Wrench, Pencil, Trash2, Image as ImageIcon,
   Sparkles, MoreVertical, Link2, Star, Filter, Store, ExternalLink
 } from "lucide-react";
-import { useMarketplaceProfile, MarketplaceItem } from "@/hooks/useMarketplaceProfile";
+import { MarketplaceItem } from "@/hooks/useMarketplaceProfile";
 import { MarketplaceItemDialog } from "./MarketplaceItemDialog";
 import {
   DropdownMenu,
@@ -36,12 +36,18 @@ import { useNavigate } from "react-router-dom";
 interface MarketplaceItemsManagerProps {
   profileId?: string;
   businessType: string;
+  items?: MarketplaceItem[];
+  deleteItem?: (id: string) => Promise<void>;
 }
 
 type FilterType = "all" | "featured" | "promotion" | "synced";
 
-export function MarketplaceItemsManager({ profileId, businessType }: MarketplaceItemsManagerProps) {
-  const { items, deleteItem } = useMarketplaceProfile();
+export function MarketplaceItemsManager({ 
+  profileId, 
+  businessType,
+  items = [],
+  deleteItem
+}: MarketplaceItemsManagerProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MarketplaceItem | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -59,7 +65,7 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
   };
 
   const handleDelete = async () => {
-    if (deleteId) {
+    if (deleteId && deleteItem) {
       await deleteItem(deleteId);
       setDeleteId(null);
     }

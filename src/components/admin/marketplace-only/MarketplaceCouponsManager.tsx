@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
   Plus, Tag, Trash2, Copy, Check, Percent, DollarSign, Link2, Store, ExternalLink, Info
 } from "lucide-react";
-import { useMarketplaceProfile, MarketplaceCoupon } from "@/hooks/useMarketplaceProfile";
+import { MarketplaceCoupon } from "@/hooks/useMarketplaceProfile";
 import { MarketplaceCouponDialog } from "./MarketplaceCouponDialog";
 import {
   AlertDialog,
@@ -28,17 +28,22 @@ import { useNavigate } from "react-router-dom";
 
 interface MarketplaceCouponsManagerProps {
   profileId?: string;
+  coupons?: MarketplaceCoupon[];
+  deleteCoupon?: (id: string) => Promise<void>;
 }
 
-export function MarketplaceCouponsManager({ profileId }: MarketplaceCouponsManagerProps) {
-  const { coupons, deleteCoupon } = useMarketplaceProfile();
+export function MarketplaceCouponsManager({ 
+  profileId,
+  coupons = [],
+  deleteCoupon
+}: MarketplaceCouponsManagerProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const handleDelete = async () => {
-    if (deleteId) {
+    if (deleteId && deleteCoupon) {
       await deleteCoupon(deleteId);
       setDeleteId(null);
     }
