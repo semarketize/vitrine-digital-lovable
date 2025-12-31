@@ -218,8 +218,8 @@ export const SettingsOverview = ({
     },
   };
 
-  // Seções que requerem plano PRO
-  const proOnlySections = ['delivery', 'appearance', 'marketing'];
+  // Seções que requerem plano PRO (aparência agora disponível para básico)
+  const proOnlySections = ['delivery', 'marketing'];
 
   // Para plano básico, considerar apenas seções disponíveis no cálculo de progresso
   const availableSections = isBasicPlan 
@@ -233,7 +233,7 @@ export const SettingsOverview = ({
 
   // Find first incomplete section (excluding marketing which is optional, and locked sections)
   const prioritySections = isBasicPlan 
-    ? ['basic', 'location'] as const
+    ? ['basic', 'location', 'appearance'] as const
     : ['basic', 'location', 'delivery', 'appearance'] as const;
   const firstIncomplete = prioritySections.find(key => !status[key].complete);
 
