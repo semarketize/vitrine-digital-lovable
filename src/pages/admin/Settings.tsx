@@ -78,6 +78,15 @@ const Settings = () => {
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [segmentValue, setSegmentValue] = useState("");
+  const [isSyncingMarketplace, setIsSyncingMarketplace] = useState(false);
+  
+  // Validation errors state
+  const [contactErrors, setContactErrors] = useState<{
+    whatsapp?: string;
+    zipCode?: string;
+    city?: string;
+    state?: string;
+  }>({});
   
   // Controlled inputs for basic and contact forms
   const [nameValue, setNameValue] = useState("");
@@ -302,32 +311,40 @@ const Settings = () => {
     e.preventDefault();
     if (!store) return;
 
-    setIsSaving(true);
-
-    // Validação de campos obrigatórios
+    // Reset errors
+    setContactErrors({});
+    
+    // Validate required fields
+    const errors: typeof contactErrors = {};
+    
     if (!whatsappValue || whatsappValue.trim() === "") {
-      toast.error("WhatsApp é obrigatório");
-      setIsSaving(false);
-      return;
-    }
-
-    if (!stateValue) {
-      toast.error("Estado é obrigatório");
-      setIsSaving(false);
-      return;
-    }
-
-    if (!cityValue || cityValue.trim() === "") {
-      toast.error("Cidade é obrigatória");
-      setIsSaving(false);
-      return;
+      errors.whatsapp = "WhatsApp é obrigatório para receber pedidos";
+    } else if (whatsappValue.replace(/\D/g, "").length < 10) {
+      errors.whatsapp = "Digite um número de WhatsApp válido com DDD";
     }
 
     if (!zipCodeValue || zipCodeValue.trim() === "") {
-      toast.error("CEP é obrigatório");
-      setIsSaving(false);
+      errors.zipCode = "CEP é obrigatório para configurar entregas";
+    } else if (zipCodeValue.replace(/\D/g, "").length !== 8) {
+      errors.zipCode = "CEP deve ter 8 dígitos";
+    }
+
+    if (!cityValue || cityValue.trim() === "") {
+      errors.city = "Busque o CEP para preencher a cidade";
+    }
+
+    if (!stateValue) {
+      errors.state = "Busque o CEP para preencher o estado";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setContactErrors(errors);
+      toast.error("Preencha todos os campos obrigatórios");
       return;
     }
+
+    setIsSaving(true);
+    setIsSyncingMarketplace(true);
 
     // Usar cidade diretamente (já normalizada pela API ViaCEP)
     const { error } = await supabase
@@ -348,11 +365,13 @@ const Settings = () => {
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
-      toast.success("Contato salvo!");
+      toast.success("Contato salvo e sincronizado com o Marketplace!");
       refetchStore();
     }
 
     setIsSaving(false);
+    // Delay sync indicator to show it briefly
+    setTimeout(() => setIsSyncingMarketplace(false), 1000);
   };
 
   const handleSaveBusinessHours = async (hours: Record<string, string>) => {
@@ -908,36 +927,57 @@ const Settings = () => {
           <form onSubmit={handleSaveContact}>
             <Card>
               <CardContent className="pt-6 space-y-4">
+                {/* Sync Indicator */}
+                {isSyncingMarketplace && (
+                  <div className="flex items-center gap-2 p-3 bg-primary/10 border border-primary/20 rounded-lg animate-pulse">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span className="text-sm text-primary font-medium">
+                      Sincronizando com o Marketplace...
+                    </span>
+                  </div>
+                )}
+                
                 <div className="space-y-2">
-                  <Label htmlFor="whatsapp">WhatsApp *</Label>
+                  <Label htmlFor="whatsapp" className={contactErrors.whatsapp ? "text-destructive" : ""}>
+                    WhatsApp *
+                  </Label>
                   <Input 
                     id="whatsapp" 
                     name="whatsapp" 
                     value={whatsappValue} 
-                    onChange={(e) => setWhatsappValue(e.target.value)} 
-                    required 
+                    onChange={(e) => {
+                      setWhatsappValue(e.target.value);
+                      if (contactErrors.whatsapp) setContactErrors(prev => ({ ...prev, whatsapp: undefined }));
+                    }} 
                     placeholder="(00) 00000-0000" 
+                    className={contactErrors.whatsapp ? "border-destructive focus-visible:ring-destructive" : ""}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Número para receber pedidos via WhatsApp
-                  </p>
+                  {contactErrors.whatsapp ? (
+                    <p className="text-xs text-destructive font-medium">{contactErrors.whatsapp}</p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Número para receber pedidos via WhatsApp
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="zip_code" className="flex items-center gap-2">
+                  <Label htmlFor="zip_code" className={cn("flex items-center gap-2", contactErrors.zipCode && "text-destructive")}>
                     CEP *
                     {isLoadingCep && <Loader2 className="h-3 w-3 animate-spin" />}
-                    {isCepVerified && <CheckCircle2 className="h-3 w-3 text-green-500" />}
+                    {isCepVerified && !contactErrors.zipCode && <CheckCircle2 className="h-3 w-3 text-green-500" />}
                   </Label>
                   <div className="flex gap-2">
                     <Input 
                       id="zip_code" 
                       value={zipCodeValue}
-                      onChange={(e) => handleZipCodeChange(e.target.value)}
+                      onChange={(e) => {
+                        handleZipCodeChange(e.target.value);
+                        if (contactErrors.zipCode) setContactErrors(prev => ({ ...prev, zipCode: undefined }));
+                      }}
                       placeholder="00000-000"
                       maxLength={9}
-                      className="flex-1"
-                      required
+                      className={cn("flex-1", contactErrors.zipCode && "border-destructive focus-visible:ring-destructive")}
                     />
                     <Button 
                       type="button" 
@@ -948,36 +988,54 @@ const Settings = () => {
                       {isLoadingCep ? <Loader2 className="h-4 w-4 animate-spin" /> : "Buscar"}
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Clique em "Buscar" para preencher automaticamente cidade e estado
-                  </p>
+                  {contactErrors.zipCode ? (
+                    <p className="text-xs text-destructive font-medium">{contactErrors.zipCode}</p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Clique em "Buscar" para preencher automaticamente cidade e estado
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-1.5">
+                    <Label className={cn("flex items-center gap-1.5", contactErrors.city && "text-destructive")}>
                       <MapPin className="w-3.5 h-3.5" />
                       Cidade *
-                      {isCepVerified && <span className="text-xs text-green-600">✓ Verificada</span>}
+                      {isCepVerified && !contactErrors.city && <span className="text-xs text-green-600">✓ Verificada</span>}
                     </Label>
                     <Input
                       value={cityValue}
                       readOnly
-                      className={cn("bg-muted/50", !cityValue && "text-muted-foreground")}
+                      className={cn(
+                        "bg-muted/50", 
+                        !cityValue && "text-muted-foreground",
+                        contactErrors.city && "border-destructive"
+                      )}
                       placeholder="Preenchido pelo CEP"
                     />
+                    {contactErrors.city && (
+                      <p className="text-xs text-destructive font-medium">{contactErrors.city}</p>
+                    )}
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-1.5">
+                    <Label className={cn("flex items-center gap-1.5", contactErrors.state && "text-destructive")}>
                       Estado *
-                      {isCepVerified && <span className="text-xs text-green-600">✓ Verificado</span>}
+                      {isCepVerified && !contactErrors.state && <span className="text-xs text-green-600">✓ Verificado</span>}
                     </Label>
                     <Input
                       value={stateValue ? BRAZILIAN_STATES.find(s => s.uf === stateValue)?.name || stateValue : ""}
                       readOnly
-                      className={cn("bg-muted/50", !stateValue && "text-muted-foreground")}
+                      className={cn(
+                        "bg-muted/50", 
+                        !stateValue && "text-muted-foreground",
+                        contactErrors.state && "border-destructive"
+                      )}
                       placeholder="Preenchido pelo CEP"
                     />
+                    {contactErrors.state && (
+                      <p className="text-xs text-destructive font-medium">{contactErrors.state}</p>
+                    )}
                   </div>
                 </div>
 
@@ -1039,9 +1097,28 @@ const Settings = () => {
                   </p>
                 </div>
 
-                <Button type="submit" disabled={isSaving} className="w-full md:w-auto">
-                  {isSaving ? "Salvando..." : "Salvar Alterações"}
-                </Button>
+                <div className="flex flex-col md:flex-row gap-3 pt-2">
+                  <Button type="submit" disabled={isSaving} className="w-full md:w-auto">
+                    {isSaving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Salvando...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="h-4 w-4 mr-2" />
+                        Salvar Alterações
+                      </>
+                    )}
+                  </Button>
+                  
+                  {isCepVerified && cityValue && stateValue && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-green-500" />
+                      <span>Dados sincronizados automaticamente com o Marketplace</span>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </form>
