@@ -115,11 +115,11 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
               onClick={() => handleClick(highlight)}
               className="flex-shrink-0 w-[85%] md:w-[45%] group/item"
             >
-              <div className="aspect-[16/7] rounded-xl overflow-hidden bg-muted shadow-sm hover:shadow-md transition-shadow duration-200">
+              <div className="aspect-[16/7] rounded-xl overflow-hidden bg-muted shadow-sm">
                 <img
                   src={highlight.image_url}
                   alt={highlight.title || "Banner de destaque"}
-                  className="w-full h-full object-cover group-hover/item:scale-105 transition-transform duration-300"
+                  className="w-full h-full object-cover"
                 />
               </div>
             </button>
