@@ -6,6 +6,7 @@ import { ArrowLeft, ExternalLink, Monitor, Smartphone, Tablet } from "lucide-rea
 import { useState } from "react";
 import { StorePreviewContent } from "@/components/admin/StorePreviewContent";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FeatureGate } from "@/components/admin/FeatureGate";
 
 const StorePreview = () => {
   const navigate = useNavigate();
@@ -64,78 +65,89 @@ const StorePreview = () => {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-muted/20">
-      <header className="bg-background/95 backdrop-blur-lg border-b border-border/50 px-6 py-4 shrink-0 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/admin")} className="hover:bg-muted/80 transition-colors">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">Preview da Vitrine Digital</h1>
-              <p className="text-sm text-muted-foreground">
-                {store?.name} - /{store?.slug}
-              </p>
+    <FeatureGate 
+      feature="own_store" 
+      featureLabel="Preview da Vitrine"
+      description="Visualize e teste sua vitrine digital antes de publicar. Disponível no Plano Profissional."
+      benefits={[
+        "Visualize sua loja em diferentes dispositivos",
+        "Teste a experiência do cliente",
+        "Copie o link para compartilhar"
+      ]}
+    >
+      <div className="h-screen flex flex-col bg-muted/20">
+        <header className="bg-background/95 backdrop-blur-lg border-b border-border/50 px-6 py-4 shrink-0 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" onClick={() => navigate("/admin")} className="hover:bg-muted/80 transition-colors">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight">Preview da Vitrine Digital</h1>
+                <p className="text-sm text-muted-foreground">
+                  {store?.name} - /{store?.slug}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
+                <Button
+                  variant={deviceView === "desktop" ? "secondary" : "ghost"}
+                  size="icon"
+                  onClick={() => setDeviceView("desktop")}
+                  className="transition-all duration-200"
+                >
+                  <Monitor className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={deviceView === "tablet" ? "secondary" : "ghost"}
+                  size="icon"
+                  onClick={() => setDeviceView("tablet")}
+                  className="transition-all duration-200"
+                >
+                  <Tablet className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={deviceView === "mobile" ? "secondary" : "ghost"}
+                  size="icon"
+                  onClick={() => setDeviceView("mobile")}
+                  className="transition-all duration-200"
+                >
+                  <Smartphone className="h-4 w-4" />
+                </Button>
+              </div>
+              <Button variant="outline" onClick={openInNewTab} className="shadow-sm hover:shadow-md transition-all">
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Abrir em nova aba
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
-              <Button
-                variant={deviceView === "desktop" ? "secondary" : "ghost"}
-                size="icon"
-                onClick={() => setDeviceView("desktop")}
-                className="transition-all duration-200"
-              >
-                <Monitor className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={deviceView === "tablet" ? "secondary" : "ghost"}
-                size="icon"
-                onClick={() => setDeviceView("tablet")}
-                className="transition-all duration-200"
-              >
-                <Tablet className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={deviceView === "mobile" ? "secondary" : "ghost"}
-                size="icon"
-                onClick={() => setDeviceView("mobile")}
-                className="transition-all duration-200"
-              >
-                <Smartphone className="h-4 w-4" />
-              </Button>
-            </div>
-            <Button variant="outline" onClick={openInNewTab} className="shadow-sm hover:shadow-md transition-all">
-              <ExternalLink className="h-4 w-4 mr-2" />
-              Abrir em nova aba
-            </Button>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="flex-1 overflow-hidden flex items-center justify-center p-6">
-        {isLoadingStore ? (
-          <Skeleton className="w-full h-full max-w-4xl" />
-        ) : store?.id ? (
-          <div
-            className="bg-background shadow-2xl overflow-hidden transition-all duration-300 flex flex-col"
-            style={{
-              ...getContainerStyles(),
-              maxHeight: "100%",
-              border: deviceView !== "desktop" ? "8px solid hsl(var(--border))" : undefined,
-            }}
-          >
-            <div className="flex-1 overflow-auto">
-              <StorePreviewContent storeId={store.id} store={store} />
+        <main className="flex-1 overflow-hidden flex items-center justify-center p-6">
+          {isLoadingStore ? (
+            <Skeleton className="w-full h-full max-w-4xl" />
+          ) : store?.id ? (
+            <div
+              className="bg-background shadow-2xl overflow-hidden transition-all duration-300 flex flex-col"
+              style={{
+                ...getContainerStyles(),
+                maxHeight: "100%",
+                border: deviceView !== "desktop" ? "8px solid hsl(var(--border))" : undefined,
+              }}
+            >
+              <div className="flex-1 overflow-auto">
+                <StorePreviewContent storeId={store.id} store={store} />
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="text-center text-muted-foreground">
-            <p>Nenhuma loja encontrada</p>
-          </div>
-        )}
-      </main>
-    </div>
+          ) : (
+            <div className="text-center text-muted-foreground">
+              <p>Nenhuma loja encontrada</p>
+            </div>
+          )}
+        </main>
+      </div>
+    </FeatureGate>
   );
 };
 

@@ -447,8 +447,8 @@ const AdminLayout = () => {
 
       {/* Fixed Footer Area */}
       <div className="shrink-0 border-t border-border/50 bg-muted/10">
-        {/* Store Card */}
-        {store && (
+        {/* Store Card - Only for Professional plan */}
+        {store && !isBasicPlan && (
           <div className="p-3">
             <div className="p-3 rounded-xl bg-gradient-to-br from-muted/80 to-muted/40 border border-border/50">
               <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 mb-2">SUA VITRINE</div>
@@ -484,6 +484,40 @@ const AdminLayout = () => {
                   Preview
                 </Button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Marketplace Card - Only for Basic plan */}
+        {store && isBasicPlan && (
+          <div className="p-3">
+            <div className="p-3 rounded-xl bg-gradient-to-br from-muted/80 to-muted/40 border border-border/50">
+              <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 mb-2">SEU NEGÓCIO</div>
+              <div className="flex items-center gap-2.5 mb-3">
+                {store.logo_url ? (
+                  <img src={store.logo_url} alt={store.name} className="w-9 h-9 rounded-lg object-cover ring-2 ring-background shadow-sm" />
+                ) : (
+                  <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold shadow-sm">
+                    {store.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm truncate">{store.name}</div>
+                  <div className="flex items-center gap-1">
+                    <Globe className="w-3 h-3 text-muted-foreground" />
+                    <span className="text-[10px] text-muted-foreground">Marketplace</span>
+                  </div>
+                </div>
+              </div>
+              <Button 
+                variant="secondary" 
+                size="sm" 
+                className="w-full gap-1.5 h-8 text-xs font-medium shadow-sm" 
+                onClick={() => navigate("/admin/marketplace")}
+              >
+                <Globe className="w-3 h-3" />
+                Gerenciar Negócio
+              </Button>
             </div>
           </div>
         )}
