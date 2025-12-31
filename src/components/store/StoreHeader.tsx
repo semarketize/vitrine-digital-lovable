@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Menu, Search, ShoppingBag, BadgeCheck, X } from "lucide-react";
+import { Menu, Search, ShoppingBag, BadgeCheck, X, Ticket } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 
 interface StoreHeaderProps {
@@ -12,6 +12,8 @@ interface StoreHeaderProps {
   onMenuClick: () => void;
   onCartClick: () => void;
   onSearchClick: () => void;
+  couponsCount?: number;
+  onCouponsClick?: () => void;
 }
 
 export const StoreHeader = ({
@@ -22,6 +24,8 @@ export const StoreHeader = ({
   onMenuClick,
   onCartClick,
   onSearchClick,
+  couponsCount = 0,
+  onCouponsClick,
 }: StoreHeaderProps) => {
   const [localSearchValue, setLocalSearchValue] = useState(searchQuery);
   const [showClearButton, setShowClearButton] = useState(searchQuery.length > 0);
@@ -102,17 +106,32 @@ export const StoreHeader = ({
             </div>
           </div>
 
-          {/* Right side - Search and Cart */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Right side - Search, Coupons and Cart */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             {/* Mobile: Search icon button */}
             <Button
               variant="ghost"
               size="icon"
               onClick={onSearchClick}
-              className="sm:hidden h-10 w-10 rounded-full hover:bg-slate-50 transition-all duration-200"
+              className="sm:hidden h-9 w-9 rounded-full hover:bg-slate-50 transition-all duration-200"
             >
               <Search className="w-5 h-5 text-slate-600" />
             </Button>
+
+            {/* Coupons button - only show when coupons available */}
+            {couponsCount > 0 && onCouponsClick && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onCouponsClick}
+                className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-orange-50 transition-all duration-200"
+              >
+                <Ticket className="w-5 h-5 text-orange-600" />
+                <span className="absolute -top-0.5 -right-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center ring-1 ring-white">
+                  {couponsCount > 9 ? "9+" : couponsCount}
+                </span>
+              </Button>
+            )}
 
             {/* Desktop: Search field */}
             <div className="hidden sm:block w-full max-w-md">

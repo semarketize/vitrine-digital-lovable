@@ -50,6 +50,7 @@ interface StoreFooterProps {
     website_url?: string | null;
   };
   hasCoupons?: boolean;
+  onCouponsClick?: () => void;
 }
 
 const formatCNPJ = (cnpj: string) => {
@@ -88,7 +89,7 @@ const PaymentIcon = ({ method }: { method: string }) => {
   }
 };
 
-export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps) => {
+export const StoreFooter = ({ store, socialLinks, hasCoupons, onCouponsClick }: StoreFooterProps) => {
   const currentYear = new Date().getFullYear();
   const primaryColor = store.primary_color || '#3b82f6';
   
@@ -218,12 +219,12 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons }: StoreFooterProps
               </li>
               {hasCoupons && (
                 <li>
-                  <Link 
-                    to={`/store/${store.slug}?cupons=1`}
-                    className="text-sm text-white/80 hover:text-white transition-colors"
+                  <button 
+                    onClick={onCouponsClick}
+                    className="text-sm text-white/80 hover:text-white transition-colors cursor-pointer"
                   >
                     Cupons de Desconto
-                  </Link>
+                  </button>
                 </li>
               )}
               {store.whatsapp && (
