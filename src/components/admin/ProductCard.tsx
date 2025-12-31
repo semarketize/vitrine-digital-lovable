@@ -13,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Edit, Trash2, Package, Copy } from "lucide-react";
+import { Edit, Trash2, Package, Copy, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +28,8 @@ interface ProductCardProps {
     is_featured: boolean;
     has_variants: boolean;
     stock_quantity: number | null;
+    discount_active?: boolean;
+    show_on_marketplace?: boolean;
     product_categories?: { name: string } | null;
     product_images?: { image_url: string; order_position: number | null }[];
   };
@@ -105,9 +107,17 @@ export const ProductCard = ({ product, onEdit, onDuplicate, onRefetch }: Product
               Sem imagem
             </div>
           )}
-          {product.is_featured && (
-            <Badge className="absolute top-2 left-2 shadow-sm">Destaque</Badge>
-          )}
+          <div className="absolute top-2 left-2 flex flex-col gap-1">
+            {product.is_featured && (
+              <Badge className="shadow-sm">Destaque</Badge>
+            )}
+            {product.discount_active && product.show_on_marketplace && (
+              <Badge variant="outline" className="bg-blue-50 border-blue-200 text-blue-700 shadow-sm">
+                <Globe className="w-3 h-3 mr-1" />
+                Marketplace
+              </Badge>
+            )}
+          </div>
         </div>
         <div className="p-4 space-y-3">
           <div>

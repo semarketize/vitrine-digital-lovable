@@ -45,7 +45,8 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
 
   const handleClick = useCallback(() => {
     requireAuth(() => {
-      navigate(`/${citySlug}/${storeSlug}`);
+      // Navigate to the new architecture business profile page
+      navigate(`/${citySlug}/negocio/${storeSlug}`);
     });
   }, [requireAuth, navigate, citySlug, storeSlug]);
 

@@ -214,7 +214,7 @@ export function useMarketplaceProfile(userId?: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["marketplace-items", profile?.id] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-synced-items", profile?.id] });
       toast.success("Item adicionado!");
     },
     onError: (error: Error) => {
@@ -235,7 +235,7 @@ export function useMarketplaceProfile(userId?: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["marketplace-items", profile?.id] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-synced-items", profile?.id] });
       toast.success("Item atualizado!");
     },
     onError: (error: Error) => {
@@ -253,7 +253,7 @@ export function useMarketplaceProfile(userId?: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["marketplace-items", profile?.id] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-synced-items", profile?.id] });
       toast.success("Item removido!");
     },
     onError: (error: Error) => {
@@ -285,7 +285,7 @@ export function useMarketplaceProfile(userId?: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["marketplace-coupons", profile?.id] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-synced-coupons", profile?.id] });
       toast.success("Cupom criado!");
     },
     onError: (error: Error) => {
@@ -303,7 +303,7 @@ export function useMarketplaceProfile(userId?: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["marketplace-coupons", profile?.id] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-synced-coupons", profile?.id] });
       toast.success("Cupom removido!");
     },
     onError: (error: Error) => {
