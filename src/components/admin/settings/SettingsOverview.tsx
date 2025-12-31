@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 interface SettingsStatus {
@@ -98,6 +99,7 @@ interface SettingsOverviewProps {
   banners: any[];
   marketplaceProfile?: { is_published?: boolean } | null;
   onNavigate: (tab: string) => void;
+  isLoading?: boolean;
 }
 
 export const SettingsOverview = ({
@@ -107,7 +109,58 @@ export const SettingsOverview = ({
   banners,
   marketplaceProfile,
   onNavigate,
+  isLoading = false,
 }: SettingsOverviewProps) => {
+  // Show skeleton while loading to avoid showing incorrect "Pendente" status
+  if (isLoading) {
+    return (
+      <div className="space-y-4 sm:space-y-6 w-full overflow-hidden">
+        {/* Progress Header Skeleton */}
+        <Card className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 overflow-hidden">
+          <CardContent className="p-3 sm:p-4 md:p-6">
+            <div className="flex flex-col gap-3 sm:gap-4">
+              <div className="flex items-center gap-3">
+                <Skeleton className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-48" />
+                </div>
+              </div>
+              <div className="w-full space-y-2">
+                <div className="flex justify-between">
+                  <Skeleton className="h-3 w-16" />
+                  <Skeleton className="h-3 w-8" />
+                </div>
+                <Skeleton className="h-2 w-full" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Section Cards Skeleton */}
+        <div className="grid gap-3 sm:gap-4 grid-cols-1 md:grid-cols-2">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Card key={i} className="overflow-hidden">
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex items-start gap-3">
+                  <Skeleton className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-4 w-16 rounded-full" />
+                    </div>
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-3/4" />
+                  </div>
+                  <Skeleton className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 mt-1" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
   // Calculate status for each section
   const status: SettingsStatus = {
     basic: {
