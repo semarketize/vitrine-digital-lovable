@@ -1,11 +1,14 @@
 import { useState, ReactNode, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { StoreHeader } from "./StoreHeader";
 import { CategorySidebar } from "./CategorySidebar";
 import { SearchModal } from "./SearchModal";
 import { CartSidebar } from "./CartSidebar";
 import WhatsAppButton from "./WhatsAppButton";
 import { OrderSuccessModal } from "./OrderSuccessModal";
+import { StoreFooter } from "./StoreFooter";
 import { useCart } from "@/contexts/CartContext";
 
 interface StoreLayoutProps {
@@ -45,6 +48,34 @@ export const StoreLayout = ({
       setCurrentStore(store.id);
     }
   }, [store?.id, setCurrentStore]);
+
+  // Fetch social links from marketplace profile
+  const { data: marketplaceProfile } = useQuery({
+    queryKey: ["marketplace-profile-footer", store?.id],
+    enabled: !!store?.id && store?.show_footer !== false,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("marketplace_store_profiles")
+        .select("instagram_url, facebook_url, tiktok_url, website_url")
+        .eq("store_id", store!.id)
+        .maybeSingle();
+      return data;
+    },
+  });
+
+  // Check if store has active coupons
+  const { data: hasCoupons } = useQuery({
+    queryKey: ["store-has-coupons-footer", store?.id],
+    enabled: !!store?.id && store?.show_footer !== false,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("discount_coupons")
+        .select("*", { count: "exact", head: true })
+        .eq("store_id", store!.id)
+        .eq("is_active", true);
+      return (count || 0) > 0;
+    },
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
@@ -104,6 +135,31 @@ export const StoreLayout = ({
       />
 
       {children}
+
+      {/* Store Footer */}
+      {store?.show_footer !== false && store && (
+        <StoreFooter 
+          store={{
+            id: store.id,
+            name: store.name,
+            slug: store.slug,
+            logo_url: store.logo_url,
+            description: store.description,
+            primary_color: store.primary_color,
+            whatsapp: store.whatsapp,
+            phone: store.phone,
+            contact_email: store.contact_email,
+            business_hours: store.business_hours as Record<string, { open: string; close: string }> | null,
+            cnpj: store.cnpj,
+            city: store.city,
+            state: store.state,
+            payment_methods: store.payment_methods as string[] | null,
+            youtube_url: store.youtube_url,
+          }}
+          socialLinks={marketplaceProfile}
+          hasCoupons={hasCoupons}
+        />
+      )}
 
       <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
     </div>

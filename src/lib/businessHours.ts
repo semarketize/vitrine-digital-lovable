@@ -25,3 +25,32 @@ export function isStoreOpen(businessHours: Json | null | undefined): boolean {
   
   return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
 }
+
+/**
+ * Formats business hours for display in footer
+ */
+export function formatBusinessHours(businessHours: Record<string, { open: string; close: string }> | null | undefined): string | null {
+  if (!businessHours || typeof businessHours !== "object") return null;
+  
+  const dayNames: Record<string, string> = {
+    monday: "Seg",
+    tuesday: "Ter",
+    wednesday: "Qua",
+    thursday: "Qui",
+    friday: "Sex",
+    saturday: "Sáb",
+    sunday: "Dom"
+  };
+  
+  const orderedDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const lines: string[] = [];
+  
+  for (const day of orderedDays) {
+    const hours = businessHours[day];
+    if (hours && hours.open && hours.close) {
+      lines.push(`${dayNames[day]}: ${hours.open} - ${hours.close}`);
+    }
+  }
+  
+  return lines.length > 0 ? lines.join('\n') : null;
+}
