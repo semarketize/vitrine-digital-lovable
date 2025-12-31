@@ -42,13 +42,10 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
 
   const handleClick = useCallback(() => {
     requireAuth(() => {
-      // Navigate based on listing type
-      const path = listingType === 'business' 
-        ? `/${citySlug}/negocio/${slug}`
-        : `/${citySlug}/${slug}`;
-      navigate(path);
+      // All marketplace profiles now use the business route (new architecture)
+      navigate(`/${citySlug}/negocio/${slug}`);
     });
-  }, [requireAuth, navigate, citySlug, slug, listingType]);
+  }, [requireAuth, navigate, citySlug, slug]);
 
   return (
     <div
