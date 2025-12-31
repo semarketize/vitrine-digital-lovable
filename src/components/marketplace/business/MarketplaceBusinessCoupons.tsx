@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import { Ticket, Copy, Check } from "lucide-react";
+import { Ticket, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
 import { SectionHeader, HorizontalScroll } from "../shared";
+import { motion } from "framer-motion";
+import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
 
 interface Coupon {
   id: string;
@@ -82,12 +84,27 @@ export function MarketplaceBusinessCoupons({ storeId, primaryColor = "#3b82f6" }
               e.currentTarget.style.backgroundColor = `${primaryColor}08`;
             }}
           >
-            <Badge 
-              className="border-0 mb-3 text-white"
-              style={{ backgroundColor: `${primaryColor}20`, color: primaryColor }}
+            <motion.div
+              animate={{ 
+                scale: [1, 1.03, 1],
+              }}
+              transition={{ 
+                duration: 2, 
+                repeat: Infinity,
+                ease: "easeInOut"
+              }}
+              className="mb-3"
             >
-              {formatDiscount(coupon)}
-            </Badge>
+              <Badge 
+                className="border-0 text-white shadow-sm"
+                style={{ 
+                  backgroundColor: primaryColor,
+                  boxShadow: `0 0 8px ${primaryColor}40`
+                }}
+              >
+                {formatDiscount(coupon)}
+              </Badge>
+            </motion.div>
             
             <div className="flex items-center justify-between">
               <p 
@@ -96,14 +113,19 @@ export function MarketplaceBusinessCoupons({ storeId, primaryColor = "#3b82f6" }
               >
                 {coupon.code}
               </p>
-              {copiedId === coupon.id ? (
-                <Check className="h-4 w-4 text-green-500" />
-              ) : (
-                <Copy 
-                  className="h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-colors" 
-                  style={{ color: `${primaryColor}80` }}
-                />
-              )}
+              <div className="relative">
+                {copiedId === coupon.id ? (
+                  <>
+                    <AnimatedCheckmark size="sm" />
+                    <ConfettiPop show={true} />
+                  </>
+                ) : (
+                  <Copy 
+                    className="h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-colors" 
+                    style={{ color: `${primaryColor}80` }}
+                  />
+                )}
+              </div>
             </div>
             
             {coupon.description && (

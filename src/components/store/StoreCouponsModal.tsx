@@ -8,9 +8,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Ticket, Copy, Check, Gift, Percent } from "lucide-react";
+import { Ticket, Copy, Gift, Percent } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
 
 interface Coupon {
   id: string;
@@ -103,17 +105,31 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 mb-1.5">
-                      <Badge 
-                        className="text-white border-0 font-bold text-xs px-1.5 py-0"
-                        style={{ backgroundColor: primaryColor }}
+                      <motion.div
+                        animate={{ 
+                          scale: [1, 1.03, 1],
+                        }}
+                        transition={{ 
+                          duration: 2, 
+                          repeat: Infinity,
+                          ease: "easeInOut"
+                        }}
                       >
-                        {coupon.discount_type === "percentage" ? (
-                          <Percent className="h-2.5 w-2.5 mr-0.5" />
-                        ) : (
-                          <Gift className="h-2.5 w-2.5 mr-0.5" />
-                        )}
-                        {formatDiscount(coupon)}
-                      </Badge>
+                        <Badge 
+                          className="text-white border-0 font-bold text-xs px-1.5 py-0 shadow-sm"
+                          style={{ 
+                            backgroundColor: primaryColor,
+                            boxShadow: `0 0 8px ${primaryColor}40`
+                          }}
+                        >
+                          {coupon.discount_type === "percentage" ? (
+                            <Percent className="h-2.5 w-2.5 mr-0.5" />
+                          ) : (
+                            <Gift className="h-2.5 w-2.5 mr-0.5" />
+                          )}
+                          {formatDiscount(coupon)}
+                        </Badge>
+                      </motion.div>
                     </div>
 
                     <p 
@@ -131,10 +147,13 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
                   </div>
 
                   <div 
-                    className="flex-shrink-0 p-1.5 rounded-full bg-white shadow-sm transition-colors"
+                    className="flex-shrink-0 p-1.5 rounded-full bg-white shadow-sm transition-colors relative"
                   >
                     {copiedId === coupon.id ? (
-                      <Check className="h-4 w-4 text-green-600" />
+                      <>
+                        <AnimatedCheckmark size="sm" />
+                        <ConfettiPop show={true} />
+                      </>
                     ) : (
                       <Copy className="h-4 w-4" style={{ color: primaryColor }} />
                     )}
