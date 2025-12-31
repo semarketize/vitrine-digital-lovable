@@ -832,6 +832,114 @@ export type Database = {
         }
         Relationships: []
       }
+      marketplace_business_profiles: {
+        Row: {
+          banner_url: string | null
+          business_hours: Json | null
+          business_segment: string | null
+          business_type: string
+          city: string
+          created_at: string | null
+          cta_button_label: string | null
+          cta_button_url: string | null
+          description: string | null
+          id: string
+          is_published: boolean | null
+          is_verified: boolean | null
+          logo_url: string | null
+          name: string
+          rating_average: number | null
+          rating_count: number | null
+          show_business_hours: boolean | null
+          show_coupons: boolean | null
+          show_cta_button: boolean | null
+          show_offers: boolean | null
+          show_reviews: boolean | null
+          slug: string
+          social_links: Json | null
+          state: string | null
+          store_id: string | null
+          updated_at: string | null
+          user_id: string
+          whatsapp: string | null
+        }
+        Insert: {
+          banner_url?: string | null
+          business_hours?: Json | null
+          business_segment?: string | null
+          business_type?: string
+          city: string
+          created_at?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
+          description?: string | null
+          id?: string
+          is_published?: boolean | null
+          is_verified?: boolean | null
+          logo_url?: string | null
+          name: string
+          rating_average?: number | null
+          rating_count?: number | null
+          show_business_hours?: boolean | null
+          show_coupons?: boolean | null
+          show_cta_button?: boolean | null
+          show_offers?: boolean | null
+          show_reviews?: boolean | null
+          slug: string
+          social_links?: Json | null
+          state?: string | null
+          store_id?: string | null
+          updated_at?: string | null
+          user_id: string
+          whatsapp?: string | null
+        }
+        Update: {
+          banner_url?: string | null
+          business_hours?: Json | null
+          business_segment?: string | null
+          business_type?: string
+          city?: string
+          created_at?: string | null
+          cta_button_label?: string | null
+          cta_button_url?: string | null
+          description?: string | null
+          id?: string
+          is_published?: boolean | null
+          is_verified?: boolean | null
+          logo_url?: string | null
+          name?: string
+          rating_average?: number | null
+          rating_count?: number | null
+          show_business_hours?: boolean | null
+          show_coupons?: boolean | null
+          show_cta_button?: boolean | null
+          show_offers?: boolean | null
+          show_reviews?: boolean | null
+          slug?: string
+          social_links?: Json | null
+          state?: string | null
+          store_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_business_profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_business_profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketplace_categories: {
         Row: {
           color: string
@@ -936,6 +1044,72 @@ export type Database = {
         }
         Relationships: []
       }
+      marketplace_coupons: {
+        Row: {
+          code: string
+          coupon_id: string | null
+          created_at: string | null
+          description: string | null
+          discount_type: string
+          discount_value: number
+          end_date: string | null
+          id: string
+          is_active: boolean | null
+          max_uses: number | null
+          min_order_value: number | null
+          profile_id: string
+          start_date: string | null
+          used_count: number | null
+        }
+        Insert: {
+          code: string
+          coupon_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          discount_type?: string
+          discount_value: number
+          end_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_order_value?: number | null
+          profile_id: string
+          start_date?: string | null
+          used_count?: number | null
+        }
+        Update: {
+          code?: string
+          coupon_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          discount_type?: string
+          discount_value?: number
+          end_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_order_value?: number | null
+          profile_id?: string
+          start_date?: string | null
+          used_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_coupons_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "discount_coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_coupons_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketplace_featured_banners: {
         Row: {
           created_at: string | null
@@ -998,6 +1172,7 @@ export type Database = {
           image_url: string
           is_active: boolean | null
           order_position: number | null
+          profile_id: string | null
           start_date: string | null
           store_id: string
           title: string | null
@@ -1012,6 +1187,7 @@ export type Database = {
           image_url: string
           is_active?: boolean | null
           order_position?: number | null
+          profile_id?: string | null
           start_date?: string | null
           store_id: string
           title?: string | null
@@ -1026,11 +1202,19 @@ export type Database = {
           image_url?: string
           is_active?: boolean | null
           order_position?: number | null
+          profile_id?: string | null
           start_date?: string | null
           store_id?: string
           title?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "marketplace_highlights_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "marketplace_highlights_store_id_fkey"
             columns: ["store_id"]
@@ -1043,6 +1227,84 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_items: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          current_price: number
+          description: string | null
+          id: string
+          images: Json | null
+          is_active: boolean | null
+          is_promotion: boolean | null
+          item_type: string
+          name: string
+          order_position: number | null
+          original_price: number | null
+          product_id: string | null
+          profile_id: string
+          promotion_end_date: string | null
+          promotion_start_date: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          current_price?: number
+          description?: string | null
+          id?: string
+          images?: Json | null
+          is_active?: boolean | null
+          is_promotion?: boolean | null
+          item_type?: string
+          name: string
+          order_position?: number | null
+          original_price?: number | null
+          product_id?: string | null
+          profile_id: string
+          promotion_end_date?: string | null
+          promotion_start_date?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          current_price?: number
+          description?: string | null
+          id?: string
+          images?: Json | null
+          is_active?: boolean | null
+          is_promotion?: boolean | null
+          item_type?: string
+          name?: string
+          order_position?: number | null
+          original_price?: number | null
+          product_id?: string | null
+          profile_id?: string
+          promotion_end_date?: string | null
+          promotion_start_date?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_business_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2963,6 +3225,10 @@ export type Database = {
         Returns: number
       }
       generate_city_slug: { Args: { city_name: string }; Returns: string }
+      generate_marketplace_slug: {
+        Args: { business_name: string }
+        Returns: string
+      }
       generate_order_number: { Args: never; Returns: string }
       get_marketplace_subcategory_ids: {
         Args: { category_id: string }
