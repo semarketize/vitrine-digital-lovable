@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Tag } from "lucide-react";
+import { ChevronRight, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
@@ -126,7 +126,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
           onClick={() => navigate(`/${citySlug}/promocoes`)}
         >
           Ver mais
-          <ArrowRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
 
