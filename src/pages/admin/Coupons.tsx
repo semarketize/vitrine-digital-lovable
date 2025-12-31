@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SEOHead } from "@/components/SEOHead";
-import { Plus, Info, Ticket } from "lucide-react";
+import { Plus, Info, Ticket, Globe } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -157,20 +157,28 @@ const Coupons = () => {
               
               return (
                 <TableRow key={coupon.id}>
-                  <TableCell className="font-mono font-bold">
-                    {coupon.code}
-                    {coupon.description && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Info className="inline ml-2 h-3 w-3 text-muted-foreground cursor-help" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="max-w-xs">{coupon.description}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold">{coupon.code}</span>
+                      {coupon.description && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3 w-3 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="max-w-xs">{coupon.description}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                      {coupon.is_active && coupon.show_on_marketplace && (
+                        <Badge variant="outline" className="bg-blue-50 border-blue-200 text-blue-700 text-xs">
+                          <Globe className="w-3 h-3 mr-1" />
+                          Marketplace
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="text-sm space-y-1">
