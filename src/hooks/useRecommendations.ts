@@ -41,11 +41,11 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
 
   // Fetch recently viewed products with full details
   const { data: recentlyViewedProducts = [], isLoading: isLoadingRecent } = useQuery({
-    queryKey: ["recently-viewed-products", recentProductIds.slice(0, 8)],
+    queryKey: ["recently-viewed-products", recentProductIds.slice(0, 8), storeId],
     queryFn: async () => {
       if (recentProductIds.length === 0) return [];
 
-      const { data, error } = await supabase
+      let query = supabase
         .from("products")
         .select(`
           id, name, current_price, original_price, discount_active,
@@ -56,6 +56,12 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
         .in("id", recentProductIds.slice(0, 8))
         .eq("is_active", true);
 
+      // Filter by store when inside a specific store page
+      if (storeId) {
+        query = query.eq("store_id", storeId);
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
 
       // Sort by view order (most recent first)
