@@ -53,7 +53,7 @@ export const OtherStoresSection = memo(function OtherStoresSection({
 
   const handleStoreClick = useCallback((storeSlug: string) => {
     requireAuth(() => {
-      navigate(`/${citySlug}/${storeSlug}`);
+      navigate(`/${citySlug}/negocio/${storeSlug}`);
     });
   }, [requireAuth, navigate, citySlug]);
 

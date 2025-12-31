@@ -41,7 +41,7 @@ export function NewStoresSection({
 
   const handleStoreClick = (storeSlug: string) => {
     requireAuth(() => {
-      navigate(`/${citySlug}/${storeSlug}`);
+      navigate(`/${citySlug}/negocio/${storeSlug}`);
     });
   };
 

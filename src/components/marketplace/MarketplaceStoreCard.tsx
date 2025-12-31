@@ -40,7 +40,7 @@ export function MarketplaceStoreCard({
 
   return (
     <Link
-      to={`/${citySlug}/${slug}`}
+      to={`/${citySlug}/negocio/${slug}`}
       className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border/40"
     >
       {/* Store Logo/Image */}
