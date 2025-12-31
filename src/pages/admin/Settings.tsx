@@ -594,6 +594,22 @@ const Settings = () => {
     }
   };
 
+  const handleToggleFooter = async (checked: boolean) => {
+    if (!store) return;
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ show_footer: checked })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar");
+    } else {
+      toast.success(checked ? "Rodapé ativado!" : "Rodapé desativado!");
+      refetchStore();
+    }
+  };
+
   const handleSaveMarketing = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!store) return;
@@ -1279,6 +1295,20 @@ const Settings = () => {
                     id="recently_viewed"
                     checked={store?.show_recently_viewed !== false}
                     onCheckedChange={handleToggleRecentlyViewed}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="show_footer">Exibir Rodapé na Vitrine</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Mostra rodapé com informações da loja, contato e redes sociais
+                    </p>
+                  </div>
+                  <Switch
+                    id="show_footer"
+                    checked={store?.show_footer !== false}
+                    onCheckedChange={handleToggleFooter}
                   />
                 </div>
 

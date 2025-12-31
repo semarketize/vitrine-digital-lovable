@@ -2359,6 +2359,8 @@ export type Database = {
           minimum_order_value: number | null
           name: string
           neighborhood: string | null
+          payment_methods: Json | null
+          phone: string | null
           pickup_enabled: boolean | null
           primary_color: string | null
           privacy_policy: string | null
@@ -2366,6 +2368,7 @@ export type Database = {
           secondary_color: string | null
           shipping_calculation_method: string | null
           shipping_policy: string | null
+          show_footer: boolean | null
           show_recently_viewed: boolean | null
           slug: string
           state: string | null
@@ -2376,6 +2379,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
           whatsapp: string
+          youtube_url: string | null
           zip_code: string | null
         }
         Insert: {
@@ -2409,6 +2413,8 @@ export type Database = {
           minimum_order_value?: number | null
           name: string
           neighborhood?: string | null
+          payment_methods?: Json | null
+          phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           privacy_policy?: string | null
@@ -2416,6 +2422,7 @@ export type Database = {
           secondary_color?: string | null
           shipping_calculation_method?: string | null
           shipping_policy?: string | null
+          show_footer?: boolean | null
           show_recently_viewed?: boolean | null
           slug: string
           state?: string | null
@@ -2426,6 +2433,7 @@ export type Database = {
           updated_at?: string | null
           user_id: string
           whatsapp: string
+          youtube_url?: string | null
           zip_code?: string | null
         }
         Update: {
@@ -2459,6 +2467,8 @@ export type Database = {
           minimum_order_value?: number | null
           name?: string
           neighborhood?: string | null
+          payment_methods?: Json | null
+          phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           privacy_policy?: string | null
@@ -2466,6 +2476,7 @@ export type Database = {
           secondary_color?: string | null
           shipping_calculation_method?: string | null
           shipping_policy?: string | null
+          show_footer?: boolean | null
           show_recently_viewed?: boolean | null
           slug?: string
           state?: string | null
@@ -2476,6 +2487,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
           whatsapp?: string
+          youtube_url?: string | null
           zip_code?: string | null
         }
         Relationships: []
