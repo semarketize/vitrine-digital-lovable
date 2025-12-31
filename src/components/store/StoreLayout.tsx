@@ -1,5 +1,5 @@
 import { useState, ReactNode, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StoreHeader } from "./StoreHeader";
@@ -9,6 +9,7 @@ import { CartSidebar } from "./CartSidebar";
 import WhatsAppButton from "./WhatsAppButton";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 import { StoreFooter } from "./StoreFooter";
+import { StoreCouponsModal } from "./StoreCouponsModal";
 import { useCart } from "@/contexts/CartContext";
 
 interface StoreLayoutProps {
@@ -33,6 +34,7 @@ export const StoreLayout = ({
   hideHeader = false,
 }: StoreLayoutProps) => {
   const { slug } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
   
   const [searchQuery, setSearchQuery] = useState("");
@@ -40,6 +42,7 @@ export const StoreLayout = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isOrderSuccessOpen, setIsOrderSuccessOpen] = useState(false);
+  const [isCouponsModalOpen, setIsCouponsModalOpen] = useState(false);
   const [orderData, setOrderData] = useState<any>(null);
 
   // Definir a loja atual quando o componente montar ou a loja mudar
@@ -48,6 +51,16 @@ export const StoreLayout = ({
       setCurrentStore(store.id);
     }
   }, [store?.id, setCurrentStore]);
+
+  // Handle URL param to open coupons modal (from footer link)
+  useEffect(() => {
+    if (searchParams.get("cupons") === "1") {
+      setIsCouponsModalOpen(true);
+      // Remove the param from URL
+      searchParams.delete("cupons");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // Fetch social links from marketplace profile
   const { data: marketplaceProfile } = useQuery({
@@ -63,17 +76,18 @@ export const StoreLayout = ({
     },
   });
 
-  // Check if store has active coupons
-  const { data: hasCoupons } = useQuery({
-    queryKey: ["store-has-coupons-footer", store?.id],
-    enabled: !!store?.id && store?.show_footer !== false,
+  // Get coupons count for header badge
+  const { data: couponsCount = 0 } = useQuery({
+    queryKey: ["store-coupons-count", store?.id],
+    enabled: !!store?.id,
     queryFn: async () => {
       const { count } = await supabase
         .from("discount_coupons")
         .select("*", { count: "exact", head: true })
         .eq("store_id", store!.id)
-        .eq("is_active", true);
-      return (count || 0) > 0;
+        .eq("is_active", true)
+        .or("valid_until.is.null,valid_until.gte.now()");
+      return count || 0;
     },
   });
 
@@ -88,6 +102,8 @@ export const StoreLayout = ({
           onMenuClick={() => setIsSidebarOpen(true)}
           onCartClick={() => setIsCartOpen(true)}
           onSearchClick={() => setIsSearchModalOpen(true)}
+          couponsCount={couponsCount}
+          onCouponsClick={() => setIsCouponsModalOpen(true)}
         />
       )}
 
@@ -136,6 +152,15 @@ export const StoreLayout = ({
 
       {children}
 
+      {/* Coupons Modal */}
+      {store?.id && (
+        <StoreCouponsModal
+          open={isCouponsModalOpen}
+          onOpenChange={setIsCouponsModalOpen}
+          storeId={store.id}
+        />
+      )}
+
       {/* Store Footer */}
       {store?.show_footer !== false && store && (
         <StoreFooter 
@@ -157,7 +182,8 @@ export const StoreLayout = ({
             youtube_url: store.youtube_url,
           }}
           socialLinks={marketplaceProfile}
-          hasCoupons={hasCoupons}
+          hasCoupons={couponsCount > 0}
+          onCouponsClick={() => setIsCouponsModalOpen(true)}
         />
       )}
 
