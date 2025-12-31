@@ -32,6 +32,7 @@ export interface MarketplaceBusinessProfile {
   zip_code: string | null;
   show_gallery: boolean;
   show_contact_form: boolean;
+  use_store_data: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -135,20 +136,45 @@ export function useMarketplaceProfile(userId?: string) {
   });
 
   const createProfileMutation = useMutation({
-    mutationFn: async (profileData: { name: string; slug: string; city: string; business_type?: string; business_segment?: string | null; state?: string | null; whatsapp?: string | null; description?: string | null; zip_code?: string | null }) => {
+    mutationFn: async (profileData: { 
+      name: string; 
+      slug: string; 
+      city: string; 
+      business_type?: string; 
+      business_segment?: string | null; 
+      state?: string | null; 
+      whatsapp?: string | null; 
+      description?: string | null; 
+      zip_code?: string | null;
+      use_store_data?: boolean;
+    }) => {
+      // Buscar dados da loja para pré-popular e vincular
+      const { data: store } = await supabase
+        .from("stores")
+        .select("id, name, logo_url, city, state, whatsapp, business_segment, description, zip_code, business_hours")
+        .eq("user_id", userId!)
+        .maybeSingle();
+      
+      const useStoreData = profileData.use_store_data ?? true;
+      
       const { data, error } = await supabase
         .from("marketplace_business_profiles")
         .insert({
           user_id: userId!,
-          name: profileData.name,
+          store_id: store?.id || null,
+          // Se usar dados da loja, preencher com dados da loja
+          name: useStoreData && store?.name ? store.name : profileData.name,
           slug: profileData.slug,
-          city: profileData.city,
+          city: useStoreData && store?.city ? store.city : profileData.city,
+          state: useStoreData && store?.state ? store.state : profileData.state,
+          whatsapp: useStoreData && store?.whatsapp ? store.whatsapp : profileData.whatsapp,
+          business_segment: useStoreData && store?.business_segment ? store.business_segment : profileData.business_segment,
+          description: useStoreData && store?.description ? store.description : profileData.description,
+          zip_code: useStoreData && store?.zip_code ? store.zip_code : profileData.zip_code,
+          logo_url: useStoreData ? store?.logo_url : null,
+          business_hours: useStoreData ? store?.business_hours : null,
           business_type: profileData.business_type || 'product',
-          business_segment: profileData.business_segment,
-          state: profileData.state,
-          whatsapp: profileData.whatsapp,
-          description: profileData.description,
-          zip_code: profileData.zip_code,
+          use_store_data: useStoreData,
         })
         .select()
         .single();

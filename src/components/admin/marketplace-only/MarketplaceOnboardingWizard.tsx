@@ -147,6 +147,8 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
         whatsapp: formData.whatsapp || null,
         description: formData.description || null,
         zip_code: zipCode.replace(/\D/g, "") || null,
+        // Se dados foram pré-preenchidos da loja, ativar sincronização
+        use_store_data: prefilled,
       });
     } catch (error) {
       // Error handled in hook

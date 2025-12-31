@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,15 +7,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import { 
   Save, Image as ImageIcon, MapPin, Phone, Globe, Instagram, 
-  Facebook, ExternalLink
+  Facebook, ExternalLink, Link2, Settings, RefreshCw
 } from "lucide-react";
 import { MarketplaceBusinessProfile } from "@/hooks/useMarketplaceProfile";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import { supabase } from "@/integrations/supabase/client";
 import imageCompression from "browser-image-compression";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
 interface MarketplaceProfileFormProps {
   profile: MarketplaceBusinessProfile | null;
@@ -27,6 +30,23 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [zipCode, setZipCode] = useState("");
+  const [useStoreData, setUseStoreData] = useState(true);
+  
+  // Buscar dados da loja para comparação/sincronização
+  const { data: storeData } = useQuery({
+    queryKey: ["store-for-sync", profile?.store_id],
+    enabled: !!profile?.store_id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("id, name, logo_url, city, state, whatsapp, business_segment, description, zip_code")
+        .eq("id", profile!.store_id!)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+  });
   
   const [formData, setFormData] = useState({
     name: "",
@@ -53,6 +73,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
 
   useEffect(() => {
     if (profile) {
+      setUseStoreData(profile.use_store_data ?? true);
       setFormData({
         name: profile.name || "",
         description: profile.description || "",
@@ -78,6 +99,49 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
       setZipCode((profile as any).zip_code || "");
     }
   }, [profile]);
+
+  // Sincronizar dados da loja quando toggle é ativado
+  const handleToggleSync = async (enabled: boolean) => {
+    setUseStoreData(enabled);
+    
+    if (enabled && storeData) {
+      // Atualizar form com dados da loja
+      setFormData(f => ({
+        ...f,
+        name: storeData.name || f.name,
+        city: storeData.city || f.city,
+        state: storeData.state || f.state,
+        whatsapp: storeData.whatsapp || f.whatsapp,
+        business_segment: storeData.business_segment || f.business_segment,
+        description: storeData.description || f.description,
+      }));
+      if (storeData.zip_code) {
+        setZipCode(storeData.zip_code);
+      }
+      
+      // Salvar imediatamente com use_store_data = true
+      try {
+        await onUpdate({ 
+          use_store_data: true,
+          name: storeData.name || formData.name,
+          logo_url: storeData.logo_url || profile?.logo_url,
+          city: storeData.city || formData.city,
+          state: storeData.state || formData.state,
+          whatsapp: storeData.whatsapp || formData.whatsapp,
+          business_segment: storeData.business_segment || formData.business_segment,
+          description: storeData.description || formData.description,
+          zip_code: storeData.zip_code || zipCode.replace(/\D/g, "") || null,
+        } as any);
+        toast.success("Dados sincronizados com as configurações da loja!");
+      } catch {
+        toast.error("Erro ao sincronizar dados");
+      }
+    } else {
+      // Apenas salvar a preferência
+      await onUpdate({ use_store_data: false } as any);
+      toast.info("Sincronização desativada. Dados personalizados.");
+    }
+  };
 
   const handleZipCodeChange = (value: string) => {
     const formatted = value.replace(/\D/g, "").slice(0, 8);
@@ -154,13 +218,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      await onUpdate({
-        name: formData.name,
-        description: formData.description || null,
-        city: formData.city,
-        state: formData.state || null,
-        whatsapp: formData.whatsapp || null,
-        business_segment: formData.business_segment || null,
+      const updateData: any = {
         cta_button_label: formData.cta_button_label,
         cta_button_url: formData.cta_button_url || null,
         show_cta_button: formData.show_cta_button,
@@ -171,21 +229,85 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         show_gallery: formData.show_gallery,
         show_contact_form: formData.show_contact_form,
         social_links: formData.social_links,
-        zip_code: zipCode.replace(/\D/g, "") || null,
-      } as any);
+        use_store_data: useStoreData,
+      };
+      
+      // Só inclui dados básicos se não estiver sincronizando com a loja
+      if (!useStoreData) {
+        updateData.name = formData.name;
+        updateData.description = formData.description || null;
+        updateData.city = formData.city;
+        updateData.state = formData.state || null;
+        updateData.whatsapp = formData.whatsapp || null;
+        updateData.business_segment = formData.business_segment || null;
+        updateData.zip_code = zipCode.replace(/\D/g, "") || null;
+      }
+      
+      await onUpdate(updateData);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // Verificar se dados estão sincronizados
+  const isSynced = useStoreData && storeData;
+
   return (
     <div className="space-y-6">
+      {/* Sync Settings Card - Only show if store exists */}
+      {profile?.store_id && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Link2 className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <Label className="text-base font-medium flex items-center gap-2">
+                    Sincronizar com Configurações da Loja
+                    {isSynced && (
+                      <Badge variant="secondary" className="gap-1">
+                        <RefreshCw className="w-3 h-3" />
+                        Sincronizado
+                      </Badge>
+                    )}
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Usar automaticamente nome, logo, cidade e contato das configurações gerais
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={useStoreData}
+                onCheckedChange={handleToggleSync}
+              />
+            </div>
+            
+            {useStoreData && (
+              <div className="mt-4 pt-4 border-t border-primary/10">
+                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                  <Settings className="w-4 h-4" />
+                  <span>
+                    Para editar nome, logo, cidade e WhatsApp, vá em{" "}
+                    <Link to="/admin/settings" className="text-primary hover:underline font-medium">
+                      Configurações
+                    </Link>
+                  </span>
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Images Section */}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <ImageIcon className="w-5 h-5" />
             Imagens
+            {isSynced && <Badge variant="outline" className="text-xs">Da loja</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -201,23 +323,28 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
             <div className="flex-1">
               <Label>Logo do Negócio</Label>
               <p className="text-sm text-muted-foreground mb-2">
-                Recomendado: 400x400px, formato quadrado
+                {isSynced 
+                  ? "Logo sincronizado das configurações da loja" 
+                  : "Recomendado: 400x400px, formato quadrado"
+                }
               </p>
-              <Input
-                type="file"
-                accept="image/*"
-                disabled={isUploadingLogo}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleImageUpload(file, 'logo');
-                }}
-              />
+              {!useStoreData && (
+                <Input
+                  type="file"
+                  accept="image/*"
+                  disabled={isUploadingLogo}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleImageUpload(file, 'logo');
+                  }}
+                />
+              )}
             </div>
           </div>
 
           <Separator />
 
-          {/* Banner */}
+          {/* Banner - Always editable, specific to marketplace */}
           <div>
             <Label>Banner do Marketplace</Label>
             <p className="text-sm text-muted-foreground mb-2">
@@ -251,7 +378,13 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
           <CardTitle className="text-lg flex items-center gap-2">
             <MapPin className="w-5 h-5" />
             Informações Básicas
+            {isSynced && <Badge variant="outline" className="text-xs">Da loja</Badge>}
           </CardTitle>
+          {isSynced && (
+            <CardDescription>
+              Estes dados são sincronizados automaticamente das configurações da loja
+            </CardDescription>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -261,6 +394,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 id="name"
                 value={formData.name}
                 onChange={e => setFormData(f => ({ ...f, name: e.target.value }))}
+                disabled={useStoreData}
+                className={useStoreData ? "bg-muted" : ""}
               />
             </div>
             <div className="space-y-2">
@@ -270,9 +405,10 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 <Input
                   id="whatsapp"
                   placeholder="(00) 00000-0000"
-                  className="pl-10"
+                  className={`pl-10 ${useStoreData ? "bg-muted" : ""}`}
                   value={formData.whatsapp}
                   onChange={e => setFormData(f => ({ ...f, whatsapp: e.target.value }))}
+                  disabled={useStoreData}
                 />
               </div>
             </div>
@@ -280,11 +416,13 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
 
           <div className="space-y-2">
             <Label>Segmento</Label>
-            <SegmentSelector
-              value={formData.business_segment}
-              onChange={(value) => setFormData(f => ({ ...f, business_segment: value }))}
-              showLabels={false}
-            />
+            <div className={useStoreData ? "pointer-events-none opacity-70" : ""}>
+              <SegmentSelector
+                value={formData.business_segment}
+                onChange={(value) => setFormData(f => ({ ...f, business_segment: value }))}
+                showLabels={false}
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -295,6 +433,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
               placeholder="Conte sobre seu negócio..."
               value={formData.description}
               onChange={e => setFormData(f => ({ ...f, description: e.target.value }))}
+              disabled={useStoreData}
+              className={useStoreData ? "bg-muted" : ""}
             />
           </div>
 
@@ -305,7 +445,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
               placeholder="00000-000"
               value={zipCode}
               onChange={e => handleZipCodeChange(e.target.value)}
-              disabled={isLoadingCep}
+              disabled={isLoadingCep || useStoreData}
+              className={useStoreData ? "bg-muted" : ""}
             />
           </div>
 
@@ -316,7 +457,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 id="city"
                 value={formData.city}
                 onChange={e => setFormData(f => ({ ...f, city: e.target.value }))}
-                disabled={isLoadingCep}
+                disabled={isLoadingCep || useStoreData}
+                className={useStoreData ? "bg-muted" : ""}
               />
             </div>
             <div className="space-y-2">
@@ -327,7 +469,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 placeholder="SP"
                 value={formData.state}
                 onChange={e => setFormData(f => ({ ...f, state: e.target.value.toUpperCase() }))}
-                disabled={isLoadingCep}
+                disabled={isLoadingCep || useStoreData}
+                className={useStoreData ? "bg-muted" : ""}
               />
             </div>
           </div>
