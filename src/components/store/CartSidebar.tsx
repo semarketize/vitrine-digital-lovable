@@ -160,10 +160,12 @@ export const CartSidebar = ({
           })
           .eq('id', abandonedCartIdRef.current);
       } else {
-        // Create new abandoned cart
-        const { data, error } = await supabase
+        // Create new abandoned cart with client-generated UUID
+        const cartId = crypto.randomUUID();
+        const { error } = await supabase
           .from('abandoned_carts')
           .insert({
+            id: cartId,
             store_id: storeId,
             session_id: sessionId,
             cart_items: cartItems,
@@ -171,12 +173,10 @@ export const CartSidebar = ({
             customer_name: customerName || null,
             customer_phone: customerPhone || null,
             checkout_step: checkoutStep,
-          })
-          .select('id')
-          .single();
+          });
 
-        if (!error && data) {
-          abandonedCartIdRef.current = data.id;
+        if (!error) {
+          abandonedCartIdRef.current = cartId;
         }
       }
     } catch (error) {
