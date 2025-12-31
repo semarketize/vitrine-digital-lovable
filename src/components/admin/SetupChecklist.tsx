@@ -12,6 +12,7 @@ interface SetupChecklistProps {
   completionPercentage: number;
   storeSlug?: string;
   onDismiss: () => void;
+  isBasicPlan?: boolean;
 }
 
 export function SetupChecklist({
@@ -21,6 +22,7 @@ export function SetupChecklist({
   completionPercentage,
   storeSlug,
   onDismiss,
+  isBasicPlan = false,
 }: SetupChecklistProps) {
   const navigate = useNavigate();
 
@@ -63,7 +65,10 @@ export function SetupChecklist({
 
   const copyStoreLink = () => {
     if (storeSlug) {
-      const link = `${window.location.origin}/store/${storeSlug}`;
+      // For basic plan, copy marketplace link. For professional, copy store link
+      const link = isBasicPlan 
+        ? `${window.location.origin}/marketplace/business/${storeSlug}`
+        : `${window.location.origin}/store/${storeSlug}`;
       navigator.clipboard.writeText(link);
       toast.success("Link copiado!");
     }
@@ -159,7 +164,9 @@ export function SetupChecklist({
               <Share2 className="h-5 w-5 text-primary flex-shrink-0" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">Compartilhar sua loja</p>
+              <p className="text-sm font-medium">
+                {isBasicPlan ? "Compartilhar seu negócio" : "Compartilhar sua loja"}
+              </p>
               <p className="text-xs text-muted-foreground">
                 Envie o link para seus clientes
               </p>

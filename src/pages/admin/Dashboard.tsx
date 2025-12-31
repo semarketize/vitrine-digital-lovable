@@ -19,6 +19,7 @@ import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/component
 import { CelebrationModal } from "@/components/ui/confetti-celebration";
 import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
 import { useNotificationSound } from "@/hooks/useNotificationSound";
+import { useSubscription } from "@/hooks/useSubscription";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -77,6 +78,10 @@ const Dashboard = () => {
       return data;
     },
   });
+
+  // Get subscription info for adaptive dashboard
+  const { plan } = useSubscription(user?.id);
+  const isBasicPlan = plan?.slug === "basico";
 
   const {
     setupStatus,
@@ -199,9 +204,12 @@ const Dashboard = () => {
 
   const copyStoreLink = () => {
     if (store?.slug) {
-      const link = `${window.location.origin}/store/${store.slug}`;
+      // For basic plan, copy marketplace link. For professional, copy store link
+      const link = isBasicPlan 
+        ? `${window.location.origin}/marketplace/business/${store.slug}`
+        : `${window.location.origin}/store/${store.slug}`;
       navigator.clipboard.writeText(link);
-      toast.success("Link copiado!");
+      toast.success(isBasicPlan ? "Link do negócio copiado!" : "Link da vitrine copiado!");
     }
   };
 
@@ -238,6 +246,7 @@ const Dashboard = () => {
           completionPercentage={setupStatus.completionPercentage}
           storeSlug={store.slug}
           onDismiss={dismissChecklist}
+          isBasicPlan={isBasicPlan}
         />
       )}
       
