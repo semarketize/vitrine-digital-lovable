@@ -1,10 +1,11 @@
-import { useState, Fragment } from "react";
+import { useState, Fragment, useMemo } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { ChevronRight, ChevronLeft } from "lucide-react";
+import { ChevronRight, ChevronLeft, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useNavigate, useParams } from "react-router-dom";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 interface CategoryNode {
   id: string;
@@ -34,6 +35,7 @@ interface CategoryItemProps {
   primaryColor: string;
   onSelect: (category: CategoryNode) => void;
   onToggleExpand: (categoryId: string) => void;
+  searchQuery?: string;
 }
 
 const CategoryItem = ({
@@ -44,10 +46,23 @@ const CategoryItem = ({
   primaryColor,
   onSelect,
   onToggleExpand,
+  searchQuery = "",
 }: CategoryItemProps) => {
   const hasSubcategories = category.subcategories && category.subcategories.length > 0;
-  const isExpanded = expandedCategories.has(category.id);
+  const isExpanded = expandedCategories.has(category.id) || searchQuery.length > 0;
   const isSelected = selectedCategory === category.id;
+
+  // Highlight matching text
+  const highlightMatch = (text: string) => {
+    if (!searchQuery) return text;
+    const regex = new RegExp(`(${searchQuery})`, 'gi');
+    const parts = text.split(regex);
+    return parts.map((part, i) => 
+      regex.test(part) ? (
+        <mark key={i} className="bg-primary/20 text-foreground rounded-sm px-0.5">{part}</mark>
+      ) : part
+    );
+  };
 
   return (
     <Collapsible
@@ -101,7 +116,7 @@ const CategoryItem = ({
             "flex-1 truncate transition-colors duration-200",
             level === 0 ? "text-sm" : "text-[13px]"
           )}>
-            {category.name}
+            {highlightMatch(category.name)}
           </span>
           
           {hasSubcategories && (
@@ -130,7 +145,7 @@ const CategoryItem = ({
       {hasSubcategories && (
         <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
           <div className="relative">
-            {category.subcategories!.map((sub, index) => (
+            {category.subcategories!.map((sub) => (
               <CategoryItem
                 key={sub.id}
                 category={sub}
@@ -140,6 +155,7 @@ const CategoryItem = ({
                 primaryColor={primaryColor}
                 onSelect={onSelect}
                 onToggleExpand={onToggleExpand}
+                searchQuery={searchQuery}
               />
             ))}
           </div>
@@ -165,6 +181,33 @@ export const CategorySidebar = ({
   
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [breadcrumb, setBreadcrumb] = useState<Array<{id: string, name: string}>>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter categories recursively based on search query
+  const filterCategories = (cats: CategoryNode[], query: string): CategoryNode[] => {
+    if (!query.trim()) return cats;
+    
+    const lowerQuery = query.toLowerCase();
+    
+    return cats.reduce<CategoryNode[]>((acc, cat) => {
+      const nameMatches = cat.name.toLowerCase().includes(lowerQuery);
+      const filteredSubs = cat.subcategories ? filterCategories(cat.subcategories, query) : [];
+      
+      if (nameMatches || filteredSubs.length > 0) {
+        acc.push({
+          ...cat,
+          subcategories: filteredSubs.length > 0 ? filteredSubs : cat.subcategories
+        });
+      }
+      
+      return acc;
+    }, []);
+  };
+
+  const filteredCategories = useMemo(() => 
+    filterCategories(categories, searchQuery), 
+    [categories, searchQuery]
+  );
 
   const handleToggleExpand = (categoryId: string) => {
     setExpandedCategories(prev => {
@@ -265,48 +308,94 @@ export const CategorySidebar = ({
           )}
         </div>
 
+        {/* Search input */}
+        <div className="flex-shrink-0 px-4 py-2 border-b">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              type="text"
+              placeholder="Buscar categoria..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-8 h-9 text-sm bg-muted/50 border-0 focus-visible:ring-1"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className={cn(
+                  "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md",
+                  "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  "transition-all duration-200"
+                )}
+                aria-label="Limpar busca"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto scroll-smooth">
           {/* Categories section */}
           <div className="py-2">
-            {/* All categories button */}
-            <button
-              onClick={() => handleSelectCategory(null)}
-              className={cn(
-                "w-full flex items-center py-2.5 px-5 text-left transition-all duration-200 relative",
-                "active:scale-[0.995] touch-manipulation",
-                selectedCategory === null
-                  ? "bg-muted font-medium text-foreground"
-                  : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {/* Selection indicator */}
-              <div 
-                className={cn(
-                  "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full transition-all duration-200",
-                  selectedCategory === null ? "opacity-100" : "opacity-0"
-                )}
-                style={{ backgroundColor: primaryColor }}
-              />
-              <span className="text-sm">Todas as Categorias</span>
-            </button>
+            {/* All categories button - hide when searching */}
+            {!searchQuery && (
+              <>
+                <button
+                  onClick={() => handleSelectCategory(null)}
+                  className={cn(
+                    "w-full flex items-center py-2.5 px-5 text-left transition-all duration-200 relative",
+                    "active:scale-[0.995] touch-manipulation",
+                    selectedCategory === null
+                      ? "bg-muted font-medium text-foreground"
+                      : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {/* Selection indicator */}
+                  <div 
+                    className={cn(
+                      "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full transition-all duration-200",
+                      selectedCategory === null ? "opacity-100" : "opacity-0"
+                    )}
+                    style={{ backgroundColor: primaryColor }}
+                  />
+                  <span className="text-sm">Todas as Categorias</span>
+                </button>
 
-            <div className="h-px bg-border mx-4 my-2" />
+                <div className="h-px bg-border mx-4 my-2" />
+              </>
+            )}
 
             {/* Category tree */}
             <div className="space-y-0.5">
-              {categories.map((category) => (
-                <CategoryItem
-                  key={category.id}
-                  category={category}
-                  level={0}
-                  selectedCategory={selectedCategory}
-                  expandedCategories={expandedCategories}
-                  primaryColor={primaryColor}
-                  onSelect={handleSelectCategory}
-                  onToggleExpand={handleToggleExpand}
-                />
-              ))}
+              {filteredCategories.length > 0 ? (
+                filteredCategories.map((category) => (
+                  <CategoryItem
+                    key={category.id}
+                    category={category}
+                    level={0}
+                    selectedCategory={selectedCategory}
+                    expandedCategories={expandedCategories}
+                    primaryColor={primaryColor}
+                    onSelect={handleSelectCategory}
+                    onToggleExpand={handleToggleExpand}
+                    searchQuery={searchQuery}
+                  />
+                ))
+              ) : searchQuery ? (
+                <div className="px-5 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Nenhuma categoria encontrada
+                  </p>
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="mt-2 text-xs text-primary hover:underline"
+                  >
+                    Limpar busca
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
 
