@@ -41,6 +41,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [hasVariants, setHasVariants] = useState(false);
   const [variantSettings, setVariantSettings] = useState<VariantTypeConfig[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<{ id: string; isPrimary: boolean }[]>([]);
+  const [showOnMarketplace, setShowOnMarketplace] = useState(true);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -96,6 +97,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setHasVariants(false);
       setVariantSettings([]);
       setSelectedCategories([]);
+      setShowOnMarketplace(true);
     }
   }, [open]);
 
@@ -143,6 +145,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setMinimumQuantityEnabled(true);
     } else {
       setMinimumQuantityEnabled(false);
+    }
+    if ((product as any)?.show_on_marketplace !== undefined) {
+      setShowOnMarketplace((product as any).show_on_marketplace);
     }
     if ((product as any)?.has_variants) {
       setHasVariants(true);
@@ -432,6 +437,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         has_variants: hasVariants,
         variant_settings: hasVariants ? variantSettings as any : [],
         variant_attribute_types: hasVariants ? variantSettings.map(v => ({ name: v.name, values: v.values })) as any : [], // Keep for backward compatibility
+        show_on_marketplace: showOnMarketplace,
       };
 
       let savedProductId = productId;
@@ -880,14 +886,29 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
             />
           </div>
 
-          <div className="flex items-center gap-4 pt-6 pb-4 mt-4 border-t">
-            <div className="flex items-center gap-2">
-              <Switch id="is_active" name="is_active" defaultChecked={duplicateData ? false : (product?.is_active ?? true)} />
-              <Label htmlFor="is_active">Produto Ativo</Label>
+          <div className="flex flex-col gap-3 pt-6 pb-4 mt-4 border-t">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Switch id="is_active" name="is_active" defaultChecked={duplicateData ? false : (product?.is_active ?? true)} />
+                <Label htmlFor="is_active">Produto Ativo</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch id="is_featured" name="is_featured" defaultChecked={duplicateData ? false : (product?.is_featured ?? false)} />
+                <Label htmlFor="is_featured">Produto em Destaque</Label>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Switch id="is_featured" name="is_featured" defaultChecked={duplicateData ? false : (product?.is_featured ?? false)} />
-              <Label htmlFor="is_featured">Produto em Destaque</Label>
+            <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+              <Switch 
+                id="show_on_marketplace" 
+                checked={showOnMarketplace}
+                onCheckedChange={setShowOnMarketplace}
+              />
+              <div className="flex-1">
+                <Label htmlFor="show_on_marketplace" className="font-medium">Exibir no Marketplace</Label>
+                <p className="text-xs text-muted-foreground">
+                  Quando ativo, este produto aparece automaticamente na sua página do marketplace
+                </p>
+              </div>
             </div>
           </div>
                 </div>

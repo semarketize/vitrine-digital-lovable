@@ -3,15 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
-  Store, Package, Tag, Settings, Globe, Eye, EyeOff, Plus, 
-  Image as ImageIcon, Clock, MapPin, Phone, Briefcase, Sparkles
+  Store, Package, Tag, Settings, Globe, EyeOff, 
+  MapPin, Sparkles, Info, ArrowRight
 } from "lucide-react";
 import { useMarketplaceProfile } from "@/hooks/useMarketplaceProfile";
 import { MarketplaceItemsManager } from "@/components/admin/marketplace-only/MarketplaceItemsManager";
@@ -19,6 +17,8 @@ import { MarketplaceCouponsManager } from "@/components/admin/marketplace-only/M
 import { MarketplaceProfileForm } from "@/components/admin/marketplace-only/MarketplaceProfileForm";
 import { MarketplaceOnboardingWizard } from "@/components/admin/marketplace-only/MarketplaceOnboardingWizard";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Link } from "react-router-dom";
 
 export default function MarketplaceOnly() {
   const { data: user } = useQuery({
@@ -39,7 +39,14 @@ export default function MarketplaceOnly() {
     isUpdatingProfile,
   } = useMarketplaceProfile(user?.id);
 
+  const { plan } = useSubscription(user?.id);
+  const isBasicPlan = plan?.slug === "basico";
+
   const [activeTab, setActiveTab] = useState("profile");
+
+  // Count items that are synced from vitrine vs manually added
+  const syncedItems = items?.filter(i => i.product_id) || [];
+  const manualItems = items?.filter(i => !i.product_id) || [];
 
   if (isLoading) {
     return (
@@ -188,7 +195,35 @@ export default function MarketplaceOnly() {
           <MarketplaceProfileForm profile={profile} onUpdate={updateProfile} />
         </TabsContent>
 
-        <TabsContent value="items" className="mt-6">
+        <TabsContent value="items" className="mt-6 space-y-4">
+          {/* Info card for Professional plan users with synced products */}
+          {!isBasicPlan && syncedItems.length > 0 && (
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription className="flex items-center justify-between">
+                <span>
+                  {syncedItems.length} {syncedItems.length === 1 ? 'produto sincronizado' : 'produtos sincronizados'} da vitrine. 
+                  Para editar, vá até a seção Produtos.
+                </span>
+                <Link to="/admin/products">
+                  <Button variant="link" size="sm" className="gap-1 p-0 h-auto">
+                    Ir para Produtos <ArrowRight className="w-3 h-3" />
+                  </Button>
+                </Link>
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {!isBasicPlan && syncedItems.length === 0 && manualItems.length === 0 && (
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                Seus produtos da vitrine aparecerão automaticamente aqui quando você ativar 
+                "Exibir no Marketplace" ao cadastrar um produto.
+              </AlertDescription>
+            </Alert>
+          )}
+          
           <MarketplaceItemsManager 
             profileId={profile?.id} 
             businessType={profile?.business_type || 'product'} 

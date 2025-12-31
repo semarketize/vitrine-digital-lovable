@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   Plus, Package, Wrench, Pencil, Trash2, Image as ImageIcon,
-  Sparkles, MoreVertical
+  Sparkles, MoreVertical, Link2
 } from "lucide-react";
 import { useMarketplaceProfile, MarketplaceItem } from "@/hooks/useMarketplaceProfile";
 import { MarketplaceItemDialog } from "./MarketplaceItemDialog";
@@ -120,6 +120,14 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
                       </Badge>
                     )}
 
+                    {/* Synced from Vitrine Badge */}
+                    {item.product_id && (
+                      <Badge variant="secondary" className="absolute top-2 left-2 gap-1">
+                        <Link2 className="w-3 h-3" />
+                        Vitrine
+                      </Badge>
+                    )}
+
                     {/* Status Badge */}
                     {!item.is_active && (
                       <Badge variant="secondary" className="absolute top-2 right-2">
@@ -127,31 +135,33 @@ export function MarketplaceItemsManager({ profileId, businessType }: Marketplace
                       </Badge>
                     )}
 
-                    {/* Actions Menu */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(item)}>
-                          <Pencil className="w-4 h-4 mr-2" />
-                          Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setDeleteId(item.id)}
-                          className="text-destructive"
-                        >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Excluir
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {/* Actions Menu - Only show for non-synced items */}
+                    {!item.product_id && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEdit(item)}>
+                            <Pencil className="w-4 h-4 mr-2" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setDeleteId(item.id)}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
 
                   {/* Info */}

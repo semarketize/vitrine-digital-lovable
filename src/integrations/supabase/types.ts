@@ -1296,7 +1296,7 @@ export type Database = {
           {
             foreignKeyName: "marketplace_items_product_id_fkey"
             columns: ["product_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
@@ -1931,6 +1931,7 @@ export type Database = {
           rating_average: number | null
           rating_count: number | null
           search_vector: unknown
+          show_on_marketplace: boolean | null
           stock_quantity: number | null
           store_id: string
           updated_at: string | null
@@ -1958,6 +1959,7 @@ export type Database = {
           rating_average?: number | null
           rating_count?: number | null
           search_vector?: unknown
+          show_on_marketplace?: boolean | null
           stock_quantity?: number | null
           store_id: string
           updated_at?: string | null
@@ -1985,6 +1987,7 @@ export type Database = {
           rating_average?: number | null
           rating_count?: number | null
           search_vector?: unknown
+          show_on_marketplace?: boolean | null
           stock_quantity?: number | null
           store_id?: string
           updated_at?: string | null
