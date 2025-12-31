@@ -96,6 +96,7 @@ export const StoreLayout = ({
       {!hideHeader && (
         <StoreHeader
           store={store}
+          storeSlug={slug}
           cartCount={cartCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
