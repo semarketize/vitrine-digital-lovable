@@ -603,7 +603,25 @@ export default function ParaEmpresas() {
                     />
                   </div>
 
-                  <Button type="submit" className="w-full h-11" disabled={isLoading}>
+                  <div className="flex items-start space-x-3 pt-2">
+                    <Checkbox 
+                      id="merchant-terms-simple" 
+                      checked={acceptedTerms}
+                      onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
+                    />
+                    <Label htmlFor="merchant-terms-simple" className="text-sm text-muted-foreground leading-tight cursor-pointer">
+                      Li e aceito os{" "}
+                      <Link to="/termos" target="_blank" className="text-primary hover:underline">
+                        Termos de Uso
+                      </Link>{" "}
+                      e a{" "}
+                      <Link to="/privacidade" target="_blank" className="text-primary hover:underline">
+                        Política de Privacidade
+                      </Link>
+                    </Label>
+                  </div>
+
+                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms}>
                     <Store className="h-4 w-4 mr-2" />
                     {isLoading ? "Criando loja..." : "Criar Minha Loja"}
                   </Button>
