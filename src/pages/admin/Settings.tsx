@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { useQuery } from "@tanstack/react-query";
@@ -1244,98 +1245,151 @@ const Settings = () => {
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold flex items-center gap-2">
-                      <Palette className="w-5 h-5" />
-                      Banners Promocionais
-                    </h3>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setIsBannerDialogOpen(true)}>
-                      + Adicionar Banner
-                    </Button>
+                {/* Banners Promocionais - PRO ONLY */}
+                {isBasicPlan ? (
+                  <div className="relative border rounded-lg p-4">
+                    <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] rounded-lg z-10 flex items-center justify-center">
+                      <div className="text-center p-4">
+                        <Lock className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-sm font-medium">Recurso PRO</p>
+                        <p className="text-xs text-muted-foreground mb-2">Banners promocionais</p>
+                        <Button 
+                          type="button"
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => navigate("/admin/my-plan")}
+                        >
+                          Fazer Upgrade
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="opacity-40 pointer-events-none">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="font-semibold flex items-center gap-2">
+                          <Palette className="w-5 h-5" />
+                          Banners Promocionais
+                        </h3>
+                      </div>
+                      <p className="text-sm text-muted-foreground">Configure banners para sua vitrine</p>
+                    </div>
                   </div>
-                  {banners && banners.length > 0 ? (
-                    <div className="space-y-3">
-                      <p className="text-xs text-muted-foreground">
-                        Dimensões recomendadas: 1200x400px (proporção 3:1) - O primeiro banner será o principal
-                      </p>
-                      {banners.map((banner, index) => (
-                        <div key={banner.id} className="relative group border rounded-lg overflow-hidden">
-                          <div className="flex items-center gap-3">
-                            <img src={banner.image_url} alt="Banner" className="w-32 h-24 object-cover" />
-                            <div className="flex-1">
-                              <p className="text-sm font-medium">
-                                {index === 0 ? "Banner Principal" : `Banner ${index + 1}`}
-                              </p>
-                              {banner.link_url && (
-                                <p className="text-xs text-muted-foreground truncate">{banner.link_url}</p>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1 pr-3">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={index === 0}
-                                onClick={() => handleReorderBanner(banner.id, 'up')}
-                              >
-                                <ArrowUp className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={index === banners.length - 1}
-                                onClick={() => handleReorderBanner(banner.id, 'down')}
-                              >
-                                <ArrowDown className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteBanner(banner.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                ) : (
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-semibold flex items-center gap-2">
+                        <Palette className="w-5 h-5" />
+                        Banners Promocionais
+                      </h3>
+                      <Button type="button" variant="outline" size="sm" onClick={() => setIsBannerDialogOpen(true)}>
+                        + Adicionar Banner
+                      </Button>
+                    </div>
+                    {banners && banners.length > 0 ? (
+                      <div className="space-y-3">
+                        <p className="text-xs text-muted-foreground">
+                          Dimensões recomendadas: 1200x400px (proporção 3:1) - O primeiro banner será o principal
+                        </p>
+                        {banners.map((banner, index) => (
+                          <div key={banner.id} className="relative group border rounded-lg overflow-hidden">
+                            <div className="flex items-center gap-3">
+                              <img src={banner.image_url} alt="Banner" className="w-32 h-24 object-cover" />
+                              <div className="flex-1">
+                                <p className="text-sm font-medium">
+                                  {index === 0 ? "Banner Principal" : `Banner ${index + 1}`}
+                                </p>
+                                {banner.link_url && (
+                                  <p className="text-xs text-muted-foreground truncate">{banner.link_url}</p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1 pr-3">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={index === 0}
+                                  onClick={() => handleReorderBanner(banner.id, 'up')}
+                                >
+                                  <ArrowUp className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={index === banners.length - 1}
+                                  onClick={() => handleReorderBanner(banner.id, 'down')}
+                                >
+                                  <ArrowDown className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteBanner(banner.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Nenhum banner adicionado</p>
-                  )}
-                </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Nenhum banner adicionado</p>
+                    )}
+                  </div>
+                )}
 
-                <div className="flex items-center justify-between">
+                {/* Filtro por Gênero - PRO ONLY */}
+                <div className={cn(
+                  "flex items-center justify-between",
+                  isBasicPlan && "opacity-50"
+                )}>
                   <div>
                     <Label htmlFor="gender_filter">Habilitar filtro por Gênero</Label>
                     <p className="text-xs text-muted-foreground">
                       Exibe o filtro de gênero no catálogo
                     </p>
                   </div>
-                  <Switch
-                    id="gender_filter"
-                    checked={store?.enable_gender_filter || false}
-                    onCheckedChange={handleToggleGenderFilter}
-                  />
+                  {isBasicPlan ? (
+                    <Badge variant="outline" className="gap-1">
+                      <Lock className="w-3 h-3" />
+                      PRO
+                    </Badge>
+                  ) : (
+                    <Switch
+                      id="gender_filter"
+                      checked={store?.enable_gender_filter || false}
+                      onCheckedChange={handleToggleGenderFilter}
+                    />
+                  )}
                 </div>
 
-                <div className="flex items-center justify-between">
+                {/* Visto Recentemente - PRO ONLY */}
+                <div className={cn(
+                  "flex items-center justify-between",
+                  isBasicPlan && "opacity-50"
+                )}>
                   <div>
                     <Label htmlFor="recently_viewed">Exibir "Visto Recentemente"</Label>
                     <p className="text-xs text-muted-foreground">
                       Mostra produtos que o cliente visualizou recentemente na loja
                     </p>
                   </div>
-                  <Switch
-                    id="recently_viewed"
-                    checked={store?.show_recently_viewed !== false}
-                    onCheckedChange={handleToggleRecentlyViewed}
-                  />
+                  {isBasicPlan ? (
+                    <Badge variant="outline" className="gap-1">
+                      <Lock className="w-3 h-3" />
+                      PRO
+                    </Badge>
+                  ) : (
+                    <Switch
+                      id="recently_viewed"
+                      checked={store?.show_recently_viewed !== false}
+                      onCheckedChange={handleToggleRecentlyViewed}
+                    />
+                  )}
                 </div>
 
+                {/* Rodapé - DISPONÍVEL PARA TODOS */}
                 <div className="flex items-center justify-between">
                   <div>
                     <Label htmlFor="show_footer">Exibir Rodapé na Vitrine</Label>
