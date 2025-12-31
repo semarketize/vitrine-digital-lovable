@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, BarChart3, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { NotificationBell } from "@/components/marketing/NotificationBell";
 import { FloatingWhatsAppButton } from "@/components/admin/FloatingWhatsAppButton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 const AdminLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -107,25 +108,106 @@ const AdminLayout = () => {
     return null;
   };
 
-  // Navigation organized into sections
-  const vitrineNavigation = [
+  // Navigation organized into sections with submenus
+  
+  // VITRINE Section - Direct links
+  const vitrineDirectLinks = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard, tourId: "dashboard" },
-    { name: "Produtos", href: "/admin/products", icon: Package, tourId: "products" },
-    { name: "Vendas", href: "/admin/orders", icon: ShoppingBag, tourId: "orders" },
-    { name: "Avaliações", href: "/admin/reviews", icon: Star, tourId: "reviews" },
-    { name: "Cupons", href: "/admin/coupons", icon: Tag, tourId: "coupons" },
-    { name: "Relatórios", href: "/admin/reports", icon: BarChart3, tourId: "reports" },
   ];
 
+  // VITRINE Section - Collapsible submenus
+  const vitrineSubmenus = [
+    {
+      name: "Gestão",
+      icon: Package,
+      items: [
+        { name: "Produtos", href: "/admin/products", icon: Package, tourId: "products" },
+        { name: "Pedidos", href: "/admin/orders", icon: ShoppingBag, tourId: "orders" },
+        { name: "Cupons", href: "/admin/coupons", icon: Tag, tourId: "coupons" },
+      ]
+    },
+    {
+      name: "Análises",
+      icon: BarChart3,
+      items: [
+        { name: "Relatórios", href: "/admin/reports", icon: BarChart3, tourId: "reports" },
+        { name: "Avaliações", href: "/admin/reviews", icon: Star, tourId: "reviews" },
+      ]
+    },
+  ];
+
+  // MARKETPLACE Section
   const marketplaceNavigation = [
     { name: "Meu Negócio", href: "/admin/marketplace", icon: Globe, tourId: "marketplace" },
   ];
 
-  const accountNavigation = [
-    { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
-    { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
-    { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
-  ];
+  // CONTA Section - Collapsible submenu
+  const accountSubmenu = {
+    name: "Configurações",
+    icon: Settings,
+    items: [
+      { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
+      { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
+      { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
+    ]
+  };
+
+  // Collapsible Submenu Component
+  const CollapsibleSubmenu = ({ submenu, onItemClick }: { 
+    submenu: { name: string; icon: any; items: { name: string; href: string; icon: any; tourId: string }[] };
+    onItemClick?: () => void;
+  }) => {
+    // Check if any item in the submenu is active
+    const isSubmenuActive = submenu.items.some(item => 
+      location.pathname === item.href || 
+      (item.href !== "/admin" && location.pathname.startsWith(item.href))
+    );
+    
+    const [isOpen, setIsOpen] = useState(isSubmenuActive);
+
+    // Auto-open when an item is active
+    useEffect(() => {
+      if (isSubmenuActive) setIsOpen(true);
+    }, [isSubmenuActive, location.pathname]);
+
+    const IconComponent = submenu.icon;
+
+    return (
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CollapsibleTrigger className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all duration-200">
+          <div className="p-1.5 rounded-lg bg-transparent">
+            <IconComponent className="w-4 h-4" />
+          </div>
+          <span className="flex-1 text-left">{submenu.name}</span>
+          {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pl-6 space-y-0.5 mt-1">
+          {submenu.items.map(item => {
+            const badge = getBadge(item.href);
+            const isActive = location.pathname === item.href || 
+              (item.href !== "/admin" && location.pathname.startsWith(item.href));
+            return (
+              <NavLink
+                key={item.name}
+                to={item.href}
+                onClick={onItemClick}
+                data-tour={item.tourId}
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all ${
+                  isActive
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                }`}
+              >
+                <item.icon className="w-3.5 h-3.5" />
+                <span className="flex-1">{item.name}</span>
+                {badge}
+              </NavLink>
+            );
+          })}
+        </CollapsibleContent>
+      </Collapsible>
+    );
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -221,7 +303,9 @@ const AdminLayout = () => {
         {/* VITRINE Section */}
         <div className="space-y-1">
           <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">VITRINE</div>
-          {vitrineNavigation.map((item) => {
+          
+          {/* Direct links */}
+          {vitrineDirectLinks.map((item) => {
             const badge = getBadge(item.href);
             return (
               <NavLink
@@ -254,6 +338,15 @@ const AdminLayout = () => {
               </NavLink>
             );
           })}
+
+          {/* Collapsible submenus */}
+          {vitrineSubmenus.map((submenu) => (
+            <CollapsibleSubmenu 
+              key={submenu.name} 
+              submenu={submenu} 
+              onItemClick={() => isMobile && setMobileMenuOpen(false)}
+            />
+          ))}
         </div>
 
         {/* MARKETPLACE Section */}
@@ -292,38 +385,10 @@ const AdminLayout = () => {
         {/* CONTA Section */}
         <div className="space-y-1">
           <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">CONTA</div>
-          {accountNavigation.map((item) => {
-            const badge = getBadge(item.href);
-            return (
-              <NavLink
-                key={item.name}
-                to={item.href}
-                onClick={() => isMobile && setMobileMenuOpen(false)}
-                data-tour={item.tourId}
-                className={({ isActive }) =>
-                  `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <div className={`p-1.5 rounded-lg transition-colors ${
-                      isActive 
-                        ? "bg-primary-foreground/20" 
-                        : "bg-transparent group-hover:bg-muted"
-                    }`}>
-                      <item.icon className="w-4 h-4" />
-                    </div>
-                    <span className="flex-1">{item.name}</span>
-                    {badge}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
+          <CollapsibleSubmenu 
+            submenu={accountSubmenu} 
+            onItemClick={() => isMobile && setMobileMenuOpen(false)}
+          />
         </div>
 
         {/* Store Card */}
