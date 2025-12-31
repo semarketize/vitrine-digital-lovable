@@ -1,8 +1,10 @@
 import { useState, Fragment } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { X } from "lucide-react";
+import { ChevronRight, ChevronLeft } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useNavigate, useParams } from "react-router-dom";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 
 interface CategoryNode {
   id: string;
@@ -24,6 +26,129 @@ interface CategorySidebarProps {
   onToggleGender: (gender: string) => void;
 }
 
+interface CategoryItemProps {
+  category: CategoryNode;
+  level: number;
+  selectedCategory: string | null;
+  expandedCategories: Set<string>;
+  primaryColor: string;
+  onSelect: (category: CategoryNode) => void;
+  onToggleExpand: (categoryId: string) => void;
+}
+
+const CategoryItem = ({
+  category,
+  level,
+  selectedCategory,
+  expandedCategories,
+  primaryColor,
+  onSelect,
+  onToggleExpand,
+}: CategoryItemProps) => {
+  const hasSubcategories = category.subcategories && category.subcategories.length > 0;
+  const isExpanded = expandedCategories.has(category.id);
+  const isSelected = selectedCategory === category.id;
+
+  return (
+    <Collapsible
+      open={isExpanded}
+      onOpenChange={() => hasSubcategories && onToggleExpand(category.id)}
+    >
+      <div className="relative">
+        {/* Connection line for subcategories */}
+        {level > 0 && (
+          <div 
+            className="absolute left-0 top-0 bottom-0 w-px bg-border"
+            style={{ left: `${12 + (level - 1) * 16}px` }}
+          />
+        )}
+        
+        <button
+          onClick={() => onSelect(category)}
+          className={cn(
+            "w-full flex items-center gap-2 py-2.5 text-left transition-all duration-200 group relative",
+            "active:scale-[0.995] touch-manipulation",
+            isSelected
+              ? "bg-muted font-medium text-foreground"
+              : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+          )}
+          style={{
+            paddingLeft: `${20 + level * 16}px`,
+            paddingRight: '16px',
+          }}
+        >
+          {/* Selection indicator */}
+          <div 
+            className={cn(
+              "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full transition-all duration-200",
+              isSelected ? "opacity-100" : "opacity-0"
+            )}
+            style={{ backgroundColor: primaryColor }}
+          />
+          
+          {/* Horizontal connector for subcategories */}
+          {level > 0 && (
+            <div 
+              className="absolute top-1/2 h-px bg-border"
+              style={{ 
+                left: `${12 + (level - 1) * 16}px`,
+                width: '8px'
+              }}
+            />
+          )}
+          
+          <span className={cn(
+            "flex-1 truncate transition-colors duration-200",
+            level === 0 ? "text-sm" : "text-[13px]"
+          )}>
+            {category.name}
+          </span>
+          
+          {hasSubcategories && (
+            <CollapsibleTrigger asChild onClick={(e) => e.stopPropagation()}>
+              <button
+                className={cn(
+                  "p-1 -mr-1 rounded-md transition-all duration-200",
+                  "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                )}
+                aria-label={isExpanded ? "Recolher" : "Expandir"}
+              >
+                <ChevronRight 
+                  className={cn(
+                    "h-4 w-4 transition-transform duration-200",
+                    isExpanded && "rotate-90"
+                  )} 
+                />
+              </button>
+            </CollapsibleTrigger>
+          )}
+        </button>
+      </div>
+      
+      {/* Subcategories with animation */}
+      {hasSubcategories && (
+        <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
+          <div className="relative">
+            {category.subcategories!.map((sub, index) => (
+              <CategoryItem
+                key={sub.id}
+                category={sub}
+                level={level + 1}
+                selectedCategory={selectedCategory}
+                expandedCategories={expandedCategories}
+                primaryColor={primaryColor}
+                onSelect={onSelect}
+                onToggleExpand={onToggleExpand}
+              />
+            ))}
+          </div>
+        </CollapsibleContent>
+      )}
+    </Collapsible>
+  );
+};
+
 export const CategorySidebar = ({
   isOpen,
   onClose,
@@ -41,8 +166,7 @@ export const CategorySidebar = ({
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [breadcrumb, setBreadcrumb] = useState<Array<{id: string, name: string}>>([]);
 
-  const handleToggleExpand = (categoryId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleToggleExpand = (categoryId: string) => {
     setExpandedCategories(prev => {
       const newSet = new Set(prev);
       if (newSet.has(categoryId)) {
@@ -52,6 +176,17 @@ export const CategorySidebar = ({
       }
       return newSet;
     });
+  };
+
+  const findCategory = (cats: CategoryNode[], targetId: string): CategoryNode | null => {
+    for (const c of cats) {
+      if (c.id === targetId) return c;
+      if (c.subcategories) {
+        const found = findCategory(c.subcategories, targetId);
+        if (found) return found;
+      }
+    }
+    return null;
   };
 
   const handleSelectCategory = (category: CategoryNode | null) => {
@@ -65,20 +200,8 @@ export const CategorySidebar = ({
       const buildBreadcrumb = (cat: CategoryNode): Array<{id: string, name: string}> => {
         const crumbs: Array<{id: string, name: string}> = [{ id: cat.id, name: cat.name }];
         
-        // Find parent recursively
-        const findParent = (categories: CategoryNode[], targetId: string): CategoryNode | null => {
-          for (const c of categories) {
-            if (c.id === targetId) return c;
-            if (c.subcategories) {
-              const found = findParent(c.subcategories, targetId);
-              if (found) return found;
-            }
-          }
-          return null;
-        };
-
         if (cat.parent_category_id) {
-          const parent = findParent(categories, cat.parent_category_id);
+          const parent = findCategory(categories, cat.parent_category_id);
           if (parent) {
             crumbs.unshift(...buildBreadcrumb(parent));
           }
@@ -96,166 +219,142 @@ export const CategorySidebar = ({
     }
   };
 
-  const renderCategory = (category: CategoryNode, level = 0): JSX.Element => {
-    const hasSubcategories = category.subcategories && category.subcategories.length > 0;
-    const isExpanded = expandedCategories.has(category.id);
-    const isSelected = selectedCategory === category.id;
-
-    return (
-      <div key={category.id}>
-        <button
-          onClick={() => handleSelectCategory(category)}
-          className={`w-full flex items-center justify-between py-3 text-left transition-all duration-150 relative ${
-            isSelected
-              ? "bg-slate-50 font-semibold text-slate-900"
-              : "hover:bg-slate-50/70 font-normal text-slate-700"
-          }`}
-          style={{
-            paddingLeft: `${24 + level * 20}px`,
-            paddingRight: '24px',
-            borderLeft: isSelected ? `4px solid ${primaryColor}` : '4px solid transparent'
-          }}
-        >
-          <span className={`flex-1 truncate ${level > 0 ? 'text-sm' : 'text-[15px]'}`}>
-            {category.name}
-          </span>
-          {hasSubcategories && (
-            <button
-              onClick={(e) => handleToggleExpand(category.id, e)}
-              className="ml-2 text-slate-400 hover:text-slate-700 transition-colors"
-              aria-label={isExpanded ? "Recolher" : "Expandir"}
-            >
-              <span className="text-base">{isExpanded ? '−' : '+'}</span>
-            </button>
-          )}
-        </button>
-        
-        {/* Subcategories */}
-        {hasSubcategories && isExpanded && (
-          <div>
-            {category.subcategories!.map(sub => renderCategory(sub, level + 1))}
-          </div>
-        )}
-      </div>
-    );
+  const handleBreadcrumbClick = (crumbId: string | null) => {
+    if (crumbId === null) {
+      handleSelectCategory(null);
+    } else {
+      const cat = findCategory(categories, crumbId);
+      if (cat) handleSelectCategory(cat);
+    }
   };
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
       <SheetContent
         side="left"
-        className="w-80 sm:w-96 bg-white flex flex-col overflow-hidden p-0"
+        className="w-80 sm:w-96 bg-background flex flex-col overflow-hidden p-0 border-r"
       >
-        {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto pt-6">
-          {/* Breadcrumb navigation */}
-          {breadcrumb.length > 0 && (
-            <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 mb-2">
-              <div className="flex items-center gap-1.5 text-xs flex-wrap">
-                <button
-                  onClick={() => handleSelectCategory(null)}
-                  className="text-slate-600 hover:text-slate-900 transition-colors font-medium"
-                >
-                  Início
-                </button>
-                {breadcrumb.map((crumb, index) => (
-                  <Fragment key={crumb.id}>
-                    <span className="text-slate-400">/</span>
-                    <button
-                      onClick={() => {
-                        const findCat = (cats: CategoryNode[]): CategoryNode | null => {
-                          for (const c of cats) {
-                            if (c.id === crumb.id) return c;
-                            if (c.subcategories) {
-                              const found = findCat(c.subcategories);
-                              if (found) return found;
-                            }
-                          }
-                          return null;
-                        };
-                        const cat = findCat(categories);
-                        if (cat) handleSelectCategory(cat);
-                      }}
-                      className={`transition-colors ${
-                        index === breadcrumb.length - 1 
-                          ? "text-slate-900 font-semibold" 
-                          : "text-slate-600 hover:text-slate-900 font-medium"
-                      }`}
-                    >
-                      {crumb.name}
-                    </button>
-                  </Fragment>
-                ))}
+        {/* Header with breadcrumb */}
+        <div className="flex-shrink-0 border-b bg-muted/30">
+          {breadcrumb.length > 0 ? (
+            <div className="px-4 py-3 flex items-center gap-2">
+              <button
+                onClick={() => handleBreadcrumbClick(breadcrumb.length > 1 ? breadcrumb[breadcrumb.length - 2].id : null)}
+                className={cn(
+                  "p-1.5 -ml-1.5 rounded-lg transition-all duration-200",
+                  "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  "active:scale-95"
+                )}
+                aria-label="Voltar"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground truncate">
+                  {breadcrumb.slice(0, -1).map(c => c.name).join(" › ") || "Categorias"}
+                </p>
+                <p className="text-sm font-medium text-foreground truncate">
+                  {breadcrumb[breadcrumb.length - 1]?.name}
+                </p>
               </div>
             </div>
+          ) : (
+            <div className="px-4 py-3">
+              <p className="text-sm font-medium text-foreground">Categorias</p>
+            </div>
           )}
+        </div>
 
+        {/* Scrollable content */}
+        <div className="flex-1 overflow-y-auto scroll-smooth">
           {/* Categories section */}
-          <div className="pb-4">
+          <div className="py-2">
             {/* All categories button */}
             <button
               onClick={() => handleSelectCategory(null)}
-              className={`w-full flex items-center py-3 text-left transition-all duration-150 relative ${
+              className={cn(
+                "w-full flex items-center py-2.5 px-5 text-left transition-all duration-200 relative",
+                "active:scale-[0.995] touch-manipulation",
                 selectedCategory === null
-                  ? "bg-slate-50 font-semibold text-slate-900"
-                  : "hover:bg-slate-50/70 font-normal text-slate-700"
-              }`}
-              style={{
-                paddingLeft: '24px',
-                paddingRight: '24px',
-                borderLeft: selectedCategory === null ? `4px solid ${primaryColor}` : '4px solid transparent'
-              }}
+                  ? "bg-muted font-medium text-foreground"
+                  : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+              )}
             >
-              <span className="flex-1">Todas as Categorias</span>
+              {/* Selection indicator */}
+              <div 
+                className={cn(
+                  "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full transition-all duration-200",
+                  selectedCategory === null ? "opacity-100" : "opacity-0"
+                )}
+                style={{ backgroundColor: primaryColor }}
+              />
+              <span className="text-sm">Todas as Categorias</span>
             </button>
 
-            <div className="h-px bg-slate-200 my-4" />
+            <div className="h-px bg-border mx-4 my-2" />
 
             {/* Category tree */}
-            <div>
-              {categories.map((category) => renderCategory(category))}
+            <div className="space-y-0.5">
+              {categories.map((category) => (
+                <CategoryItem
+                  key={category.id}
+                  category={category}
+                  level={0}
+                  selectedCategory={selectedCategory}
+                  expandedCategories={expandedCategories}
+                  primaryColor={primaryColor}
+                  onSelect={handleSelectCategory}
+                  onToggleExpand={handleToggleExpand}
+                />
+              ))}
             </div>
           </div>
 
           {/* Gender filter section (conditional) */}
           {store?.enable_gender_filter && (
-            <>
-              <div className="h-px bg-slate-200 my-4" />
-              <div className="px-6 py-4">
-                <h4 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wider">
+            <div className="border-t">
+              <div className="px-5 py-4">
+                <h4 className="font-medium text-foreground mb-3 text-xs uppercase tracking-wider">
                   Gênero
                 </h4>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {["Masculino", "Feminino", "Unissex"].map((gender) => (
                     <label
                       key={gender}
-                      className="flex items-center gap-3 cursor-pointer group"
+                      className={cn(
+                        "flex items-center gap-3 cursor-pointer group py-1 rounded-md",
+                        "transition-colors duration-200"
+                      )}
                       htmlFor={`gender-${gender}`}
                     >
                       <Checkbox
                         id={`gender-${gender}`}
                         checked={genderFilters.includes(gender)}
                         onCheckedChange={() => onToggleGender(gender)}
-                        className="h-4 w-4"
+                        className="h-4 w-4 transition-all duration-200"
                         style={{
                           borderColor: genderFilters.includes(gender) ? primaryColor : undefined
                         }}
                       />
-                      <span className="text-sm text-slate-700 group-hover:text-slate-900 transition-colors">
+                      <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors duration-200">
                         {gender}
                       </span>
                     </label>
                   ))}
                 </div>
               </div>
-            </>
+            </div>
           )}
 
           {/* About us link */}
-          <div className="mt-auto pt-6 pb-8 px-6 border-t border-slate-200">
+          <div className="border-t mt-auto">
             <button
-              className="text-sm text-slate-600 hover:text-slate-900 transition-colors font-medium"
+              className={cn(
+                "w-full px-5 py-4 text-left text-sm transition-all duration-200",
+                "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                "active:scale-[0.995]"
+              )}
               onClick={() => {
                 navigate(`/store/${slug}/about`);
                 onClose();
