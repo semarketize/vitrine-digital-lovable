@@ -184,7 +184,7 @@ export default function MarketplaceBusiness() {
         <MarketplaceHighlights storeId={store.id} whatsapp={store.whatsapp} />
 
         {/* Cupons */}
-        {showCoupons && <MarketplaceBusinessCoupons storeId={store.id} />}
+        {showCoupons && <MarketplaceBusinessCoupons storeId={store.id} primaryColor={store.primary_color} />}
 
         {/* Ofertas */}
         {showOffers && <MarketplaceBusinessOffers storeId={store.id} storeWhatsapp={store.whatsapp} />}

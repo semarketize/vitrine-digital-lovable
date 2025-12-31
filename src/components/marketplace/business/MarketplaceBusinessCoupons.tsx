@@ -17,9 +17,10 @@ interface Coupon {
 
 interface MarketplaceBusinessCouponsProps {
   storeId: string;
+  primaryColor?: string;
 }
 
-export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCouponsProps) {
+export function MarketplaceBusinessCoupons({ storeId, primaryColor = "#3b82f6" }: MarketplaceBusinessCouponsProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data: coupons } = useQuery({
@@ -67,20 +68,41 @@ export function MarketplaceBusinessCoupons({ storeId }: MarketplaceBusinessCoupo
           <button
             key={coupon.id}
             onClick={() => copyCode(coupon)}
-            className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 hover:border-primary/50 hover:from-primary/10 hover:to-primary/15 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 text-left group"
+            className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed hover:shadow-md transition-all duration-200 text-left group"
+            style={{
+              borderColor: `${primaryColor}40`,
+              backgroundColor: `${primaryColor}08`,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = `${primaryColor}70`;
+              e.currentTarget.style.backgroundColor = `${primaryColor}12`;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = `${primaryColor}40`;
+              e.currentTarget.style.backgroundColor = `${primaryColor}08`;
+            }}
           >
-            <Badge className="bg-primary/10 text-primary border-0 mb-3">
+            <Badge 
+              className="border-0 mb-3 text-white"
+              style={{ backgroundColor: `${primaryColor}20`, color: primaryColor }}
+            >
               {formatDiscount(coupon)}
             </Badge>
             
             <div className="flex items-center justify-between">
-              <p className="font-mono font-bold text-primary text-lg tracking-wider">
+              <p 
+                className="font-mono font-bold text-lg tracking-wider"
+                style={{ color: primaryColor }}
+              >
                 {coupon.code}
               </p>
               {copiedId === coupon.id ? (
                 <Check className="h-4 w-4 text-green-500" />
               ) : (
-                <Copy className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                <Copy 
+                  className="h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-colors" 
+                  style={{ color: `${primaryColor}80` }}
+                />
               )}
             </div>
             
