@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, BarChart3, ChevronDown, ChevronRight } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, ChevronDown, ChevronRight, Boxes, TrendingUp, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +17,8 @@ import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { NotificationBell } from "@/components/marketing/NotificationBell";
 import { FloatingWhatsAppButton } from "@/components/admin/FloatingWhatsAppButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
 const AdminLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,11 +117,11 @@ const AdminLayout = () => {
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard, tourId: "dashboard" },
   ];
 
-  // VITRINE Section - Collapsible submenus
+  // VITRINE Section - Collapsible submenus with DISTINCT icons
   const vitrineSubmenus = [
     {
       name: "Gestão",
-      icon: Package,
+      icon: Boxes,
       items: [
         { name: "Produtos", href: "/admin/products", icon: Package, tourId: "products" },
         { name: "Pedidos", href: "/admin/orders", icon: ShoppingBag, tourId: "orders" },
@@ -128,9 +130,9 @@ const AdminLayout = () => {
     },
     {
       name: "Análises",
-      icon: BarChart3,
+      icon: TrendingUp,
       items: [
-        { name: "Relatórios", href: "/admin/reports", icon: BarChart3, tourId: "reports" },
+        { name: "Relatórios", href: "/admin/reports", icon: TrendingUp, tourId: "reports" },
         { name: "Avaliações", href: "/admin/reviews", icon: Star, tourId: "reviews" },
       ]
     },
@@ -141,10 +143,10 @@ const AdminLayout = () => {
     { name: "Meu Negócio", href: "/admin/marketplace", icon: Globe, tourId: "marketplace" },
   ];
 
-  // CONTA Section - Collapsible submenu
+  // CONTA Section - Collapsible submenu with DISTINCT icon
   const accountSubmenu = {
     name: "Configurações",
-    icon: Settings,
+    icon: SlidersHorizontal,
     items: [
       { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
       { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
@@ -152,7 +154,7 @@ const AdminLayout = () => {
     ]
   };
 
-  // Collapsible Submenu Component
+  // Collapsible Submenu Component with improved visuals
   const CollapsibleSubmenu = ({ submenu, onItemClick }: { 
     submenu: { name: string; icon: any; items: { name: string; href: string; icon: any; tourId: string }[] };
     onItemClick?: () => void;
@@ -174,14 +176,20 @@ const AdminLayout = () => {
 
     return (
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all duration-200">
-          <div className="p-1.5 rounded-lg bg-transparent">
-            <IconComponent className="w-4 h-4" />
+        <CollapsibleTrigger className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+          isSubmenuActive 
+            ? "text-foreground bg-muted/60" 
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+        }`}>
+          <div className={`p-1.5 rounded-lg transition-colors ${
+            isSubmenuActive ? "bg-primary/10" : "bg-transparent"
+          }`}>
+            <IconComponent className={`w-4 h-4 ${isSubmenuActive ? "text-primary" : ""}`} />
           </div>
           <span className="flex-1 text-left">{submenu.name}</span>
-          {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "" : "-rotate-90"}`} />
         </CollapsibleTrigger>
-        <CollapsibleContent className="pl-6 space-y-0.5 mt-1">
+        <CollapsibleContent className="relative ml-5 mt-1 space-y-0.5 before:absolute before:left-[7px] before:top-0 before:bottom-2 before:w-px before:bg-border/60">
           {submenu.items.map(item => {
             const badge = getBadge(item.href);
             const isActive = location.pathname === item.href || 
@@ -192,12 +200,13 @@ const AdminLayout = () => {
                 to={item.href}
                 onClick={onItemClick}
                 data-tour={item.tourId}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all ${
+                className={`relative flex items-center gap-2.5 pl-5 pr-3 py-2 rounded-lg text-sm transition-all ${
                   isActive
                     ? "bg-primary/10 text-primary font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 }`}
               >
+                <span className="absolute left-[3px] w-2.5 h-px bg-border/60" />
                 <item.icon className="w-3.5 h-3.5" />
                 <span className="flex-1">{item.name}</span>
                 {badge}
@@ -286,9 +295,9 @@ const AdminLayout = () => {
   }
 
   const SidebarContent = () => (
-    <>
-      {/* Sidebar Header */}
-      <div className="p-5 border-b border-border/50">
+    <div className="flex flex-col h-full">
+      {/* Sidebar Header - Fixed */}
+      <div className="p-5 border-b border-border/50 shrink-0">
         <div className="flex items-center justify-center">
           <img 
             src={vitrineLogo} 
@@ -298,20 +307,65 @@ const AdminLayout = () => {
         </div>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-4">
-        {/* VITRINE Section */}
-        <div className="space-y-1">
-          <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">VITRINE</div>
-          
-          {/* Direct links */}
-          {vitrineDirectLinks.map((item) => {
-            const badge = getBadge(item.href);
-            return (
+      {/* Navigation - Scrollable */}
+      <ScrollArea className="flex-1">
+        <nav className="px-3 py-4 space-y-4">
+          {/* VITRINE Section */}
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">VITRINE</div>
+            
+            {/* Direct links */}
+            {vitrineDirectLinks.map((item) => {
+              const badge = getBadge(item.href);
+              return (
+                <NavLink
+                  key={item.name}
+                  to={item.href}
+                  end={item.href === "/admin"}
+                  onClick={() => isMobile && setMobileMenuOpen(false)}
+                  data-tour={item.tourId}
+                  className={({ isActive }) =>
+                    `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <div className={`p-1.5 rounded-lg transition-colors ${
+                        isActive 
+                          ? "bg-primary-foreground/20" 
+                          : "bg-transparent group-hover:bg-muted"
+                      }`}>
+                        <item.icon className="w-4 h-4" />
+                      </div>
+                      <span className="flex-1">{item.name}</span>
+                      {badge}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+
+            {/* Collapsible submenus */}
+            {vitrineSubmenus.map((submenu) => (
+              <CollapsibleSubmenu 
+                key={submenu.name} 
+                submenu={submenu} 
+                onItemClick={() => isMobile && setMobileMenuOpen(false)}
+              />
+            ))}
+          </div>
+
+          {/* MARKETPLACE Section */}
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">MARKETPLACE</div>
+            {marketplaceNavigation.map((item) => (
               <NavLink
                 key={item.name}
                 to={item.href}
-                end={item.href === "/admin"}
                 onClick={() => isMobile && setMobileMenuOpen(false)}
                 data-tour={item.tourId}
                 className={({ isActive }) =>
@@ -332,113 +386,75 @@ const AdminLayout = () => {
                       <item.icon className="w-4 h-4" />
                     </div>
                     <span className="flex-1">{item.name}</span>
-                    {badge}
                   </>
                 )}
               </NavLink>
-            );
-          })}
+            ))}
+          </div>
 
-          {/* Collapsible submenus */}
-          {vitrineSubmenus.map((submenu) => (
+          {/* CONTA Section */}
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">CONTA</div>
             <CollapsibleSubmenu 
-              key={submenu.name} 
-              submenu={submenu} 
+              submenu={accountSubmenu} 
               onItemClick={() => isMobile && setMobileMenuOpen(false)}
             />
-          ))}
-        </div>
+          </div>
+        </nav>
+      </ScrollArea>
 
-        {/* MARKETPLACE Section */}
-        <div className="space-y-1">
-          <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">MARKETPLACE</div>
-          {marketplaceNavigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.href}
-              onClick={() => isMobile && setMobileMenuOpen(false)}
-              data-tour={item.tourId}
-              className={({ isActive }) =>
-                `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <div className={`p-1.5 rounded-lg transition-colors ${
-                    isActive 
-                      ? "bg-primary-foreground/20" 
-                      : "bg-transparent group-hover:bg-muted"
-                  }`}>
-                    <item.icon className="w-4 h-4" />
-                  </div>
-                  <span className="flex-1">{item.name}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
-        </div>
-
-        {/* CONTA Section */}
-        <div className="space-y-1">
-          <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 px-3 mb-2">CONTA</div>
-          <CollapsibleSubmenu 
-            submenu={accountSubmenu} 
-            onItemClick={() => isMobile && setMobileMenuOpen(false)}
-          />
-        </div>
-
+      {/* Fixed Footer Area */}
+      <div className="shrink-0 border-t border-border/50 bg-muted/10">
         {/* Store Card */}
         {store && (
-          <div className="mt-6 p-3.5 rounded-xl bg-gradient-to-br from-muted/80 to-muted/40 border border-border/50">
-            <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 mb-2.5">SUA VITRINE</div>
-            <div className="flex items-center gap-2.5 mb-3">
-              {store.logo_url ? (
-                <img src={store.logo_url} alt={store.name} className="w-9 h-9 rounded-lg object-cover ring-2 ring-background shadow-sm" />
-              ) : (
-                <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold shadow-sm">
-                  {store.name.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-sm truncate">{store.name}</div>
-                <div className="flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                  <span className="text-[10px] text-muted-foreground">Ativa</span>
+          <div className="p-3">
+            <div className="p-3 rounded-xl bg-gradient-to-br from-muted/80 to-muted/40 border border-border/50">
+              <div className="text-[10px] font-bold tracking-wider text-muted-foreground/70 mb-2">SUA VITRINE</div>
+              <div className="flex items-center gap-2.5 mb-3">
+                {store.logo_url ? (
+                  <img src={store.logo_url} alt={store.name} className="w-9 h-9 rounded-lg object-cover ring-2 ring-background shadow-sm" />
+                ) : (
+                  <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground text-sm font-bold shadow-sm">
+                    {store.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm truncate">{store.name}</div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                    <span className="text-[10px] text-muted-foreground">Ativa</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex gap-2">
-              <Button 
-                variant="secondary" 
-                size="sm" 
-                className="flex-1 gap-1.5 h-8 text-xs font-medium shadow-sm" 
-                onClick={copyStoreLink}
-                data-tour="copy-link"
-              >
-                <Copy className="w-3 h-3" />
-                Copiar
-              </Button>
-              <Button variant="outline" size="sm" className="flex-1 gap-1.5 h-8 text-xs font-medium" onClick={viewStore}>
-                <Eye className="w-3 h-3" />
-                Preview
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  className="flex-1 gap-1.5 h-8 text-xs font-medium shadow-sm" 
+                  onClick={copyStoreLink}
+                  data-tour="copy-link"
+                >
+                  <Copy className="w-3 h-3" />
+                  Copiar
+                </Button>
+                <Button variant="outline" size="sm" className="flex-1 gap-1.5 h-8 text-xs font-medium" onClick={viewStore}>
+                  <Eye className="w-3 h-3" />
+                  Preview
+                </Button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Tour trigger button */}
-        <div className="mt-4 px-3">
+        {/* Tour Button & Super Admin */}
+        <div className="px-3 pb-2 space-y-2">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  className="w-full gap-2 h-8 text-xs"
+                  className="w-full gap-2 h-8 text-xs text-muted-foreground hover:text-foreground"
                   onClick={startTour}
                 >
                   <HelpCircle className="w-3.5 h-3.5" />
@@ -450,14 +466,8 @@ const AdminLayout = () => {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-        </div>
 
-        {isAdmin && (
-          <div className="mt-4 p-3 border rounded-md bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/20 dark:to-blue-950/20">
-            <div className="text-xs font-semibold mb-2 text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-              <Shield className="w-3 h-3" />
-              SUPER ADMIN
-            </div>
+          {isAdmin && (
             <Button 
               variant="outline" 
               size="sm" 
@@ -465,14 +475,14 @@ const AdminLayout = () => {
               onClick={() => navigate('/superadmin')}
             >
               <Shield className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-              Painel Master
+              <span className="text-purple-600 dark:text-purple-400">Painel Master</span>
             </Button>
-          </div>
-        )}
-      </nav>
+          )}
+        </div>
+      </div>
 
-      {/* User Footer */}
-      <div className="p-3 border-t border-border/50 bg-muted/20">
+      {/* User Footer - Fixed */}
+      <div className="shrink-0 p-3 border-t border-border/50 bg-muted/20">
         <div className="flex items-center gap-2.5">
           <Avatar className="h-9 w-9 ring-2 ring-background shadow-sm">
             <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
@@ -493,7 +503,7 @@ const AdminLayout = () => {
           </Button>
         </div>
       </div>
-    </>
+    </div>
   );
 
   return (
