@@ -578,6 +578,22 @@ const Settings = () => {
     }
   };
 
+  const handleToggleRecentlyViewed = async (checked: boolean) => {
+    if (!store) return;
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ show_recently_viewed: checked })
+      .eq("id", store.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar");
+    } else {
+      toast.success(checked ? "Seção ativada!" : "Seção desativada!");
+      refetchStore();
+    }
+  };
+
   const handleSaveMarketing = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!store) return;
@@ -1249,6 +1265,20 @@ const Settings = () => {
                     id="gender_filter"
                     checked={store?.enable_gender_filter || false}
                     onCheckedChange={handleToggleGenderFilter}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="recently_viewed">Exibir "Visto Recentemente"</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Mostra produtos que o cliente visualizou recentemente na loja
+                    </p>
+                  </div>
+                  <Switch
+                    id="recently_viewed"
+                    checked={store?.show_recently_viewed !== false}
+                    onCheckedChange={handleToggleRecentlyViewed}
                   />
                 </div>
 
