@@ -1102,6 +1102,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "marketplace_contact_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "marketplace_contact_requests_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
@@ -1179,6 +1186,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_coupons_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1274,6 +1288,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "marketplace_gallery_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "marketplace_gallery_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
@@ -1341,6 +1362,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_highlights_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings_public"
             referencedColumns: ["id"]
           },
           {
@@ -1436,6 +1464,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings_public"
             referencedColumns: ["id"]
           },
         ]
@@ -3238,10 +3273,63 @@ export type Database = {
           name: string | null
           slug: string | null
           state: string | null
+          store_id: string | null
           store_rating_average: number | null
           store_rating_count: number | null
+          whatsapp: string | null
         }
-        Relationships: []
+        Insert: {
+          banner_url?: string | null
+          business_segment?: string | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_published?: boolean | null
+          listing_type?: never
+          logo_url?: string | null
+          name?: string | null
+          slug?: string | null
+          state?: string | null
+          store_id?: string | null
+          store_rating_average?: number | null
+          store_rating_count?: number | null
+          whatsapp?: string | null
+        }
+        Update: {
+          banner_url?: string | null
+          business_segment?: string | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_published?: boolean | null
+          listing_type?: never
+          logo_url?: string | null
+          name?: string | null
+          slug?: string | null
+          state?: string | null
+          store_id?: string | null
+          store_rating_average?: number | null
+          store_rating_count?: number | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_business_profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_business_profiles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stores_public: {
         Row: {
