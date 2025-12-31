@@ -19,14 +19,19 @@ export type Database = {
           cart_items: Json
           cart_total: number
           checkout_step: string | null
+          contact_attempts: number | null
           created_at: string | null
           customer_email: string | null
           customer_name: string | null
           customer_phone: string | null
           id: string
+          last_contact_at: string | null
+          lost_reason: string | null
+          notes: string | null
           order_id: string | null
           recovered_at: string | null
           session_id: string
+          status: string | null
           store_id: string
           updated_at: string | null
         }
@@ -34,14 +39,19 @@ export type Database = {
           cart_items?: Json
           cart_total?: number
           checkout_step?: string | null
+          contact_attempts?: number | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
+          last_contact_at?: string | null
+          lost_reason?: string | null
+          notes?: string | null
           order_id?: string | null
           recovered_at?: string | null
           session_id: string
+          status?: string | null
           store_id: string
           updated_at?: string | null
         }
@@ -49,14 +59,19 @@ export type Database = {
           cart_items?: Json
           cart_total?: number
           checkout_step?: string | null
+          contact_attempts?: number | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
+          last_contact_at?: string | null
+          lost_reason?: string | null
+          notes?: string | null
           order_id?: string | null
           recovered_at?: string | null
           session_id?: string
+          status?: string | null
           store_id?: string
           updated_at?: string | null
         }
@@ -2943,6 +2958,10 @@ export type Database = {
               order_number: string
             }[]
           }
+      expire_old_abandoned_carts: {
+        Args: { days_threshold?: number }
+        Returns: number
+      }
       generate_city_slug: { Args: { city_name: string }; Returns: string }
       generate_order_number: { Args: never; Returns: string }
       get_marketplace_subcategory_ids: {

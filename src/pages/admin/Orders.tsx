@@ -41,6 +41,8 @@ import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
 import { SalesPipelineBoard } from "@/components/admin/sales-pipeline/SalesPipelineBoard";
 import { PipelineMetrics } from "@/components/admin/sales-pipeline/PipelineMetrics";
 import { AbandonedCartsTable } from "@/components/admin/abandoned-carts/AbandonedCartsTable";
+import { CartMetricsCards } from "@/components/admin/abandoned-carts/CartMetricsCards";
+import { CartStatusFilterButtons, type CartStatusFilter } from "@/components/admin/abandoned-carts/CartStatusFilter";
 import { toast } from "sonner";
 import { exportOrdersToPDF } from "@/lib/exports";
 
@@ -78,6 +80,7 @@ const Orders = () => {
   const [viewMode, setViewMode] = useState<"pipeline" | "list">("pipeline");
   const [activeTab, setActiveTab] = useState("orders");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30days");
+  const [cartStatusFilter, setCartStatusFilter] = useState<CartStatusFilter>("all");
   const isMobile = useIsMobile();
 
   const { data: user } = useQuery({
@@ -127,13 +130,45 @@ const Orders = () => {
         .from("abandoned_carts")
         .select("*")
         .eq("store_id", store!.id)
-        .is("recovered_at", null)
         .order("created_at", { ascending: false });
       
       if (error) throw error;
       return data;
     },
   });
+
+  // Filter carts by status
+  const filterCartsByStatus = (carts: typeof abandonedCarts) => {
+    if (cartStatusFilter === "all") return carts;
+    
+    return carts.filter(cart => {
+      if (cartStatusFilter === "recovered") {
+        return cart.status === "recovered" || cart.recovered_at;
+      }
+      if (cartStatusFilter === "abandoned") {
+        return (!cart.status || cart.status === "abandoned") && !cart.recovered_at;
+      }
+      return cart.status === cartStatusFilter;
+    });
+  };
+
+  // Get counts for filter badges
+  const getCartStatusCounts = (carts: typeof abandonedCarts) => {
+    const abandoned = carts.filter(c => (!c.status || c.status === "abandoned") && !c.recovered_at).length;
+    const contacted = carts.filter(c => c.status === "contacted").length;
+    const recovered = carts.filter(c => c.status === "recovered" || c.recovered_at).length;
+    const lost = carts.filter(c => c.status === "lost").length;
+    const expired = carts.filter(c => c.status === "expired").length;
+    
+    return {
+      all: carts.length,
+      abandoned,
+      contacted,
+      recovered,
+      lost,
+      expired,
+    };
+  };
 
   // Filter data by period
   const filterByPeriod = <T extends { created_at: string | null }>(items: T[]): T[] => {
@@ -148,6 +183,14 @@ const Orders = () => {
 
   const filteredOrdersByPeriod = useMemo(() => filterByPeriod(orders), [orders, periodFilter]);
   const filteredCartsByPeriod = useMemo(() => filterByPeriod(abandonedCarts), [abandonedCarts, periodFilter]);
+  const filteredCartsByStatusAndPeriod = useMemo(
+    () => filterCartsByStatus(filteredCartsByPeriod), 
+    [filteredCartsByPeriod, cartStatusFilter]
+  );
+  const cartStatusCounts = useMemo(
+    () => getCartStatusCounts(filteredCartsByPeriod), 
+    [filteredCartsByPeriod]
+  );
 
   const filteredOrders = filteredOrdersByPeriod.filter((order) => {
     const query = searchQuery.toLowerCase();
@@ -477,9 +520,20 @@ const Orders = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="abandoned" className="mt-4">
+        <TabsContent value="abandoned" className="mt-4 space-y-4">
+          {/* Cart Metrics */}
+          <CartMetricsCards carts={filteredCartsByPeriod} />
+          
+          {/* Status Filter */}
+          <CartStatusFilterButtons
+            value={cartStatusFilter}
+            onChange={setCartStatusFilter}
+            counts={cartStatusCounts}
+          />
+
+          {/* Carts Table */}
           <AbandonedCartsTable
-            carts={filteredCartsByPeriod}
+            carts={filteredCartsByStatusAndPeriod}
             storeWhatsapp={store?.whatsapp || ""}
             onRefetch={refetchCarts}
           />

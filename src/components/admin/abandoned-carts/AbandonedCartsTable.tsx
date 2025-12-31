@@ -16,7 +16,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Phone, MessageCircle, Trash2, ShoppingCart, Clock, Info, Mail, User, Package } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { 
+  Phone, MessageCircle, Trash2, ShoppingCart, Clock, Info, Mail, User, Package,
+  MoreHorizontal, XCircle, CheckCircle, StickyNote, RefreshCw
+} from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { formatCurrency } from "@/lib/utils";
@@ -34,6 +44,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
+import { CartStatusBadge } from "./CartStatusBadge";
+import { MarkAsLostDialog } from "./MarkAsLostDialog";
+import { AddNoteDialog } from "./AddNoteDialog";
 
 interface CartItem {
   id: string;
@@ -57,6 +70,12 @@ interface AbandonedCart {
   cart_total: number;
   checkout_step: string | null;
   created_at: string | null;
+  status?: string | null;
+  notes?: string | null;
+  contact_attempts?: number | null;
+  last_contact_at?: string | null;
+  lost_reason?: string | null;
+  recovered_at?: string | null;
 }
 
 interface AbandonedCartsTableProps {
@@ -68,14 +87,32 @@ interface AbandonedCartsTableProps {
 export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: AbandonedCartsTableProps) => {
   const [deleteCartId, setDeleteCartId] = useState<string | null>(null);
   const [detailsCart, setDetailsCart] = useState<AbandonedCart | null>(null);
+  const [lostDialogCart, setLostDialogCart] = useState<AbandonedCart | null>(null);
+  const [noteDialogCart, setNoteDialogCart] = useState<AbandonedCart | null>(null);
   const isMobile = useIsMobile();
 
-  const handleWhatsApp = (cart: AbandonedCart) => {
+  const handleWhatsApp = async (cart: AbandonedCart) => {
     if (!cart.customer_phone) {
       toast.error("Este carrinho não tem telefone de contato");
       return;
     }
     
+    // Update contact tracking
+    try {
+      await supabase
+        .from("abandoned_carts")
+        .update({
+          status: cart.status === 'abandoned' || !cart.status ? 'contacted' : cart.status,
+          contact_attempts: (cart.contact_attempts || 0) + 1,
+          last_contact_at: new Date().toISOString(),
+        })
+        .eq("id", cart.id);
+      
+      onRefetch();
+    } catch (error) {
+      console.error("Error updating contact:", error);
+    }
+
     const phone = cart.customer_phone.replace(/\D/g, "");
     const cartItems = parseCartItems(cart.cart_items);
     const itemsList = cartItems.map(item => `• ${item.quantity}x ${item.name}`).join("\n");
@@ -84,6 +121,90 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
       `Olá${cart.customer_name ? ` ${cart.customer_name}` : ""}! 👋\n\nVi que você deixou alguns itens no carrinho:\n\n${itemsList}\n\n💰 Total: ${formatCurrency(cart.cart_total)}\n\nPosso ajudar a finalizar sua compra?`
     );
     window.open(`https://wa.me/55${phone}?text=${message}`, "_blank");
+  };
+
+  const handleMarkAsLost = async (reason: string) => {
+    if (!lostDialogCart) return;
+
+    try {
+      const { error } = await supabase
+        .from("abandoned_carts")
+        .update({
+          status: "lost",
+          lost_reason: reason,
+        })
+        .eq("id", lostDialogCart.id);
+
+      if (error) throw error;
+
+      toast.success("Carrinho marcado como perdido");
+      setLostDialogCart(null);
+      onRefetch();
+    } catch (error) {
+      console.error("Error marking as lost:", error);
+      toast.error("Erro ao marcar como perdido");
+    }
+  };
+
+  const handleMarkAsRecovered = async (cart: AbandonedCart) => {
+    try {
+      const { error } = await supabase
+        .from("abandoned_carts")
+        .update({
+          status: "recovered",
+          recovered_at: new Date().toISOString(),
+        })
+        .eq("id", cart.id);
+
+      if (error) throw error;
+
+      toast.success("Carrinho marcado como recuperado");
+      onRefetch();
+    } catch (error) {
+      console.error("Error marking as recovered:", error);
+      toast.error("Erro ao marcar como recuperado");
+    }
+  };
+
+  const handleSaveNote = async (note: string) => {
+    if (!noteDialogCart) return;
+
+    try {
+      const { error } = await supabase
+        .from("abandoned_carts")
+        .update({ notes: note })
+        .eq("id", noteDialogCart.id);
+
+      if (error) throw error;
+
+      toast.success("Nota salva com sucesso");
+      setNoteDialogCart(null);
+      onRefetch();
+    } catch (error) {
+      console.error("Error saving note:", error);
+      toast.error("Erro ao salvar nota");
+    }
+  };
+
+  const handleRevertToAbandoned = async (cart: AbandonedCart) => {
+    try {
+      const { error } = await supabase
+        .from("abandoned_carts")
+        .update({
+          status: "abandoned",
+          recovered_at: null,
+          lost_reason: null,
+        })
+        .eq("id", cart.id);
+
+      if (error) throw error;
+
+      toast.success("Status revertido para abandonado");
+      onRefetch();
+    } catch (error) {
+      console.error("Error reverting status:", error);
+      toast.error("Erro ao reverter status");
+    }
   };
 
   const handleDelete = async () => {
@@ -134,6 +255,10 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
       .join(" • ");
   };
 
+  const isActionable = (cart: AbandonedCart) => {
+    return cart.status !== 'recovered' && cart.status !== 'lost' && cart.status !== 'expired';
+  };
+
   if (carts.length === 0) {
     return (
       <Card className="p-8 text-center">
@@ -145,6 +270,72 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
       </Card>
     );
   }
+
+  const CartActionsDropdown = ({ cart }: { cart: AbandonedCart }) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm">
+          <MoreHorizontal className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => setDetailsCart(cart)}>
+          <Info className="w-4 h-4 mr-2" />
+          Ver detalhes
+        </DropdownMenuItem>
+        
+        {cart.customer_phone && isActionable(cart) && (
+          <DropdownMenuItem onClick={() => handleWhatsApp(cart)}>
+            <MessageCircle className="w-4 h-4 mr-2" />
+            Enviar WhatsApp
+            {cart.contact_attempts ? (
+              <span className="ml-auto text-xs text-muted-foreground">
+                ({cart.contact_attempts}x)
+              </span>
+            ) : null}
+          </DropdownMenuItem>
+        )}
+
+        <DropdownMenuItem onClick={() => setNoteDialogCart(cart)}>
+          <StickyNote className="w-4 h-4 mr-2" />
+          {cart.notes ? "Editar nota" : "Adicionar nota"}
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        {isActionable(cart) && (
+          <>
+            <DropdownMenuItem onClick={() => handleMarkAsRecovered(cart)}>
+              <CheckCircle className="w-4 h-4 mr-2 text-green-500" />
+              Marcar como recuperado
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onClick={() => setLostDialogCart(cart)}>
+              <XCircle className="w-4 h-4 mr-2" />
+              Marcar como perdido
+            </DropdownMenuItem>
+          </>
+        )}
+
+        {(cart.status === 'lost' || cart.status === 'recovered') && (
+          <DropdownMenuItem onClick={() => handleRevertToAbandoned(cart)}>
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Reverter para abandonado
+          </DropdownMenuItem>
+        )}
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem
+          onClick={() => setDeleteCartId(cart.id)}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="w-4 h-4 mr-2" />
+          Remover
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   const CartDetailsDialog = () => {
     if (!detailsCart) return null;
@@ -158,12 +349,20 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5" />
-              Detalhes do Carrinho Abandonado
+              Detalhes do Carrinho
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
-            {/* Customer Info */}
+            {/* Status & Customer Info */}
+            <div className="flex items-center justify-between">
+              <CartStatusBadge 
+                status={detailsCart.status} 
+                recoveredAt={detailsCart.recovered_at} 
+              />
+              <Badge variant={stepConfig.variant}>{stepConfig.label}</Badge>
+            </div>
+
             <div className="space-y-2">
               <h4 className="text-sm font-medium text-muted-foreground">Dados do Cliente</h4>
               <div className="bg-muted/50 rounded-lg p-3 space-y-2">
@@ -186,15 +385,49 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
               </div>
             </div>
 
-            {/* Status */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Clock className="w-4 h-4" />
-                {detailsCart.created_at 
-                  ? format(new Date(detailsCart.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
-                  : "-"}
+            {/* Contact Tracking */}
+            {(detailsCart.contact_attempts || detailsCart.last_contact_at) && (
+              <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 text-sm">
+                <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                  <MessageCircle className="w-4 h-4" />
+                  <span>{detailsCart.contact_attempts || 0} tentativa(s) de contato</span>
+                </div>
+                {detailsCart.last_contact_at && (
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Último contato: {format(new Date(detailsCart.last_contact_at), "dd/MM 'às' HH:mm", { locale: ptBR })}
+                  </div>
+                )}
               </div>
-              <Badge variant={stepConfig.variant}>{stepConfig.label}</Badge>
+            )}
+
+            {/* Lost Reason */}
+            {detailsCart.status === 'lost' && detailsCart.lost_reason && (
+              <div className="bg-muted rounded-lg p-3 text-sm">
+                <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                  <XCircle className="w-4 h-4" />
+                  <span className="font-medium">Motivo da perda</span>
+                </div>
+                <p>{detailsCart.lost_reason}</p>
+              </div>
+            )}
+
+            {/* Notes */}
+            {detailsCart.notes && (
+              <div className="bg-yellow-50 dark:bg-yellow-950/30 rounded-lg p-3 text-sm">
+                <div className="flex items-center gap-2 text-yellow-600 dark:text-yellow-400 mb-1">
+                  <StickyNote className="w-4 h-4" />
+                  <span className="font-medium">Notas</span>
+                </div>
+                <p>{detailsCart.notes}</p>
+              </div>
+            )}
+
+            {/* Timestamp */}
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Clock className="w-4 h-4" />
+              {detailsCart.created_at 
+                ? format(new Date(detailsCart.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
+                : "-"}
             </div>
 
             <Separator />
@@ -248,7 +481,7 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
 
             {/* Actions */}
             <div className="flex gap-2">
-              {detailsCart.customer_phone && (
+              {detailsCart.customer_phone && isActionable(detailsCart) && (
                 <Button 
                   className="flex-1" 
                   onClick={() => {
@@ -278,7 +511,6 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
       <>
         <div className="space-y-3">
           {carts.map((cart) => {
-            const stepConfig = getStepLabel(cart.checkout_step || "cart_open");
             const cartItems = parseCartItems(cart.cart_items);
             const itemCount = cartItems.length;
             
@@ -296,7 +528,7 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
                       </div>
                     )}
                   </div>
-                  <Badge variant={stepConfig.variant}>{stepConfig.label}</Badge>
+                  <CartStatusBadge status={cart.status} recoveredAt={cart.recovered_at} />
                 </div>
 
                 <div className="flex items-center gap-4 text-sm mb-3">
@@ -308,7 +540,19 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
                     <Clock className="w-3 h-3" />
                     {cart.created_at ? formatDistanceToNow(new Date(cart.created_at), { locale: ptBR, addSuffix: true }) : "-"}
                   </div>
+                  {cart.contact_attempts ? (
+                    <div className="flex items-center gap-1 text-blue-500">
+                      <MessageCircle className="w-3 h-3" />
+                      {cart.contact_attempts}x
+                    </div>
+                  ) : null}
                 </div>
+
+                {cart.notes && (
+                  <div className="text-xs text-muted-foreground bg-muted/50 rounded p-2 mb-3 truncate">
+                    📝 {cart.notes}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between">
                   <div className="font-semibold text-primary">
@@ -318,19 +562,12 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
                     <Button size="sm" variant="outline" onClick={() => setDetailsCart(cart)}>
                       <Info className="w-4 h-4" />
                     </Button>
-                    {cart.customer_phone && (
+                    {cart.customer_phone && isActionable(cart) && (
                       <Button size="sm" variant="outline" onClick={() => handleWhatsApp(cart)}>
                         <MessageCircle className="w-4 h-4" />
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-destructive"
-                      onClick={() => setDeleteCartId(cart.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <CartActionsDropdown cart={cart} />
                   </div>
                 </div>
               </Card>
@@ -339,6 +576,17 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
         </div>
 
         <CartDetailsDialog />
+        <MarkAsLostDialog
+          open={!!lostDialogCart}
+          onOpenChange={(open) => !open && setLostDialogCart(null)}
+          onConfirm={handleMarkAsLost}
+        />
+        <AddNoteDialog
+          open={!!noteDialogCart}
+          onOpenChange={(open) => !open && setNoteDialogCart(null)}
+          onConfirm={handleSaveNote}
+          currentNote={noteDialogCart?.notes || ""}
+        />
 
         <AlertDialog open={!!deleteCartId} onOpenChange={(open) => !open && setDeleteCartId(null)}>
           <AlertDialogContent>
@@ -371,20 +619,27 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
               <TableHead>Itens</TableHead>
               <TableHead>Valor</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Contatos</TableHead>
               <TableHead>Tempo</TableHead>
               <TableHead>Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {carts.map((cart) => {
-              const stepConfig = getStepLabel(cart.checkout_step || "cart_open");
               const cartItems = parseCartItems(cart.cart_items);
               const itemCount = cartItems.length;
               
               return (
                 <TableRow key={cart.id}>
-                  <TableCell className="font-medium">
-                    {cart.customer_name || "Anônimo"}
+                  <TableCell>
+                    <div className="font-medium">
+                      {cart.customer_name || "Anônimo"}
+                    </div>
+                    {cart.notes && (
+                      <div className="text-xs text-muted-foreground truncate max-w-[150px]" title={cart.notes}>
+                        📝 {cart.notes}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     {cart.customer_phone || cart.customer_email || "-"}
@@ -394,7 +649,17 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
                     {formatCurrency(cart.cart_total)}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={stepConfig.variant}>{stepConfig.label}</Badge>
+                    <CartStatusBadge status={cart.status} recoveredAt={cart.recovered_at} />
+                  </TableCell>
+                  <TableCell>
+                    {cart.contact_attempts ? (
+                      <div className="flex items-center gap-1 text-blue-500">
+                        <MessageCircle className="w-3 h-3" />
+                        {cart.contact_attempts}x
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {cart.created_at ? formatDistanceToNow(new Date(cart.created_at), { locale: ptBR, addSuffix: true }) : "-"}
@@ -409,20 +674,17 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
                       >
                         <Info className="w-4 h-4" />
                       </Button>
-                      {cart.customer_phone && (
-                        <Button size="sm" variant="ghost" onClick={() => handleWhatsApp(cart)} title="Enviar WhatsApp">
+                      {cart.customer_phone && isActionable(cart) && (
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          onClick={() => handleWhatsApp(cart)} 
+                          title="Enviar WhatsApp"
+                        >
                           <MessageCircle className="w-4 h-4" />
                         </Button>
                       )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => setDeleteCartId(cart.id)}
-                        title="Remover"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      <CartActionsDropdown cart={cart} />
                     </div>
                   </TableCell>
                 </TableRow>
@@ -433,6 +695,17 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
       </Card>
 
       <CartDetailsDialog />
+      <MarkAsLostDialog
+        open={!!lostDialogCart}
+        onOpenChange={(open) => !open && setLostDialogCart(null)}
+        onConfirm={handleMarkAsLost}
+      />
+      <AddNoteDialog
+        open={!!noteDialogCart}
+        onOpenChange={(open) => !open && setNoteDialogCart(null)}
+        onConfirm={handleSaveNote}
+        currentNote={noteDialogCart?.notes || ""}
+      />
 
       <AlertDialog open={!!deleteCartId} onOpenChange={(open) => !open && setDeleteCartId(null)}>
         <AlertDialogContent>
