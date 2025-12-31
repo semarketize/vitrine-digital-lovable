@@ -18,9 +18,12 @@ import { NotificationBell } from "@/components/marketing/NotificationBell";
 import { FloatingWhatsAppButton } from "@/components/admin/FloatingWhatsAppButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useQueryClient } from "@tanstack/react-query";
+import { performFullLogout } from "@/lib/authUtils";
 
 const AdminLayout = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const isMobile = useIsMobile();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -219,8 +222,8 @@ const AdminLayout = () => {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/login");
+    await performFullLogout(queryClient, navigate, "/para-empresas/auth");
+    toast.success("Logout realizado com sucesso");
   };
 
   const copyStoreLink = () => {
