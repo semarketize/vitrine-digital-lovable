@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ShoppingBag, Info } from "lucide-react";
+import { ShoppingBag, Info, Clock, AlertTriangle } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
+import { useStockReservation } from "@/hooks/useStockReservation";
 import { Link, useLocation } from "react-router-dom";
 import { calculateShipping, ShippingResult } from "@/lib/shipping";
 import { AddressSelector } from "./AddressSelector";
@@ -91,6 +92,20 @@ export const CartSidebar = ({
 
   const { customer, isAuthenticated } = useCustomerAuth();
   const { defaultAddress } = useCustomerAddresses();
+  const { 
+    isReserving, 
+    reservationError, 
+    reservationExpiresAt,
+    timeRemaining, 
+    reserveStock, 
+    releaseReservation,
+    completeReservation,
+    getSessionId: getStockSessionId 
+  } = useStockReservation();
+
+  // Track if stock has been reserved for current items
+  const [stockReserved, setStockReserved] = useState(false);
+  const lastReservedItemsRef = useRef<string>("");
 
   // Calculate cart total for abandoned cart tracking
   const cartTotal = items.reduce((sum, item) => {
@@ -196,6 +211,56 @@ export const CartSidebar = ({
       saveAbandonedCart('cart_open');
     }
   }, [open, items.length, storeId, saveAbandonedCart]);
+
+  // Reserve stock when cart opens with items
+  useEffect(() => {
+    if (!open || items.length === 0 || !storeId) {
+      setStockReserved(false);
+      return;
+    }
+
+    // Create a hash of current items to detect changes
+    const itemsHash = JSON.stringify(items.map(i => ({
+      pid: i.product.id,
+      vid: i.variant?.id,
+      qty: i.quantity
+    })));
+
+    // Only reserve if items changed
+    if (itemsHash === lastReservedItemsRef.current && stockReserved) {
+      return;
+    }
+
+    const doReserve = async () => {
+      const result = await reserveStock(items, storeId);
+      if (result.success) {
+        setStockReserved(true);
+        lastReservedItemsRef.current = itemsHash;
+      } else {
+        setStockReserved(false);
+        // Only show toast for actual stock issues
+        if (result.message.includes('Estoque insuficiente')) {
+          toast.error(result.message);
+        }
+      }
+    };
+
+    doReserve();
+  }, [open, items, storeId, reserveStock, stockReserved]);
+
+  // Release reservation when cart closes without completing order
+  useEffect(() => {
+    if (!open && stockReserved && storeId) {
+      // Don't immediately release - give user time to come back
+      const timeout = setTimeout(() => {
+        releaseReservation(storeId);
+        setStockReserved(false);
+        lastReservedItemsRef.current = "";
+      }, 60000); // 1 minute grace period
+
+      return () => clearTimeout(timeout);
+    }
+  }, [open, stockReserved, storeId, releaseReservation]);
 
   // Track form changes (debounced)
   useEffect(() => {
@@ -485,6 +550,9 @@ export const CartSidebar = ({
         };
       });
 
+      // Get session ID for stock reservation
+      const stockSessionId = getStockSessionId();
+
       // Chamar função RPC para criar pedido (transacional e seguro)
       const { data, error } = await supabase.rpc('create_order', {
         p_store_id: storeId,
@@ -500,13 +568,19 @@ export const CartSidebar = ({
         p_discount_amount: appliedDiscount,
         p_coupon_code: appliedCouponCode || null,
         p_total_amount: total,
-        p_items: itemsPayload
+        p_items: itemsPayload,
+        p_session_id: stockSessionId
       });
 
       if (error) throw error;
 
       toast.dismiss();
       toast.success("Pedido criado com sucesso!");
+
+      // Complete stock reservation
+      await completeReservation(storeId);
+      setStockReserved(false);
+      lastReservedItemsRef.current = "";
 
       // Mark abandoned cart as recovered
       if (data[0].order_id) {
@@ -581,6 +655,32 @@ export const CartSidebar = ({
               />
             ))}
           </div>
+
+          {/* Stock Reservation Timer */}
+          {stockReserved && timeRemaining !== null && timeRemaining > 0 && (
+            <Alert className="bg-amber-50 border-amber-200">
+              <Clock className="h-4 w-4 text-amber-600" />
+              <AlertDescription className="text-sm text-amber-800">
+                <span className="font-medium">Produtos reservados por:</span>{" "}
+                <span className="font-bold">
+                  {Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, '0')}
+                </span>
+                <p className="text-xs mt-1 text-amber-600">
+                  Complete seu pedido antes do tempo acabar para garantir os itens.
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Reservation Error Alert */}
+          {reservationError && (
+            <Alert className="bg-red-50 border-red-200">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <AlertDescription className="text-sm text-red-800">
+                {reservationError}
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Separator />
 
@@ -769,11 +869,21 @@ export const CartSidebar = ({
 
             <Button
               type="submit" 
-              className="w-full h-14 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+              className="w-full h-14 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
               size="lg"
+              disabled={isReserving || !!reservationError}
             >
-              <ShoppingBag className="mr-2 h-6 w-6" />
-              Finalizar Compra
+              {isReserving ? (
+                <>
+                  <Clock className="mr-2 h-6 w-6 animate-spin" />
+                  Verificando estoque...
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="mr-2 h-6 w-6" />
+                  Finalizar Compra
+                </>
+              )}
             </Button>
           </form>
         </div>
