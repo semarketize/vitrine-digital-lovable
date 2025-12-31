@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,9 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { 
   Store, Package, Wrench, ArrowRight, ArrowLeft, MapPin, Phone, 
-  CheckCircle2, Sparkles
+  CheckCircle2, Sparkles, Info
 } from "lucide-react";
 import { useMarketplaceProfile } from "@/hooks/useMarketplaceProfile";
+import { SegmentSelector } from "@/components/shared/SegmentSelector";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface MarketplaceOnboardingWizardProps {
@@ -20,6 +23,10 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
   const { createProfile, isCreatingProfile } = useMarketplaceProfile(userId);
   
   const [step, setStep] = useState(1);
+  const [zipCode, setZipCode] = useState("");
+  const [isLoadingCep, setIsLoadingCep] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
+  
   const [formData, setFormData] = useState({
     name: "",
     business_type: "product" as "product" | "service" | "both",
@@ -30,9 +37,83 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
     description: "",
   });
 
+  // Fetch existing store data to pre-fill
+  const { data: storeData } = useQuery({
+    queryKey: ["store-for-prefill", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("name, city, state, zip_code, whatsapp, business_segment")
+        .eq("user_id", userId!)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Pre-fill from store data when available
+  useEffect(() => {
+    if (storeData && !prefilled) {
+      setFormData(f => ({
+        ...f,
+        name: storeData.name || f.name,
+        city: storeData.city || f.city,
+        state: storeData.state || f.state,
+        whatsapp: storeData.whatsapp || f.whatsapp,
+        business_segment: storeData.business_segment || f.business_segment,
+      }));
+      if (storeData.zip_code) {
+        setZipCode(storeData.zip_code);
+      }
+      setPrefilled(true);
+    }
+  }, [storeData, prefilled]);
+
+  const handleZipCodeChange = (value: string) => {
+    const formatted = value.replace(/\D/g, "").slice(0, 8);
+    const masked = formatted.length > 5 
+      ? `${formatted.slice(0, 5)}-${formatted.slice(5)}` 
+      : formatted;
+    setZipCode(masked);
+    
+    // Auto-fetch when complete
+    if (formatted.length === 8) {
+      handleCepLookup(formatted);
+    }
+  };
+
+  const handleCepLookup = async (cep: string) => {
+    setIsLoadingCep(true);
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await response.json();
+      
+      if (data.erro) {
+        toast.error("CEP não encontrado");
+        return;
+      }
+      
+      setFormData(f => ({
+        ...f,
+        city: data.localidade || f.city,
+        state: data.uf || f.state,
+      }));
+    } catch (error) {
+      toast.error("Erro ao buscar CEP");
+    } finally {
+      setIsLoadingCep(false);
+    }
+  };
+
   const handleNext = () => {
     if (step === 1 && !formData.name) {
       toast.error("Digite o nome do seu negócio");
+      return;
+    }
+    if (step === 1 && !formData.business_segment) {
+      toast.error("Selecione o segmento do seu negócio");
       return;
     }
     if (step === 2 && !formData.city) {
@@ -65,6 +146,7 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
         state: formData.state || null,
         whatsapp: formData.whatsapp || null,
         description: formData.description || null,
+        zip_code: zipCode.replace(/\D/g, "") || null,
       });
     } catch (error) {
       // Error handled in hook
@@ -85,6 +167,16 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
         </CardHeader>
 
         <CardContent className="pt-6">
+          {/* Pre-fill notice */}
+          {prefilled && step === 1 && (
+            <div className="flex items-start gap-2 p-3 bg-primary/5 border border-primary/20 rounded-lg mb-6">
+              <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+              <p className="text-sm text-muted-foreground">
+                Importamos os dados da sua vitrine. Você pode editar se preferir.
+              </p>
+            </div>
+          )}
+
           {/* Progress */}
           <div className="flex items-center justify-center gap-2 mb-8">
             {[1, 2, 3].map(s => (
@@ -162,12 +254,12 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="segment">Segmento (opcional)</Label>
-                <Input
-                  id="segment"
-                  placeholder="Ex: Beleza, Alimentação, Moda..."
+                <Label>Segmento *</Label>
+                <SegmentSelector
                   value={formData.business_segment}
-                  onChange={e => setFormData(f => ({ ...f, business_segment: e.target.value }))}
+                  onChange={(value) => setFormData(f => ({ ...f, business_segment: value }))}
+                  required
+                  showLabels={false}
                 />
               </div>
             </div>
@@ -184,6 +276,20 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="zipcode">CEP</Label>
+                <Input
+                  id="zipcode"
+                  placeholder="00000-000"
+                  value={zipCode}
+                  onChange={e => handleZipCodeChange(e.target.value)}
+                  disabled={isLoadingCep}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Digite o CEP para preencher cidade e estado automaticamente
+                </p>
+              </div>
+
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2 space-y-2">
                   <Label htmlFor="city">Cidade *</Label>
@@ -192,6 +298,7 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
                     placeholder="Ex: São Paulo"
                     value={formData.city}
                     onChange={e => setFormData(f => ({ ...f, city: e.target.value }))}
+                    disabled={isLoadingCep}
                   />
                 </div>
                 <div className="space-y-2">
@@ -202,6 +309,7 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
                     maxLength={2}
                     value={formData.state}
                     onChange={e => setFormData(f => ({ ...f, state: e.target.value.toUpperCase() }))}
+                    disabled={isLoadingCep}
                   />
                 </div>
               </div>
@@ -253,6 +361,7 @@ export function MarketplaceOnboardingWizard({ userId }: MarketplaceOnboardingWiz
                 <div className="text-sm space-y-1">
                   <p><strong>Nome:</strong> {formData.name}</p>
                   <p><strong>Tipo:</strong> {formData.business_type === 'product' ? 'Produtos' : formData.business_type === 'service' ? 'Serviços' : 'Produtos e Serviços'}</p>
+                  {formData.business_segment && <p><strong>Segmento:</strong> {formData.business_segment}</p>}
                   <p><strong>Localização:</strong> {formData.city}{formData.state ? `, ${formData.state}` : ''}</p>
                 </div>
               </div>

@@ -8,9 +8,10 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { 
   Save, Image as ImageIcon, MapPin, Phone, Globe, Instagram, 
-  Facebook, ExternalLink, Clock
+  Facebook, ExternalLink
 } from "lucide-react";
 import { MarketplaceBusinessProfile } from "@/hooks/useMarketplaceProfile";
+import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import { supabase } from "@/integrations/supabase/client";
 import imageCompression from "browser-image-compression";
 import { toast } from "sonner";
@@ -24,6 +25,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [isLoadingCep, setIsLoadingCep] = useState(false);
+  const [zipCode, setZipCode] = useState("");
   
   const [formData, setFormData] = useState({
     name: "",
@@ -39,6 +42,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
     show_coupons: true,
     show_reviews: true,
     show_business_hours: true,
+    show_gallery: true,
+    show_contact_form: true,
     social_links: {
       instagram: "",
       facebook: "",
@@ -62,14 +67,53 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         show_coupons: profile.show_coupons ?? true,
         show_reviews: profile.show_reviews ?? true,
         show_business_hours: profile.show_business_hours ?? true,
+        show_gallery: (profile as any).show_gallery ?? true,
+        show_contact_form: (profile as any).show_contact_form ?? true,
         social_links: {
           instagram: (profile.social_links as any)?.instagram || "",
           facebook: (profile.social_links as any)?.facebook || "",
           website: (profile.social_links as any)?.website || "",
         },
       });
+      setZipCode((profile as any).zip_code || "");
     }
   }, [profile]);
+
+  const handleZipCodeChange = (value: string) => {
+    const formatted = value.replace(/\D/g, "").slice(0, 8);
+    const masked = formatted.length > 5 
+      ? `${formatted.slice(0, 5)}-${formatted.slice(5)}` 
+      : formatted;
+    setZipCode(masked);
+    
+    // Auto-fetch when complete
+    if (formatted.length === 8) {
+      handleCepLookup(formatted);
+    }
+  };
+
+  const handleCepLookup = async (cep: string) => {
+    setIsLoadingCep(true);
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await response.json();
+      
+      if (data.erro) {
+        toast.error("CEP não encontrado");
+        return;
+      }
+      
+      setFormData(f => ({
+        ...f,
+        city: data.localidade || f.city,
+        state: data.uf || f.state,
+      }));
+    } catch (error) {
+      toast.error("Erro ao buscar CEP");
+    } finally {
+      setIsLoadingCep(false);
+    }
+  };
 
   const handleImageUpload = async (file: File, type: 'logo' | 'banner') => {
     const setUploading = type === 'logo' ? setIsUploadingLogo : setIsUploadingBanner;
@@ -124,8 +168,11 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         show_coupons: formData.show_coupons,
         show_reviews: formData.show_reviews,
         show_business_hours: formData.show_business_hours,
+        show_gallery: formData.show_gallery,
+        show_contact_form: formData.show_contact_form,
         social_links: formData.social_links,
-      });
+        zip_code: zipCode.replace(/\D/g, "") || null,
+      } as any);
     } finally {
       setIsSubmitting(false);
     }
@@ -217,14 +264,27 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="segment">Segmento</Label>
-              <Input
-                id="segment"
-                placeholder="Ex: Moda, Alimentação..."
-                value={formData.business_segment}
-                onChange={e => setFormData(f => ({ ...f, business_segment: e.target.value }))}
-              />
+              <Label htmlFor="whatsapp">WhatsApp</Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="whatsapp"
+                  placeholder="(00) 00000-0000"
+                  className="pl-10"
+                  value={formData.whatsapp}
+                  onChange={e => setFormData(f => ({ ...f, whatsapp: e.target.value }))}
+                />
+              </div>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Segmento</Label>
+            <SegmentSelector
+              value={formData.business_segment}
+              onChange={(value) => setFormData(f => ({ ...f, business_segment: value }))}
+              showLabels={false}
+            />
           </div>
 
           <div className="space-y-2">
@@ -238,6 +298,17 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
             />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="zipcode">CEP</Label>
+            <Input
+              id="zipcode"
+              placeholder="00000-000"
+              value={zipCode}
+              onChange={e => handleZipCodeChange(e.target.value)}
+              disabled={isLoadingCep}
+            />
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2 space-y-2">
               <Label htmlFor="city">Cidade *</Label>
@@ -245,6 +316,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 id="city"
                 value={formData.city}
                 onChange={e => setFormData(f => ({ ...f, city: e.target.value }))}
+                disabled={isLoadingCep}
               />
             </div>
             <div className="space-y-2">
@@ -255,20 +327,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 placeholder="SP"
                 value={formData.state}
                 onChange={e => setFormData(f => ({ ...f, state: e.target.value.toUpperCase() }))}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="whatsapp">WhatsApp</Label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                id="whatsapp"
-                placeholder="(00) 00000-0000"
-                className="pl-10"
-                value={formData.whatsapp}
-                onChange={e => setFormData(f => ({ ...f, whatsapp: e.target.value }))}
+                disabled={isLoadingCep}
               />
             </div>
           </div>
@@ -371,6 +430,36 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
             <Switch
               checked={formData.show_coupons}
               onCheckedChange={v => setFormData(f => ({ ...f, show_coupons: v }))}
+            />
+          </div>
+
+          <Separator />
+
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Mostrar Galeria</Label>
+              <p className="text-sm text-muted-foreground">
+                Exibir fotos do seu negócio
+              </p>
+            </div>
+            <Switch
+              checked={formData.show_gallery}
+              onCheckedChange={v => setFormData(f => ({ ...f, show_gallery: v }))}
+            />
+          </div>
+
+          <Separator />
+
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Mostrar Formulário de Contato</Label>
+              <p className="text-sm text-muted-foreground">
+                Permitir solicitações de orçamento
+              </p>
+            </div>
+            <Switch
+              checked={formData.show_contact_form}
+              onCheckedChange={v => setFormData(f => ({ ...f, show_contact_form: v }))}
             />
           </div>
 
