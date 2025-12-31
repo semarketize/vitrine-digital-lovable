@@ -69,21 +69,21 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[85vh] overflow-hidden flex flex-col">
-        <DialogHeader className="pb-4 border-b">
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <div className="p-2 rounded-full bg-gradient-to-br from-orange-100 to-amber-100">
-              <Ticket className="h-5 w-5 text-orange-600" />
+      <DialogContent className="w-[95%] max-w-sm max-h-[75vh] overflow-hidden flex flex-col rounded-xl p-4">
+        <DialogHeader className="pb-3 border-b">
+          <DialogTitle className="flex items-center gap-2 text-lg">
+            <div className="p-1.5 rounded-full bg-gradient-to-br from-orange-100 to-amber-100">
+              <Ticket className="h-4 w-4 text-orange-600" />
             </div>
             Cupons de Desconto
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto py-4 space-y-3">
+        <div className="flex-1 overflow-y-auto py-3 space-y-2">
           {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-24 bg-slate-100 rounded-xl animate-pulse" />
+            <div className="space-y-2">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-20 bg-slate-100 rounded-lg animate-pulse" />
               ))}
             </div>
           ) : coupons && coupons.length > 0 ? (
@@ -91,78 +91,59 @@ export function StoreCouponsModal({ open, onOpenChange, storeId }: StoreCouponsM
               <button
                 key={coupon.id}
                 onClick={() => copyCode(coupon)}
-                className="w-full p-4 rounded-xl border-2 border-dashed border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 hover:border-orange-400 hover:from-orange-100 hover:to-amber-100 transition-all duration-200 text-left group relative overflow-hidden"
+                className="w-full p-3 rounded-lg border-2 border-dashed border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 hover:border-orange-400 hover:from-orange-100 hover:to-amber-100 transition-all duration-200 text-left group relative overflow-hidden"
               >
                 {/* Decorative circles */}
-                <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full" />
-                <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full" />
+                <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full" />
+                <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full" />
 
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Badge className="bg-orange-500 hover:bg-orange-600 text-white border-0 font-bold">
+                    <div className="flex items-center gap-1.5 mb-1.5">
+                      <Badge className="bg-orange-500 hover:bg-orange-600 text-white border-0 font-bold text-xs px-1.5 py-0">
                         {coupon.discount_type === "percentage" ? (
-                          <Percent className="h-3 w-3 mr-1" />
+                          <Percent className="h-2.5 w-2.5 mr-0.5" />
                         ) : (
-                          <Gift className="h-3 w-3 mr-1" />
+                          <Gift className="h-2.5 w-2.5 mr-0.5" />
                         )}
                         {formatDiscount(coupon)}
                       </Badge>
                     </div>
 
-                    <p className="font-mono font-bold text-orange-700 text-lg tracking-widest mb-1">
+                    <p className="font-mono font-bold text-orange-700 text-base tracking-widest">
                       {coupon.code}
                     </p>
 
                     {coupon.description && (
-                      <p className="text-sm text-slate-600 line-clamp-2 mb-2">
+                      <p className="text-xs text-slate-600 line-clamp-1 mt-1">
                         {coupon.description}
                       </p>
                     )}
-
-                    <div className="flex flex-wrap gap-2 text-xs text-slate-500">
-                      {coupon.min_purchase_amount && coupon.min_purchase_amount > 0 && (
-                        <span className="bg-slate-100 px-2 py-0.5 rounded">
-                          Mín: {formatCurrency(coupon.min_purchase_amount)}
-                        </span>
-                      )}
-                      {coupon.max_discount_amount && (
-                        <span className="bg-slate-100 px-2 py-0.5 rounded">
-                          Máx: {formatCurrency(coupon.max_discount_amount)}
-                        </span>
-                      )}
-                      {coupon.valid_until && (
-                        <span className="bg-slate-100 px-2 py-0.5 rounded">
-                          Até: {formatValidUntil(coupon.valid_until)}
-                        </span>
-                      )}
-                    </div>
                   </div>
 
-                  <div className="flex-shrink-0 p-2 rounded-full bg-white shadow-sm group-hover:bg-orange-100 transition-colors">
+                  <div className="flex-shrink-0 p-1.5 rounded-full bg-white shadow-sm group-hover:bg-orange-100 transition-colors">
                     {copiedId === coupon.id ? (
-                      <Check className="h-5 w-5 text-green-600" />
+                      <Check className="h-4 w-4 text-green-600" />
                     ) : (
-                      <Copy className="h-5 w-5 text-orange-600 group-hover:scale-110 transition-transform" />
+                      <Copy className="h-4 w-4 text-orange-600" />
                     )}
                   </div>
                 </div>
               </button>
             ))
           ) : (
-            <div className="text-center py-8">
-              <div className="p-4 rounded-full bg-slate-100 w-fit mx-auto mb-4">
-                <Ticket className="h-8 w-8 text-slate-400" />
+            <div className="text-center py-6">
+              <div className="p-3 rounded-full bg-slate-100 w-fit mx-auto mb-3">
+                <Ticket className="h-6 w-6 text-slate-400" />
               </div>
-              <p className="text-slate-500 font-medium">Nenhum cupom disponível no momento</p>
-              <p className="text-slate-400 text-sm mt-1">Fique de olho nas novidades!</p>
+              <p className="text-slate-500 font-medium text-sm">Nenhum cupom disponível</p>
             </div>
           )}
         </div>
 
         {coupons && coupons.length > 0 && (
-          <div className="pt-4 border-t">
-            <p className="text-xs text-slate-500 text-center">
+          <div className="pt-3 border-t">
+            <p className="text-[11px] text-slate-500 text-center">
               Clique em um cupom para copiar o código e aplicar no carrinho
             </p>
           </div>
