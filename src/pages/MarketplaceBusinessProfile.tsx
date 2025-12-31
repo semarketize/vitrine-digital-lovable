@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
@@ -14,19 +14,28 @@ import { MarketplaceBusinessReviews } from "@/components/marketplace/business/Ma
 import { MarketplaceBusinessGallery } from "@/components/marketplace/business/MarketplaceBusinessGallery";
 import { MarketplaceContactForm } from "@/components/marketplace/business/MarketplaceContactForm";
 import { MarketplaceWhatsAppButton } from "@/components/marketplace/business/MarketplaceWhatsAppButton";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, MapPin, Star, ExternalLink } from "lucide-react";
+import { ArrowLeft, Home, MapPin, Star, ExternalLink } from "lucide-react";
 
 export default function MarketplaceBusinessProfile() {
   const { city, slug } = useParams<{ city: string; slug: string }>();
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
+  const [cityName, setCityName] = useState<string | null>(null);
 
   // Fetch business profile data - supports both profile slug and store slug
   const { data: profile, isLoading } = useQuery({
@@ -92,6 +101,7 @@ export default function MarketplaceBusinessProfile() {
         .maybeSingle()
         .then(({ data }) => {
           if (data) {
+            setCityName(data.name);
             updateSelectedCity(data.name, data.slug);
           }
         });
@@ -171,16 +181,48 @@ export default function MarketplaceBusinessProfile() {
       <MarketplaceHeader />
       
       <main className="container max-w-4xl mx-auto px-3 sm:px-4 lg:px-6 py-4 space-y-5 sm:space-y-6">
-        {/* Back Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/${city}`)}
-          className="gap-2 -ml-2 text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Voltar ao Marketplace
-        </Button>
+        {/* Breadcrumb Navigation */}
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/" className="flex items-center gap-1.5">
+                  <Home className="h-3.5 w-3.5" />
+                  <span>Início</span>
+                </Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to={`/${city}`}>
+                  {cityName || city}
+                </Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            
+            {profile.business_segment && (
+              <>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link to={`/${city}?segmento=${encodeURIComponent(profile.business_segment)}`}>
+                      {profile.business_segment}
+                    </Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </>
+            )}
+            
+            <BreadcrumbItem>
+              <BreadcrumbPage className="max-w-[200px] truncate">
+                {profile.name}
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
         {/* Banner */}
         <div className="relative rounded-2xl overflow-hidden bg-muted aspect-[16/7]">
