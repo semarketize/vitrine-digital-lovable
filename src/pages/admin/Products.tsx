@@ -307,6 +307,7 @@ const Products = () => {
         onSuccess={refetchCategories}
       />
     </div>
+    </FeatureGate>
   );
 };
 
