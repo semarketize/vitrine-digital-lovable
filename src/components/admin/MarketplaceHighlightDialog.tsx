@@ -26,7 +26,8 @@ interface Highlight {
 interface MarketplaceHighlightDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  storeId: string;
+  storeId?: string;
+  profileId?: string;
   highlight: Highlight | null;
   onSuccess: () => void;
 }
@@ -35,6 +36,7 @@ export function MarketplaceHighlightDialog({
   open,
   onOpenChange,
   storeId,
+  profileId,
   highlight,
   onSuccess,
 }: MarketplaceHighlightDialogProps) {
@@ -75,8 +77,14 @@ export function MarketplaceHighlightDialog({
         throw new Error("Imagem é obrigatória");
       }
 
+      // We need at least one of storeId or profileId
+      if (!storeId && !profileId) {
+        throw new Error("storeId ou profileId é obrigatório");
+      }
+
       const data = {
-        store_id: storeId,
+        store_id: storeId || null,
+        profile_id: profileId || null,
         title: formData.title || null,
         image_url: formData.image_url,
         destination_type: formData.destination_type,
@@ -113,7 +121,8 @@ export function MarketplaceHighlightDialog({
 
     try {
       const result = await compressImage(file, "product");
-      const fileName = `${storeId}/highlight-${Date.now()}.webp`;
+      const identifier = storeId || profileId || "unknown";
+      const fileName = `${identifier}/highlight-${Date.now()}.webp`;
 
       const { error: uploadError } = await supabase.storage
         .from("marketing-assets")

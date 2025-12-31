@@ -19,10 +19,11 @@ interface Highlight {
 
 interface MarketplaceHighlightsProps {
   storeId: string;
+  profileId?: string;
   whatsapp: string;
 }
 
-export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighlightsProps) {
+export function MarketplaceHighlights({ storeId, profileId, whatsapp }: MarketplaceHighlightsProps) {
   const navigate = useNavigate();
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
@@ -34,14 +35,23 @@ export function MarketplaceHighlights({ storeId, whatsapp }: MarketplaceHighligh
   });
 
   const { data: highlights } = useQuery({
-    queryKey: ["marketplace-highlights", storeId],
+    queryKey: ["marketplace-highlights", storeId, profileId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Fetch from both storeId and profileId
+      let query = supabase
         .from("marketplace_highlights")
         .select("*")
-        .eq("store_id", storeId)
         .eq("is_active", true)
         .order("order_position");
+
+      // Use OR condition for storeId or profileId
+      if (profileId) {
+        query = query.or(`store_id.eq.${storeId},profile_id.eq.${profileId}`);
+      } else {
+        query = query.eq("store_id", storeId);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       return data as Highlight[];

@@ -90,6 +90,7 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
     onSuccess: () => {
       toast.success("Foto adicionada!");
       queryClient.invalidateQueries({ queryKey: ["marketplace-gallery", storeId, profileId] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-gallery-count", profileId] });
     },
     onError: () => {
       toast.error("Erro ao enviar foto");
@@ -108,6 +109,7 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
     onSuccess: () => {
       toast.success("Foto removida!");
       queryClient.invalidateQueries({ queryKey: ["marketplace-gallery", storeId, profileId] });
+      queryClient.invalidateQueries({ queryKey: ["marketplace-gallery-count", profileId] });
     },
   });
 

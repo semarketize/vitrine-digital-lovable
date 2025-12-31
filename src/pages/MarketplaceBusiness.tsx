@@ -12,6 +12,8 @@ import { MarketplaceBusinessOffers } from "@/components/marketplace/business/Mar
 import { MarketplaceBusinessLinks } from "@/components/marketplace/business/MarketplaceBusinessLinks";
 import { MarketplaceBusinessHours } from "@/components/marketplace/business/MarketplaceBusinessHours";
 import { MarketplaceBusinessReviews } from "@/components/marketplace/business/MarketplaceBusinessReviews";
+import { MarketplaceBusinessGallery } from "@/components/marketplace/business/MarketplaceBusinessGallery";
+import { MarketplaceContactForm } from "@/components/marketplace/business/MarketplaceContactForm";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -146,6 +148,8 @@ export default function MarketplaceBusiness() {
   const showOffers = profile?.show_offers ?? true;
   const showReviews = profile?.show_reviews ?? true;
   const showBusinessHours = profile?.show_business_hours ?? true;
+  const showGallery = profile?.show_gallery ?? true;
+  const showContactForm = profile?.show_contact_form ?? false;
   const hasLogo = !!store.logo_url;
 
   return (
@@ -197,7 +201,10 @@ export default function MarketplaceBusiness() {
         />
 
         {/* Destaques */}
-        <MarketplaceHighlights storeId={store.id} whatsapp={store.whatsapp} />
+        <MarketplaceHighlights storeId={store.id} profileId={businessProfile?.id} whatsapp={store.whatsapp} />
+
+        {/* Galeria */}
+        {showGallery && <MarketplaceBusinessGallery storeId={store.id} profileId={businessProfile?.id} />}
 
         {/* Cupons */}
         {showCoupons && <MarketplaceBusinessCoupons storeId={store.id} profileId={businessProfile?.id} primaryColor={store.primary_color} />}
@@ -216,6 +223,15 @@ export default function MarketplaceBusiness() {
             storeId={store.id}
             storeRatingAverage={store.store_rating_average || 0}
             storeRatingCount={store.store_rating_count || 0}
+          />
+        )}
+
+        {/* Formulário de Contato */}
+        {showContactForm && (
+          <MarketplaceContactForm 
+            storeId={store.id} 
+            profileId={businessProfile?.id} 
+            storeName={store.name} 
           />
         )}
       </main>
