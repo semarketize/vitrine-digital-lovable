@@ -28,19 +28,41 @@ export default function MarketplaceBusinessProfile() {
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
 
-  // Fetch business profile data
+  // Fetch business profile data - supports both profile slug and store slug
   const { data: profile, isLoading } = useQuery({
     queryKey: ["marketplace-business-profile", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // First, try to find by profile slug
+      const { data: profileBySlug, error: profileError } = await supabase
         .from("marketplace_business_profiles")
         .select("*")
         .eq("slug", slug)
         .eq("is_published", true)
         .maybeSingle();
 
-      if (error) throw error;
-      return data;
+      if (!profileError && profileBySlug) {
+        return profileBySlug;
+      }
+
+      // If not found, try to find by store slug (for synced stores from vitrine)
+      const { data: store } = await supabase
+        .from("stores_public")
+        .select("id")
+        .eq("slug", slug)
+        .maybeSingle();
+
+      if (store) {
+        const { data: profileByStore } = await supabase
+          .from("marketplace_business_profiles")
+          .select("*")
+          .eq("store_id", store.id)
+          .eq("is_published", true)
+          .maybeSingle();
+
+        return profileByStore;
+      }
+
+      return null;
     },
     enabled: !!slug,
   });
