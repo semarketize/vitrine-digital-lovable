@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -98,25 +99,43 @@ const Settings = () => {
   // Check feature access for advanced settings
   const { isBasicPlan, hasAccess: hasAdvancedSettings } = useFeatureAccess("advanced_settings");
 
-  const { data: user } = useQuery({
+  const { data: user, isLoading: isLoadingUser, error: userError } = useQuery({
     queryKey: ["user"],
     queryFn: async () => {
+      console.log("[Settings] Buscando usuário autenticado...");
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
+      console.log("[Settings] Usuário encontrado:", user.id);
       return user;
     },
   });
 
-  const { data: store, refetch: refetchStore, isLoading: isLoadingStore } = useQuery({
+  const { data: store, refetch: refetchStore, isLoading: isLoadingStore, error: storeError, isFetched: isStoreFetched } = useQuery({
     queryKey: ["store", user?.id],
     enabled: !!user?.id,
+    staleTime: 0, // Sempre buscar dados frescos
+    refetchOnMount: 'always', // Forçar refetch ao montar
     queryFn: async () => {
+      console.log("[Settings] Buscando store para user:", user!.id);
       const { data, error } = await supabase
         .from("stores")
         .select("*")
         .eq("user_id", user!.id)
         .single();
-      if (error) throw error;
+      
+      if (error) {
+        console.error("[Settings] Erro ao buscar store:", error);
+        throw error;
+      }
+      
+      console.log("[Settings] Store carregada:", {
+        id: data?.id,
+        name: data?.name,
+        city: data?.city,
+        state: data?.state,
+        zip_code: data?.zip_code,
+        whatsapp: data?.whatsapp
+      });
       
       // Initialize minimumOrderEnabled and freeShippingEnabled states
       if (data) {
@@ -126,7 +145,6 @@ const Settings = () => {
       
       return data;
     },
-    placeholderData: (previousData) => previousData, // Mantém dados anteriores enquanto recarrega
   });
 
   const { data: banners, refetch: refetchBanners } = useQuery({
@@ -174,7 +192,18 @@ const Settings = () => {
 
   // Initialize all form values when store data loads
   useEffect(() => {
+    console.log("[Settings] useEffect de inicialização executou. store:", store ? "presente" : "ausente", "isStoreFetched:", isStoreFetched);
+    
     if (store) {
+      console.log("[Settings] Inicializando campos com dados da store:", {
+        whatsapp: store.whatsapp,
+        city: store.city,
+        state: store.state,
+        zip_code: store.zip_code,
+        street: store.street,
+        neighborhood: store.neighborhood
+      });
+      
       // Basic form fields
       setNameValue(store.name || "");
       setCnpjValue(store.cnpj || "");
@@ -193,8 +222,10 @@ const Settings = () => {
       
       // Se tem CEP e estado, marcar como verificado
       setIsCepVerified(!!(store.zip_code && store.state));
+      
+      console.log("[Settings] Campos inicializados com sucesso");
     }
-  }, [store]);
+  }, [store, isStoreFetched]);
 
   // Initialize segment value from store
   useEffect(() => {
@@ -386,6 +417,22 @@ const Settings = () => {
       console.error("[Settings] Erro ao salvar:", error);
       toast.error("Erro ao salvar: " + error.message);
     } else {
+      console.log("[Settings] Dados salvos com sucesso, recarregando store...");
+      
+      // Forçar refetch imediato para garantir sincronização
+      const { data: updatedStore } = await supabase
+        .from("stores")
+        .select("*")
+        .eq("id", store.id)
+        .single();
+      
+      console.log("[Settings] Store recarregada após salvar:", {
+        city: updatedStore?.city,
+        state: updatedStore?.state,
+        zip_code: updatedStore?.zip_code,
+        whatsapp: updatedStore?.whatsapp
+      });
+      
       // Verificar sincronização com marketplace
       const { data: marketplaceProfile } = await supabase
         .from("marketplace_business_profiles")
@@ -401,7 +448,10 @@ const Settings = () => {
       }
 
       toast.success("Contato salvo e sincronizado com o Marketplace!");
-      refetchStore();
+      
+      // Refetch para atualizar o React Query cache
+      await refetchStore();
+      console.log("[Settings] Cache do React Query atualizado");
     }
 
     setIsSaving(false);
@@ -780,6 +830,27 @@ const Settings = () => {
     setActiveTab(null);
   };
 
+  // Show error state if there's a problem loading data
+  if (storeError) {
+    console.error("[Settings] Erro ao carregar store:", storeError);
+    return (
+      <div className="space-y-4 md:space-y-6 p-2 sm:p-4 md:p-0 w-full max-w-full overflow-x-hidden">
+        <div className="p-4 bg-destructive/10 text-destructive rounded-lg">
+          <p className="font-medium">Erro ao carregar configurações</p>
+          <p className="text-sm mt-1">{storeError.message}</p>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="mt-3"
+            onClick={() => refetchStore()}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   // Show overview when no tab is selected
   if (!activeTab) {
     return (
@@ -962,6 +1033,16 @@ const Settings = () => {
           <form onSubmit={handleSaveContact}>
             <Card>
               <CardContent className="pt-6 space-y-4">
+                {/* Loading State */}
+                {isLoadingStore && (
+                  <div className="space-y-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                )}
+                
                 {/* Sync Indicator */}
                 {isSyncingMarketplace && (
                   <div className="flex items-center gap-2 p-3 bg-primary/10 border border-primary/20 rounded-lg animate-pulse">
@@ -971,6 +1052,10 @@ const Settings = () => {
                     </span>
                   </div>
                 )}
+                
+                {/* Form Fields - only show when not loading */}
+                {!isLoadingStore && (
+                  <>
                 
                 <div className="space-y-2">
                   <Label htmlFor="whatsapp" className={contactErrors.whatsapp ? "text-destructive" : ""}>
@@ -1152,6 +1237,8 @@ const Settings = () => {
                     </div>
                   )}
                 </div>
+                </>
+                )}
               </CardContent>
             </Card>
           </form>
