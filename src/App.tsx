@@ -115,10 +115,21 @@ const LoadingFallback = () => (
 const VersionCheck = () => {
   useEffect(() => {
     const savedVersion = localStorage.getItem('app_version');
+    const isUpdating = sessionStorage.getItem('version_updating');
+    
+    // Evitar loop: se já está atualizando, limpar flag e sair
+    if (isUpdating === 'true') {
+      sessionStorage.removeItem('version_updating');
+      return;
+    }
     
     if (savedVersion !== APP_VERSION) {
+      // Marcar que está atualizando para evitar loop
+      sessionStorage.setItem('version_updating', 'true');
+      // Salvar nova versão ANTES de limpar cache
+      localStorage.setItem('app_version', APP_VERSION);
+      
       clearAllCaches().then(() => {
-        localStorage.setItem('app_version', APP_VERSION);
         window.location.reload();
       });
     }

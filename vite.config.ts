@@ -14,11 +14,11 @@ function cspPlugin(): Plugin {
           'Content-Security-Policy',
           [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com https://cdn.gpteng.co https://*.gpteng.co",
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https: blob:",
             "font-src 'self' data:",
-            "connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com",
+            "connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com https://cdn.gpteng.co https://*.gpteng.co",
             "frame-src 'self'",
             "media-src 'self' blob: data:",
             "object-src 'none'",
