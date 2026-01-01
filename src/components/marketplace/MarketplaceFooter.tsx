@@ -45,7 +45,6 @@ export function MarketplaceFooter() {
   const merchantLinks = [
     { icon: Building2, label: "Cadastre sua Loja", href: "/para-empresas" },
     { icon: CreditCard, label: "Planos e Preços", href: "/para-empresas#planos" },
-    { icon: LayoutDashboard, label: "Painel Administrativo", href: "/admin" },
     { icon: BookOpen, label: "Como Funciona", href: "/para-empresas#como-funciona" },
     { icon: Phone, label: "Contato Comercial", href: "/para-empresas#contato" },
   ];
