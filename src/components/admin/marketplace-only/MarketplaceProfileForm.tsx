@@ -200,18 +200,32 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
     setUploading(true);
     
     try {
-      const compressed = await imageCompression(file, {
-        maxSizeMB: 0.5,
-        maxWidthOrHeight: type === 'logo' ? 400 : 1200,
-        useWebWorker: true,
-      });
+      let compressed: Blob;
+      
+      // Try with Web Worker first, fallback without if CSP blocks it
+      try {
+        compressed = await imageCompression(file, {
+          maxSizeMB: 0.5,
+          maxWidthOrHeight: type === 'logo' ? 400 : 1200,
+          useWebWorker: true,
+        });
+      } catch (workerError) {
+        console.warn('Fallback: compressão sem Web Worker', workerError);
+        compressed = await imageCompression(file, {
+          maxSizeMB: 0.5,
+          maxWidthOrHeight: type === 'logo' ? 400 : 1200,
+          useWebWorker: false,
+        });
+      }
 
-      const fileName = `${profile?.id}-${type}-${Date.now()}.webp`;
+      // Use store_id for RLS policy compliance, fallback to profile id
+      const storeIdForUpload = profile?.store_id || profile?.id;
+      const fileName = `${storeIdForUpload}-${type}-${Date.now()}.webp`;
       const bucket = type === 'logo' ? 'store-logos' : 'store-banners';
       
       const { error: uploadError } = await supabase.storage
         .from(bucket)
-        .upload(fileName, compressed, { upsert: true });
+        .upload(fileName, compressed, { upsert: true, contentType: 'image/webp' });
 
       if (uploadError) throw uploadError;
 
@@ -225,6 +239,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
       
       toast.success(`${type === 'logo' ? 'Logo' : 'Banner'} atualizado!`);
     } catch (error: any) {
+      console.error("Erro no upload:", error);
       toast.error("Erro ao fazer upload: " + error.message);
     } finally {
       setUploading(false);
