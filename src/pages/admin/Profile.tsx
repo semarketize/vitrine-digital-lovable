@@ -13,6 +13,7 @@ import { LogOut, User, Phone, MapPin, Building2, Globe, FileText, Mail, Calendar
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { performFullLogout } from "@/lib/authUtils";
+import { SEOHead } from "@/components/SEOHead";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -77,8 +78,10 @@ const Profile = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <>
+      <SEOHead title="Perfil - Admin" description="Gerencie suas informações pessoais" noindex={true} />
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             <span className="text-gradient-primary">Perfil</span>
@@ -202,7 +205,8 @@ const Profile = () => {
         </form>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </>
   );
 };
 

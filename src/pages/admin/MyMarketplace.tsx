@@ -384,14 +384,14 @@ export default function MyMarketplace() {
         {/* Gallery Tab */}
         <TabsContent value="gallery" className="mt-6">
           {profile?.id && (
-            <MarketplaceGalleryManager profileId={profile.id} />
+            <MarketplaceGalleryManager profileId={profile.id} storeId={profile?.store_id} />
           )}
         </TabsContent>
 
         {/* Highlights Tab */}
         <TabsContent value="highlights" className="mt-6">
           {profile?.id && (
-            <MarketplaceHighlightsTab profileId={profile.id} />
+            <MarketplaceHighlightsTab profileId={profile.id} storeId={profile?.store_id} />
           )}
         </TabsContent>
 

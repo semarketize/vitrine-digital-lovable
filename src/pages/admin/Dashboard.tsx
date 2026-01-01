@@ -204,12 +204,24 @@ const Dashboard = () => {
 
   const copyStoreLink = () => {
     if (store?.slug) {
-      // For basic plan, copy marketplace link. For professional, copy store link
-      const link = isBasicPlan 
-        ? `${window.location.origin}/marketplace/business/${store.slug}`
-        : `${window.location.origin}/store/${store.slug}`;
-      navigator.clipboard.writeText(link);
-      toast.success(isBasicPlan ? "Link do negócio copiado!" : "Link da vitrine copiado!");
+      // For basic plan, copy marketplace link with city. For professional, copy store link
+      if (isBasicPlan) {
+        if (!store.city) {
+          toast.error("Configure a cidade primeiro nas configurações");
+          return;
+        }
+        const citySlug = store.city.toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, "-");
+        const link = `${window.location.origin}/${citySlug}/negocio/${store.slug}`;
+        navigator.clipboard.writeText(link);
+        toast.success("Link do negócio copiado!");
+      } else {
+        const link = `${window.location.origin}/store/${store.slug}`;
+        navigator.clipboard.writeText(link);
+        toast.success("Link da vitrine copiado!");
+      }
     }
   };
 
