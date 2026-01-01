@@ -80,8 +80,8 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
         compressedResult = { file };
       }
       
-      // Use storeId as prefix for RLS policy compliance
-      const fileName = `gallery/${storeId}/${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
+      // storeId MUST be first folder for RLS policy: (storage.foldername(name))[1]
+      const fileName = `${storeId}/gallery/${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
 
       const { error: uploadError } = await supabase.storage
         .from("store-banners")
