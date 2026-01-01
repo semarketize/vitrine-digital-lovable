@@ -63,7 +63,7 @@ export function useViewHistory() {
       });
 
       // Track analytics for authenticated users
-      if (isAuthenticated && userId) {
+      if (isAuthenticated && userId && storeId) {
         supabase
           .from("store_analytics")
           .insert({
@@ -73,7 +73,10 @@ export function useViewHistory() {
             session_id: getSessionId(),
           })
           .then(({ error }) => {
-            if (error) console.warn("Error tracking product view:", error);
+            // Silently ignore foreign key violations (store doesn't exist)
+            if (error && error.code !== '23503') {
+              console.warn("Error tracking product view:", error);
+            }
           });
       }
     },
