@@ -20,7 +20,7 @@ interface Highlight {
 interface MarketplaceHighlightsProps {
   storeId: string;
   profileId?: string;
-  whatsapp: string;
+  whatsapp?: string | null;
 }
 
 export function MarketplaceHighlights({ storeId, profileId, whatsapp }: MarketplaceHighlightsProps) {
@@ -92,6 +92,7 @@ export function MarketplaceHighlights({ storeId, profileId, whatsapp }: Marketpl
 
     switch (highlight.destination_type) {
       case "whatsapp":
+        if (!whatsapp) return;
         const message = highlight.destination_message || "Olá! Vi seu destaque no marketplace.";
         window.open(generateWhatsAppURL(whatsapp, message), "_blank");
         break;

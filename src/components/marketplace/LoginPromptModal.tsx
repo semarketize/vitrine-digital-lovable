@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Gift, Star, Heart, ShoppingBag, X } from "lucide-react";
+import { Gift, Star, Heart, ShoppingBag } from "lucide-react";
 import {
   Dialog,
   DialogContent,

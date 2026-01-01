@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Home, Flame, Search, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { useState } from "react";
 import { MobileSearchModal } from "./MobileSearchModal";
 
@@ -40,6 +41,7 @@ const navItems: NavItem[] = [
 export function BottomNavigation() {
   const location = useLocation();
   const { selectedCitySlug } = useMarketplace();
+  const { isAuthenticated, openLoginModal } = useMarketplaceAuth();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const getHref = (item: NavItem) => {
@@ -90,6 +92,25 @@ export function BottomNavigation() {
                     "p-1 rounded-full transition-colors",
                     active && "bg-primary/10"
                   )}>
+                    {item.icon}
+                  </div>
+                  <span className="text-xs font-medium">{item.label}</span>
+                </button>
+              );
+            }
+
+            // Handle account link - require auth
+            if (item.label === "Conta" && !isAuthenticated) {
+              return (
+                <button
+                  key={item.label}
+                  onClick={() => openLoginModal()}
+                  className={cn(
+                    "flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors min-w-[64px]",
+                    "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <div className="p-1 rounded-full transition-colors">
                     {item.icon}
                   </div>
                   <span className="text-xs font-medium">{item.label}</span>
