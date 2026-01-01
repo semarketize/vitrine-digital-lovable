@@ -9,6 +9,7 @@ import { CategoryCarousel } from "@/components/marketplace/CategoryCarousel";
 import { GeoBannerCarousel } from "@/components/marketplace/GeoBannerCarousel";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { FeaturedBannersCarousel } from "@/components/marketplace/FeaturedBannersCarousel";
+import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
 import { AllStoresSection } from "@/components/marketplace/AllStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
@@ -241,6 +242,11 @@ function MarketplaceCityContent() {
           </>
         )}
       </main>
+
+      {/* Marketplace Footer */}
+      <div className="hidden md:block">
+        <MarketplaceFooter />
+      </div>
 
       {/* Mobile Bottom Navigation */}
       <BottomNavigation />

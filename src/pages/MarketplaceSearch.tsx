@@ -11,6 +11,7 @@ import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete"
 import { SearchFilters } from "@/components/marketplace/SearchFilters";
 import { SearchResultCard } from "@/components/marketplace/SearchResultCard";
 import { PageBanner } from "@/components/marketplace/PageBanner";
+import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
 import { useMarketplaceSearch, SearchFilters as SearchFiltersType } from "@/hooks/useMarketplaceSearch";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { SEOHead } from "@/components/SEOHead";
@@ -251,6 +252,11 @@ export default function MarketplaceSearch() {
             </div>
           )}
         </main>
+
+        {/* Marketplace Footer */}
+        <div className="hidden md:block">
+          <MarketplaceFooter />
+        </div>
 
         <BottomNavigation />
       </div>

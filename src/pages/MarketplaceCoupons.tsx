@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
+import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
 import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -257,6 +258,11 @@ export default function MarketplaceCoupons() {
           </div>
         )}
       </main>
+
+      {/* Marketplace Footer */}
+      <div className="hidden md:block">
+        <MarketplaceFooter />
+      </div>
 
       <BottomNavigation />
     </>
