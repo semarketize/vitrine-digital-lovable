@@ -111,6 +111,7 @@ Aguardo confirmação! 😊`;
 
           <div className="grid grid-cols-2 gap-2">
             <Button 
+              type="button"
               variant="outline"
               onClick={handleCopyMessage}
               className="gap-2"
@@ -121,6 +122,7 @@ Aguardo confirmação! 😊`;
             </Button>
 
             <Button 
+              type="button"
               variant="outline"
               onClick={handleCopyLink}
               className="gap-2"
@@ -131,6 +133,7 @@ Aguardo confirmação! 😊`;
           </div>
           
           <Button 
+            type="button"
             variant="ghost" 
             onClick={() => onOpenChange(false)}
             className="w-full"

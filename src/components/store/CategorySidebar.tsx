@@ -79,6 +79,7 @@ const CategoryItem = ({
         )}
         
         <button
+          type="button"
           onClick={() => onSelect(category)}
           className={cn(
             "w-full flex items-center gap-2 py-2.5 text-left transition-all duration-200 group relative",
@@ -122,6 +123,7 @@ const CategoryItem = ({
           {hasSubcategories && (
             <CollapsibleTrigger asChild onClick={(e) => e.stopPropagation()}>
               <button
+                type="button"
                 className={cn(
                   "p-1 -mr-1 rounded-md transition-all duration-200",
                   "text-muted-foreground hover:text-foreground hover:bg-muted",
@@ -285,6 +287,7 @@ export const CategorySidebar = ({
           {breadcrumb.length > 0 ? (
             <div className="px-4 py-3 flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => handleBreadcrumbClick(breadcrumb.length > 1 ? breadcrumb[breadcrumb.length - 2].id : null)}
                 className={cn(
                   "p-1.5 -ml-1.5 rounded-lg transition-all duration-200",
@@ -324,6 +327,7 @@ export const CategorySidebar = ({
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery("")}
                 className={cn(
                   "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md",
@@ -346,6 +350,7 @@ export const CategorySidebar = ({
             {!searchQuery && (
               <>
                 <button
+                  type="button"
                   onClick={() => handleSelectCategory(null)}
                   className={cn(
                     "w-full flex items-center py-2.5 px-5 text-left transition-all duration-200 relative",
@@ -392,6 +397,7 @@ export const CategorySidebar = ({
                     Nenhuma categoria encontrada
                   </p>
                   <button
+                    type="button"
                     onClick={() => setSearchQuery("")}
                     className="mt-2 text-xs text-primary hover:underline"
                   >
@@ -442,6 +448,7 @@ export const CategorySidebar = ({
           {/* About us link */}
           <div className="border-t mt-auto">
             <button
+              type="button"
               className={cn(
                 "w-full px-5 py-4 text-left text-sm transition-all duration-200",
                 "text-muted-foreground hover:text-foreground hover:bg-muted/50",

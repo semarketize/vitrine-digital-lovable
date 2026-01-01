@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, MapPin, Phone, ShoppingBag, Heart, Shield, Sparkles } from "lucide-react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
+import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 
 const AboutStore = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const { buildStoreUrl } = useStoreRouteContext();
 
   // Fetch store data
   const { data: store, isLoading } = useQuery({
@@ -66,9 +68,10 @@ const AboutStore = () => {
         <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
           <div className="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
-              onClick={() => navigate(`/store/${slug}`)}
+              onClick={() => navigate(buildStoreUrl(slug || ''))}
               className="rounded-full hover:bg-slate-100"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -265,10 +268,11 @@ const AboutStore = () => {
                   Explore nossos produtos selecionados e aproveite nossas ofertas especiais
                 </p>
                 <Button
+                  type="button"
                   size="lg"
                   className="text-white hover:opacity-90 shadow-lg h-12 px-8 text-base font-semibold"
                   style={{ backgroundColor: primaryColor }}
-                  onClick={() => navigate(`/store/${slug}`)}
+                  onClick={() => navigate(buildStoreUrl(slug || ''))}
                 >
                   Ver Produtos
                 </Button>

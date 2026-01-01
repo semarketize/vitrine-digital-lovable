@@ -456,6 +456,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                 {images.map((img, idx) => (
                   <button
                     key={img.id}
+                    type="button"
                     onClick={() => setSelectedImageIndex(idx)}
                     className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
                       selectedImageIndex === idx

@@ -118,6 +118,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
           {validBanners.map((_, index) => (
             <button
               key={index}
+              type="button"
               onClick={() => emblaApi?.scrollTo(index)}
               className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === selectedIndex 

@@ -41,6 +41,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     if (categoryFromUrl !== selectedCategory) {
       setSelectedCategory(categoryFromUrl);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   // Handler to update category and sync with URL
