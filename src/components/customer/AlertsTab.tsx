@@ -19,6 +19,7 @@ import {
 
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { Link } from "react-router-dom";
 
 export function AlertsTab() {
   const { 
@@ -91,7 +92,7 @@ export function AlertsTab() {
           Configure alertas de disponibilidade e preço nos produtos que você deseja acompanhar
         </p>
         <Button asChild>
-          <a href="/">Explorar Produtos</a>
+          <Link to="/">Explorar Produtos</Link>
         </Button>
       </div>
     );
@@ -194,9 +195,9 @@ export function AlertsTab() {
                       <div className="flex flex-col gap-2">
                         {store && (
                           <Button variant="ghost" size="icon" asChild className="h-8 w-8">
-                            <a href={`/store/${store.slug}/product/${product.id}`} target="_blank" rel="noopener noreferrer">
+                            <Link to={`/store/${store.slug}/product/${product.id}`}>
                               <ExternalLink className="h-4 w-4" />
-                            </a>
+                            </Link>
                           </Button>
                         )}
                         <Button 
@@ -281,9 +282,9 @@ export function AlertsTab() {
                       
                       {store && (
                         <Button variant="ghost" size="icon" asChild className="h-8 w-8">
-                          <a href={`/store/${store.slug}/product/${product.id}`} target="_blank" rel="noopener noreferrer">
+                          <Link to={`/store/${store.slug}/product/${product.id}`}>
                             <ExternalLink className="h-4 w-4" />
-                          </a>
+                          </Link>
                         </Button>
                       )}
                     </div>
