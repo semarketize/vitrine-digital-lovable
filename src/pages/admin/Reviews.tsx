@@ -70,17 +70,24 @@ const Reviews = () => {
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [responseText, setResponseText] = useState("");
 
-  // Get store
-  const { data: store } = useQuery({
-    queryKey: ["admin-store"],
+  // Get user
+  const { data: user } = useQuery({
+    queryKey: ["user"],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
+      return user;
+    },
+  });
 
+  // Get store
+  const { data: store } = useQuery({
+    queryKey: ["store", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
         .select("id")
-        .eq("user_id", user.id)
+        .eq("user_id", user!.id)
         .maybeSingle();
 
       if (error) throw error;

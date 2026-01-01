@@ -186,15 +186,15 @@ export const CategoryManager = ({ open, onOpenChange, storeId, onSuccess }: Cate
                   }}
                   autoFocus
                 />
-                <Button onClick={handleCreateRoot} disabled={isLoadingCreate}>
+                <Button type="button" onClick={handleCreateRoot} disabled={isLoadingCreate}>
                   {isLoadingCreate ? "Criando..." : "Criar"}
                 </Button>
-                <Button variant="outline" onClick={() => setIsCreatingRoot(false)}>
+                <Button type="button" variant="outline" onClick={() => setIsCreatingRoot(false)}>
                   Cancelar
                 </Button>
               </div>
             ) : (
-              <Button onClick={() => setIsCreatingRoot(true)} className="w-full" variant="outline">
+              <Button type="button" onClick={() => setIsCreatingRoot(true)} className="w-full" variant="outline">
                 <Plus className="mr-2 h-4 w-4" />
                 Nova Categoria Principal
               </Button>

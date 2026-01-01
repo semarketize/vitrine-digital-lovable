@@ -180,6 +180,7 @@ export const CategoryTreeItem = ({ category, storeId, onRefetch }: CategoryTreeI
         {/* Expand/Collapse */}
         {hasChildren ? (
           <Button
+            type="button"
             variant="ghost"
             size="icon"
             className="h-6 w-6"
@@ -219,10 +220,11 @@ export const CategoryTreeItem = ({ category, storeId, onRefetch }: CategoryTreeI
               autoFocus
               className="h-7"
             />
-            <Button onClick={handleEdit} size="sm" disabled={isLoading}>
+            <Button type="button" onClick={handleEdit} size="sm" disabled={isLoading}>
               {isLoading ? "..." : "OK"}
             </Button>
             <Button 
+              type="button"
               variant="outline" 
               size="sm" 
               onClick={() => {
@@ -248,6 +250,7 @@ export const CategoryTreeItem = ({ category, storeId, onRefetch }: CategoryTreeI
             {/* Action buttons (visible on hover) */}
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7"
@@ -257,6 +260,7 @@ export const CategoryTreeItem = ({ category, storeId, onRefetch }: CategoryTreeI
                 <Plus className="h-3.5 w-3.5" />
               </Button>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7"
@@ -266,6 +270,7 @@ export const CategoryTreeItem = ({ category, storeId, onRefetch }: CategoryTreeI
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
@@ -296,10 +301,11 @@ export const CategoryTreeItem = ({ category, storeId, onRefetch }: CategoryTreeI
             autoFocus
             className="h-7"
           />
-          <Button onClick={handleCreateChild} size="sm" disabled={isLoading}>
+          <Button type="button" onClick={handleCreateChild} size="sm" disabled={isLoading}>
             {isLoading ? "..." : "Criar"}
           </Button>
           <Button 
+            type="button"
             variant="outline" 
             size="sm" 
             onClick={() => setIsCreatingChild(false)}
