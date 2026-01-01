@@ -232,7 +232,14 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
     if (!file) return;
 
     try {
-      const result = await compressImage(file, "banner");
+      let result;
+      try {
+        result = await compressImage(file, "banner");
+      } catch (compressionError) {
+        console.warn('Fallback: usando arquivo original', compressionError);
+        result = { file };
+      }
+      
       const fileName = `${storeId}/marketplace-banner-${Date.now()}.webp`;
 
       const { error: uploadError } = await supabase.storage
@@ -245,8 +252,9 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
       
       setFormData({ ...formData, banner_url: urlData.publicUrl });
       toast.success("Banner enviado!");
-    } catch (error) {
-      toast.error("Erro ao enviar banner");
+    } catch (error: any) {
+      console.error("Erro no upload:", error);
+      toast.error("Erro ao enviar banner: " + error.message);
     }
   };
 

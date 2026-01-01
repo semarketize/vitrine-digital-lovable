@@ -65,12 +65,26 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
   // Upload mutation
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
-      const result = await compressImage(file, "product");
-      const fileName = `gallery/${storeId || profileId}/${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
+      // storeId is required for RLS policy on store-banners bucket
+      if (!storeId) {
+        throw new Error("Store ID é necessário para upload de imagens");
+      }
+      
+      let compressedResult;
+      try {
+        compressedResult = await compressImage(file, "product");
+      } catch (compressionError) {
+        console.warn('Erro na compressão, usando arquivo original:', compressionError);
+        // Fallback: use original file if compression fails
+        compressedResult = { file };
+      }
+      
+      // Use storeId as prefix for RLS policy compliance
+      const fileName = `gallery/${storeId}/${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
 
       const { error: uploadError } = await supabase.storage
         .from("store-banners")
-        .upload(fileName, result.file, { contentType: "image/webp" });
+        .upload(fileName, compressedResult.file, { contentType: "image/webp" });
 
       if (uploadError) throw uploadError;
 
@@ -79,7 +93,7 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
       const { error: insertError } = await supabase
         .from("marketplace_gallery")
         .insert({
-          store_id: storeId || null,
+          store_id: storeId,
           profile_id: profileId || null,
           image_url: urlData.publicUrl,
           order_position: (images?.length || 0),
@@ -92,8 +106,8 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
       queryClient.invalidateQueries({ queryKey: ["marketplace-gallery", storeId, profileId] });
       queryClient.invalidateQueries({ queryKey: ["marketplace-gallery-count", profileId] });
     },
-    onError: () => {
-      toast.error("Erro ao enviar foto");
+    onError: (error: any) => {
+      toast.error(error.message || "Erro ao enviar foto");
     },
   });
 
