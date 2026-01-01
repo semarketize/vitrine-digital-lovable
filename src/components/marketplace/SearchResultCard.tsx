@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Star, Store, MapPin } from "lucide-react";
 import { SearchResult } from "@/hooks/useMarketplaceSearch";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { cn } from "@/lib/utils";
 
 interface SearchResultCardProps {
@@ -24,6 +25,12 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
     ? Math.round(((result.original_price! - (result.price || 0)) / result.original_price!) * 100)
     : 0;
 
+  const fallbackContent = (
+    <div className="w-full h-full flex items-center justify-center">
+      <Store className="h-8 w-8 text-muted-foreground" />
+    </div>
+  );
+
   return (
     <Link
       to={linkPath}
@@ -32,15 +39,14 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
       {/* Image */}
       <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 rounded-lg overflow-hidden bg-muted">
         {result.image_url ? (
-          <img
+          <LazyImage
             src={result.image_url}
             alt={result.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="group-hover:scale-105 transition-transform duration-300"
+            fallback={fallbackContent}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Store className="h-8 w-8 text-muted-foreground" />
-          </div>
+          fallbackContent
         )}
         
         {/* Discount badge */}

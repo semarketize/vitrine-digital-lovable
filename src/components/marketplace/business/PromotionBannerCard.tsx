@@ -1,6 +1,8 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { LazyImage } from "@/components/ui/lazy-image";
+import { ImageIcon } from "lucide-react";
 
 interface PromotionBanner {
   id: string;
@@ -55,6 +57,12 @@ export function PromotionBannerCard({ banner, storeWhatsapp }: PromotionBannerCa
     }
   };
 
+  const fallbackContent = (
+    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20">
+      <ImageIcon className="h-6 w-6 text-muted-foreground/40" />
+    </div>
+  );
+
   return (
     <div
       onClick={handleClick}
@@ -62,10 +70,11 @@ export function PromotionBannerCard({ banner, storeWhatsapp }: PromotionBannerCa
     >
       <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-gradient-to-br from-orange-100 to-amber-100 dark:from-orange-900/30 dark:to-amber-900/30 p-[2px]">
         <div className="w-full h-full rounded-[10px] overflow-hidden bg-card">
-          <img
+          <LazyImage
             src={banner.image_url}
             alt={banner.title || "Banner promocional"}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="group-hover:scale-105 transition-transform duration-300"
+            fallback={fallbackContent}
           />
         </div>
         

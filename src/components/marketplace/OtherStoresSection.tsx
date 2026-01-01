@@ -2,8 +2,9 @@ import { useState, useMemo, memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store as StoreIcon, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
-import { SectionHeader, StoreLogo } from "./shared";
+import { SectionHeader } from "./shared";
 
 interface Store {
   id: string;
@@ -92,14 +93,23 @@ export const OtherStoresSection = memo(function OtherStoresSection({
             className="group flex flex-col items-center text-center py-2"
           >
             {/* Round Logo */}
-            <StoreLogo
-              logoUrl={store.logo_url}
-              storeName={store.name}
-              size="md"
-              variant="circle"
-              isHovered={false}
-              className="group-hover:border-primary group-hover:shadow-md"
-            />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-border/50 shadow-sm bg-muted transition-all duration-200 group-hover:border-primary group-hover:shadow-md">
+              {store.logo_url ? (
+                <LazyImage
+                  src={store.logo_url}
+                  alt={store.name}
+                  fallback={
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
+                      <StoreIcon className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/40" />
+                    </div>
+                  }
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
+                  <StoreIcon className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/40" />
+                </div>
+              )}
+            </div>
 
             {/* Store Name */}
             <span className="mt-2 text-xs sm:text-sm font-medium line-clamp-2 w-16 sm:w-20 group-hover:text-primary transition-colors leading-tight">

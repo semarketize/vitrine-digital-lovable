@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Sparkles, Store as StoreIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { SectionHeader, HorizontalScroll, StoreLogo } from "./shared";
 
@@ -47,6 +48,12 @@ export function NewStoresSection({
 
   if (newStores.length === 0) return null;
 
+  const fallbackContent = (
+    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/50 dark:to-emerald-800/50">
+      <StoreIcon className="h-8 w-8 text-emerald-400" />
+    </div>
+  );
+
   return (
     <section className="space-y-4">
       {/* Section Header */}
@@ -70,16 +77,13 @@ export function NewStoresSection({
             <div className="relative">
               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-emerald-200 dark:border-emerald-800 shadow-md group-hover:border-emerald-500 group-hover:shadow-lg transition-all duration-200">
                 {store.logo_url ? (
-                  <img
+                  <LazyImage
                     src={store.logo_url}
                     alt={store.name}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
+                    fallback={fallbackContent}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/50 dark:to-emerald-800/50">
-                    <StoreIcon className="h-8 w-8 text-emerald-400" />
-                  </div>
+                  fallbackContent
                 )}
               </div>
               
