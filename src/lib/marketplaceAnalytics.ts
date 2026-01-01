@@ -33,14 +33,27 @@ export const trackMarketplaceEvent = async ({
   eventType,
   eventData = {},
 }: TrackEventParams): Promise<void> => {
+  // Don't attempt to insert if storeId is invalid
+  if (!storeId || storeId === 'undefined' || storeId === 'null') {
+    return;
+  }
+  
   try {
-    await supabase.from("store_analytics").insert([{
+    const { error } = await supabase.from("store_analytics").insert([{
       store_id: storeId,
       event_type: eventType,
       event_data: eventData,
       session_id: getSessionId(),
       user_agent: navigator.userAgent,
     }]);
+    
+    if (error) {
+      // Silently ignore foreign key violations (store doesn't exist)
+      if (error.code === '23503') {
+        return;
+      }
+      console.error("Failed to track marketplace event:", error);
+    }
   } catch (error) {
     // Silent fail - analytics should not break user experience
     console.error("Failed to track marketplace event:", error);
