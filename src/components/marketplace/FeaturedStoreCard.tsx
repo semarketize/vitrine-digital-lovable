@@ -2,6 +2,7 @@ import { memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store, Star, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { SegmentBadge } from "./shared";
 
@@ -47,6 +48,13 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
     });
   }, [requireAuth, navigate, citySlug, slug]);
 
+  const imageSrc = banner_url || logo_url;
+  const fallbackContent = (
+    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+      <Store className="h-16 w-16 text-muted-foreground/20" />
+    </div>
+  );
+
   return (
     <div
       onClick={handleClick}
@@ -54,26 +62,16 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
     >
       {/* Banner Image */}
       <div className="relative aspect-[16/9] bg-gradient-to-br from-muted to-muted/50 overflow-hidden contain-layout">
-        {banner_url ? (
-          <img
-            src={banner_url}
+        {imageSrc ? (
+          <LazyImage
+            src={imageSrc}
             alt={name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : logo_url ? (
-          <img
-            src={logo_url}
-            alt={name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            decoding="async"
+            className="group-hover:scale-105 transition-transform duration-500"
+            aspectRatio="aspect-[16/9]"
+            fallback={fallbackContent}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-            <Store className="h-16 w-16 text-muted-foreground/20" />
-          </div>
+          fallbackContent
         )}
 
         {/* Gradient overlay */}

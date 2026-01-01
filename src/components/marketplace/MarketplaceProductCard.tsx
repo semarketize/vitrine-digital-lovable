@@ -2,6 +2,7 @@ import { memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Store, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
@@ -58,12 +59,16 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
       {/* Product Image */}
       <div className="relative aspect-[4/3] bg-muted overflow-hidden contain-layout">
         {productImage ? (
-          <img
+          <LazyImage
             src={productImage}
             alt={productName}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-            loading="lazy"
-            decoding="async"
+            className="group-hover:scale-110 transition-transform duration-500"
+            aspectRatio="aspect-[4/3]"
+            fallback={
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
+                <Tag className="h-10 w-10 text-muted-foreground/30" />
+              </div>
+            }
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">

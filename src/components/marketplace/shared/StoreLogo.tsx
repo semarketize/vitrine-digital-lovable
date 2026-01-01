@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Store } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface StoreLogoProps {
   logoUrl: string | null;
@@ -29,6 +31,9 @@ export function StoreLogo({
   className = "",
   isHovered = false,
 }: StoreLogoProps) {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  
   const sizeClass = sizeClasses[size];
   const iconSize = iconSizes[size];
   const roundedClass = variant === "circle" ? "rounded-full" : "rounded-xl";
@@ -47,13 +52,21 @@ export function StoreLogo({
         ${className}
       `}
     >
-      {logoUrl ? (
-        <img
-          src={logoUrl}
-          alt={storeName}
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
+      {logoUrl && !hasError ? (
+        <>
+          {!isLoaded && (
+            <Skeleton className="w-full h-full" />
+          )}
+          <img
+            src={logoUrl}
+            alt={storeName}
+            className={`w-full h-full object-cover transition-opacity duration-300 ${isLoaded ? "opacity-100" : "opacity-0"}`}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setIsLoaded(true)}
+            onError={() => setHasError(true)}
+          />
+        </>
       ) : (
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/80">
           <Store className={`${iconSize} text-muted-foreground/40`} />

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Store, MapPin, Star, Clock, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { SegmentBadge } from "./shared";
 import { isStoreOpen } from "@/lib/businessHours";
 import { Json } from "@/integrations/supabase/types";
@@ -38,6 +39,12 @@ export function MarketplaceStoreCard({
   // Determine if store is open based on business hours
   const isOpen = businessHours ? isStoreOpen(businessHours) : null;
 
+  const fallbackContent = (
+    <div className="w-full h-full flex items-center justify-center">
+      <Store className="h-12 w-12 text-muted-foreground/30" />
+    </div>
+  );
+
   return (
     <Link
       to={`/${citySlug}/negocio/${slug}`}
@@ -46,16 +53,15 @@ export function MarketplaceStoreCard({
       {/* Store Logo/Image */}
       <div className="relative aspect-[16/10] bg-gradient-to-br from-muted to-muted/50 overflow-hidden">
         {logo_url ? (
-          <img
+          <LazyImage
             src={logo_url}
             alt={name}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-            loading="lazy"
+            className="group-hover:scale-110 transition-transform duration-500"
+            aspectRatio="aspect-[16/10]"
+            fallback={fallbackContent}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Store className="h-12 w-12 text-muted-foreground/30" />
-          </div>
+          fallbackContent
         )}
 
         {/* Gradient overlay */}

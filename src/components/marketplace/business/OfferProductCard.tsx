@@ -1,5 +1,7 @@
 import { Badge } from "@/components/ui/badge";
+import { LazyImage } from "@/components/ui/lazy-image";
 import { formatCurrency } from "@/lib/utils";
+import { ImageOff } from "lucide-react";
 
 interface Product {
   id: string;
@@ -19,6 +21,12 @@ export function OfferProductCard({ product, onClick }: OfferProductCardProps) {
     return Math.round(((original - current) / original) * 100);
   };
 
+  const fallbackContent = (
+    <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
+      <ImageOff className="h-8 w-8 text-muted-foreground/40" />
+    </div>
+  );
+
   return (
     <div
       onClick={onClick}
@@ -26,15 +34,14 @@ export function OfferProductCard({ product, onClick }: OfferProductCardProps) {
     >
       <div className="relative aspect-square bg-muted overflow-hidden">
         {product.product_images?.[0]?.image_url ? (
-          <img
+          <LazyImage
             src={product.product_images[0].image_url}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="group-hover:scale-105 transition-transform duration-300"
+            fallback={fallbackContent}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-            Sem imagem
-          </div>
+          fallbackContent
         )}
         {product.original_price && (
           <Badge className="absolute top-1.5 left-1.5 bg-orange-500 hover:bg-orange-600 text-white border-0 font-semibold text-xs px-1.5 py-0.5">

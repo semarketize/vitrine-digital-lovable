@@ -115,13 +115,25 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   };
 
   const BannerImage = ({ banner }: { banner: Banner }) => {
+    const [isLoaded, setIsLoaded] = useState(false);
+    
     const image = (
-      <img
-        src={banner.image_url}
-        alt={banner.title}
-        className="w-full h-[150px] md:h-[200px] lg:h-[250px] object-cover rounded-xl"
-        loading="lazy"
-      />
+      <div className="relative w-full h-[150px] md:h-[200px] lg:h-[250px]">
+        {!isLoaded && (
+          <Skeleton className="absolute inset-0 w-full h-full rounded-xl" />
+        )}
+        <img
+          src={banner.image_url}
+          alt={banner.title}
+          className={cn(
+            "w-full h-full object-cover rounded-xl transition-opacity duration-300",
+            isLoaded ? "opacity-100" : "opacity-0"
+          )}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setIsLoaded(true)}
+        />
+      </div>
     );
 
     if (banner.link_url) {
