@@ -119,23 +119,37 @@ export function MarketplaceHighlightDialog({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    try {
-      const result = await compressImage(file, "product");
-      const identifier = storeId || profileId || "unknown";
-      const fileName = `${identifier}/highlight-${Date.now()}.webp`;
+    if (!storeId) {
+      toast.error("Store ID é necessário para upload de imagens");
+      return;
+    }
 
+    try {
+      let result;
+      try {
+        result = await compressImage(file, "product");
+      } catch (compressionError) {
+        console.warn('Erro na compressão, usando arquivo original:', compressionError);
+        // Fallback: use original file if compression fails
+        result = { file };
+      }
+
+      // Use storeId as prefix for RLS policy compliance
+      const fileName = `${storeId}/highlight-${Date.now()}.webp`;
+
+      // Use store-banners bucket which allows store owners to upload
       const { error: uploadError } = await supabase.storage
-        .from("marketing-assets")
+        .from("store-banners")
         .upload(fileName, result.file, { contentType: "image/webp", upsert: true });
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage.from("marketing-assets").getPublicUrl(fileName);
+      const { data: urlData } = supabase.storage.from("store-banners").getPublicUrl(fileName);
       
       setFormData({ ...formData, image_url: urlData.publicUrl });
       toast.success("Imagem enviada!");
-    } catch (error) {
-      toast.error("Erro ao enviar imagem");
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao enviar imagem");
     }
   };
 

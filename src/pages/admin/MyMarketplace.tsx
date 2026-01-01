@@ -375,6 +375,7 @@ export default function MyMarketplace() {
         <TabsContent value="catalog" className="mt-6">
           <MarketplaceItemsManager 
             profileId={profile?.id} 
+            storeId={profile?.store_id}
             businessType={profile?.business_type || 'product'}
             items={items || []}
             deleteItem={deleteItem}
