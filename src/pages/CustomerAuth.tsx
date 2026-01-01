@@ -308,10 +308,7 @@ const CustomerAuth = () => {
                   Não tem uma conta?{" "}
                   <button
                     type="button"
-                    onClick={() => {
-                      const tabs = document.querySelector('[value="signup"]') as HTMLElement;
-                      tabs?.click();
-                    }}
+                    onClick={() => setActiveTab("signup")}
                     className="text-primary hover:underline font-medium"
                   >
                     Cadastre-se agora
@@ -407,10 +404,7 @@ const CustomerAuth = () => {
                   Já tem uma conta?{" "}
                   <button
                     type="button"
-                    onClick={() => {
-                      const tabs = document.querySelector('[value="login"]') as HTMLElement;
-                      tabs?.click();
-                    }}
+                    onClick={() => setActiveTab("login")}
                     className="text-primary hover:underline font-medium"
                   >
                     Entre agora

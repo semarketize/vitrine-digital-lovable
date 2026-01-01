@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Shield, AlertTriangle } from "lucide-react";
@@ -11,6 +11,7 @@ interface SuperAdminRouteProps {
 }
 
 export const SuperAdminRoute = ({ children }: SuperAdminRouteProps) => {
+  const navigate = useNavigate();
   const [userId, setUserId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -79,7 +80,7 @@ export const SuperAdminRoute = ({ children }: SuperAdminRouteProps) => {
           </Alert>
 
           <div className="flex flex-col gap-2">
-            <Button variant="outline" onClick={() => window.location.href = "/"}>
+            <Button variant="outline" onClick={() => navigate("/")}>
               Voltar ao Marketplace
             </Button>
           </div>
