@@ -18,7 +18,7 @@ interface Coupon {
 }
 
 interface MarketplaceBusinessCouponsProps {
-  storeId: string;
+  storeId?: string;
   profileId?: string;
   primaryColor?: string;
 }
@@ -29,15 +29,22 @@ export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = 
   const { data: coupons } = useQuery({
     queryKey: ["marketplace-business-coupons", storeId, profileId],
     queryFn: async () => {
+      // Se não tem storeId nem profileId, retornar vazio
+      if (!storeId && !profileId) return [];
+      
       // Buscar cupons da vitrine (discount_coupons)
-      const { data: storeCoupons, error: storeError } = await supabase
-        .from("discount_coupons")
-        .select("id, code, discount_type, discount_value, description")
-        .eq("store_id", storeId)
-        .eq("is_active", true)
-        .or("valid_until.is.null,valid_until.gte.now()");
+      let storeCoupons: Coupon[] = [];
+      if (storeId) {
+        const { data, error } = await supabase
+          .from("discount_coupons")
+          .select("id, code, discount_type, discount_value, description")
+          .eq("store_id", storeId)
+          .eq("is_active", true)
+          .or("valid_until.is.null,valid_until.gte.now()");
 
-      if (storeError) throw storeError;
+        if (error) throw error;
+        storeCoupons = (data || []) as Coupon[];
+      }
 
       // Se tem profileId, buscar também cupons exclusivos do marketplace (sem coupon_id)
       let marketplaceCoupons: Coupon[] = [];
@@ -55,7 +62,7 @@ export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = 
         }
       }
 
-      return [...(storeCoupons || []), ...marketplaceCoupons] as Coupon[];
+      return [...storeCoupons, ...marketplaceCoupons] as Coupon[];
     },
   });
 

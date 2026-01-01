@@ -14,9 +14,10 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
   const isProduct = result.result_type === 'product';
   
   // Navigate to marketplace business page (both products and stores go to /negocio/)
+  // Fallback to home if no city is selected
   const linkPath = selectedCitySlug
     ? `/${selectedCitySlug}/negocio/${result.store_slug}`
-    : `/negocio/${result.store_slug}`;
+    : "/";
 
   const hasDiscount = isProduct && result.original_price && result.original_price > (result.price || 0);
   const discountPercent = hasDiscount

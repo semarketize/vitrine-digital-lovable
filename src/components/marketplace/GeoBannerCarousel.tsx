@@ -161,6 +161,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
       {/* Navigation arrows - desktop only */}
       <button
+        type="button"
         onClick={scrollPrev}
         className={cn(
           "absolute left-2 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center",
@@ -171,6 +172,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
         <ChevronLeft className="h-5 w-5" />
       </button>
       <button
+        type="button"
         onClick={scrollNext}
         className={cn(
           "absolute right-2 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center",
