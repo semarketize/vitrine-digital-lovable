@@ -3,13 +3,42 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
+
+// Secret key for cron job authentication
+const CRON_SECRET = Deno.env.get("CRON_SECRET");
 
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // Authenticate the request - require CRON_SECRET header for security
+  // This ensures only authorized cron jobs can trigger notification processing
+  const authHeader = req.headers.get("x-cron-secret");
+  
+  if (!CRON_SECRET) {
+    console.error("CRON_SECRET not configured - function disabled for security");
+    return new Response(
+      JSON.stringify({ error: "Function not properly configured" }),
+      {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+  
+  if (authHeader !== CRON_SECRET) {
+    console.warn("Unauthorized access attempt to process-notifications");
+    return new Response(
+      JSON.stringify({ error: "Unauthorized" }),
+      {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
   }
 
   try {
