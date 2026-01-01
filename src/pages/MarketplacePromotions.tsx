@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 
 interface PromoProduct {
   id: string;
@@ -260,6 +262,13 @@ export default function MarketplacePromotions() {
           </div>
         )}
       </main>
+
+      {/* Marketplace Footer */}
+      <div className="hidden md:block">
+        <MarketplaceFooter />
+      </div>
+
+      <BottomNavigation />
     </>
   );
 }

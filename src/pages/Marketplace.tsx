@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
+import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
 
 // Lazy load GlobalPopup to defer Dialog (Radix UI) loading
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
@@ -412,17 +413,8 @@ export default function Marketplace() {
           </div>
         </main>
 
-        {/* Merchant CTA Footer */}
-        <footer className="border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 py-6">
-          <div className="container text-center">
-            <Link to="/para-empresas/auth">
-              <Button variant="outline" size="lg">
-                <Store className="h-4 w-4 mr-2" />
-                É lojista? Cadastre sua loja
-              </Button>
-            </Link>
-          </div>
-        </footer>
+        {/* Marketplace Footer */}
+        <MarketplaceFooter />
       </div>
       
       <Suspense fallback={null}>

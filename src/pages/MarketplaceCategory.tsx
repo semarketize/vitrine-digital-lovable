@@ -9,6 +9,7 @@ import { SubcategoryCarousel } from "@/components/marketplace/SubcategoryCarouse
 import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 import { GlobalPopup } from "@/components/marketing/GlobalPopup";
 import { PageBanner } from "@/components/marketplace/PageBanner";
+import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -419,6 +420,11 @@ export default function MarketplaceCategory() {
           )}
         </section>
       </main>
+
+      {/* Marketplace Footer */}
+      <div className="hidden md:block">
+        <MarketplaceFooter />
+      </div>
 
       <BottomNavigation />
       <GlobalPopup position="marketplace" />
