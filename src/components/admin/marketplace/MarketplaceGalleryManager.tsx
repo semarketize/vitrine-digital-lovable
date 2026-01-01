@@ -15,6 +15,7 @@ import { compressImage } from "@/lib/imageCompression";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -279,6 +280,9 @@ export function MarketplaceGalleryManager({ storeId, profileId }: MarketplaceGal
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Editar Legenda</DialogTitle>
+            <DialogDescription className="sr-only">
+              Edite a legenda da imagem da galeria
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             {editingImage && (

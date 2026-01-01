@@ -35,6 +35,7 @@ import { useNavigate } from "react-router-dom";
 
 interface MarketplaceItemsManagerProps {
   profileId?: string;
+  storeId?: string;
   businessType: string;
   items?: MarketplaceItem[];
   deleteItem?: (id: string) => Promise<void>;
@@ -44,6 +45,7 @@ type FilterType = "all" | "featured" | "promotion" | "synced";
 
 export function MarketplaceItemsManager({ 
   profileId, 
+  storeId,
   businessType,
   items = [],
   deleteItem
@@ -351,6 +353,7 @@ export function MarketplaceItemsManager({
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           profileId={profileId}
+          storeId={storeId}
           editingItem={editingItem}
           businessType={businessType}
         />

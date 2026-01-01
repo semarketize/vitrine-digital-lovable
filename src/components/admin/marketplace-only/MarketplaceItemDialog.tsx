@@ -24,6 +24,7 @@ interface MarketplaceItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profileId?: string;
+  storeId?: string;
   editingItem: MarketplaceItem | null;
   businessType: string;
 }
@@ -32,6 +33,7 @@ export function MarketplaceItemDialog({
   open,
   onOpenChange,
   profileId,
+  storeId,
   editingItem,
   businessType,
 }: MarketplaceItemDialogProps) {
@@ -85,19 +87,41 @@ export function MarketplaceItemDialog({
       return;
     }
 
+    if (!storeId) {
+      toast.error("Store ID é necessário para upload de imagens");
+      return;
+    }
+
     setIsUploading(true);
     try {
-      const compressed = await imageCompression(file, {
-        maxSizeMB: 0.5,
-        maxWidthOrHeight: 800,
-        useWebWorker: true,
-      });
+      // Try compression with fallback
+      let compressedFile: Blob;
+      try {
+        compressedFile = await imageCompression(file, {
+          maxSizeMB: 0.5,
+          maxWidthOrHeight: 800,
+          useWebWorker: true,
+        });
+      } catch (compressionError) {
+        console.warn('Erro na compressão com worker, tentando sem:', compressionError);
+        try {
+          compressedFile = await imageCompression(file, {
+            maxSizeMB: 0.5,
+            maxWidthOrHeight: 800,
+            useWebWorker: false,
+          });
+        } catch {
+          // Use original file if compression fails
+          compressedFile = file;
+        }
+      }
 
-      const fileName = `marketplace-item-${profileId}-${Date.now()}.webp`;
+      // Use storeId as prefix for RLS policy compliance
+      const fileName = `${storeId}/${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
       
       const { error: uploadError } = await supabase.storage
         .from("product-images")
-        .upload(fileName, compressed, { upsert: true });
+        .upload(fileName, compressedFile, { contentType: "image/webp", upsert: true });
 
       if (uploadError) throw uploadError;
 
