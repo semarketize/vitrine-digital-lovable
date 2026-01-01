@@ -46,6 +46,7 @@ const FeaturedProducts = ({
         {/* Navigation buttons (desktop only) */}
         <div className="hidden md:block">
           <Button
+            type="button"
             variant="outline"
             size="icon"
             onClick={scrollLeft}
@@ -55,6 +56,7 @@ const FeaturedProducts = ({
           </Button>
 
           <Button
+            type="button"
             variant="outline"
             size="icon"
             onClick={scrollRight}

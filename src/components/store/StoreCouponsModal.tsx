@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -78,6 +79,9 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
             </div>
             Cupons de Desconto
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Lista de cupons de desconto disponíveis para esta loja
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto py-3 space-y-2">
