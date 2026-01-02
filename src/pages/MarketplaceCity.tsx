@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { useEffect, useState } from "react";
+import { QueryErrorState } from "@/components/marketplace/shared/QueryErrorState";
 
 // Lazy load sections less critical for initial render
 const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
@@ -62,7 +63,8 @@ function MarketplaceCityContent() {
   const { 
     data: city, 
     isLoading: isCityLoading, 
-    isError: isCityError 
+    isError: isCityError,
+    refetch: refetchCity,
   } = useQuery({
     queryKey: ["marketplace-city", citySlug],
     queryFn: async () => {
@@ -78,14 +80,19 @@ function MarketplaceCityContent() {
       return data as City | null;
     },
     enabled: !!citySlug,
-    staleTime: 1000 * 60 * 10, // 10 minutes cache
+    staleTime: 1000 * 60 * 10,
+    retry: 2,
   });
 
   // Fetch all marketplace listings (PRO stores + basic businesses)
-  const { data: listings = [], isLoading: isListingsLoading } = useQuery({
+  const { 
+    data: listings = [], 
+    isLoading: isListingsLoading, 
+    isError: isListingsError,
+    refetch: refetchListings,
+  } = useQuery({
     queryKey: ["marketplace-city-listings", city?.name],
     queryFn: async () => {
-      // Query the unified view
       const { data, error } = await supabase
         .from("marketplace_listings_public")
         .select("*")
@@ -96,7 +103,8 @@ function MarketplaceCityContent() {
       return (data || []) as unknown as MarketplaceListing[];
     },
     enabled: !!city?.name,
-    staleTime: 1000 * 60 * 5, // 5 minutes cache
+    staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   // Update context when city loads
@@ -122,7 +130,25 @@ function MarketplaceCityContent() {
     navigate(`/${citySlug}/categoria/${categorySlug}`);
   }, [citySlug, navigate]);
 
-  if (isCityError || (city === null && !isCityLoading)) {
+  // City loading error - show error state with retry
+  if (isCityError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background via-slate-50/30 to-background">
+        <MarketplaceHeader />
+        <main className="container py-12">
+          <QueryErrorState
+            title="Erro ao carregar cidade"
+            description="Não foi possível carregar os dados desta cidade. Verifique sua conexão e tente novamente."
+            onRetry={() => refetchCity()}
+          />
+        </main>
+        <BottomNavigation />
+      </div>
+    );
+  }
+
+  // City not found (not an error, just doesn't exist)
+  if (city === null && !isCityLoading) {
     return <Navigate to="/" replace />;
   }
 

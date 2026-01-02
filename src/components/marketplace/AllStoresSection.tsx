@@ -71,7 +71,7 @@ export const AllStoresSection = memo(function AllStoresSection({
   }, [sortedListings, visibleCount]);
 
   // Fetch banners for visible stores that don't have banner_url from view
-  const { data: storeBanners = new Map() } = useQuery({
+  const { data: storeBanners = new Map(), isError: isBannersError } = useQuery({
     queryKey: ["all-stores-banners", visibleStoreIds],
     queryFn: async () => {
       if (visibleStoreIds.length === 0) return new Map();
@@ -96,7 +96,11 @@ export const AllStoresSection = memo(function AllStoresSection({
     },
     enabled: visibleStoreIds.length > 0,
     staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
+
+  // Use empty map as fallback if banners fail (non-critical)
+  const safeBanners = isBannersError ? new Map<string, string>() : storeBanners;
 
   // IntersectionObserver for lazy loading
   useEffect(() => {
@@ -146,7 +150,7 @@ export const AllStoresSection = memo(function AllStoresSection({
             name={listing.name}
             description={listing.description || undefined}
             logo_url={listing.logo_url || undefined}
-            banner_url={listing.banner_url || storeBanners.get(listing.id)}
+            banner_url={listing.banner_url || safeBanners.get(listing.id)}
             business_segment={listing.business_segment || undefined}
             city={listing.city}
             citySlug={citySlug}

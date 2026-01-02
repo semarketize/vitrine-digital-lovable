@@ -68,7 +68,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
+import { QueryErrorState } from "./shared/QueryErrorState";
 
 // Icon map for dynamic icon rendering
 const iconMap: Record<string, LucideIcon> = {
@@ -166,7 +166,7 @@ export function CategoryCarousel({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Fetch categories from database
-  const { data: allCategories, isLoading } = useQuery({
+  const { data: allCategories, isLoading, isError, refetch } = useQuery({
     queryKey: ["marketplace-categories-carousel"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -178,7 +178,8 @@ export function CategoryCarousel({
       if (error) throw error;
       return data as Category[];
     },
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+    staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   // Only show root categories (no parent) in main carousel
@@ -271,6 +272,17 @@ export function CategoryCarousel({
           </div>
         ))}
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <QueryErrorState
+        variant="minimal"
+        title="Erro ao carregar categorias"
+        onRetry={() => refetch()}
+        className="py-2"
+      />
     );
   }
 

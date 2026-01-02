@@ -38,7 +38,7 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
 
-  const { data: allBanners, isLoading } = useQuery({
+  const { data: allBanners, isLoading, isError } = useQuery({
     queryKey: ["marketplace-featured-banners"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -49,6 +49,7 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
       if (error) throw error;
       return data as FeaturedBanner[];
     },
+    retry: 2,
   });
 
   // Filter banners by geo-targeting
@@ -123,7 +124,8 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
     );
   }
 
-  if (!banners?.length) {
+  // Silent fail on error - banners are not critical
+  if (isError || !banners?.length) {
     return null;
   }
 
