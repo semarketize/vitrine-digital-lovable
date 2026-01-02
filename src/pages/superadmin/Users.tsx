@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +23,8 @@ import {
   AlertTriangle,
   CreditCard,
   Star,
-  UserPlus
+  UserPlus,
+  Pencil
 } from "lucide-react";
 import { toast } from "sonner";
 import { 
@@ -48,6 +49,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import { AssignPlanDialog } from "@/components/superadmin/AssignPlanDialog";
 import { CreateUserDialog } from "@/components/superadmin/CreateUserDialog";
+import { UserFilters, UserFiltersState, userFiltersDefaults } from "@/components/superadmin/UserFilters";
+import { EditUserDialog } from "@/components/superadmin/EditUserDialog";
 
 interface UserStore {
   id: string;
@@ -70,11 +73,12 @@ interface UserWithDetails {
   is_suspended?: boolean;
   suspended_at?: string | null;
   suspended_reason?: string | null;
-  // Plan info
   plan_name?: string;
   plan_slug?: string;
+  plan_id?: string;
   subscription_status?: string;
   has_custom_limits?: boolean;
+  store_city?: string;
 }
 
 const SuperAdminUsers = () => {
@@ -89,7 +93,36 @@ const SuperAdminUsers = () => {
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
   const [userForPlan, setUserForPlan] = useState<UserWithDetails | null>(null);
   const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [userToEdit, setUserToEdit] = useState<UserWithDetails | null>(null);
+  const [filters, setFilters] = useState<UserFiltersState>(userFiltersDefaults);
   const queryClient = useQueryClient();
+
+  // Fetch cities for filter
+  const { data: cities = [] } = useQuery({
+    queryKey: ["filter-cities"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("stores")
+        .select("city")
+        .not("city", "is", null);
+      const uniqueCities = [...new Set(data?.map((s) => s.city).filter(Boolean))] as string[];
+      return uniqueCities.sort();
+    },
+  });
+
+  // Fetch plans for filter
+  const { data: plans = [] } = useQuery({
+    queryKey: ["filter-plans"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("subscription_plans")
+        .select("id, name")
+        .eq("is_active", true)
+        .order("display_order");
+      return data || [];
+    },
+  });
 
   // Fetch all users with their roles and subscriptions
   const { data: users, isLoading } = useQuery({
@@ -102,10 +135,10 @@ const SuperAdminUsers = () => {
       
       if (customersError) throw customersError;
 
-      // Get all stores
+      // Get all stores with city
       const { data: stores, error: storesError } = await supabase
         .from("stores")
-        .select("id, name, user_id, created_at");
+        .select("id, name, user_id, created_at, city");
       
       if (storesError) throw storesError;
 
@@ -120,7 +153,7 @@ const SuperAdminUsers = () => {
       // Get all user subscriptions
       const { data: subscriptions, error: subscriptionsError } = await supabase
         .from("user_subscriptions")
-        .select("user_id, status, custom_limits, plan:subscription_plans(name, slug)");
+        .select("user_id, status, custom_limits, plan_id, plan:subscription_plans(name, slug)");
       
       if (subscriptionsError) throw subscriptionsError;
 
@@ -128,10 +161,11 @@ const SuperAdminUsers = () => {
       const customerMap = new Map(customers?.map(c => [c.id, c]) || []);
       
       // Group stores by user_id
-      const storesByUser = new Map<string, UserStore[]>();
+      const storesByUser = new Map<string, { stores: UserStore[]; city?: string }>();
       stores?.forEach(store => {
-        const existing = storesByUser.get(store.user_id) || [];
-        existing.push({ id: store.id, name: store.name });
+        const existing = storesByUser.get(store.user_id) || { stores: [], city: undefined };
+        existing.stores.push({ id: store.id, name: store.name });
+        if (store.city) existing.city = store.city;
         storesByUser.set(store.user_id, existing);
       });
 
@@ -147,30 +181,32 @@ const SuperAdminUsers = () => {
 
       const usersWithDetails: UserWithDetails[] = Array.from(allUserIds).map(userId => {
         const customer = customerMap.get(userId);
-        const userStores = storesByUser.get(userId) || [];
+        const userStoreData = storesByUser.get(userId) || { stores: [], city: undefined };
         const isAdmin = adminIds.has(userId);
         const subscription = subscriptionMap.get(userId);
 
         return {
           id: userId,
           email: customer?.email || "Verificar no perfil",
-          created_at: customer?.created_at || userStores[0]?.id ? stores?.find(s => s.user_id === userId)?.created_at : new Date().toISOString(),
+          created_at: customer?.created_at || userStoreData.stores[0]?.id ? stores?.find(s => s.user_id === userId)?.created_at : new Date().toISOString(),
           last_sign_in_at: null,
           is_customer: !!customer,
           customer_name: customer?.name,
           customer_phone: customer?.phone,
-          is_store_owner: userStores.length > 0,
-          store_name: userStores[0]?.name,
-          store_id: userStores[0]?.id,
-          stores: userStores,
+          is_store_owner: userStoreData.stores.length > 0,
+          store_name: userStoreData.stores[0]?.name,
+          store_id: userStoreData.stores[0]?.id,
+          stores: userStoreData.stores,
           is_admin: isAdmin,
           is_suspended: customer?.is_suspended || false,
           suspended_at: customer?.suspended_at,
           suspended_reason: customer?.suspended_reason,
           plan_name: (subscription?.plan as any)?.name,
           plan_slug: (subscription?.plan as any)?.slug,
+          plan_id: subscription?.plan_id,
           subscription_status: subscription?.status,
           has_custom_limits: !!subscription?.custom_limits,
+          store_city: userStoreData.city,
         };
       });
 
@@ -189,7 +225,6 @@ const SuperAdminUsers = () => {
       
       if (error) throw error;
 
-      // Log the action
       const { data: { user } } = await supabase.auth.getUser();
       await supabase.from("admin_audit_logs").insert({
         admin_user_id: user?.id,
@@ -225,7 +260,6 @@ const SuperAdminUsers = () => {
 
       if (error) throw error;
 
-      // Log the action
       await supabase.from("admin_audit_logs").insert({
         admin_user_id: user?.id,
         action_type: "suspend_user",
@@ -263,7 +297,6 @@ const SuperAdminUsers = () => {
 
       if (error) throw error;
 
-      // Log the action
       await supabase.from("admin_audit_logs").insert({
         admin_user_id: user?.id,
         action_type: "reactivate_user",
@@ -283,7 +316,7 @@ const SuperAdminUsers = () => {
     }
   });
 
-  // Filter users based on search and tab
+  // Filter users based on search, tab and advanced filters
   const filterUsers = (users: UserWithDetails[], type: "all" | "customers" | "store_owners" | "admins" | "suspended") => {
     let filtered = users;
 
@@ -305,6 +338,53 @@ const SuperAdminUsers = () => {
         u.customer_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         u.store_name?.toLowerCase().includes(searchQuery.toLowerCase())
       );
+    }
+
+    // Advanced filters
+    // Date from
+    if (filters.dateFrom) {
+      const dateFrom = new Date(filters.dateFrom);
+      dateFrom.setHours(0, 0, 0, 0);
+      filtered = filtered.filter(u => new Date(u.created_at) >= dateFrom);
+    }
+
+    // Date to
+    if (filters.dateTo) {
+      const dateTo = new Date(filters.dateTo);
+      dateTo.setHours(23, 59, 59, 999);
+      filtered = filtered.filter(u => new Date(u.created_at) <= dateTo);
+    }
+
+    // City filter
+    if (filters.city && filters.city !== "all") {
+      filtered = filtered.filter(u => u.store_city === filters.city);
+    }
+
+    // Plan filter
+    if (filters.planId && filters.planId !== "all") {
+      if (filters.planId === "none") {
+        filtered = filtered.filter(u => !u.plan_id);
+      } else {
+        filtered = filtered.filter(u => u.plan_id === filters.planId);
+      }
+    }
+
+    // Activity status filter
+    if (filters.activityStatus !== "all") {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      if (filters.activityStatus === "active_30d") {
+        filtered = filtered.filter(u => 
+          u.last_sign_in_at && new Date(u.last_sign_in_at) >= thirtyDaysAgo
+        );
+      } else if (filters.activityStatus === "inactive_30d") {
+        filtered = filtered.filter(u => 
+          u.last_sign_in_at && new Date(u.last_sign_in_at) < thirtyDaysAgo
+        );
+      } else if (filters.activityStatus === "never") {
+        filtered = filtered.filter(u => !u.last_sign_in_at);
+      }
     }
 
     return filtered;
@@ -329,6 +409,11 @@ const SuperAdminUsers = () => {
   const openPlanDialog = (user: UserWithDetails) => {
     setUserForPlan(user);
     setPlanDialogOpen(true);
+  };
+
+  const openEditDialog = (user: UserWithDetails) => {
+    setUserToEdit(user);
+    setEditDialogOpen(true);
   };
 
   const handleSuspendUser = () => {
@@ -455,7 +540,7 @@ const SuperAdminUsers = () => {
                 {getStatusBadge(user)}
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex gap-2 justify-end">
+                <div className="flex gap-1 justify-end">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -463,6 +548,14 @@ const SuperAdminUsers = () => {
                     title="Ver detalhes"
                   >
                     <Eye className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openEditDialog(user)}
+                    title="Editar usuário"
+                  >
+                    <Pencil className="w-4 h-4" />
                   </Button>
                   {user.is_store_owner && (
                     <Button
@@ -607,6 +700,14 @@ const SuperAdminUsers = () => {
         </Card>
       </div>
 
+      {/* Advanced Filters */}
+      <UserFilters
+        filters={filters}
+        onFiltersChange={setFilters}
+        cities={cities}
+        plans={plans}
+      />
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -727,7 +828,6 @@ const SuperAdminUsers = () => {
                 </div>
               )}
 
-              {/* Plan info */}
               {selectedUser.plan_name && (
                 <div>
                   <div className="text-sm font-medium text-muted-foreground">Plano</div>
@@ -754,6 +854,12 @@ const SuperAdminUsers = () => {
                     <div className="text-sm">{selectedUser.customer_phone}</div>
                   </div>
                 </>
+              )}
+              {selectedUser.store_city && (
+                <div>
+                  <div className="text-sm font-medium text-muted-foreground">Cidade da Loja</div>
+                  <div className="text-sm">{selectedUser.store_city}</div>
+                </div>
               )}
               {selectedUser.stores && selectedUser.stores.length > 0 && (
                 <div>
@@ -891,6 +997,16 @@ const SuperAdminUsers = () => {
       <CreateUserDialog
         open={createUserDialogOpen}
         onOpenChange={setCreateUserDialogOpen}
+      />
+
+      {/* Edit User Dialog */}
+      <EditUserDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        user={userToEdit}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+        }}
       />
     </div>
   );
