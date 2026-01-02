@@ -13,7 +13,7 @@ import { MarketplaceBusinessHours } from "@/components/marketplace/business/Mark
 import { MarketplaceBusinessReviews } from "@/components/marketplace/business/MarketplaceBusinessReviews";
 import { MarketplaceBusinessGallery } from "@/components/marketplace/business/MarketplaceBusinessGallery";
 import { MarketplaceContactForm } from "@/components/marketplace/business/MarketplaceContactForm";
-import { MarketplaceWhatsAppButton } from "@/components/marketplace/business/MarketplaceWhatsAppButton";
+import { MarketplaceContactCTA } from "@/components/marketplace/business/MarketplaceContactCTA";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -25,7 +25,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, RefObject } from "react";
 import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +36,7 @@ export default function MarketplaceBusinessProfile() {
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
   const [cityName, setCityName] = useState<string | null>(null);
+  const contactFormRef = useRef<HTMLDivElement>(null);
 
   // Fetch business profile data - supports both profile slug and store slug
   const { data: profile, isLoading } = useQuery({
@@ -175,7 +176,7 @@ export default function MarketplaceBusinessProfile() {
   } : null;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-40 md:pb-32">
       <SEOHead
         title={`${profile.name} | Vitrine Digital`}
         description={profile.description || `Conheça ${profile.name} no marketplace Vitrine Digital`}
@@ -290,13 +291,6 @@ export default function MarketplaceBusinessProfile() {
               </div>
             </div>
             
-            {/* WhatsApp Button */}
-            {profile.whatsapp && (
-              <MarketplaceWhatsAppButton 
-                whatsapp={profile.whatsapp} 
-                storeName={profile.name}
-              />
-            )}
           </div>
 
           {/* Description */}
@@ -365,15 +359,26 @@ export default function MarketplaceBusinessProfile() {
 
         {/* Formulário de Contato */}
         {showContactForm && (
-          <MarketplaceContactForm 
-            storeId={null} 
-            profileId={profile.id} 
-            storeName={profile.name}
-            formConfig={contactFormConfig}
-            whatsapp={profile.whatsapp}
-          />
+          <div ref={contactFormRef} className="scroll-mt-4 transition-all duration-300 rounded-xl">
+            <MarketplaceContactForm 
+              storeId={null} 
+              profileId={profile.id} 
+              storeName={profile.name}
+              formConfig={contactFormConfig}
+              whatsapp={profile.whatsapp}
+            />
+          </div>
         )}
       </main>
+
+      {/* Fixed CTA Bar */}
+      <MarketplaceContactCTA
+        storeName={profile.name}
+        hasContactForm={showContactForm}
+        whatsapp={profile.whatsapp}
+        profileId={profile.id}
+        formSectionRef={contactFormRef as RefObject<HTMLElement>}
+      />
 
       <BottomNavigation />
     </div>
