@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
@@ -22,6 +22,7 @@ interface StoreProps {
 
 const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated } = useUnifiedAuth();
   
@@ -56,20 +57,56 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       setSearchParams(newParams, { replace: true });
     }
   };
-  const { data: store, isLoading: isLoadingStore } = useQuery({
+  const { data: storeResult, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
     staleTime: 10 * 60 * 1000, // 10 minutes - store data changes infrequently
     gcTime: 15 * 60 * 1000,
     queryFn: async () => {
+      // First, try to find store by current slug
       const { data, error } = await supabase
         .from("stores")
         .select("*")
         .eq("slug", slug)
         .maybeSingle();
+      
       if (error) throw error;
-      return data;
+      if (data) return { store: data, redirect: null };
+      
+      // If not found, search in slug history for old slugs
+      const { data: historyData, error: historyError } = await supabase
+        .from("store_slug_history")
+        .select("store_id")
+        .eq("old_slug", slug)
+        .maybeSingle();
+      
+      if (historyError) throw historyError;
+      
+      if (historyData?.store_id) {
+        // Found old slug, get the current store slug
+        const { data: currentStore, error: storeError } = await supabase
+          .from("stores")
+          .select("slug")
+          .eq("id", historyData.store_id)
+          .maybeSingle();
+        
+        if (storeError) throw storeError;
+        if (currentStore?.slug) {
+          return { store: null, redirect: currentStore.slug };
+        }
+      }
+      
+      return { store: null, redirect: null };
     },
   });
+
+  // Redirect to new slug if accessing via old slug
+  useEffect(() => {
+    if (storeResult?.redirect) {
+      navigate(`/store/${storeResult.redirect}`, { replace: true });
+    }
+  }, [storeResult?.redirect, navigate]);
+
+  const store = storeResult?.store;
 
   // Security: Strict validation patterns for tracking IDs (prevent XSS injection)
   // GTM IDs must be exactly GTM-[A-Z0-9]+ format

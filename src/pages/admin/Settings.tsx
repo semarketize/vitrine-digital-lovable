@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,6 +80,8 @@ const Settings = () => {
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [segmentValue, setSegmentValue] = useState("");
   const [isSyncingMarketplace, setIsSyncingMarketplace] = useState(false);
+  const [showSlugWarning, setShowSlugWarning] = useState(false);
+  const [pendingSlugSave, setPendingSlugSave] = useState(false);
   
   // Validation errors state
   const [contactErrors, setContactErrors] = useState<{
@@ -331,7 +333,18 @@ const Settings = () => {
     e.preventDefault();
     if (!store) return;
 
+    // Check if slug is being changed
+    const isSlugChanging = slugValue !== store.slug;
+    
+    // If slug is changing and user hasn't confirmed yet, show warning
+    if (isSlugChanging && !pendingSlugSave) {
+      setShowSlugWarning(true);
+      return;
+    }
+
     setIsSaving(true);
+    setShowSlugWarning(false);
+    setPendingSlugSave(false);
 
     const { error } = await supabase
       .from("stores")
@@ -346,11 +359,30 @@ const Settings = () => {
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
-      toast.success("Configurações salvas!");
+      if (isSlugChanging) {
+        toast.success("URL alterada! Links antigos redirecionarão automaticamente.");
+      } else {
+        toast.success("Configurações salvas!");
+      }
       refetchStore();
     }
 
     setIsSaving(false);
+  };
+
+  const confirmSlugChange = () => {
+    setPendingSlugSave(true);
+    setShowSlugWarning(false);
+    // Trigger form submit programmatically
+    const form = document.getElementById('basic-settings-form') as HTMLFormElement;
+    if (form) form.requestSubmit();
+  };
+
+  const cancelSlugChange = () => {
+    setShowSlugWarning(false);
+    setPendingSlugSave(false);
+    // Reset slug to original value
+    setSlugValue(store?.slug || "");
   };
 
   const handleSaveContact = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -970,7 +1002,49 @@ const Settings = () => {
         </div>
 
         <TabsContent value="basic">
-          <form onSubmit={handleSaveBasic}>
+          {/* Slug Change Warning Dialog */}
+          {showSlugWarning && (
+            <Card className="mb-4 border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+              <CardContent className="pt-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <div className="flex-1 space-y-3">
+                    <div>
+                      <h4 className="font-semibold text-amber-800 dark:text-amber-200">
+                        Confirmar alteração de URL?
+                      </h4>
+                      <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                        Você está alterando a URL da sua loja de <strong>/{store?.slug}</strong> para <strong>/{slugValue}</strong>.
+                      </p>
+                      <p className="text-sm text-amber-700 dark:text-amber-300 mt-2">
+                        Links antigos que você já compartilhou continuarão funcionando e serão redirecionados automaticamente para a nova URL.
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="sm"
+                        onClick={cancelSlugChange}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button 
+                        type="button" 
+                        size="sm"
+                        onClick={confirmSlugChange}
+                        className="bg-amber-600 hover:bg-amber-700"
+                      >
+                        Confirmar Alteração
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          <form id="basic-settings-form" onSubmit={handleSaveBasic}>
             <Card className="shadow-sm hover:shadow-md transition-all duration-200">
               <CardContent className="pt-6 space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
