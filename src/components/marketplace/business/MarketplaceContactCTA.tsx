@@ -86,7 +86,7 @@ export function MarketplaceContactCTA({
     }
   };
 
-  const ctaText = hasContactForm ? 'Entre em Contato' : 'Fale pelo WhatsApp';
+  const ctaText = hasContactForm ? 'Entrar em Contato' : 'Fale pelo WhatsApp';
   const buttonText = hasContactForm ? 'Enviar Mensagem' : 'Abrir WhatsApp';
 
   return (
@@ -98,7 +98,7 @@ export function MarketplaceContactCTA({
       <div className="container max-w-4xl mx-auto px-2 sm:px-4">
         <div 
           className="bg-primary text-primary-foreground rounded-t-xl md:rounded-xl md:mb-3 
-                     shadow-xl py-4 px-3.5 sm:py-5 sm:px-4
+                     shadow-xl pt-4 pb-5 px-3.5 sm:pt-5 sm:pb-6 sm:px-4
                      flex items-center justify-between gap-2 sm:gap-3
                      border-t border-primary-foreground/10"
         >
@@ -114,7 +114,7 @@ export function MarketplaceContactCTA({
           {/* Text */}
           <div className="min-w-0 flex-1">
             <p className="font-medium text-sm truncate">
-              <span className="sm:hidden">{hasContactForm ? 'Entre em Contato' : 'Fale no WhatsApp'}</span>
+              <span className="sm:hidden">{hasContactForm ? 'Entrar em Contato' : 'Fale no WhatsApp'}</span>
               <span className="hidden sm:inline">{ctaText}</span>
             </p>
           </div>
