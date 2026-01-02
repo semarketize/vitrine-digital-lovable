@@ -58,6 +58,7 @@ export function LazyImage({
     <div
       ref={imgRef}
       className={cn("relative overflow-hidden", aspectRatio)}
+      style={{ contain: 'layout' }}
     >
       {/* Skeleton placeholder - shown while loading */}
       {!isLoaded && (

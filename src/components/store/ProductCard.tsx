@@ -4,6 +4,7 @@ import { Package, Star } from "lucide-react";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
 import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 import { getProductPrimaryImage } from "@/lib/productUtils";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 interface ProductCardProps {
   product: any;
@@ -51,21 +52,17 @@ export const ProductCard = ({
     >
       {/* Image container */}
       <div className="relative aspect-square overflow-hidden bg-slate-50 flex-shrink-0">
-        {imageUrl ? (
-          <>
-            <img
-              src={imageUrl}
-              alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="lazy"
-              decoding="async"
-            />
-          </>
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Package className="w-12 h-12 sm:w-16 sm:h-16 text-slate-300" />
-          </div>
-        )}
+        <LazyImage
+          src={imageUrl || ''}
+          alt={product.name}
+          aspectRatio="aspect-square"
+          className="group-hover:scale-105 transition-transform duration-300"
+          fallback={
+            <div className="w-full h-full flex items-center justify-center bg-slate-50">
+              <Package className="w-12 h-12 sm:w-16 sm:h-16 text-slate-300" />
+            </div>
+          }
+        />
 
         {/* Favorite button (top-right) */}
         <div className="absolute top-3 right-3 z-10">

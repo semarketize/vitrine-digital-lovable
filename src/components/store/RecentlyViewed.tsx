@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useRecommendations } from "@/hooks/useRecommendations";
 import { sortProductImages } from "@/lib/productUtils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 interface RecentlyViewedProps {
   currentProductId?: string;
@@ -77,20 +78,19 @@ export function RecentlyViewed({
               className="group block bg-card rounded-xl overflow-hidden border border-border hover:border-primary/50 hover:shadow-md transition-all"
             >
               <div className="aspect-square relative bg-muted">
-                {mainImage ? (
-                  <img
-                    src={mainImage}
-                    alt={product.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                    <Clock className="h-8 w-8" />
-                  </div>
-                )}
+                <LazyImage
+                  src={mainImage || ''}
+                  alt={product.name}
+                  aspectRatio="aspect-square"
+                  className="group-hover:scale-105 transition-transform duration-300"
+                  fallback={
+                    <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground">
+                      <Clock className="h-8 w-8" />
+                    </div>
+                  }
+                />
                 {product.discount_active && product.original_price && (
-                  <span className="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">
+                  <span className="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded z-10">
                     OFERTA
                   </span>
                 )}
