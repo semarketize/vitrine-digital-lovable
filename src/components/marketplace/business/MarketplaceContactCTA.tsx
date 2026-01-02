@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { MessageSquare, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateWhatsAppURL } from '@/lib/whatsapp';
 import { trackMarketplaceEvent } from '@/lib/marketplaceAnalytics';
+import vitrineIcon from '@/assets/icone-vitrine-digital.webp';
 
 // WhatsApp Logo SVG
 const WhatsAppLogo = ({ className }: { className?: string }) => (
@@ -85,14 +86,13 @@ export function MarketplaceContactCTA({
     }
   };
 
-  const ctaText = hasContactForm ? 'Solicite um Orçamento' : 'Fale pelo WhatsApp';
+  const ctaText = hasContactForm ? 'Entre em Contato' : 'Fale pelo WhatsApp';
   const buttonText = hasContactForm ? 'Enviar Mensagem' : 'Abrir WhatsApp';
-  const Icon = hasContactForm ? MessageSquare : WhatsAppLogo;
 
   return (
     <div 
       className={`fixed left-0 right-0 z-40 transition-all duration-300 ease-out
-                  bottom-[72px] md:bottom-0
+                  bottom-[84px] md:bottom-0
                   ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}`}
     >
       <div className="container max-w-4xl mx-auto px-2 sm:px-4">
@@ -104,13 +104,17 @@ export function MarketplaceContactCTA({
         >
           {/* Icon - hidden on mobile */}
           <div className="hidden sm:flex p-2 bg-primary-foreground/20 rounded-full flex-shrink-0">
-            <Icon className="h-4 w-4" />
+            {hasContactForm ? (
+              <img src={vitrineIcon} alt="" className="h-5 w-5" />
+            ) : (
+              <WhatsAppLogo className="h-4 w-4" />
+            )}
           </div>
           
           {/* Text */}
           <div className="min-w-0 flex-1">
             <p className="font-medium text-sm truncate">
-              <span className="sm:hidden">{hasContactForm ? 'Solicite Orçamento' : 'Fale no WhatsApp'}</span>
+              <span className="sm:hidden">{hasContactForm ? 'Entre em Contato' : 'Fale no WhatsApp'}</span>
               <span className="hidden sm:inline">{ctaText}</span>
             </p>
           </div>
