@@ -3526,6 +3526,7 @@ export type Database = {
           business_hours: Json | null
           business_segment: string | null
           city: string | null
+          cnpj: string | null
           complement: string | null
           contact_email: string | null
           created_at: string | null
@@ -3543,10 +3544,13 @@ export type Database = {
           minimum_order_value: number | null
           name: string | null
           neighborhood: string | null
+          payment_methods: Json | null
           phone: string | null
           pickup_enabled: boolean | null
           primary_color: string | null
           secondary_color: string | null
+          show_footer: boolean | null
+          show_recently_viewed: boolean | null
           slug: string | null
           state: string | null
           store_rating_average: number | null
@@ -3555,6 +3559,7 @@ export type Database = {
           street_number: string | null
           updated_at: string | null
           whatsapp: string | null
+          youtube_url: string | null
           zip_code: string | null
         }
         Insert: {
@@ -3562,6 +3567,7 @@ export type Database = {
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
+          cnpj?: string | null
           complement?: string | null
           contact_email?: string | null
           created_at?: string | null
@@ -3579,10 +3585,13 @@ export type Database = {
           minimum_order_value?: number | null
           name?: string | null
           neighborhood?: string | null
+          payment_methods?: Json | null
           phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           secondary_color?: string | null
+          show_footer?: boolean | null
+          show_recently_viewed?: boolean | null
           slug?: string | null
           state?: string | null
           store_rating_average?: number | null
@@ -3591,6 +3600,7 @@ export type Database = {
           street_number?: string | null
           updated_at?: string | null
           whatsapp?: string | null
+          youtube_url?: string | null
           zip_code?: string | null
         }
         Update: {
@@ -3598,6 +3608,7 @@ export type Database = {
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
+          cnpj?: string | null
           complement?: string | null
           contact_email?: string | null
           created_at?: string | null
@@ -3615,10 +3626,13 @@ export type Database = {
           minimum_order_value?: number | null
           name?: string | null
           neighborhood?: string | null
+          payment_methods?: Json | null
           phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           secondary_color?: string | null
+          show_footer?: boolean | null
+          show_recently_viewed?: boolean | null
           slug?: string | null
           state?: string | null
           store_rating_average?: number | null
@@ -3627,6 +3641,7 @@ export type Database = {
           street_number?: string | null
           updated_at?: string | null
           whatsapp?: string | null
+          youtube_url?: string | null
           zip_code?: string | null
         }
         Relationships: []
