@@ -38,7 +38,7 @@ export function MarketplaceFooter() {
     { icon: Tag, label: "Ofertas e Promoções", href: `${cityPath}/promocoes` },
     { icon: Ticket, label: "Cupons de Desconto", href: `${cityPath}/cupons` },
     { icon: User, label: "Minha Conta", href: "/minha-conta" },
-    { icon: HelpCircle, label: "Central de Ajuda", href: "/para-empresas#contato" },
+    { icon: HelpCircle, label: "Central de Ajuda", href: "/ajuda" },
   ];
 
   const merchantLinks = [
@@ -49,10 +49,10 @@ export function MarketplaceFooter() {
   ];
 
   const institutionalLinks = [
-    { icon: Info, label: "Sobre Nós", href: "/para-empresas" },
+    { icon: Info, label: "Sobre Nós", href: "/sobre" },
     { icon: Shield, label: "Política de Privacidade", href: "/privacidade" },
     { icon: FileText, label: "Termos de Uso", href: "/termos" },
-    { icon: MessageCircle, label: "FAQ", href: "/para-empresas#contato" },
+    { icon: MessageCircle, label: "FAQ", href: "/ajuda" },
   ];
 
   return (
