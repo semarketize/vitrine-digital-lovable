@@ -17,7 +17,7 @@ import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa"
 import { clearAllCaches } from "@/lib/clearCache";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.0.8';
+const APP_VERSION = '2.0.9';
 
 // Log version at startup for debugging (only in development)
 if (import.meta.env.DEV) {
