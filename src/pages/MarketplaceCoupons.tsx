@@ -9,11 +9,12 @@ import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Ticket, Store, Percent, BadgeDollarSign, ChevronLeft, Copy, Check, Info } from "lucide-react";
+import { Ticket, Store, Percent, BadgeDollarSign, ChevronLeft, Copy, Check, Info, Globe, MapPin } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
+import { getUsageMessage } from "@/lib/coupons";
 
 interface CouponWithStore {
   id: string;
@@ -27,6 +28,7 @@ interface CouponWithStore {
   valid_until: string | null;
   usage_limit: number | null;
   usage_count: number | null;
+  usage_type?: "online" | "in_store" | "both" | null;
   store: {
     id: string;
     name: string;
@@ -74,11 +76,11 @@ export default function MarketplaceCoupons() {
       const storeIds = stores.map(s => s.id);
       const storeMap = new Map(stores.map(s => [s.id, s]));
 
-      // Get active coupons with all fields
+      // Get active coupons with all fields including usage_type
       const now = new Date().toISOString();
       const { data: couponsData, error: couponsError } = await supabase
         .from("discount_coupons")
-        .select("id, code, description, discount_type, discount_value, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count, store_id")
+        .select("id, code, description, discount_type, discount_value, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count, usage_type, store_id")
         .in("store_id", storeIds)
         .eq("is_active", true)
         .or(`valid_until.is.null,valid_until.gte.${now}`)
@@ -95,12 +97,15 @@ export default function MarketplaceCoupons() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const handleCopyCode = async (e: React.MouseEvent, couponId: string, code: string) => {
+  const handleCopyCode = async (e: React.MouseEvent, coupon: CouponWithStore) => {
     e.stopPropagation();
     try {
-      await navigator.clipboard.writeText(code);
-      setCopiedId(couponId);
-      toast.success("Código copiado!");
+      await navigator.clipboard.writeText(coupon.code);
+      setCopiedId(coupon.id);
+      
+      // Toast adaptado ao tipo de uso
+      const usageMessage = getUsageMessage(coupon.usage_type);
+      toast.success("Código copiado!", { description: usageMessage });
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
       toast.error("Não foi possível copiar");
@@ -198,7 +203,7 @@ export default function MarketplaceCoupons() {
                       {coupon.store.name}
                     </Link>
                     
-                    <div className="flex items-center gap-2 mt-1.5">
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                       <Badge 
                         className="bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold px-2.5"
                       >
@@ -208,6 +213,27 @@ export default function MarketplaceCoupons() {
                           <><BadgeDollarSign className="h-3.5 w-3.5 mr-1" />{formatCurrency(coupon.discount_value)} OFF</>
                         )}
                       </Badge>
+                      
+                      {/* Usage Type Badge */}
+                      {(!coupon.usage_type || coupon.usage_type === 'online') && (
+                        <Badge variant="outline" className="text-[10px] gap-1 text-blue-600 border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800">
+                          <Globe className="w-3 h-3" />
+                          Online
+                        </Badge>
+                      )}
+                      {coupon.usage_type === 'in_store' && (
+                        <Badge variant="outline" className="text-[10px] gap-1 text-green-600 border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-800">
+                          <MapPin className="w-3 h-3" />
+                          Presencial
+                        </Badge>
+                      )}
+                      {coupon.usage_type === 'both' && (
+                        <Badge variant="outline" className="text-[10px] gap-1 text-purple-600 border-purple-200 bg-purple-50 dark:bg-purple-950/30 dark:border-purple-800">
+                          <Globe className="w-3 h-3" />
+                          Online + Loja
+                        </Badge>
+                      )}
+                      
                       <Button 
                         variant="ghost" 
                         size="icon" 
@@ -244,7 +270,7 @@ export default function MarketplaceCoupons() {
                     size="sm"
                     variant={copiedId === coupon.id ? "default" : "outline"}
                     className="gap-1.5"
-                    onClick={(e) => handleCopyCode(e, coupon.id, coupon.code)}
+                    onClick={(e) => handleCopyCode(e, coupon)}
                   >
                     {copiedId === coupon.id ? (
                       <><Check className="h-4 w-4" /> Copiado</>

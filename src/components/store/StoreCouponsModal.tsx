@@ -9,12 +9,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Ticket, Copy, Gift, Percent, Info } from "lucide-react";
+import { Ticket, Copy, Gift, Percent, Info, Globe, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
 import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
+import { getUsageMessage } from "@/lib/coupons";
 
 interface Coupon {
   id: string;
@@ -28,6 +29,7 @@ interface Coupon {
   valid_until: string | null;
   usage_limit: number | null;
   usage_count: number | null;
+  usage_type?: "online" | "in_store" | "both" | null;
 }
 
 interface StoreCouponsModalProps {
@@ -47,7 +49,7 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
     queryFn: async () => {
       const { data, error } = await supabase
         .from("discount_coupons")
-        .select("id, code, discount_type, discount_value, description, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count")
+        .select("id, code, discount_type, discount_value, description, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count, usage_type")
         .eq("store_id", storeId)
         .eq("is_active", true)
         .or("valid_until.is.null,valid_until.gte.now()");
@@ -61,7 +63,10 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
     e.stopPropagation();
     navigator.clipboard.writeText(coupon.code);
     setCopiedId(coupon.id);
-    toast.success("Código copiado para a área de transferência!");
+    
+    // Toast adaptado ao tipo de uso
+    const usageMessage = getUsageMessage(coupon.usage_type);
+    toast.success("Código copiado!", { description: usageMessage });
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -115,7 +120,7 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
 
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 mb-1.5">
+                      <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                         <motion.div
                           animate={{ 
                             scale: [1, 1.03, 1],
@@ -141,6 +146,27 @@ export function StoreCouponsModal({ open, onOpenChange, storeId, primaryColor = 
                             {formatDiscount(coupon)}
                           </Badge>
                         </motion.div>
+                        
+                        {/* Usage Type Badge */}
+                        {(!coupon.usage_type || coupon.usage_type === 'online') && (
+                          <Badge variant="outline" className="text-[9px] gap-0.5 text-blue-600 border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800">
+                            <Globe className="w-2.5 h-2.5" />
+                            Online
+                          </Badge>
+                        )}
+                        {coupon.usage_type === 'in_store' && (
+                          <Badge variant="outline" className="text-[9px] gap-0.5 text-green-600 border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-800">
+                            <MapPin className="w-2.5 h-2.5" />
+                            Presencial
+                          </Badge>
+                        )}
+                        {coupon.usage_type === 'both' && (
+                          <Badge variant="outline" className="text-[9px] gap-0.5 text-purple-600 border-purple-200 bg-purple-50 dark:bg-purple-950/30 dark:border-purple-800">
+                            <Globe className="w-2.5 h-2.5" />
+                            Online + Loja
+                          </Badge>
+                        )}
+                        
                         <Info 
                           className="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 transition-opacity" 
                           style={{ color: primaryColor }}

@@ -75,9 +75,18 @@ export function CouponDetailsSheet({
     try {
       await navigator.clipboard.writeText(coupon.code);
       setCopied(true);
-      toast.success("Código copiado!", {
-        description: `Use o código ${coupon.code} no checkout`,
-      });
+      
+      // Toast adaptado ao contexto de uso
+      let toastDescription = '';
+      if (!coupon.usage_type || coupon.usage_type === 'online') {
+        toastDescription = `Cole o código ${coupon.code} no checkout`;
+      } else if (coupon.usage_type === 'in_store') {
+        toastDescription = `Apresente o código ${coupon.code} no estabelecimento`;
+      } else {
+        toastDescription = `Use ${coupon.code} no checkout ou apresente no estabelecimento`;
+      }
+      
+      toast.success("Código copiado!", { description: toastDescription });
       setTimeout(() => setCopied(false), 3000);
     } catch {
       toast.error("Erro ao copiar código");

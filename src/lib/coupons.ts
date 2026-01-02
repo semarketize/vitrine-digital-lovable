@@ -1,5 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 
+export type UsageContext = 'online' | 'in_store';
+export type UsageType = 'online' | 'in_store' | 'both';
+
 export interface ValidationResult {
   valid: boolean;
   discount: number;
@@ -11,7 +14,8 @@ export interface ValidationResult {
 export async function validateCoupon(
   storeId: string,
   code: string,
-  subtotal: number
+  subtotal: number,
+  context: UsageContext = 'online'
 ): Promise<ValidationResult> {
   try {
     // Buscar cupom
@@ -38,6 +42,26 @@ export async function validateCoupon(
         discount: 0,
         finalAmount: subtotal,
         message: '❌ Este cupom está inativo',
+      };
+    }
+
+    // Validar contexto de uso (online vs presencial)
+    const usageType = coupon.usage_type as UsageType | null;
+    if (usageType === 'online' && context === 'in_store') {
+      return {
+        valid: false,
+        discount: 0,
+        finalAmount: subtotal,
+        message: '🌐 Este cupom é válido apenas para compras online',
+      };
+    }
+
+    if (usageType === 'in_store' && context === 'online') {
+      return {
+        valid: false,
+        discount: 0,
+        finalAmount: subtotal,
+        message: '🏪 Este cupom é válido apenas para uso presencial no estabelecimento',
       };
     }
 
@@ -91,11 +115,14 @@ export async function validateCoupon(
     const discount = calculateDiscount(coupon, subtotal);
     const finalAmount = Math.max(0, subtotal - discount);
 
+    // Mensagem de sucesso adaptada ao tipo de uso
+    const usageMessage = getUsageMessage(usageType);
+
     return {
       valid: true,
       discount,
       finalAmount,
-      message: `✅ Cupom aplicado! R$ ${discount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} de desconto`,
+      message: `✅ Cupom aplicado! R$ ${discount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} de desconto. ${usageMessage}`,
       coupon,
     };
   } catch (error) {
@@ -107,6 +134,16 @@ export async function validateCoupon(
       message: '❌ Erro ao validar cupom. Tente novamente.',
     };
   }
+}
+
+export function getUsageMessage(usageType: UsageType | null | undefined): string {
+  if (!usageType || usageType === 'online') {
+    return 'Use no checkout para aplicar o desconto';
+  }
+  if (usageType === 'in_store') {
+    return 'Apresente este código no caixa';
+  }
+  return 'Use no checkout ou apresente no estabelecimento';
 }
 
 export function calculateDiscount(coupon: any, subtotal: number): number {
