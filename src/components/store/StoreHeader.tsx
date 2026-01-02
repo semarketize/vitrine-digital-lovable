@@ -39,6 +39,23 @@ export const StoreHeader = ({
     onSearchChange(debouncedSearchValue);
   }, [debouncedSearchValue, onSearchChange]);
 
+  // Preload store logo for faster LCP
+  useEffect(() => {
+    if (store?.logo_url) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = store.logo_url;
+      link.fetchPriority = 'high';
+      document.head.appendChild(link);
+      return () => {
+        if (link.parentNode) {
+          link.parentNode.removeChild(link);
+        }
+      };
+    }
+  }, [store?.logo_url]);
+
   // Sync external searchQuery to local state
   useEffect(() => {
     setLocalSearchValue(searchQuery);

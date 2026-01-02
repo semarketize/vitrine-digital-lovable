@@ -4,6 +4,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CriticalImagePreloader } from "@/components/marketplace/CriticalImagePreloader";
 
 interface BannerCarouselProps {
   storeId: string;
@@ -56,11 +57,16 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
   const validBanners = banners?.filter(b => b.image_url && b.image_url.trim() !== '') || [];
   if (validBanners.length === 0) return null;
 
-  const BannerImage = ({ banner }: { banner: any }) => {
+  // Get first banner URL for preload
+  const firstBannerUrl = validBanners[0]?.image_url;
+
+  const BannerImage = ({ banner, index }: { banner: any; index: number }) => {
     // Skip banners without valid image URL
     if (!banner.image_url || banner.image_url.trim() === '') {
       return null;
     }
+    
+    const isFirst = index === 0;
     
     const content = (
       <div className="aspect-[2/1] md:aspect-[3/1] w-full overflow-hidden rounded-lg">
@@ -68,8 +74,9 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
           src={banner.image_url}
           alt="Banner promocional"
           className="w-full h-full object-cover"
-          loading="lazy"
-          decoding="async"
+          loading={isFirst ? "eager" : "lazy"}
+          decoding={isFirst ? "sync" : "async"}
+          fetchPriority={isFirst ? "high" : "auto"}
         />
       </div>
     );
@@ -90,27 +97,32 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
 
   if (validBanners.length === 1) {
     return (
-      <section className="w-full mb-6 sm:mb-8 max-w-7xl mx-auto">
-        <BannerImage banner={validBanners[0]} />
-      </section>
+      <>
+        {firstBannerUrl && <CriticalImagePreloader images={[firstBannerUrl]} maxPreload={1} />}
+        <section className="w-full mb-6 sm:mb-8 max-w-7xl mx-auto">
+          <BannerImage banner={validBanners[0]} index={0} />
+        </section>
+      </>
     );
   }
 
   return (
-    <section 
-      className="w-full mb-6 sm:mb-8 relative group max-w-7xl mx-auto"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div className="overflow-hidden rounded-lg" ref={emblaRef}>
-        <div className="flex">
-          {validBanners.map((banner) => (
-            <div key={banner.id} className="flex-[0_0_100%] min-w-0">
-              <BannerImage banner={banner} />
-            </div>
-          ))}
+    <>
+      {firstBannerUrl && <CriticalImagePreloader images={[firstBannerUrl]} maxPreload={1} />}
+      <section 
+        className="w-full mb-6 sm:mb-8 relative group max-w-7xl mx-auto"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        <div className="overflow-hidden rounded-lg" ref={emblaRef}>
+          <div className="flex">
+            {validBanners.map((banner, index) => (
+              <div key={banner.id} className="flex-[0_0_100%] min-w-0">
+                <BannerImage banner={banner} index={index} />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
       {/* Pagination dots - visible only on mobile */}
       {validBanners.length > 1 && (
@@ -160,5 +172,6 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
         </>
       )}
     </section>
+    </>
   );
 };

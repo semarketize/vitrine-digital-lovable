@@ -28,10 +28,10 @@ const TrustSeals = ({ store }: TrustSealsProps) => {
   return (
     <div className="mb-8 sm:mb-12 w-full">
       {/* Mobile - Auto-scrolling infinite carousel */}
-      <div className="md:hidden w-full overflow-hidden relative">
+      <div className="md:hidden w-full overflow-hidden relative" style={{ contain: 'content' }}>
         <div className="flex gap-6 py-6 animate-scroll-infinite">
-          {/* Duplicate seals multiple times for infinite effect */}
-          {[...seals, ...seals, ...seals, ...seals].map((seal, index) => (
+          {/* Duplicate seals for infinite effect (reduced from 4x to 2x) */}
+          {[...seals, ...seals].map((seal, index) => (
             <div key={index} className="flex items-center gap-3 flex-shrink-0">
               <seal.icon 
                 className="w-10 h-10 flex-shrink-0" 
