@@ -58,6 +58,8 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   };
   const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
+    staleTime: 10 * 60 * 1000, // 10 minutes - store data changes infrequently
+    gcTime: 15 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
@@ -168,6 +170,8 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const { data: products, isLoading: isLoadingProducts } = useQuery({
     queryKey: ["store-products", store?.id],
     enabled: !!store?.id && !store?.is_blocked,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -196,6 +200,8 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const { data: categories } = useQuery({
     queryKey: ["store-categories", store?.id],
     enabled: !!store?.id && !store?.is_blocked,
+    staleTime: 10 * 60 * 1000, // 10 minutes - categories rarely change
+    gcTime: 15 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_categories")
