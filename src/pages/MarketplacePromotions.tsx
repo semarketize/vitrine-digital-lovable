@@ -104,7 +104,9 @@ export default function MarketplacePromotions() {
       .not("original_price", "is", null);
 
     if (error) {
-      console.error("Error loading promo products:", error);
+      if (import.meta.env.DEV) {
+        console.error("Error loading promo products:", error);
+      }
     } else {
       const formattedProducts: PromoProduct[] = (data || [])
         .map((p: any) => {

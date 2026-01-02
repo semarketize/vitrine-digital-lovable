@@ -26,7 +26,9 @@ export const ProductCard = ({
 
   // VALIDAÇÃO CRÍTICA: Verificar se produto tem dados válidos
   if (!product || typeof product.current_price !== 'number' || isNaN(product.current_price)) {
-    console.error('ProductCard: Produto inválido', product);
+    if (import.meta.env.DEV) {
+      console.error('ProductCard: Produto inválido', product);
+    }
     return null;
   }
 

@@ -51,7 +51,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         .from("products")
         .select("*, product_images(*)")
         .eq("id", productId!)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -79,7 +79,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         .from("stores")
         .select("enable_gender_filter, minimum_order_enabled")
         .eq("id", storeId!)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

@@ -93,7 +93,7 @@ export function MarketplaceSettings({ storeId }: MarketplaceSettingsProps) {
         .from("stores")
         .select("city, slug")
         .eq("id", storeId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data;
