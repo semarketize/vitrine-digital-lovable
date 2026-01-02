@@ -124,13 +124,13 @@ export default function MarketplaceCoupons() {
             </Button>
           </Link>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-br from-purple-100 to-violet-100 dark:from-purple-900/30 dark:to-violet-900/30 rounded-xl">
-              <Ticket className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+            <div className="p-2.5 bg-primary/10 dark:bg-primary/20 rounded-xl">
+              <Ticket className="h-6 w-6 text-primary" />
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold">Cupons de Desconto</h1>
               <p className="text-sm text-muted-foreground">
-                {coupons?.length || 0} cupons disponíveis em {city?.name}
+                Aproveite os melhores descontos em {city?.name}
               </p>
             </div>
           </div>
@@ -158,7 +158,7 @@ export default function MarketplaceCoupons() {
             {coupons.map((coupon) => (
               <div
                 key={coupon.id}
-                className="bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950/30 dark:to-violet-950/30 rounded-xl p-4 border border-purple-100 dark:border-purple-800/30"
+                className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20 dark:border-primary/30"
               >
                 <div className="flex items-start gap-3">
                   {/* Store Logo */}
@@ -190,7 +190,7 @@ export default function MarketplaceCoupons() {
                     
                     <div className="flex items-center gap-2 mt-1.5">
                       <Badge 
-                        className="bg-purple-600 text-white hover:bg-purple-700 text-sm font-bold px-2.5"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold px-2.5"
                       >
                         {coupon.discount_type === "percentage" ? (
                           <><Percent className="h-3.5 w-3.5 mr-1" />{coupon.discount_value}% OFF</>
@@ -206,19 +206,19 @@ export default function MarketplaceCoupons() {
                       </p>
                     )}
 
-                    <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground/80">
-                      {coupon.min_purchase_amount && coupon.min_purchase_amount > 0 && (
-                        <span>Mín. {formatCurrency(coupon.min_purchase_amount)}</span>
-                      )}
-                      <span>Válido até {formatDate(coupon.valid_until)}</span>
-                    </div>
+                    <p className="text-[10px] text-muted-foreground/80 mt-2">
+                      {coupon.min_purchase_amount && coupon.min_purchase_amount > 0 ? (
+                        <span className="mr-2">Mín. {formatCurrency(coupon.min_purchase_amount)}</span>
+                      ) : null}
+                      Válido até {formatDate(coupon.valid_until)}
+                    </p>
                   </div>
                 </div>
 
                 {/* Code and Copy Button */}
                 <div className="flex items-center gap-2 mt-4">
-                  <div className="flex-1 bg-white dark:bg-background border-2 border-dashed border-purple-300 dark:border-purple-700 rounded-lg px-3 py-2">
-                    <span className="font-mono font-bold text-purple-700 dark:text-purple-400">
+                  <div className="flex-1 bg-white dark:bg-background border-2 border-dashed border-primary/30 dark:border-primary/50 rounded-lg px-3 py-2">
+                    <span className="font-mono font-bold text-primary">
                       {coupon.code}
                     </span>
                   </div>
