@@ -9,9 +9,18 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { MessageSquare, Send, CheckCircle, Loader2 } from "lucide-react";
+import { MessageSquare, Send, CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import { SectionHeader } from "../shared";
+import { AnimatedCheckmark } from "@/components/ui/animated-checkmark";
+import { generateWhatsAppURL } from "@/lib/whatsapp";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 import type { ContactFormConfig, CustomField } from "@/hooks/useMarketplaceProfile";
 
 interface MarketplaceContactFormProps {
@@ -19,6 +28,7 @@ interface MarketplaceContactFormProps {
   profileId?: string;
   storeName: string;
   formConfig?: ContactFormConfig | null;
+  whatsapp?: string | null;
 }
 
 const DEFAULT_CONFIG: ContactFormConfig = {
@@ -58,7 +68,8 @@ export function MarketplaceContactForm({
   storeId, 
   profileId, 
   storeName, 
-  formConfig 
+  formConfig,
+  whatsapp,
 }: MarketplaceContactFormProps) {
   const config = formConfig || DEFAULT_CONFIG;
   const customFields = config.custom_fields || [];
@@ -71,6 +82,7 @@ export function MarketplaceContactForm({
   });
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string | string[]>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [showWhatsAppPopup, setShowWhatsAppPopup] = useState(false);
 
   const submitMutation = useMutation({
     mutationFn: async () => {
@@ -101,8 +113,12 @@ export function MarketplaceContactForm({
       if (error) throw error;
     },
     onSuccess: () => {
-      setIsSubmitted(true);
       toast.success(config.success_message);
+      if (whatsapp) {
+        setShowWhatsAppPopup(true);
+      } else {
+        setIsSubmitted(true);
+      }
     },
     onError: () => {
       toast.error("Erro ao enviar mensagem. Tente novamente.");
@@ -173,6 +189,27 @@ export function MarketplaceContactForm({
     setCustomFieldValues({});
   };
 
+  const handleWhatsAppClick = () => {
+    if (whatsapp && profileId) {
+      trackMarketplaceEvent({
+        storeId: profileId,
+        eventType: 'link_click_whatsapp',
+        eventData: { source: 'contact_form_popup' }
+      });
+    }
+    
+    const message = `Olá ${storeName}! Acabei de enviar uma mensagem pelo formulário do site. Gostaria de uma resposta mais rápida.`;
+    const url = generateWhatsAppURL(whatsapp || '', message);
+    window.open(url, '_blank');
+    setShowWhatsAppPopup(false);
+    setIsSubmitted(true);
+  };
+
+  const handleCloseWhatsAppPopup = () => {
+    setShowWhatsAppPopup(false);
+    setIsSubmitted(true);
+  };
+
   if (isSubmitted) {
     return (
       <section className="space-y-4">
@@ -208,13 +245,60 @@ export function MarketplaceContactForm({
   const showBothContactFields = fields.customer_phone.enabled && fields.customer_email.enabled;
 
   return (
-    <section className="space-y-4">
-      <SectionHeader
-        icon={MessageSquare}
-        iconBgColor="from-emerald-100 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30"
-        iconColor="text-emerald-500"
-        title={config.title}
-      />
+    <>
+      {/* WhatsApp Recommendation Popup */}
+      <Dialog open={showWhatsAppPopup} onOpenChange={setShowWhatsAppPopup}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center pb-2">
+            <div className="mx-auto mb-4">
+              <AnimatedCheckmark size="lg" color="text-emerald-500" />
+            </div>
+            <DialogTitle className="text-xl text-center">Mensagem Enviada!</DialogTitle>
+          </DialogHeader>
+          
+          <div className="text-center space-y-4">
+            <p className="text-muted-foreground">
+              Sua solicitação foi enviada para <strong>{storeName}</strong> com sucesso. Entraremos em contato em breve!
+            </p>
+            
+            <div className="border-t pt-4">
+              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-3">
+                <span className="text-lg">💡</span>
+                <span>Quer uma resposta mais rápida?</span>
+              </div>
+              
+              <Button
+                onClick={handleWhatsAppClick}
+                className="w-full bg-[#25D366] hover:bg-[#20BD5A] text-white gap-2"
+                size="lg"
+              >
+                <MessageCircle className="w-5 h-5" />
+                <span>Falar pelo WhatsApp</span>
+              </Button>
+              
+              <p className="text-xs text-muted-foreground mt-2">
+                Geralmente respondemos em minutos
+              </p>
+            </div>
+            
+            <Button
+              variant="ghost"
+              onClick={handleCloseWhatsAppPopup}
+              className="w-full text-muted-foreground"
+            >
+              Fechar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <section className="space-y-4">
+        <SectionHeader
+          icon={MessageSquare}
+          iconBgColor="from-emerald-100 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30"
+          iconColor="text-emerald-500"
+          title={config.title}
+        />
 
       <Card>
         <CardContent className="p-4 sm:p-6">
@@ -327,6 +411,7 @@ export function MarketplaceContactForm({
         </CardContent>
       </Card>
     </section>
+    </>
   );
 }
 
