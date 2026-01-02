@@ -42,7 +42,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
-  const { data: store, isLoading: isLoadingStore } = useQuery({
+  const { data: store, isLoading: isLoadingStore, isFetching: isFetchingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
     retry: 2, // Retry on failure
     refetchOnMount: 'always', // Always refetch when component mounts
@@ -334,7 +334,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   const discountPercent = finalOriginalPrice && finalOriginalPrice > finalPrice ? Math.round(((finalOriginalPrice - finalPrice) / finalOriginalPrice) * 100) : 0;
 
-  const isLoading = isLoadingStore || isLoadingProduct;
+  const isLoading = isLoadingStore || isLoadingProduct || (isFetchingStore && !store);
   
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" /></div>;
   

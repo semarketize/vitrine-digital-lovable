@@ -57,7 +57,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       setSearchParams(newParams, { replace: true });
     }
   };
-  const { data: storeResult, isLoading: isLoadingStore } = useQuery({
+  const { data: storeResult, isLoading: isLoadingStore, isFetching: isFetchingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
     staleTime: 10 * 60 * 1000, // 10 minutes - store data changes infrequently
     gcTime: 15 * 60 * 1000,
@@ -336,8 +336,17 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
 
   const hasFilters = searchQuery || selectedCategory || genderFilters.length > 0;
 
-  // Show "Store not found" message
-  if (!isLoadingStore && !store) {
+  // Show loading during initial load or refetch without cached data
+  if (isLoadingStore || (isFetchingStore && !store)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50/50">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // Show "Store not found" message only when NOT loading and NOT fetching
+  if (!isLoadingStore && !isFetchingStore && !store) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
         <SEOHead
