@@ -3,28 +3,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { MessageSquare, ChevronDown, Settings2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MessageSquare, ChevronDown, Plus, Trash2, GripVertical, X } from "lucide-react";
 import { useState } from "react";
+import type { ContactFormConfig, ContactFormFieldConfig, CustomField } from "@/hooks/useMarketplaceProfile";
 
-export interface ContactFormFieldConfig {
-  enabled: boolean;
-  required: boolean;
-  label: string;
-  placeholder: string;
-}
-
-export interface ContactFormConfig {
-  title: string;
-  success_message: string;
-  fields: {
-    customer_name: ContactFormFieldConfig;
-    customer_phone: ContactFormFieldConfig;
-    customer_email: ContactFormFieldConfig;
-    message: ContactFormFieldConfig;
-  };
-  require_contact_method: boolean;
-}
+export type { ContactFormConfig, ContactFormFieldConfig, CustomField };
 
 interface ContactFormConfigSectionProps {
   config: ContactFormConfig;
@@ -61,6 +48,15 @@ const DEFAULT_CONFIG: ContactFormConfig = {
     },
   },
   require_contact_method: true,
+  custom_fields: [],
+};
+
+const FIELD_TYPE_LABELS: Record<CustomField['type'], string> = {
+  text: 'Texto curto',
+  textarea: 'Texto longo',
+  select: 'Lista de opções',
+  radio: 'Escolha única',
+  checkbox: 'Múltipla escolha',
 };
 
 export function getDefaultContactFormConfig(): ContactFormConfig {
@@ -69,6 +65,8 @@ export function getDefaultContactFormConfig(): ContactFormConfig {
 
 export function ContactFormConfigSection({ config, onChange }: ContactFormConfigSectionProps) {
   const [openFields, setOpenFields] = useState<Record<string, boolean>>({});
+  const [customFieldDialog, setCustomFieldDialog] = useState<{ open: boolean; editingField?: CustomField }>({ open: false });
+  const [newOption, setNewOption] = useState("");
 
   const updateField = (
     fieldKey: keyof ContactFormConfig["fields"],
@@ -96,6 +94,44 @@ export function ContactFormConfigSection({ config, onChange }: ContactFormConfig
     customer_phone: { icon: "📱", label: "Telefone/WhatsApp" },
     customer_email: { icon: "✉️", label: "E-mail" },
     message: { icon: "💬", label: "Mensagem" },
+  };
+
+  // Custom fields management
+  const customFields = config.custom_fields || [];
+  
+  const addCustomField = (field: Omit<CustomField, 'id' | 'order'>) => {
+    const newField: CustomField = {
+      ...field,
+      id: crypto.randomUUID(),
+      order: customFields.length,
+    };
+    onChange({
+      ...config,
+      custom_fields: [...customFields, newField],
+    });
+  };
+
+  const updateCustomField = (id: string, updates: Partial<CustomField>) => {
+    onChange({
+      ...config,
+      custom_fields: customFields.map(f => f.id === id ? { ...f, ...updates } : f),
+    });
+  };
+
+  const deleteCustomField = (id: string) => {
+    onChange({
+      ...config,
+      custom_fields: customFields.filter(f => f.id !== id).map((f, i) => ({ ...f, order: i })),
+    });
+  };
+
+  const handleSaveCustomField = (field: Omit<CustomField, 'id' | 'order'>) => {
+    if (customFieldDialog.editingField) {
+      updateCustomField(customFieldDialog.editingField.id, field);
+    } else {
+      addCustomField(field);
+    }
+    setCustomFieldDialog({ open: false });
   };
 
   return (
@@ -225,6 +261,73 @@ export function ContactFormConfigSection({ config, onChange }: ContactFormConfig
 
         <Separator />
 
+        {/* Custom Fields Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-sm font-medium">Campos Personalizados</Label>
+              <p className="text-xs text-muted-foreground">
+                Adicione perguntas específicas para seu negócio (máx. 10)
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCustomFieldDialog({ open: true })}
+              disabled={customFields.length >= 10}
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              Adicionar
+            </Button>
+          </div>
+
+          {customFields.length > 0 && (
+            <div className="space-y-2">
+              {customFields.map((field) => (
+                <div
+                  key={field.id}
+                  className="flex items-center justify-between p-3 border rounded-lg bg-muted/30"
+                >
+                  <div className="flex items-center gap-3">
+                    <GripVertical className="w-4 h-4 text-muted-foreground" />
+                    <div>
+                      <p className="font-medium text-sm">{field.label}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {FIELD_TYPE_LABELS[field.type]} • {field.required ? 'Obrigatório' : 'Opcional'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCustomFieldDialog({ open: true, editingField: field })}
+                    >
+                      Editar
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => deleteCustomField(field.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {customFields.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-4 border rounded-lg border-dashed">
+              Nenhum campo personalizado adicionado
+            </p>
+          )}
+        </div>
+
+        <Separator />
+
         {/* Mensagem de sucesso */}
         <div className="space-y-2">
           <Label htmlFor="success-message">Mensagem de Sucesso</Label>
@@ -239,6 +342,179 @@ export function ContactFormConfigSection({ config, onChange }: ContactFormConfig
           </p>
         </div>
       </CardContent>
+
+      {/* Custom Field Dialog */}
+      <CustomFieldDialog
+        open={customFieldDialog.open}
+        onOpenChange={(open) => setCustomFieldDialog({ open })}
+        editingField={customFieldDialog.editingField}
+        onSave={handleSaveCustomField}
+      />
     </Card>
+  );
+}
+
+// Custom Field Dialog Component
+interface CustomFieldDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editingField?: CustomField;
+  onSave: (field: Omit<CustomField, 'id' | 'order'>) => void;
+}
+
+function CustomFieldDialog({ open, onOpenChange, editingField, onSave }: CustomFieldDialogProps) {
+  const [label, setLabel] = useState(editingField?.label || "");
+  const [placeholder, setPlaceholder] = useState(editingField?.placeholder || "");
+  const [type, setType] = useState<CustomField['type']>(editingField?.type || "text");
+  const [required, setRequired] = useState(editingField?.required || false);
+  const [options, setOptions] = useState<string[]>(editingField?.options || []);
+  const [newOption, setNewOption] = useState("");
+
+  // Reset form when dialog opens/closes or editing field changes
+  useState(() => {
+    if (open) {
+      setLabel(editingField?.label || "");
+      setPlaceholder(editingField?.placeholder || "");
+      setType(editingField?.type || "text");
+      setRequired(editingField?.required || false);
+      setOptions(editingField?.options || []);
+    }
+  });
+
+  const needsOptions = type === 'select' || type === 'radio' || type === 'checkbox';
+
+  const addOption = () => {
+    if (newOption.trim() && options.length < 20) {
+      setOptions([...options, newOption.trim()]);
+      setNewOption("");
+    }
+  };
+
+  const removeOption = (index: number) => {
+    setOptions(options.filter((_, i) => i !== index));
+  };
+
+  const handleSave = () => {
+    if (!label.trim()) return;
+    if (needsOptions && options.length === 0) return;
+
+    onSave({
+      label: label.trim(),
+      placeholder: placeholder.trim(),
+      type,
+      required,
+      options: needsOptions ? options : [],
+    });
+
+    // Reset form
+    setLabel("");
+    setPlaceholder("");
+    setType("text");
+    setRequired(false);
+    setOptions([]);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {editingField ? "Editar Campo" : "Novo Campo Personalizado"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Nome do Campo *</Label>
+            <Input
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="Ex: Tipo de Serviço"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Tipo de Campo</Label>
+            <Select value={type} onValueChange={(v) => setType(v as CustomField['type'])}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="text">Texto curto</SelectItem>
+                <SelectItem value="textarea">Texto longo</SelectItem>
+                <SelectItem value="select">Lista de opções (dropdown)</SelectItem>
+                <SelectItem value="radio">Escolha única (botões)</SelectItem>
+                <SelectItem value="checkbox">Múltipla escolha</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {!needsOptions && (
+            <div className="space-y-2">
+              <Label>Placeholder</Label>
+              <Input
+                value={placeholder}
+                onChange={(e) => setPlaceholder(e.target.value)}
+                placeholder="Ex: Digite aqui..."
+              />
+            </div>
+          )}
+
+          {needsOptions && (
+            <div className="space-y-2">
+              <Label>Opções (máx. 20)</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={newOption}
+                  onChange={(e) => setNewOption(e.target.value)}
+                  placeholder="Digite uma opção"
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addOption())}
+                />
+                <Button type="button" variant="outline" onClick={addOption} disabled={options.length >= 20}>
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              {options.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {options.map((opt, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-muted rounded-md"
+                    >
+                      {opt}
+                      <button
+                        type="button"
+                        onClick={() => removeOption(i)}
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between">
+            <Label>Campo obrigatório</Label>
+            <Switch checked={required} onCheckedChange={setRequired} />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancelar
+          </Button>
+          <Button 
+            onClick={handleSave}
+            disabled={!label.trim() || (needsOptions && options.length === 0)}
+          >
+            {editingField ? "Salvar" : "Adicionar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

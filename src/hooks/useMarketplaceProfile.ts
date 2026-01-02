@@ -9,6 +9,16 @@ export interface ContactFormFieldConfig {
   placeholder: string;
 }
 
+export interface CustomField {
+  id: string;
+  label: string;
+  placeholder: string;
+  type: 'text' | 'textarea' | 'select' | 'radio' | 'checkbox';
+  required: boolean;
+  options: string[];
+  order: number;
+}
+
 export interface ContactFormConfig {
   title: string;
   success_message: string;
@@ -19,6 +29,7 @@ export interface ContactFormConfig {
     message: ContactFormFieldConfig;
   };
   require_contact_method: boolean;
+  custom_fields?: CustomField[];
 }
 
 export interface MarketplaceBusinessProfile {
