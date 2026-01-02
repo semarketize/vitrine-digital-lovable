@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import { Ticket, Copy } from "lucide-react";
+import { Ticket, Copy, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
 import { SectionHeader, HorizontalScroll } from "../shared";
 import { motion } from "framer-motion";
 import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
+import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
 
 interface Coupon {
   id: string;
@@ -15,16 +16,35 @@ interface Coupon {
   discount_type: "fixed" | "percentage";
   discount_value: number;
   description: string | null;
+  min_purchase_amount?: number | null;
+  max_discount_amount?: number | null;
+  valid_from?: string | null;
+  valid_until?: string | null;
+  usage_limit?: number | null;
+  usage_count?: number | null;
 }
 
 interface MarketplaceBusinessCouponsProps {
   storeId?: string;
   profileId?: string;
   primaryColor?: string;
+  storeName?: string;
+  storeSlug?: string;
+  storeLogo?: string | null;
+  citySlug?: string;
 }
 
-export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = "#3b82f6" }: MarketplaceBusinessCouponsProps) {
+export function MarketplaceBusinessCoupons({ 
+  storeId, 
+  profileId, 
+  primaryColor = "#3b82f6",
+  storeName,
+  storeSlug,
+  storeLogo,
+  citySlug,
+}: MarketplaceBusinessCouponsProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
 
   const { data: coupons } = useQuery({
     queryKey: ["marketplace-business-coupons", storeId, profileId],
@@ -32,12 +52,12 @@ export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = 
       // Se não tem storeId nem profileId, retornar vazio
       if (!storeId && !profileId) return [];
       
-      // Buscar cupons da vitrine (discount_coupons)
+      // Buscar cupons da vitrine (discount_coupons) com campos adicionais
       let storeCoupons: Coupon[] = [];
       if (storeId) {
         const { data, error } = await supabase
           .from("discount_coupons")
-          .select("id, code, discount_type, discount_value, description")
+          .select("id, code, discount_type, discount_value, description, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count")
           .eq("store_id", storeId)
           .eq("is_active", true)
           .or("valid_until.is.null,valid_until.gte.now()");
@@ -51,14 +71,27 @@ export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = 
       if (profileId) {
         const { data, error } = await supabase
           .from("marketplace_coupons")
-          .select("id, code, discount_type, discount_value, description")
+          .select("id, code, discount_type, discount_value, description, min_order_value, max_uses, start_date, end_date, used_count")
           .eq("profile_id", profileId)
           .eq("is_active", true)
           .is("coupon_id", null) // Somente cupons que NÃO são sincronizados
           .or("end_date.is.null,end_date.gte.now()");
 
         if (!error && data) {
-          marketplaceCoupons = data as Coupon[];
+          // Map marketplace coupon fields to match Coupon interface
+          marketplaceCoupons = data.map(c => ({
+            id: c.id,
+            code: c.code,
+            discount_type: c.discount_type as "fixed" | "percentage",
+            discount_value: c.discount_value,
+            description: c.description,
+            min_purchase_amount: c.min_order_value,
+            max_discount_amount: null,
+            valid_from: c.start_date,
+            valid_until: c.end_date,
+            usage_limit: c.max_uses,
+            usage_count: c.used_count,
+          }));
         }
       }
 
@@ -68,7 +101,8 @@ export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = 
 
   if (!coupons?.length) return null;
 
-  const copyCode = (coupon: Coupon) => {
+  const copyCode = (e: React.MouseEvent, coupon: Coupon) => {
+    e.stopPropagation();
     navigator.clipboard.writeText(coupon.code);
     setCopiedId(coupon.id);
     toast.success("Código copiado!");
@@ -83,85 +117,112 @@ export function MarketplaceBusinessCoupons({ storeId, profileId, primaryColor = 
   };
 
   return (
-    <section className="space-y-4">
-      <SectionHeader
-        icon={Ticket}
-        iconBgColor="from-primary/10 to-primary/5"
-        iconColor="text-primary"
-        title="Cupons Disponíveis"
-      />
-      
-      <HorizontalScroll>
-        {coupons.map((coupon) => (
-          <button
-            key={coupon.id}
-            onClick={() => copyCode(coupon)}
-            className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed hover:shadow-md transition-all duration-200 text-left group"
-            style={{
-              borderColor: `${primaryColor}40`,
-              backgroundColor: `${primaryColor}08`,
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = `${primaryColor}70`;
-              e.currentTarget.style.backgroundColor = `${primaryColor}12`;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = `${primaryColor}40`;
-              e.currentTarget.style.backgroundColor = `${primaryColor}08`;
-            }}
-          >
-            <motion.div
-              animate={{ 
-                scale: [1, 1.03, 1],
+    <>
+      <section className="space-y-4">
+        <SectionHeader
+          icon={Ticket}
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
+          title="Cupons Disponíveis"
+        />
+        
+        <HorizontalScroll>
+          {coupons.map((coupon) => (
+            <button
+              key={coupon.id}
+              onClick={() => setSelectedCoupon(coupon)}
+              className="flex-shrink-0 w-44 p-4 rounded-xl border-2 border-dashed hover:shadow-md transition-all duration-200 text-left group relative"
+              style={{
+                borderColor: `${primaryColor}40`,
+                backgroundColor: `${primaryColor}08`,
               }}
-              transition={{ 
-                duration: 2, 
-                repeat: Infinity,
-                ease: "easeInOut"
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = `${primaryColor}70`;
+                e.currentTarget.style.backgroundColor = `${primaryColor}12`;
               }}
-              className="mb-3"
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = `${primaryColor}40`;
+                e.currentTarget.style.backgroundColor = `${primaryColor}08`;
+              }}
             >
-              <Badge 
-                className="border-0 text-white shadow-sm"
-                style={{ 
-                  backgroundColor: primaryColor,
-                  boxShadow: `0 0 8px ${primaryColor}40`
-                }}
-              >
-                {formatDiscount(coupon)}
-              </Badge>
-            </motion.div>
-            
-            <div className="flex items-center justify-between">
-              <p 
-                className="font-mono font-bold text-lg tracking-wider"
-                style={{ color: primaryColor }}
-              >
-                {coupon.code}
-              </p>
-              <div className="relative">
-                {copiedId === coupon.id ? (
-                  <>
-                    <AnimatedCheckmark size="sm" />
-                    <ConfettiPop show={true} />
-                  </>
-                ) : (
-                  <Copy 
-                    className="h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-colors" 
-                    style={{ color: `${primaryColor}80` }}
-                  />
-                )}
+              {/* Info Icon */}
+              <div className="absolute top-2 right-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                <Info className="h-4 w-4" style={{ color: primaryColor }} />
               </div>
-            </div>
-            
-            {coupon.description && (
-              <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
-                {coupon.description}
-              </p>
-            )}
-          </button>
-        ))}
-      </HorizontalScroll>
-    </section>
+
+              <motion.div
+                animate={{ 
+                  scale: [1, 1.03, 1],
+                }}
+                transition={{ 
+                  duration: 2, 
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+                className="mb-3"
+              >
+                <Badge 
+                  className="border-0 text-white shadow-sm"
+                  style={{ 
+                    backgroundColor: primaryColor,
+                    boxShadow: `0 0 8px ${primaryColor}40`
+                  }}
+                >
+                  {formatDiscount(coupon)}
+                </Badge>
+              </motion.div>
+              
+              <div className="flex items-center justify-between">
+                <p 
+                  className="font-mono font-bold text-lg tracking-wider"
+                  style={{ color: primaryColor }}
+                >
+                  {coupon.code}
+                </p>
+                <div className="relative" onClick={(e) => copyCode(e, coupon)}>
+                  {copiedId === coupon.id ? (
+                    <>
+                      <AnimatedCheckmark size="sm" />
+                      <ConfettiPop show={true} />
+                    </>
+                  ) : (
+                    <Copy 
+                      className="h-4 w-4 text-muted-foreground group-hover:opacity-100 transition-colors" 
+                      style={{ color: `${primaryColor}80` }}
+                    />
+                  )}
+                </div>
+              </div>
+              
+              {coupon.description && (
+                <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
+                  {coupon.description}
+                </p>
+              )}
+            </button>
+          ))}
+        </HorizontalScroll>
+      </section>
+
+      {/* Coupon Details Sheet */}
+      <CouponDetailsSheet
+        open={!!selectedCoupon}
+        onOpenChange={(open) => !open && setSelectedCoupon(null)}
+        coupon={selectedCoupon || {
+          id: "",
+          code: "",
+          discount_type: "percentage",
+          discount_value: 0,
+        }}
+        store={storeName && storeSlug ? {
+          name: storeName,
+          slug: storeSlug,
+          logo_url: storeLogo,
+        } : null}
+        citySlug={citySlug}
+        primaryColor={primaryColor}
+        showStoreButton={false}
+      />
+    </>
   );
 }

@@ -9,10 +9,11 @@ import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Ticket, Store, Percent, BadgeDollarSign, ChevronLeft, Copy, Check } from "lucide-react";
+import { Ticket, Store, Percent, BadgeDollarSign, ChevronLeft, Copy, Check, Info } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
 
 interface CouponWithStore {
   id: string;
@@ -21,7 +22,11 @@ interface CouponWithStore {
   discount_type: "percentage" | "fixed";
   discount_value: number;
   min_purchase_amount: number | null;
+  max_discount_amount: number | null;
+  valid_from: string | null;
   valid_until: string | null;
+  usage_limit: number | null;
+  usage_count: number | null;
   store: {
     id: string;
     name: string;
@@ -33,6 +38,7 @@ interface CouponWithStore {
 export default function MarketplaceCoupons() {
   const { city: citySlug } = useParams<{ city: string }>();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedCoupon, setSelectedCoupon] = useState<CouponWithStore | null>(null);
 
   // Fetch city data
   const { data: city } = useQuery({
@@ -51,7 +57,7 @@ export default function MarketplaceCoupons() {
     enabled: !!citySlug,
   });
 
-  // Fetch coupons
+  // Fetch coupons with additional fields
   const { data: coupons, isLoading } = useQuery({
     queryKey: ["marketplace-coupons-page", city?.name],
     queryFn: async () => {
@@ -68,11 +74,11 @@ export default function MarketplaceCoupons() {
       const storeIds = stores.map(s => s.id);
       const storeMap = new Map(stores.map(s => [s.id, s]));
 
-      // Get active coupons
+      // Get active coupons with all fields
       const now = new Date().toISOString();
       const { data: couponsData, error: couponsError } = await supabase
         .from("discount_coupons")
-        .select("id, code, description, discount_type, discount_value, min_purchase_amount, valid_until, store_id")
+        .select("id, code, description, discount_type, discount_value, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count, store_id")
         .in("store_id", storeIds)
         .eq("is_active", true)
         .or(`valid_until.is.null,valid_until.gte.${now}`)
@@ -89,7 +95,8 @@ export default function MarketplaceCoupons() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const handleCopyCode = async (couponId: string, code: string) => {
+  const handleCopyCode = async (e: React.MouseEvent, couponId: string, code: string) => {
+    e.stopPropagation();
     try {
       await navigator.clipboard.writeText(code);
       setCopiedId(couponId);
@@ -158,12 +165,14 @@ export default function MarketplaceCoupons() {
             {coupons.map((coupon) => (
               <div
                 key={coupon.id}
-                className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20 dark:border-primary/30"
+                onClick={() => setSelectedCoupon(coupon)}
+                className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20 dark:border-primary/30 cursor-pointer hover:shadow-lg hover:border-primary/40 transition-all"
               >
                 <div className="flex items-start gap-3">
                   {/* Store Logo */}
                   <Link 
                     to={`/${citySlug}/${coupon.store.slug}`}
+                    onClick={(e) => e.stopPropagation()}
                     className="flex-shrink-0 w-14 h-14 rounded-lg bg-background border border-border overflow-hidden hover:ring-2 hover:ring-primary transition-all"
                   >
                     {coupon.store.logo_url ? (
@@ -183,6 +192,7 @@ export default function MarketplaceCoupons() {
                   <div className="flex-1 min-w-0">
                     <Link 
                       to={`/${citySlug}/${coupon.store.slug}`}
+                      onClick={(e) => e.stopPropagation()}
                       className="text-sm font-medium hover:text-primary transition-colors line-clamp-1"
                     >
                       {coupon.store.name}
@@ -198,6 +208,14 @@ export default function MarketplaceCoupons() {
                           <><BadgeDollarSign className="h-3.5 w-3.5 mr-1" />{formatCurrency(coupon.discount_value)} OFF</>
                         )}
                       </Badge>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-6 w-6"
+                        onClick={(e) => { e.stopPropagation(); setSelectedCoupon(coupon); }}
+                      >
+                        <Info className="h-3.5 w-3.5 text-muted-foreground" />
+                      </Button>
                     </div>
 
                     {coupon.description && (
@@ -226,7 +244,7 @@ export default function MarketplaceCoupons() {
                     size="sm"
                     variant={copiedId === coupon.id ? "default" : "outline"}
                     className="gap-1.5"
-                    onClick={() => handleCopyCode(coupon.id, coupon.code)}
+                    onClick={(e) => handleCopyCode(e, coupon.id, coupon.code)}
                   >
                     {copiedId === coupon.id ? (
                       <><Check className="h-4 w-4" /> Copiado</>
@@ -258,6 +276,21 @@ export default function MarketplaceCoupons() {
           </div>
         )}
       </main>
+
+      {/* Coupon Details Sheet */}
+      <CouponDetailsSheet
+        open={!!selectedCoupon}
+        onOpenChange={(open) => !open && setSelectedCoupon(null)}
+        coupon={selectedCoupon || {
+          id: "",
+          code: "",
+          discount_type: "percentage",
+          discount_value: 0,
+        }}
+        store={selectedCoupon?.store}
+        citySlug={citySlug}
+        showStoreButton={true}
+      />
 
       {/* Marketplace Footer */}
       <div className="hidden md:block">
