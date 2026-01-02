@@ -19,6 +19,7 @@ import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 import { useViewHistory } from "@/hooks/useViewHistory";
 import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import { RecommendedProducts } from "@/components/store/RecommendedProducts";
+import { ProductCardErrorBoundary } from "@/components/store/ProductCardErrorBoundary";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -854,19 +855,23 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
         )}
 
         {/* Recomendações Personalizadas */}
-        <RecentlyViewed
-          currentProductId={product.id}
-          storeId={store?.id}
-          storeSlug={slug}
-          limit={8}
-        />
+        <ProductCardErrorBoundary productId="recently-viewed-section">
+          <RecentlyViewed
+            currentProductId={product.id}
+            storeId={store?.id}
+            storeSlug={slug}
+            limit={8}
+          />
+        </ProductCardErrorBoundary>
 
-        <RecommendedProducts
-          storeId={store?.id}
-          storeSlug={slug}
-          excludeProductIds={[product.id]}
-          limit={8}
-        />
+        <ProductCardErrorBoundary productId="recommended-section">
+          <RecommendedProducts
+            storeId={store?.id}
+            storeSlug={slug}
+            excludeProductIds={[product.id]}
+            limit={8}
+          />
+        </ProductCardErrorBoundary>
 
         {/* Avaliações dos Clientes */}
         {product && (
