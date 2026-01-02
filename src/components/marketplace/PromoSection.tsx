@@ -113,8 +113,8 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
       <section className="space-y-4">
         <SectionHeader
           icon={Tag}
-          iconBgColor="from-red-500/10 to-red-500/5"
-          iconColor="text-red-500"
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
           title="Ofertas Especiais"
           subtitle="Descontos imperdíveis para você"
         />
@@ -136,8 +136,8 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
       <div className="flex items-center justify-between">
         <SectionHeader
           icon={Tag}
-          iconBgColor="from-red-500/10 to-red-500/5"
-          iconColor="text-red-500"
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
           title="Ofertas Especiais"
           subtitle="Descontos imperdíveis para você"
         />
