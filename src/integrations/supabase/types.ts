@@ -276,6 +276,81 @@ export type Database = {
         }
         Relationships: []
       }
+      coupon_usage_history: {
+        Row: {
+          coupon_id: string
+          created_at: string
+          customer_document: string | null
+          customer_email: string | null
+          customer_id: string | null
+          discount_applied: number
+          id: string
+          order_id: string | null
+          store_id: string
+          used_at: string
+        }
+        Insert: {
+          coupon_id: string
+          created_at?: string
+          customer_document?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          discount_applied?: number
+          id?: string
+          order_id?: string | null
+          store_id: string
+          used_at?: string
+        }
+        Update: {
+          coupon_id?: string
+          created_at?: string
+          customer_document?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          discount_applied?: number
+          id?: string
+          order_id?: string | null
+          store_id?: string
+          used_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_usage_history_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "discount_coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_usage_history_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_usage_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_usage_history_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_usage_history_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_addresses: {
         Row: {
           city: string
@@ -478,6 +553,7 @@ export type Database = {
           updated_at: string | null
           usage_count: number | null
           usage_limit: number | null
+          usage_limit_per_customer: number | null
           usage_type: string | null
           valid_from: string | null
           valid_until: string | null
@@ -497,6 +573,7 @@ export type Database = {
           updated_at?: string | null
           usage_count?: number | null
           usage_limit?: number | null
+          usage_limit_per_customer?: number | null
           usage_type?: string | null
           valid_from?: string | null
           valid_until?: string | null
@@ -516,6 +593,7 @@ export type Database = {
           updated_at?: string | null
           usage_count?: number | null
           usage_limit?: number | null
+          usage_limit_per_customer?: number | null
           usage_type?: string | null
           valid_from?: string | null
           valid_until?: string | null
@@ -3489,6 +3567,16 @@ export type Database = {
       calculate_distance_km: {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
+      }
+      check_customer_coupon_usage: {
+        Args: {
+          p_coupon_code: string
+          p_customer_document?: string
+          p_customer_email?: string
+          p_customer_id?: string
+          p_store_id: string
+        }
+        Returns: Json
       }
       cleanup_expired_reservations: { Args: never; Returns: number }
       cleanup_old_abandoned_carts: { Args: never; Returns: number }
