@@ -370,6 +370,7 @@ export default function MarketplaceBusinessProfile() {
             profileId={profile.id} 
             storeName={profile.name}
             formConfig={contactFormConfig}
+            whatsapp={profile.whatsapp}
           />
         )}
       </main>
