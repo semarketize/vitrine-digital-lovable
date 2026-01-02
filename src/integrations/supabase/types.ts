@@ -2199,6 +2199,7 @@ export type Database = {
           description: string | null
           discount_active: boolean | null
           gender: Database["public"]["Enums"]["gender"] | null
+          has_free_shipping: boolean | null
           has_variants: boolean | null
           id: string
           is_active: boolean | null
@@ -2227,6 +2228,7 @@ export type Database = {
           description?: string | null
           discount_active?: boolean | null
           gender?: Database["public"]["Enums"]["gender"] | null
+          has_free_shipping?: boolean | null
           has_variants?: boolean | null
           id?: string
           is_active?: boolean | null
@@ -2255,6 +2257,7 @@ export type Database = {
           description?: string | null
           discount_active?: boolean | null
           gender?: Database["public"]["Enums"]["gender"] | null
+          has_free_shipping?: boolean | null
           has_variants?: boolean | null
           id?: string
           is_active?: boolean | null

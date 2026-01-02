@@ -42,6 +42,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [variantSettings, setVariantSettings] = useState<VariantTypeConfig[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<{ id: string; isPrimary: boolean }[]>([]);
   const [showOnMarketplace, setShowOnMarketplace] = useState(true);
+  const [hasFreeShipping, setHasFreeShipping] = useState(false);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],
@@ -98,6 +99,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setVariantSettings([]);
       setSelectedCategories([]);
       setShowOnMarketplace(true);
+      setHasFreeShipping(false);
     }
   }, [open]);
 
@@ -148,6 +150,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
     }
     if ((product as any)?.show_on_marketplace !== undefined) {
       setShowOnMarketplace((product as any).show_on_marketplace);
+    }
+    if ((product as any)?.has_free_shipping !== undefined) {
+      setHasFreeShipping((product as any).has_free_shipping);
     }
     if ((product as any)?.has_variants) {
       setHasVariants(true);
@@ -438,6 +443,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         variant_settings: hasVariants ? variantSettings as any : [],
         variant_attribute_types: hasVariants ? variantSettings.map(v => ({ name: v.name, values: v.values })) as any : [], // Keep for backward compatibility
         show_on_marketplace: showOnMarketplace,
+        has_free_shipping: hasFreeShipping,
       };
 
       let savedProductId = productId;
@@ -931,6 +937,19 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 <Label htmlFor="show_on_marketplace" className="font-medium">Exibir no Marketplace</Label>
                 <p className="text-xs text-muted-foreground">
                   Quando ativo, este produto aparece automaticamente na sua página do marketplace
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 p-3 bg-green-50/50 dark:bg-green-950/20 rounded-lg border border-green-100 dark:border-green-900">
+              <Switch 
+                id="has_free_shipping" 
+                checked={hasFreeShipping}
+                onCheckedChange={setHasFreeShipping}
+              />
+              <div className="flex-1">
+                <Label htmlFor="has_free_shipping" className="font-medium text-green-700 dark:text-green-400">Frete Grátis neste Produto</Label>
+                <p className="text-xs text-muted-foreground">
+                  Ative para oferecer frete grátis exclusivo para este produto
                 </p>
               </div>
             </div>

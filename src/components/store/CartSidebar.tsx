@@ -19,6 +19,7 @@ import { calculateShipping, ShippingResult } from "@/lib/shipping";
 import { AddressSelector } from "./AddressSelector";
 import { CartItem } from "@/contexts/CartContext";
 import { CartItemCard, formatVariantAttributes, formatVariantAddons } from "./CartItemCard";
+import { FreeShippingProgress } from "./FreeShippingProgress";
 
 interface CartSidebarProps {
   open: boolean;
@@ -303,14 +304,14 @@ export const CartSidebar = ({
     }
   }, [defaultAddress, deliveryAddress]);
 
-  // Fetch store settings for minimum order and blocked status
+  // Fetch store settings for minimum order, blocked status, and free shipping threshold
   const { data: store } = useQuery({
     queryKey: ['store-settings', storeId],
     enabled: !!storeId,
     queryFn: async () => {
       const { data } = await supabase
         .from('stores')
-        .select('minimum_order_enabled, minimum_order_value, is_blocked')
+        .select('minimum_order_enabled, minimum_order_value, is_blocked, free_shipping_threshold')
         .eq('id', storeId!)
         .maybeSingle();
       return data;
@@ -645,6 +646,13 @@ export const CartSidebar = ({
         </SheetHeader>
 
         <div className="space-y-4 sm:space-y-6 py-4 sm:py-6">
+          {/* Free Shipping Progress */}
+          <FreeShippingProgress
+            subtotal={subtotal}
+            threshold={(store as any)?.free_shipping_threshold}
+            hasProductWithFreeShipping={items.some(item => item.product?.has_free_shipping === true)}
+          />
+
           {/* Cart Items */}
           <div className="space-y-3 sm:space-y-4">
             {items.map((item) => (
