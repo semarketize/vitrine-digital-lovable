@@ -186,7 +186,7 @@ export function CouponDetailsSheet({
           </div>
           <Button
             onClick={handleCopyCode}
-            className="w-full mt-3"
+            className="w-full mt-3 transition-all duration-200 hover:brightness-110 hover:shadow-lg active:brightness-95 active:scale-[0.98]"
             style={{
               backgroundColor: accentColor,
               color: "white",
@@ -419,10 +419,17 @@ export function CouponDetailsSheet({
           <Button
             onClick={handleGoToStore}
             variant="outline"
-            className="w-full"
+            className="w-full transition-all duration-200 hover:shadow-md active:scale-[0.98]"
             style={{
               borderColor: accentColor,
               color: accentColor,
+              backgroundColor: "transparent",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = `${accentColor}15`;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "transparent";
             }}
           >
             <Store className="w-4 h-4 mr-2" />
