@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Tag } from "lucide-react";
@@ -30,12 +30,34 @@ interface PromoSectionProps {
   maxItems?: number;
 }
 
-// Max items to show before "ver mais" (5 rows x 5 columns on desktop)
-const INITIAL_VISIBLE_ITEMS = 25;
+// Number of rows to show before "ver mais" appears
+const ROWS_TO_SHOW = 5;
+
+// Hook to detect current grid columns based on screen width
+const useGridColumns = () => {
+  const [columns, setColumns] = useState(5);
+
+  useEffect(() => {
+    const updateColumns = () => {
+      const width = window.innerWidth;
+      if (width >= 1024) setColumns(5);      // lg: 5 columns
+      else if (width >= 768) setColumns(4);  // md: 4 columns
+      else if (width >= 640) setColumns(3);  // sm: 3 columns
+      else setColumns(2);                     // mobile: 2 columns
+    };
+
+    updateColumns();
+    window.addEventListener("resize", updateColumns);
+    return () => window.removeEventListener("resize", updateColumns);
+  }, []);
+
+  return columns;
+};
 
 export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSectionProps) {
   const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
+  const columns = useGridColumns();
 
   const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["promo-products", cityName, maxItems],
@@ -92,16 +114,19 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
     retry: 2,
   });
 
+  // Dynamic limit: 5 rows × current column count
+  const initialVisibleItems = ROWS_TO_SHOW * columns;
+
   // Determine visible products based on expanded state
   const visibleProducts = useMemo(() => {
-    if (isExpanded || products.length <= INITIAL_VISIBLE_ITEMS) {
+    if (isExpanded || products.length <= initialVisibleItems) {
       return products;
     }
-    return products.slice(0, INITIAL_VISIBLE_ITEMS);
-  }, [products, isExpanded]);
+    return products.slice(0, initialVisibleItems);
+  }, [products, isExpanded, initialVisibleItems]);
 
-  const hasMoreProducts = products.length > INITIAL_VISIBLE_ITEMS;
-  const remainingCount = products.length - INITIAL_VISIBLE_ITEMS;
+  const hasMoreProducts = products.length > initialVisibleItems;
+  const remainingCount = products.length - initialVisibleItems;
 
   if (isLoading) {
     return (
