@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { CriticalImagePreloader } from "./CriticalImagePreloader";
 
 interface FeaturedBanner {
   id: string;
@@ -103,6 +104,12 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
     }
   };
 
+  // Extract critical images for preloading (first 2 banners)
+  const criticalImages = useMemo(() => 
+    banners?.slice(0, 2).map(b => b.image_url) || [],
+    [banners]
+  );
+
   if (isLoading) {
     return (
       <section className="space-y-3">
@@ -122,18 +129,16 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
 
   return (
     <section>
-      
+      <CriticalImagePreloader images={criticalImages} maxPreload={2} />
       <div className="relative group">
         <div className="overflow-hidden rounded-xl" ref={emblaRef}>
           <div className="flex">
-            {banners.map((banner) => (
+            {banners.map((banner, index) => (
               <div
                 key={banner.id}
                 className={cn(
                   "flex-shrink-0 pl-3 first:pl-0",
-                  // Mobile: 85% width to show peek of next
                   "w-[85%]",
-                  // Desktop: 33.33% width to show 3 banners
                   "md:w-[33.333%]"
                 )}
               >
@@ -148,7 +153,9 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                     src={banner.image_url}
                     alt={banner.title}
                     className="w-full h-full object-cover"
-                    loading="lazy"
+                    loading={index < 2 ? "eager" : "lazy"}
+                    decoding={index < 2 ? "sync" : "async"}
+                    fetchPriority={index < 2 ? "high" : undefined}
                   />
                 </button>
               </div>
