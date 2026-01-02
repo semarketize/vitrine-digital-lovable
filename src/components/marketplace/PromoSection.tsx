@@ -186,7 +186,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
           className="text-primary gap-1"
           onClick={() => navigate(`/${citySlug}/promocoes`)}
         >
-          Ver todas
+          Ver mais
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
