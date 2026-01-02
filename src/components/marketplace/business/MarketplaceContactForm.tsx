@@ -9,14 +9,55 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { MessageSquare, Send, CheckCircle, Loader2 } from "lucide-react";
 import { SectionHeader } from "../shared";
+import type { ContactFormConfig } from "@/hooks/useMarketplaceProfile";
 
 interface MarketplaceContactFormProps {
-  storeId?: string;
+  storeId?: string | null;
   profileId?: string;
   storeName: string;
+  formConfig?: ContactFormConfig | null;
 }
 
-export function MarketplaceContactForm({ storeId, profileId, storeName }: MarketplaceContactFormProps) {
+const DEFAULT_CONFIG: ContactFormConfig = {
+  title: "Solicitar Orçamento",
+  success_message: "Mensagem enviada com sucesso!",
+  fields: {
+    customer_name: {
+      enabled: true,
+      required: true,
+      label: "Seu Nome",
+      placeholder: "Como podemos te chamar?",
+    },
+    customer_phone: {
+      enabled: true,
+      required: false,
+      label: "WhatsApp / Telefone",
+      placeholder: "(00) 00000-0000",
+    },
+    customer_email: {
+      enabled: true,
+      required: false,
+      label: "E-mail",
+      placeholder: "seu@email.com",
+    },
+    message: {
+      enabled: true,
+      required: true,
+      label: "Mensagem",
+      placeholder: "Descreva o que você precisa, dúvidas ou solicite um orçamento...",
+    },
+  },
+  require_contact_method: true,
+};
+
+export function MarketplaceContactForm({ 
+  storeId, 
+  profileId, 
+  storeName, 
+  formConfig 
+}: MarketplaceContactFormProps) {
+  const config = formConfig || DEFAULT_CONFIG;
+  
   const [formData, setFormData] = useState({
     customer_name: "",
     customer_phone: "",
@@ -32,17 +73,17 @@ export function MarketplaceContactForm({ storeId, profileId, storeName }: Market
         .insert({
           store_id: storeId || null,
           profile_id: profileId || null,
-          customer_name: formData.customer_name,
+          customer_name: formData.customer_name || null,
           customer_phone: formData.customer_phone || null,
           customer_email: formData.customer_email || null,
-          message: formData.message,
+          message: formData.message || null,
         });
 
       if (error) throw error;
     },
     onSuccess: () => {
       setIsSubmitted(true);
-      toast.success("Mensagem enviada com sucesso!");
+      toast.success(config.success_message);
     },
     onError: () => {
       toast.error("Erro ao enviar mensagem. Tente novamente.");
@@ -52,19 +93,44 @@ export function MarketplaceContactForm({ storeId, profileId, storeName }: Market
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.customer_name.trim()) {
-      toast.error("Por favor, informe seu nome");
-      return;
+    // Validate required fields dynamically
+    if (config.fields.customer_name.enabled && config.fields.customer_name.required) {
+      if (!formData.customer_name.trim()) {
+        toast.error(`Por favor, preencha: ${config.fields.customer_name.label}`);
+        return;
+      }
     }
     
-    if (!formData.message.trim()) {
-      toast.error("Por favor, escreva uma mensagem");
-      return;
+    if (config.fields.message.enabled && config.fields.message.required) {
+      if (!formData.message.trim()) {
+        toast.error(`Por favor, preencha: ${config.fields.message.label}`);
+        return;
+      }
     }
 
-    if (!formData.customer_phone && !formData.customer_email) {
-      toast.error("Por favor, informe telefone ou e-mail para contato");
-      return;
+    if (config.fields.customer_phone.enabled && config.fields.customer_phone.required) {
+      if (!formData.customer_phone.trim()) {
+        toast.error(`Por favor, preencha: ${config.fields.customer_phone.label}`);
+        return;
+      }
+    }
+
+    if (config.fields.customer_email.enabled && config.fields.customer_email.required) {
+      if (!formData.customer_email.trim()) {
+        toast.error(`Por favor, preencha: ${config.fields.customer_email.label}`);
+        return;
+      }
+    }
+
+    // Check if at least one contact method is provided when required
+    if (config.require_contact_method) {
+      const hasPhone = config.fields.customer_phone.enabled && formData.customer_phone.trim();
+      const hasEmail = config.fields.customer_email.enabled && formData.customer_email.trim();
+      
+      if (!hasPhone && !hasEmail) {
+        toast.error("Por favor, informe telefone ou e-mail para contato");
+        return;
+      }
     }
 
     submitMutation.mutate();
@@ -77,7 +143,7 @@ export function MarketplaceContactForm({ storeId, profileId, storeName }: Market
           icon={MessageSquare}
           iconBgColor="from-emerald-100 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30"
           iconColor="text-emerald-500"
-          title="Solicitar Orçamento"
+          title={config.title}
         />
 
         <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20">
@@ -103,63 +169,94 @@ export function MarketplaceContactForm({ storeId, profileId, storeName }: Market
     );
   }
 
+  const { fields } = config;
+  const showPhoneAndEmail = fields.customer_phone.enabled || fields.customer_email.enabled;
+  const showBothContactFields = fields.customer_phone.enabled && fields.customer_email.enabled;
+
   return (
     <section className="space-y-4">
       <SectionHeader
         icon={MessageSquare}
         iconBgColor="from-emerald-100 to-teal-100 dark:from-emerald-900/30 dark:to-teal-900/30"
         iconColor="text-emerald-500"
-        title="Solicitar Orçamento"
+        title={config.title}
       />
 
       <Card>
         <CardContent className="p-4 sm:p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="customer_name">Seu Nome *</Label>
-              <Input
-                id="customer_name"
-                value={formData.customer_name}
-                onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                placeholder="Como podemos te chamar?"
-                required
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
+            {/* Nome */}
+            {fields.customer_name.enabled && (
               <div>
-                <Label htmlFor="customer_phone">WhatsApp / Telefone</Label>
+                <Label htmlFor="customer_name">
+                  {fields.customer_name.label}
+                  {fields.customer_name.required && " *"}
+                </Label>
                 <Input
-                  id="customer_phone"
-                  type="tel"
-                  value={formData.customer_phone}
-                  onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
-                  placeholder="(00) 00000-0000"
+                  id="customer_name"
+                  value={formData.customer_name}
+                  onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                  placeholder={fields.customer_name.placeholder}
+                  required={fields.customer_name.required}
                 />
               </div>
+            )}
+
+            {/* Telefone e Email */}
+            {showPhoneAndEmail && (
+              <div className={showBothContactFields ? "grid gap-4 sm:grid-cols-2" : ""}>
+                {fields.customer_phone.enabled && (
+                  <div>
+                    <Label htmlFor="customer_phone">
+                      {fields.customer_phone.label}
+                      {fields.customer_phone.required && " *"}
+                    </Label>
+                    <Input
+                      id="customer_phone"
+                      type="tel"
+                      value={formData.customer_phone}
+                      onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
+                      placeholder={fields.customer_phone.placeholder}
+                      required={fields.customer_phone.required}
+                    />
+                  </div>
+                )}
+                {fields.customer_email.enabled && (
+                  <div>
+                    <Label htmlFor="customer_email">
+                      {fields.customer_email.label}
+                      {fields.customer_email.required && " *"}
+                    </Label>
+                    <Input
+                      id="customer_email"
+                      type="email"
+                      value={formData.customer_email}
+                      onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
+                      placeholder={fields.customer_email.placeholder}
+                      required={fields.customer_email.required}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Mensagem */}
+            {fields.message.enabled && (
               <div>
-                <Label htmlFor="customer_email">E-mail</Label>
-                <Input
-                  id="customer_email"
-                  type="email"
-                  value={formData.customer_email}
-                  onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
-                  placeholder="seu@email.com"
+                <Label htmlFor="message">
+                  {fields.message.label}
+                  {fields.message.required && " *"}
+                </Label>
+                <Textarea
+                  id="message"
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  placeholder={fields.message.placeholder}
+                  rows={4}
+                  required={fields.message.required}
                 />
               </div>
-            </div>
-
-            <div>
-              <Label htmlFor="message">Mensagem *</Label>
-              <Textarea
-                id="message"
-                value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                placeholder="Descreva o que você precisa, dúvidas ou solicite um orçamento..."
-                rows={4}
-                required
-              />
-            </div>
+            )}
 
             <Button 
               type="submit" 

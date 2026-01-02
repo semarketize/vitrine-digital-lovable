@@ -12,12 +12,13 @@ import {
   Save, Image as ImageIcon, MapPin, Phone, Globe, Instagram, 
   Facebook, ExternalLink, Link2, Settings, RefreshCw
 } from "lucide-react";
-import { MarketplaceBusinessProfile } from "@/hooks/useMarketplaceProfile";
+import { MarketplaceBusinessProfile, ContactFormConfig } from "@/hooks/useMarketplaceProfile";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import { supabase } from "@/integrations/supabase/client";
 import imageCompression from "browser-image-compression";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { ContactFormConfigSection, getDefaultContactFormConfig } from "./ContactFormConfigSection";
 
 interface MarketplaceProfileFormProps {
   profile: MarketplaceBusinessProfile | null;
@@ -31,6 +32,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [zipCode, setZipCode] = useState("");
   const [useStoreData, setUseStoreData] = useState(true);
+  const [contactFormConfig, setContactFormConfig] = useState<ContactFormConfig>(getDefaultContactFormConfig());
   
   // Buscar dados da loja para comparação/sincronização
   const { data: storeData } = useQuery({
@@ -96,8 +98,8 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         show_coupons: profile.show_coupons ?? true,
         show_reviews: profile.show_reviews ?? true,
         show_business_hours: profile.show_business_hours ?? true,
-        show_gallery: (profile as any).show_gallery ?? true,
-        show_contact_form: (profile as any).show_contact_form ?? true,
+        show_gallery: profile.show_gallery ?? true,
+        show_contact_form: profile.show_contact_form ?? true,
         social_links: {
           instagram: (profile.social_links as any)?.instagram || "",
           facebook: (profile.social_links as any)?.facebook || "",
@@ -105,6 +107,11 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         },
       });
       setZipCode(profile.zip_code || "");
+      
+      // Load contact form config from profile
+      if (profile.contact_form_config) {
+        setContactFormConfig(profile.contact_form_config);
+      }
     }
   }, [profile]);
 
@@ -261,6 +268,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
         show_contact_form: formData.show_contact_form,
         social_links: formData.social_links,
         use_store_data: useStoreData,
+        contact_form_config: contactFormConfig,
       };
       
       // Só inclui dados básicos se não estiver sincronizando com a loja
@@ -672,6 +680,14 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
           </div>
         </CardContent>
       </Card>
+
+      {/* Contact Form Configuration - only show when contact form is enabled */}
+      {formData.show_contact_form && (
+        <ContactFormConfigSection
+          config={contactFormConfig}
+          onChange={setContactFormConfig}
+        />
+      )}
 
       {/* CTA Button */}
       <Card>

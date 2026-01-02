@@ -2,6 +2,25 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+export interface ContactFormFieldConfig {
+  enabled: boolean;
+  required: boolean;
+  label: string;
+  placeholder: string;
+}
+
+export interface ContactFormConfig {
+  title: string;
+  success_message: string;
+  fields: {
+    customer_name: ContactFormFieldConfig;
+    customer_phone: ContactFormFieldConfig;
+    customer_email: ContactFormFieldConfig;
+    message: ContactFormFieldConfig;
+  };
+  require_contact_method: boolean;
+}
+
 export interface MarketplaceBusinessProfile {
   id: string;
   user_id: string;
@@ -37,6 +56,7 @@ export interface MarketplaceBusinessProfile {
   show_gallery: boolean;
   show_contact_form: boolean;
   use_store_data: boolean;
+  contact_form_config: ContactFormConfig | null;
   created_at: string;
   updated_at: string;
 }
@@ -96,7 +116,13 @@ export function useMarketplaceProfile(userId?: string) {
         .maybeSingle();
       
       if (error) throw error;
-      return data as MarketplaceBusinessProfile | null;
+      if (!data) return null;
+      
+      // Cast with proper typing for contact_form_config
+      return {
+        ...data,
+        contact_form_config: data.contact_form_config as unknown as ContactFormConfig | null,
+      } as MarketplaceBusinessProfile;
     },
   });
 
@@ -203,9 +229,15 @@ export function useMarketplaceProfile(userId?: string) {
     mutationFn: async (profileData: Partial<MarketplaceBusinessProfile>) => {
       if (!profile?.id) throw new Error("Perfil não encontrado");
       
+      // Convert ContactFormConfig to JSON for Supabase
+      const updateData = { ...profileData } as any;
+      if (profileData.contact_form_config) {
+        updateData.contact_form_config = profileData.contact_form_config as unknown as Record<string, unknown>;
+      }
+      
       const { data, error } = await supabase
         .from("marketplace_business_profiles")
-        .update(profileData)
+        .update(updateData)
         .eq("id", profile.id)
         .select()
         .single();
