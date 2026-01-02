@@ -696,24 +696,33 @@ export const CartSidebar = ({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Banner de login se não autenticado */}
             {!isAuthenticated && (
-              <Alert className="bg-blue-50 border-blue-200">
-                <Info className="h-4 w-4 text-blue-600" />
-                <AlertDescription className="text-sm">
-                  <p className="text-blue-900 mb-2">
-                    ℹ️ Já tem cadastro?
-                  </p>
-                  <Link to={`/cliente/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`}>
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="flex items-start gap-2">
+                    <Info className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-medium text-blue-900 text-sm">
+                        Já tem cadastro?
+                      </p>
+                      <p className="text-xs text-blue-600">
+                        Entre para preencher seus dados automaticamente
+                      </p>
+                    </div>
+                  </div>
+                  <Link 
+                    to={`/cliente/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+                    className="flex-shrink-0"
+                  >
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
-                      className="border-blue-400 text-blue-700 hover:bg-blue-100"
+                      className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white"
                     >
-                      Entrar agora para preencher automaticamente
+                      Entrar
                     </Button>
                   </Link>
-                </AlertDescription>
-              </Alert>
+                </div>
+              </div>
             )}
 
             <div className="space-y-2">
