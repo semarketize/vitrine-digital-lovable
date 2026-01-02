@@ -1,4 +1,4 @@
-import { useRef, useMemo } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -186,6 +186,41 @@ export function CategoryCarousel({
     allCategories?.filter(c => !c.parent_category_id) || [], 
     [allCategories]
   );
+
+  // Preload first 5 category images
+  const categoryImages = useMemo(() => 
+    rootCategories
+      .filter(c => c.display_type === 'image' && c.image_url)
+      .slice(0, 5)
+      .map(c => c.image_url as string),
+    [rootCategories]
+  );
+
+  // Preload category images
+  useEffect(() => {
+    if (!categoryImages.length) return;
+
+    const links: HTMLLinkElement[] = [];
+    
+    categoryImages.forEach((src) => {
+      const existing = document.querySelector(`link[rel="preload"][href="${src}"]`);
+      if (existing) return;
+
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = src;
+      link.fetchPriority = 'high';
+      document.head.appendChild(link);
+      links.push(link);
+    });
+
+    return () => {
+      links.forEach((link) => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+      });
+    };
+  }, [categoryImages]);
 
   // Check if a category has subcategories
   const hasSubcategories = (categoryId: string) => 

@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
+import { CriticalImagePreloader } from "./CriticalImagePreloader";
 
 interface GeoBannerCarouselProps {
   citySlug?: string;
@@ -94,6 +95,12 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
     };
   }, [emblaApi, onSelect]);
 
+  // Extract critical images for preloading (first banner)
+  const criticalImages = useMemo(() => 
+    banners?.slice(0, 1).map(b => b.image_url) || [],
+    [banners]
+  );
+
   if (isLoading) {
     return (
       <div className="w-full">
@@ -114,7 +121,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
     }
   };
 
-  const BannerImage = ({ banner }: { banner: Banner }) => {
+  const BannerImage = ({ banner, isPriority = false }: { banner: Banner; isPriority?: boolean }) => {
     const [isLoaded, setIsLoaded] = useState(false);
     
     const image = (
@@ -129,8 +136,9 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
             "w-full h-full object-cover rounded-xl transition-opacity duration-300",
             isLoaded ? "opacity-100" : "opacity-0"
           )}
-          loading="lazy"
-          decoding="async"
+          loading={isPriority ? "eager" : "lazy"}
+          decoding={isPriority ? "sync" : "async"}
+          fetchPriority={isPriority ? "high" : undefined}
           onLoad={() => setIsLoaded(true)}
         />
       </div>
@@ -154,18 +162,20 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   if (banners.length === 1) {
     return (
       <section className="w-full rounded-xl ring-1 ring-border/20 shadow-sm overflow-hidden">
-        <BannerImage banner={banners[0]} />
+        <CriticalImagePreloader images={criticalImages} maxPreload={1} />
+        <BannerImage banner={banners[0]} isPriority />
       </section>
     );
   }
 
   return (
     <section className="relative group w-full">
+      <CriticalImagePreloader images={criticalImages} maxPreload={1} />
       <div className="overflow-hidden rounded-xl ring-1 ring-border/20 shadow-sm" ref={emblaRef}>
         <div className="flex">
-          {banners.map((banner) => (
+          {banners.map((banner, index) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0">
-              <BannerImage banner={banner} />
+              <BannerImage banner={banner} isPriority={index === 0} />
             </div>
           ))}
         </div>
