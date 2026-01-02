@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { MessageSquare, Send, CheckCircle, Loader2 } from "lucide-react";
 import { SectionHeader } from "../shared";
-import type { ContactFormConfig } from "@/hooks/useMarketplaceProfile";
+import type { ContactFormConfig, CustomField } from "@/hooks/useMarketplaceProfile";
 
 interface MarketplaceContactFormProps {
   storeId?: string | null;
@@ -48,6 +51,7 @@ const DEFAULT_CONFIG: ContactFormConfig = {
     },
   },
   require_contact_method: true,
+  custom_fields: [],
 };
 
 export function MarketplaceContactForm({ 
@@ -57,6 +61,7 @@ export function MarketplaceContactForm({
   formConfig 
 }: MarketplaceContactFormProps) {
   const config = formConfig || DEFAULT_CONFIG;
+  const customFields = config.custom_fields || [];
   
   const [formData, setFormData] = useState({
     customer_name: "",
@@ -64,10 +69,23 @@ export function MarketplaceContactForm({
     customer_email: "",
     message: "",
   });
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string | string[]>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const submitMutation = useMutation({
     mutationFn: async () => {
+      // Build custom_fields object for storage
+      const customFieldsData: Record<string, { label: string; value: string | string[] }> = {};
+      customFields.forEach(field => {
+        const value = customFieldValues[field.id];
+        if (value !== undefined && value !== '' && (Array.isArray(value) ? value.length > 0 : true)) {
+          customFieldsData[field.id] = {
+            label: field.label,
+            value: value,
+          };
+        }
+      });
+
       const { error } = await supabase
         .from("marketplace_contact_requests")
         .insert({
@@ -77,6 +95,7 @@ export function MarketplaceContactForm({
           customer_phone: formData.customer_phone || null,
           customer_email: formData.customer_email || null,
           message: formData.message || null,
+          custom_fields: Object.keys(customFieldsData).length > 0 ? customFieldsData : null,
         });
 
       if (error) throw error;
@@ -133,7 +152,25 @@ export function MarketplaceContactForm({
       }
     }
 
+    // Validate required custom fields
+    for (const field of customFields) {
+      if (field.required) {
+        const value = customFieldValues[field.id];
+        const isEmpty = !value || (Array.isArray(value) ? value.length === 0 : !value.trim());
+        if (isEmpty) {
+          toast.error(`Por favor, preencha: ${field.label}`);
+          return;
+        }
+      }
+    }
+
     submitMutation.mutate();
+  };
+
+  const resetForm = () => {
+    setIsSubmitted(false);
+    setFormData({ customer_name: "", customer_phone: "", customer_email: "", message: "" });
+    setCustomFieldValues({});
   };
 
   if (isSubmitted) {
@@ -156,10 +193,7 @@ export function MarketplaceContactForm({
             <Button 
               variant="outline" 
               className="mt-4"
-              onClick={() => {
-                setIsSubmitted(false);
-                setFormData({ customer_name: "", customer_phone: "", customer_email: "", message: "" });
-              }}
+              onClick={resetForm}
             >
               Enviar outra mensagem
             </Button>
@@ -258,6 +292,16 @@ export function MarketplaceContactForm({
               </div>
             )}
 
+            {/* Custom Fields */}
+            {customFields.map((field) => (
+              <CustomFieldRenderer
+                key={field.id}
+                field={field}
+                value={customFieldValues[field.id]}
+                onChange={(value) => setCustomFieldValues(prev => ({ ...prev, [field.id]: value }))}
+              />
+            ))}
+
             <Button 
               type="submit" 
               className="w-full" 
@@ -284,4 +328,126 @@ export function MarketplaceContactForm({
       </Card>
     </section>
   );
+}
+
+// Custom Field Renderer Component
+interface CustomFieldRendererProps {
+  field: CustomField;
+  value: string | string[] | undefined;
+  onChange: (value: string | string[]) => void;
+}
+
+function CustomFieldRenderer({ field, value, onChange }: CustomFieldRendererProps) {
+  const stringValue = typeof value === 'string' ? value : '';
+  const arrayValue = Array.isArray(value) ? value : [];
+
+  switch (field.type) {
+    case 'text':
+      return (
+        <div>
+          <Label htmlFor={field.id}>
+            {field.label}
+            {field.required && " *"}
+          </Label>
+          <Input
+            id={field.id}
+            value={stringValue}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={field.placeholder}
+          />
+        </div>
+      );
+
+    case 'textarea':
+      return (
+        <div>
+          <Label htmlFor={field.id}>
+            {field.label}
+            {field.required && " *"}
+          </Label>
+          <Textarea
+            id={field.id}
+            value={stringValue}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={field.placeholder}
+            rows={3}
+          />
+        </div>
+      );
+
+    case 'select':
+      return (
+        <div>
+          <Label htmlFor={field.id}>
+            {field.label}
+            {field.required && " *"}
+          </Label>
+          <Select value={stringValue} onValueChange={onChange}>
+            <SelectTrigger>
+              <SelectValue placeholder={field.placeholder || "Selecione..."} />
+            </SelectTrigger>
+            <SelectContent>
+              {field.options.map((option, i) => (
+                <SelectItem key={i} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      );
+
+    case 'radio':
+      return (
+        <div className="space-y-2">
+          <Label>
+            {field.label}
+            {field.required && " *"}
+          </Label>
+          <RadioGroup value={stringValue} onValueChange={onChange}>
+            {field.options.map((option, i) => (
+              <div key={i} className="flex items-center space-x-2">
+                <RadioGroupItem value={option} id={`${field.id}-${i}`} />
+                <Label htmlFor={`${field.id}-${i}`} className="font-normal cursor-pointer">
+                  {option}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+      );
+
+    case 'checkbox':
+      return (
+        <div className="space-y-2">
+          <Label>
+            {field.label}
+            {field.required && " *"}
+          </Label>
+          <div className="space-y-2">
+            {field.options.map((option, i) => (
+              <div key={i} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`${field.id}-${i}`}
+                  checked={arrayValue.includes(option)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      onChange([...arrayValue, option]);
+                    } else {
+                      onChange(arrayValue.filter(v => v !== option));
+                    }
+                  }}
+                />
+                <Label htmlFor={`${field.id}-${i}`} className="font-normal cursor-pointer">
+                  {option}
+                </Label>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    default:
+      return null;
+  }
 }
