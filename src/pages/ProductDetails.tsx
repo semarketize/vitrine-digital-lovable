@@ -318,12 +318,11 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
       }
     }
     
-    // Usar CartContext
+    // Usar CartContext (toast já é exibido pelo CartContext)
     addToCart(product, quantity, variantInfo);
     
-    // Reset quantidade e mostrar sucesso
+    // Reset quantidade
     setQuantity(minimumQty);
-    toast.success("Produto adicionado ao carrinho!");
   };
 
   const handleShare = async () => {
