@@ -92,13 +92,13 @@ export function MarketplaceContactCTA({
   return (
     <div 
       className={`fixed left-0 right-0 z-40 transition-all duration-300 ease-out
-                  bottom-[68px] md:bottom-0
+                  bottom-16 md:bottom-0
                   ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}`}
     >
       <div className="container max-w-4xl mx-auto px-2 sm:px-4">
         <div 
           className="bg-primary text-primary-foreground rounded-t-xl md:rounded-xl md:mb-3 
-                     shadow-xl p-2.5 sm:p-3
+                     shadow-xl p-3.5 sm:p-4
                      flex items-center justify-between gap-2 sm:gap-3
                      border-t border-primary-foreground/10"
         >
