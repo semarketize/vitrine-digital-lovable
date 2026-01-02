@@ -246,20 +246,22 @@ export default function MarketplaceBusinessProfile() {
             </div>
           )}
           
-          {/* Logo overlay */}
+          {/* Logo overlay - maior e com mais destaque */}
           {profile.logo_url && profile.banner_url && (
-            <div className="absolute bottom-4 left-4 w-16 h-16 rounded-xl overflow-hidden bg-background shadow-lg border-2 border-background">
-              <img
-                src={profile.logo_url}
-                alt={profile.name}
-                className="w-full h-full object-cover"
-              />
+            <div className="absolute -bottom-10 left-4 sm:left-6">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-background shadow-xl border-4 border-background ring-4 ring-background/50">
+                <img
+                  src={profile.logo_url}
+                  alt={profile.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
           )}
         </div>
 
-        {/* Business Info Header */}
-        <div className="space-y-3">
+        {/* Business Info Header - com padding extra quando há logo sobreposta */}
+        <div className={`space-y-3 ${profile.logo_url && profile.banner_url ? 'pt-8 sm:pt-10' : ''}`}>
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
               <h1 className="text-2xl sm:text-3xl font-bold">{profile.name}</h1>
