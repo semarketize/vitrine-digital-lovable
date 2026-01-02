@@ -9,13 +9,20 @@ import { PageBanner } from "@/components/marketplace/PageBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Ticket, Store, Percent, BadgeDollarSign, ChevronLeft, Copy, Check, Info, Globe, MapPin, Filter } from "lucide-react";
+import { Ticket, Store, Percent, BadgeDollarSign, ChevronLeft, Copy, Check, Info, Globe, MapPin } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
 import { getUsageMessage } from "@/lib/coupons";
-import { CouponFilters, ActiveFilterChips, type CouponFiltersType } from "@/components/marketplace/CouponFilters";
+import { 
+  CouponFiltersSidebar,
+  CouponFiltersSheet,
+  QuickCategoryFilter, 
+  CouponSortSelect,
+  ActiveFilterChips, 
+  type CouponFiltersType 
+} from "@/components/marketplace/CouponFilters";
 
 interface CouponWithStore {
   id: string;
@@ -87,16 +94,17 @@ export default function MarketplaceCoupons() {
     enabled: !!citySlug,
   });
 
-  // Fetch categories for chips
+  // Fetch categories for filters
   const { data: categories = [] } = useQuery({
-    queryKey: ["marketplace-categories-labels"],
+    queryKey: ["marketplace-categories-coupons"],
     queryFn: async () => {
       const { data } = await supabase
         .from("marketplace_categories")
-        .select("id, name, label")
+        .select("id, name, label, icon, color")
         .eq("is_active", true)
         .eq("level", 0)
-        .neq("name", "all");
+        .neq("name", "all")
+        .order("order_position");
       return data || [];
     },
     staleTime: 1000 * 60 * 10,
@@ -245,9 +253,9 @@ export default function MarketplaceCoupons() {
 
       <MarketplaceHeader />
 
-      <main className="container py-4 pb-24 md:pb-8 space-y-6">
+      <main className="container py-4 pb-24 md:pb-8">
         {/* Header */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 mb-4">
           <Link to={`/${citySlug}`}>
             <Button variant="ghost" size="icon" className="shrink-0">
               <ChevronLeft className="h-5 w-5" />
@@ -273,10 +281,44 @@ export default function MarketplaceCoupons() {
           cityState={city?.state || undefined}
         />
 
-        {/* Main Content with Filters */}
-        <div className="flex gap-6">
-          {/* Filters Sidebar (Desktop) + Mobile Sheet */}
-          <CouponFilters
+        {/* Mobile: Quick Category Carousel */}
+        <div className="lg:hidden mt-4">
+          <QuickCategoryFilter
+            filters={filters}
+            onFiltersChange={setFilters}
+            categoryCounts={categoryCounts}
+            categories={categories}
+          />
+        </div>
+
+        {/* Mobile: Action Bar (Sort + Filters + Counter) */}
+        <div className="lg:hidden flex items-center justify-between gap-3 mt-4">
+          <div className="flex items-center gap-2">
+            <CouponSortSelect
+              value={filters.sortBy}
+              onChange={(v) => setFilters({ ...filters, sortBy: v })}
+            />
+            <CouponFiltersSheet
+              filters={filters}
+              onFiltersChange={setFilters}
+              categoryCounts={categoryCounts}
+              categories={categories}
+            />
+          </div>
+          <span className="text-sm text-muted-foreground whitespace-nowrap">
+            {filteredCoupons.length} {filteredCoupons.length === 1 ? 'cupom' : 'cupons'}
+          </span>
+        </div>
+
+        {/* Mobile: Active Filter Chips */}
+        <div className="lg:hidden mt-3">
+          <ActiveFilterChips filters={filters} onFiltersChange={setFilters} categories={categories} />
+        </div>
+
+        {/* Main Content: Sidebar + Grid */}
+        <div className="flex gap-6 mt-6">
+          {/* Desktop: Sidebar */}
+          <CouponFiltersSidebar
             filters={filters}
             onFiltersChange={setFilters}
             categoryCounts={categoryCounts}
@@ -423,37 +465,32 @@ export default function MarketplaceCoupons() {
               </div>
             )}
 
-            {/* No Results from Filters */}
+            {/* No Results - Due to Filters */}
             {showNoResultsFromFilter && (
-              <div className="text-center py-16 bg-muted/20 rounded-2xl border border-dashed border-border">
-                <Filter className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
-                <p className="text-muted-foreground font-medium">
-                  Nenhum cupom encontrado com esses filtros
+              <div className="text-center py-16">
+                <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                  <Ticket className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-medium mb-2">Nenhum cupom encontrado</h3>
+                <p className="text-muted-foreground mb-4 max-w-md mx-auto">
+                  Não encontramos cupons com os filtros selecionados. Tente remover alguns filtros.
                 </p>
-                <p className="text-sm text-muted-foreground/70 mt-1">
-                  Tente remover alguns filtros ou explorar outras categorias
-                </p>
-                <Button variant="outline" className="mt-4" onClick={clearAllFilters}>
+                <Button variant="outline" onClick={clearAllFilters}>
                   Limpar todos os filtros
                 </Button>
               </div>
             )}
 
-            {/* Empty State - No Coupons at All */}
-            {!isLoading && (!coupons || coupons.length === 0) && (
-              <div className="text-center py-16 bg-muted/20 rounded-2xl border border-dashed border-border">
-                <Ticket className="h-14 w-14 text-muted-foreground/40 mx-auto mb-4" />
-                <p className="text-muted-foreground font-medium">
-                  Nenhum cupom disponível em {city?.name}
+            {/* No Coupons at All */}
+            {!isLoading && coupons?.length === 0 && (
+              <div className="text-center py-16">
+                <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+                  <Ticket className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-medium mb-2">Nenhum cupom disponível</h3>
+                <p className="text-muted-foreground max-w-md mx-auto">
+                  Ainda não há cupons cadastrados para esta cidade. Volte em breve!
                 </p>
-                <p className="text-sm text-muted-foreground/70 mt-1">
-                  Novos cupons serão adicionados em breve
-                </p>
-                <Link to={`/${citySlug}`}>
-                  <Button variant="outline" className="mt-4">
-                    Voltar para lojas
-                  </Button>
-                </Link>
               </div>
             )}
           </div>
@@ -461,26 +498,36 @@ export default function MarketplaceCoupons() {
       </main>
 
       {/* Coupon Details Sheet */}
-      <CouponDetailsSheet
-        open={!!selectedCoupon}
-        onOpenChange={(open) => !open && setSelectedCoupon(null)}
-        coupon={selectedCoupon || {
-          id: "",
-          code: "",
-          discount_type: "percentage",
-          discount_value: 0,
-        }}
-        store={selectedCoupon?.store}
-        citySlug={citySlug}
-        showStoreButton={true}
-      />
-
-      {/* Marketplace Footer */}
-      <div className="hidden md:block">
-        <MarketplaceFooter />
-      </div>
+      {selectedCoupon && (
+        <CouponDetailsSheet
+          coupon={{
+            id: selectedCoupon.id,
+            code: selectedCoupon.code,
+            description: selectedCoupon.description,
+            discount_type: selectedCoupon.discount_type,
+            discount_value: selectedCoupon.discount_value,
+            min_purchase_amount: selectedCoupon.min_purchase_amount,
+            max_discount_amount: selectedCoupon.max_discount_amount,
+            valid_from: selectedCoupon.valid_from,
+            valid_until: selectedCoupon.valid_until,
+            usage_limit: selectedCoupon.usage_limit,
+            usage_count: selectedCoupon.usage_count,
+            usage_type: selectedCoupon.usage_type || undefined,
+          }}
+          store={{
+            name: selectedCoupon.store.name,
+            slug: selectedCoupon.store.slug,
+            logo_url: selectedCoupon.store.logo_url,
+          }}
+          open={!!selectedCoupon}
+          onOpenChange={(open) => !open && setSelectedCoupon(null)}
+          citySlug={citySlug}
+          showStoreButton
+        />
+      )}
 
       <BottomNavigation />
+      <MarketplaceFooter />
     </>
   );
 }
