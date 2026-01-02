@@ -96,6 +96,7 @@ const Settings = () => {
   const [cnpjValue, setCnpjValue] = useState("");
   const [descriptionValue, setDescriptionValue] = useState("");
   const [slugValue, setSlugValue] = useState("");
+  const [slugError, setSlugError] = useState("");
   const [whatsappValue, setWhatsappValue] = useState("");
 
   // Check feature access for advanced settings
@@ -329,9 +330,67 @@ const Settings = () => {
     if (contactErrors.whatsapp) setContactErrors(prev => ({ ...prev, whatsapp: undefined }));
   };
 
+  // Slug validation and formatting
+  const formatSlug = (value: string): string => {
+    // Convert to lowercase, remove accents, replace spaces with hyphens, remove invalid chars
+    return value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") // Remove accents
+      .replace(/[^a-z0-9-]/g, "") // Only allow letters, numbers, and hyphens
+      .replace(/--+/g, "-") // Replace multiple hyphens with single
+      .replace(/^-|-$/g, ""); // Remove leading/trailing hyphens
+  };
+
+  const handleSlugChange = (value: string) => {
+    const formatted = formatSlug(value);
+    setSlugValue(formatted);
+    setSlugError("");
+  };
+
+  const validateSlug = async (slug: string): Promise<boolean> => {
+    if (!slug || slug.trim() === "") {
+      setSlugError("URL da loja é obrigatória");
+      return false;
+    }
+
+    if (slug.length < 3) {
+      setSlugError("URL deve ter pelo menos 3 caracteres");
+      return false;
+    }
+
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      setSlugError("Use apenas letras minúsculas, números e hífen");
+      return false;
+    }
+
+    // Check if slug already exists (excluding current store)
+    const { data } = await supabase
+      .from("stores")
+      .select("id")
+      .eq("slug", slug)
+      .neq("id", store?.id || "")
+      .maybeSingle();
+
+    if (data) {
+      setSlugError("Esta URL já está em uso por outra loja");
+      return false;
+    }
+
+    setSlugError("");
+    return true;
+  };
+
   const handleSaveBasic = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!store) return;
+
+    // Validate slug before saving
+    const isSlugValid = await validateSlug(slugValue);
+    if (!isSlugValid) {
+      toast.error("Corrija a URL da loja antes de salvar");
+      return;
+    }
 
     // Check if slug is being changed
     const isSlugChanging = slugValue !== store.slug;
@@ -1087,12 +1146,17 @@ const Settings = () => {
                     id="slug" 
                     name="slug" 
                     value={slugValue} 
-                    onChange={(e) => setSlugValue(e.target.value)} 
+                    onChange={(e) => handleSlugChange(e.target.value)}
+                    className={slugError ? "border-destructive" : ""}
                     required 
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Sua loja estará em: {window.location.origin}/store/{slugValue}
-                  </p>
+                  {slugError ? (
+                    <p className="text-xs text-destructive">{slugError}</p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Sua loja estará em: {window.location.origin}/store/{slugValue || "sua-loja"}
+                    </p>
+                  )}
                 </div>
 
                 <Button type="submit" disabled={isSaving}>
