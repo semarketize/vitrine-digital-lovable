@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Copy,
   Check,
@@ -21,6 +22,8 @@ import {
   Store,
   ClipboardCheck,
   CreditCard,
+  Globe,
+  MapPin,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
@@ -42,11 +45,14 @@ interface CouponDetailsSheetProps {
     valid_until?: string | null;
     usage_limit?: number | null;
     usage_count?: number | null;
+    usage_type?: "online" | "in_store" | "both";
   };
   store?: {
     name: string;
     slug: string;
     logo_url?: string | null;
+    city?: string;
+    neighborhood?: string;
   } | null;
   citySlug?: string;
   primaryColor?: string;
@@ -209,6 +215,62 @@ export function CouponDetailsSheet({
 
         <Separator className="my-4" />
 
+        {/* Where to Use Section */}
+        <div className="mb-6">
+          <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <MapPin className="w-5 h-5" style={{ color: accentColor }} />
+            Onde usar
+          </h3>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+            {(!coupon.usage_type || coupon.usage_type === 'online') && (
+              <>
+                <div className="p-2 rounded-full bg-blue-500/10">
+                  <Globe className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <p className="font-medium">Compras Online</p>
+                  <p className="text-sm text-muted-foreground">
+                    Use no checkout da vitrine digital
+                  </p>
+                </div>
+              </>
+            )}
+            {coupon.usage_type === 'in_store' && (
+              <>
+                <div className="p-2 rounded-full bg-green-500/10">
+                  <Store className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <p className="font-medium">Uso Presencial</p>
+                  <p className="text-sm text-muted-foreground">
+                    Apresente no estabelecimento
+                    {store?.neighborhood && ` • ${store.neighborhood}`}
+                    {store?.city && `, ${store.city}`}
+                  </p>
+                </div>
+              </>
+            )}
+            {coupon.usage_type === 'both' && (
+              <>
+                <div className="p-2 rounded-full bg-purple-500/10">
+                  <div className="flex items-center gap-0.5">
+                    <Globe className="w-4 h-4 text-blue-600" />
+                    <Store className="w-4 h-4 text-green-600" />
+                  </div>
+                </div>
+                <div>
+                  <p className="font-medium">Online e Presencial</p>
+                  <p className="text-sm text-muted-foreground">
+                    Use no checkout ou apresente no estabelecimento
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        <Separator className="my-4" />
+
         {/* How to Use */}
         <div className="mb-6">
           <h3 className="font-semibold mb-4 flex items-center gap-2">
@@ -216,22 +278,66 @@ export function CouponDetailsSheet({
             Como usar
           </h3>
           <div className="space-y-3">
-            {[
-              { step: 1, icon: Copy, text: "Copie o código acima" },
-              { step: 2, icon: ShoppingCart, text: "Adicione produtos ao carrinho" },
-              { step: 3, icon: CreditCard, text: "Cole o código no checkout" },
-            ].map(({ step, icon: Icon, text }) => (
-              <div key={step} className="flex items-center gap-3">
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  {step}
-                </div>
-                <Icon className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm">{text}</span>
-              </div>
-            ))}
+            {(!coupon.usage_type || coupon.usage_type === 'online') && (
+              <>
+                {[
+                  { step: 1, icon: Copy, text: "Copie o código acima" },
+                  { step: 2, icon: ShoppingCart, text: "Adicione produtos ao carrinho" },
+                  { step: 3, icon: CreditCard, text: "Cole o código no checkout" },
+                ].map(({ step, icon: Icon, text }) => (
+                  <div key={step} className="flex items-center gap-3">
+                    <div
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      {step}
+                    </div>
+                    <Icon className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm">{text}</span>
+                  </div>
+                ))}
+              </>
+            )}
+            {coupon.usage_type === 'in_store' && (
+              <>
+                {[
+                  { step: 1, icon: Copy, text: "Copie o código acima" },
+                  { step: 2, icon: Store, text: "Vá até o estabelecimento" },
+                  { step: 3, icon: Ticket, text: "Apresente o código no caixa" },
+                ].map(({ step, icon: Icon, text }) => (
+                  <div key={step} className="flex items-center gap-3">
+                    <div
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      {step}
+                    </div>
+                    <Icon className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm">{text}</span>
+                  </div>
+                ))}
+              </>
+            )}
+            {coupon.usage_type === 'both' && (
+              <>
+                {[
+                  { step: 1, icon: Copy, text: "Copie o código acima" },
+                  { step: 2, icon: ShoppingCart, text: "Use no checkout da loja online" },
+                  { step: 3, icon: Store, text: "Ou apresente no estabelecimento" },
+                ].map(({ step, icon: Icon, text }) => (
+                  <div key={step} className="flex items-center gap-3">
+                    <div
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      {step}
+                    </div>
+                    <Icon className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm">{text}</span>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         </div>
 

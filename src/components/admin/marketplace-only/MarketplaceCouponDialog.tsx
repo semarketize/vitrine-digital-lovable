@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Percent, DollarSign, Calendar } from "lucide-react";
+import { Percent, DollarSign, Calendar, Globe, Store, MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useMarketplaceProfile } from "@/hooks/useMarketplaceProfile";
 import { toast } from "sonner";
 
@@ -38,6 +39,7 @@ export function MarketplaceCouponDialog({
     min_order_value: "",
     max_uses: "",
     end_date: "",
+    usage_type: "in_store" as "online" | "in_store" | "both",
   });
 
   const resetForm = () => {
@@ -49,6 +51,7 @@ export function MarketplaceCouponDialog({
       min_order_value: "",
       max_uses: "",
       end_date: "",
+      usage_type: "in_store",
     });
   };
 
@@ -72,6 +75,7 @@ export function MarketplaceCouponDialog({
         min_order_value: formData.min_order_value ? parseFloat(formData.min_order_value) : null,
         max_uses: formData.max_uses ? parseInt(formData.max_uses) : null,
         end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null,
+        usage_type: formData.usage_type,
       });
       
       resetForm();
@@ -216,6 +220,61 @@ export function MarketplaceCouponDialog({
                 value={formData.end_date}
                 onChange={e => setFormData(f => ({ ...f, end_date: e.target.value }))}
               />
+            </div>
+          </div>
+
+          {/* Usage Type */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-muted-foreground" />
+              <Label>Onde o cupom pode ser usado</Label>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setFormData(f => ({ ...f, usage_type: "online" }))}
+                className={cn(
+                  "p-2.5 rounded-lg border text-center transition-all",
+                  formData.usage_type === "online" 
+                    ? "border-primary bg-primary/5 ring-1 ring-primary" 
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <Globe className="w-4 h-4 mx-auto mb-1 text-blue-600" />
+                <span className="text-xs font-medium">Online</span>
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => setFormData(f => ({ ...f, usage_type: "in_store" }))}
+                className={cn(
+                  "p-2.5 rounded-lg border text-center transition-all",
+                  formData.usage_type === "in_store" 
+                    ? "border-primary bg-primary/5 ring-1 ring-primary" 
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <Store className="w-4 h-4 mx-auto mb-1 text-green-600" />
+                <span className="text-xs font-medium">Presencial</span>
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => setFormData(f => ({ ...f, usage_type: "both" }))}
+                className={cn(
+                  "p-2.5 rounded-lg border text-center transition-all",
+                  formData.usage_type === "both" 
+                    ? "border-primary bg-primary/5 ring-1 ring-primary" 
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <div className="flex items-center justify-center gap-0.5 mb-1">
+                  <Globe className="w-3 h-3 text-blue-600" />
+                  <span className="text-[10px] text-muted-foreground">+</span>
+                  <Store className="w-3 h-3 text-green-600" />
+                </div>
+                <span className="text-xs font-medium">Ambos</span>
+              </button>
             </div>
           </div>
         </div>
