@@ -140,10 +140,17 @@ async function calculateByZone(storeId: string, distance: number): Promise<numbe
   return Number(data.price);
 }
 
+export interface CartItemForShipping {
+  has_free_shipping?: boolean;
+  current_price: number;
+  quantity: number;
+}
+
 export async function calculateShipping(
   storeId: string,
   zipCode: string,
-  subtotal: number
+  subtotal: number,
+  cartItems?: CartItemForShipping[]
 ): Promise<ShippingResult> {
   try {
     // Validar formato do CEP
@@ -176,7 +183,21 @@ export async function calculateShipping(
       };
     }
 
-    // Verificar frete grátis
+    // Verificar se TODOS os itens do carrinho têm frete grátis individual
+    if (cartItems && cartItems.length > 0) {
+      const allItemsHaveFreeShipping = cartItems.every(item => item.has_free_shipping === true);
+      if (allItemsHaveFreeShipping) {
+        return {
+          success: true,
+          fee: 0,
+          freeShipping: true,
+          method: 'free',
+          message: '🎉 Frete grátis! Todos os produtos têm frete grátis.',
+        };
+      }
+    }
+
+    // Verificar frete grátis por threshold
     if (store.free_shipping_threshold && subtotal >= store.free_shipping_threshold) {
       return {
         success: true,

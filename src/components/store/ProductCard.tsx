@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
-import { Package, Star } from "lucide-react";
+import { Package, Star, Truck } from "lucide-react";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
 import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 import { getProductPrimaryImage } from "@/lib/productUtils";
@@ -45,6 +45,12 @@ export const ProductCard = ({
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : 0;
 
+  // Verifica se o produto tem frete grátis individual ou se atinge o threshold da loja
+  const freeShippingThreshold = store?.free_shipping_threshold || 0;
+  const hasFreeShipping = 
+    product.has_free_shipping === true || 
+    (freeShippingThreshold > 0 && currentPrice >= freeShippingThreshold);
+
   const imageUrl = getProductPrimaryImage(product);
 
   return (
@@ -87,6 +93,14 @@ export const ProductCard = ({
             className={`absolute ${featured ? 'top-12' : 'top-3'} left-3 bg-red-500 text-white px-2 py-0.5 rounded text-xs font-semibold`}
           >
             -{discountPercent}%
+          </div>
+        )}
+
+        {/* Free shipping badge (bottom-left) */}
+        {hasFreeShipping && (
+          <div className="absolute bottom-3 left-3 bg-green-600 text-white px-2 py-1 rounded text-xs font-medium flex items-center gap-1">
+            <Truck className="w-3 h-3" />
+            Frete Grátis
           </div>
         )}
 

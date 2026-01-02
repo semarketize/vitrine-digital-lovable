@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Package, StoreIcon } from "lucide-react";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
+import { FreeShippingBanner } from "@/components/store/FreeShippingBanner";
 import TrustSeals from "@/components/store/TrustSeals";
 import FeaturedProducts from "@/components/store/FeaturedProducts";
 import ProductGrid from "@/components/store/ProductGrid";
@@ -406,6 +407,12 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
         description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
         image={store?.logo_url}
         type="website"
+      />
+
+      {/* Free Shipping Banner - só aparece se threshold configurado */}
+      <FreeShippingBanner 
+        threshold={store?.free_shipping_threshold} 
+        primaryColor={store?.primary_color}
       />
 
       {/* Banner em largura total */}
