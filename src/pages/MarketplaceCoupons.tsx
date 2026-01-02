@@ -291,22 +291,20 @@ export default function MarketplaceCoupons() {
           />
         </div>
 
-        {/* Mobile: Action Bar (Sort + Filters + Counter) */}
-        <div className="lg:hidden flex items-center justify-between gap-3 mt-4">
-          <div className="flex items-center gap-2">
-            <CouponSortSelect
-              value={filters.sortBy}
-              onChange={(v) => setFilters({ ...filters, sortBy: v })}
-            />
-            <CouponFiltersSheet
-              filters={filters}
-              onFiltersChange={setFilters}
-              categoryCounts={categoryCounts}
-              categories={categories}
-            />
-          </div>
-          <span className="text-sm text-muted-foreground whitespace-nowrap">
-            {filteredCoupons.length} {filteredCoupons.length === 1 ? 'cupom' : 'cupons'}
+        {/* Mobile: Action Bar (Sort + Filters) */}
+        <div className="lg:hidden flex items-center gap-2 mt-4">
+          <CouponSortSelect
+            value={filters.sortBy}
+            onChange={(v) => setFilters({ ...filters, sortBy: v })}
+          />
+          <CouponFiltersSheet
+            filters={filters}
+            onFiltersChange={setFilters}
+            categoryCounts={categoryCounts}
+            categories={categories}
+          />
+          <span className="text-xs text-muted-foreground ml-auto">
+            {filteredCoupons.length}
           </span>
         </div>
 
@@ -527,7 +525,11 @@ export default function MarketplaceCoupons() {
       )}
 
       <BottomNavigation />
-      <MarketplaceFooter />
+      
+      {/* Footer only on desktop */}
+      <div className="hidden md:block">
+        <MarketplaceFooter />
+      </div>
     </>
   );
 }
