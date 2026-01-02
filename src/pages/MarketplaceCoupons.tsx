@@ -303,9 +303,6 @@ export default function MarketplaceCoupons() {
             categoryCounts={categoryCounts}
             categories={categories}
           />
-          <span className="text-xs text-muted-foreground ml-auto">
-            {filteredCoupons.length}
-          </span>
         </div>
 
         {/* Mobile: Active Filter Chips */}
