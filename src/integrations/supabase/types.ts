@@ -843,6 +843,7 @@ export type Database = {
           business_type: string
           city: string
           complement: string | null
+          contact_form_config: Json | null
           created_at: string | null
           cta_button_label: string | null
           cta_button_url: string | null
@@ -881,6 +882,7 @@ export type Database = {
           business_type?: string
           city: string
           complement?: string | null
+          contact_form_config?: Json | null
           created_at?: string | null
           cta_button_label?: string | null
           cta_button_url?: string | null
@@ -919,6 +921,7 @@ export type Database = {
           business_type?: string
           city?: string
           complement?: string | null
+          contact_form_config?: Json | null
           created_at?: string | null
           cta_button_label?: string | null
           cta_button_url?: string | null
@@ -1074,6 +1077,7 @@ export type Database = {
       marketplace_contact_requests: {
         Row: {
           created_at: string | null
+          custom_fields: Json | null
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
@@ -1087,6 +1091,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          custom_fields?: Json | null
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
@@ -1100,6 +1105,7 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          custom_fields?: Json | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null

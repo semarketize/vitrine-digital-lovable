@@ -154,6 +154,9 @@ export default function MarketplaceBusinessProfile() {
   const showContactForm = profile.show_contact_form ?? false;
   const hasRating = profile.rating_average && profile.rating_count && profile.rating_count > 0;
 
+  // Parse contact form config
+  const contactFormConfig = profile.contact_form_config as any;
+
   // Build social links object for MarketplaceBusinessLinks
   const socialLinks = profile.social_links as {
     instagram_url?: string;
@@ -365,7 +368,8 @@ export default function MarketplaceBusinessProfile() {
           <MarketplaceContactForm 
             storeId={null} 
             profileId={profile.id} 
-            storeName={profile.name} 
+            storeName={profile.name}
+            formConfig={contactFormConfig}
           />
         )}
       </main>
