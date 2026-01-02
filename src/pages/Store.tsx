@@ -62,9 +62,9 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     staleTime: 10 * 60 * 1000, // 10 minutes - store data changes infrequently
     gcTime: 15 * 60 * 1000,
     queryFn: async () => {
-      // First, try to find store by current slug
+      // First, try to find store using the PUBLIC view (works for anonymous users)
       const { data, error } = await supabase
-        .from("stores")
+        .from("stores_public")
         .select("*")
         .eq("slug", slug)
         .maybeSingle();
@@ -72,7 +72,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       if (error) throw error;
       if (data) return { store: data, redirect: null };
       
-      // If not found, search in slug history for old slugs
+      // If not found, search in slug history for old slugs (also public)
       const { data: historyData, error: historyError } = await supabase
         .from("store_slug_history")
         .select("store_id")
@@ -82,9 +82,9 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       if (historyError) throw historyError;
       
       if (historyData?.store_id) {
-        // Found old slug, get the current store slug
+        // Found old slug, get the current store slug from public view
         const { data: currentStore, error: storeError } = await supabase
-          .from("stores")
+          .from("stores_public")
           .select("slug")
           .eq("id", historyData.store_id)
           .maybeSingle();
