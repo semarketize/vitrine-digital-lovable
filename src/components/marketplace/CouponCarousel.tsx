@@ -178,8 +178,8 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
               {/* Store & Code Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
-                  {/* Mini Store Logo */}
-                  <div className="w-5 h-5 rounded-full bg-white/20 overflow-hidden flex-shrink-0">
+                {/* Mini Store Logo - fundo branco sólido para garantir contraste */}
+                  <div className="w-6 h-6 rounded-full bg-white shadow-sm overflow-hidden flex-shrink-0 ring-1 ring-white/50">
                     {coupon.store.logo_url ? (
                       <img
                         src={coupon.store.logo_url}
@@ -187,8 +187,8 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Store className="h-3 w-3 text-white/70" />
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                        <Store className="h-3 w-3 text-gray-400" />
                       </div>
                     )}
                   </div>
