@@ -44,6 +44,8 @@ const MyAccount = lazy(() => import("./pages/MyAccount"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const About = lazy(() => import("./pages/About"));
+const HelpCenter = lazy(() => import("./pages/HelpCenter"));
 const Store = lazy(() => import("./pages/Store"));
 const AboutStore = lazy(() => import("./pages/AboutStore"));
 const ProductDetails = lazy(() => import("./pages/ProductDetails"));
@@ -179,6 +181,8 @@ const App = () => (
                 <Route path="/reset-password" element={<Suspense fallback={<LoadingFallback />}><ResetPassword /></Suspense>} />
                 <Route path="/termos" element={<Suspense fallback={<LoadingFallback />}><TermsOfService /></Suspense>} />
                 <Route path="/privacidade" element={<Suspense fallback={<LoadingFallback />}><PrivacyPolicy /></Suspense>} />
+                <Route path="/sobre" element={<Suspense fallback={<LoadingFallback />}><About /></Suspense>} />
+                <Route path="/ajuda" element={<Suspense fallback={<LoadingFallback />}><HelpCenter /></Suspense>} />
                 <Route path="/busca" element={<Suspense fallback={<LoadingFallback />}><MarketplaceSearch /></Suspense>} />
                 <Route 
                   path="/minha-conta" 
