@@ -224,32 +224,35 @@ export default function MarketplaceBusinessProfile() {
           </BreadcrumbList>
         </Breadcrumb>
 
-        {/* Banner */}
-        <div className="relative rounded-2xl overflow-hidden bg-muted aspect-[16/7]">
-          {profile.banner_url ? (
-            <img
-              src={profile.banner_url}
-              alt={profile.name}
-              className="w-full h-full object-cover"
-            />
-          ) : profile.logo_url ? (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+        {/* Banner com Logo */}
+        <div className="relative">
+          {/* Banner */}
+          <div className="rounded-2xl overflow-hidden bg-muted aspect-[16/7]">
+            {profile.banner_url ? (
               <img
-                src={profile.logo_url}
+                src={profile.banner_url}
                 alt={profile.name}
-                className="max-w-[200px] max-h-[120px] object-contain"
+                className="w-full h-full object-cover"
               />
-            </div>
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-              <span className="text-4xl font-bold text-primary/20">{profile.name.charAt(0)}</span>
-            </div>
-          )}
+            ) : profile.logo_url ? (
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                <img
+                  src={profile.logo_url}
+                  alt={profile.name}
+                  className="max-w-[200px] max-h-[120px] object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                <span className="text-4xl font-bold text-primary/20">{profile.name.charAt(0)}</span>
+              </div>
+            )}
+          </div>
           
-          {/* Logo overlay - maior e com mais destaque */}
+          {/* Logo overlay - fora do container com overflow-hidden */}
           {profile.logo_url && profile.banner_url && (
-            <div className="absolute -bottom-10 left-4 sm:left-6">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-background shadow-xl border-4 border-background ring-4 ring-background/50">
+            <div className="absolute -bottom-8 left-4 sm:left-6 z-10">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-background shadow-xl border-4 border-background">
                 <img
                   src={profile.logo_url}
                   alt={profile.name}
