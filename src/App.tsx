@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
 import { lazy, Suspense, useEffect } from "react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
@@ -160,6 +161,7 @@ const App = () => (
         <Sonner position="top-right" />
         <InstallPrompt />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <ScrollToTop />
           <MarketplaceProvider>
             <MarketplaceAuthProvider>
                 <Routes>
