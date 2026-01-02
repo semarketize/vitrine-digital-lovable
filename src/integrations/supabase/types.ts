@@ -3522,9 +3522,12 @@ export type Database = {
       }
       stores_public: {
         Row: {
+          address: string | null
           business_hours: Json | null
           business_segment: string | null
           city: string | null
+          complement: string | null
+          contact_email: string | null
           created_at: string | null
           default_shipping_fee: number | null
           description: string | null
@@ -3533,10 +3536,14 @@ export type Database = {
           id: string | null
           is_blocked: boolean | null
           is_marketplace_visible: boolean | null
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
           minimum_order_enabled: boolean | null
           minimum_order_value: number | null
           name: string | null
+          neighborhood: string | null
+          phone: string | null
           pickup_enabled: boolean | null
           primary_color: string | null
           secondary_color: string | null
@@ -3544,12 +3551,19 @@ export type Database = {
           state: string | null
           store_rating_average: number | null
           store_rating_count: number | null
+          street: string | null
+          street_number: string | null
           updated_at: string | null
+          whatsapp: string | null
+          zip_code: string | null
         }
         Insert: {
+          address?: string | null
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
+          complement?: string | null
+          contact_email?: string | null
           created_at?: string | null
           default_shipping_fee?: number | null
           description?: string | null
@@ -3558,10 +3572,14 @@ export type Database = {
           id?: string | null
           is_blocked?: boolean | null
           is_marketplace_visible?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
           name?: string | null
+          neighborhood?: string | null
+          phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           secondary_color?: string | null
@@ -3569,12 +3587,19 @@ export type Database = {
           state?: string | null
           store_rating_average?: number | null
           store_rating_count?: number | null
+          street?: string | null
+          street_number?: string | null
           updated_at?: string | null
+          whatsapp?: string | null
+          zip_code?: string | null
         }
         Update: {
+          address?: string | null
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
+          complement?: string | null
+          contact_email?: string | null
           created_at?: string | null
           default_shipping_fee?: number | null
           description?: string | null
@@ -3583,10 +3608,14 @@ export type Database = {
           id?: string | null
           is_blocked?: boolean | null
           is_marketplace_visible?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           minimum_order_enabled?: boolean | null
           minimum_order_value?: number | null
           name?: string | null
+          neighborhood?: string | null
+          phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           secondary_color?: string | null
@@ -3594,7 +3623,11 @@ export type Database = {
           state?: string | null
           store_rating_average?: number | null
           store_rating_count?: number | null
+          street?: string | null
+          street_number?: string | null
           updated_at?: string | null
+          whatsapp?: string | null
+          zip_code?: string | null
         }
         Relationships: []
       }

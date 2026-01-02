@@ -44,7 +44,12 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
     queryFn: async () => {
-      const { data, error } = await supabase.from("stores").select("*").eq("slug", slug).maybeSingle();
+      // Use stores_public view for anonymous access
+      const { data, error } = await supabase
+        .from("stores_public")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

@@ -13,17 +13,18 @@ const AboutStore = () => {
   const navigate = useNavigate();
   const { buildStoreUrl } = useStoreRouteContext();
 
-  // Fetch store data
+  // Fetch store data - use stores_public view for anonymous access
   const { data: store, isLoading } = useQuery({
     queryKey: ["store", "by-slug", slug],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("stores")
+        .from("stores_public")
         .select("*")
         .eq("slug", slug)
         .maybeSingle();
       if (error) throw error;
-      return data;
+      // Cast to include all fields available in the view
+      return data as typeof data & { whatsapp?: string; address?: string } | null;
     },
   });
 
