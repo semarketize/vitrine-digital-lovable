@@ -186,7 +186,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       // Validação adicional no client
       const validProducts = (data || []).filter(p => {
         const isValid = typeof p.current_price === 'number' && !isNaN(p.current_price);
-        if (!isValid) {
+        if (!isValid && import.meta.env.DEV) {
           console.warn('Produto inválido filtrado:', p.id, p.name);
         }
         return isValid;

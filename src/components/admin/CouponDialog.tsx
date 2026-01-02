@@ -42,7 +42,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
         .from("discount_coupons")
         .select("*")
         .eq("id", couponId!)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

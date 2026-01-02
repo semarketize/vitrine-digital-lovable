@@ -88,7 +88,7 @@ const MyAccount = () => {
         <h1 className="text-3xl font-bold mb-6">Minha Conta</h1>
 
         <Tabs defaultValue={defaultTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="flex w-full overflow-x-auto md:grid md:grid-cols-5 gap-1">
             <TabsTrigger value="profile">Perfil</TabsTrigger>
             <TabsTrigger value="orders">Compras</TabsTrigger>
             <TabsTrigger value="favorites">Favoritos</TabsTrigger>

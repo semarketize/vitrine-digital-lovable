@@ -55,7 +55,7 @@ export function MarketplacePreview({ storeId }: MarketplacePreviewProps) {
         .from("stores")
         .select("name, slug, logo_url, business_segment, business_hours, city, whatsapp, store_rating_average, store_rating_count")
         .eq("id", storeId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data;

@@ -79,7 +79,7 @@ export const useOnboardingProgress = (storeId: string | undefined) => {
         .from("stores")
         .select("city, zip_code")
         .eq("id", storeId)
-        .single();
+        .maybeSingle();
 
       // Check delivery zones
       const { count: zonesCount } = await supabase

@@ -32,7 +32,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
         .from("orders")
         .select("*, order_items(*)")
         .eq("id", orderId!)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

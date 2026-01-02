@@ -40,11 +40,11 @@ export default function Onboarding() {
       return false;
     }
 
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('stores')
       .select('id')
       .eq('slug', slug)
-      .single();
+      .maybeSingle();
 
     if (data) {
       setSlugError('Este slug já está em uso');

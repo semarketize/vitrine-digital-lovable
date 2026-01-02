@@ -35,8 +35,10 @@ export function MarketplaceFooter() {
 
   const customerLinks = [
     { icon: Store, label: "Encontrar Lojas", href: cityPath || "/" },
-    { icon: Tag, label: "Ofertas e Promoções", href: `${cityPath}/promocoes` },
-    { icon: Ticket, label: "Cupons de Desconto", href: `${cityPath}/cupons` },
+    ...(cityPath ? [
+      { icon: Tag, label: "Ofertas e Promoções", href: `${cityPath}/promocoes` },
+      { icon: Ticket, label: "Cupons de Desconto", href: `${cityPath}/cupons` },
+    ] : []),
     { icon: User, label: "Minha Conta", href: "/minha-conta" },
     { icon: HelpCircle, label: "Central de Ajuda", href: "/ajuda" },
   ];

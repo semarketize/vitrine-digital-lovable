@@ -121,7 +121,7 @@ const Settings = () => {
         .from("stores")
         .select("*")
         .eq("user_id", user!.id)
-        .single();
+        .maybeSingle();
       
       if (error) {
         console.error("[Settings] Erro ao buscar store:", error);

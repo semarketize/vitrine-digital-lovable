@@ -67,7 +67,7 @@ const loadAllCarts = (): StoreCartData => {
           item.quantity > 0
         );
         
-        if (!isValid) {
+        if (!isValid && import.meta.env.DEV) {
           console.warn('Item inválido removido do carrinho:', storeId, item);
         }
         
@@ -81,7 +81,9 @@ const loadAllCarts = (): StoreCartData => {
     
     return cleanedCarts;
   } catch (error) {
-    console.error('Erro ao carregar carrinhos:', error);
+    if (import.meta.env.DEV) {
+      console.error('Erro ao carregar carrinhos:', error);
+    }
     localStorage.removeItem(CART_STORAGE_KEY);
     return {};
   }
@@ -99,7 +101,9 @@ const saveAllCarts = (carts: StoreCartData) => {
     }
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nonEmptyCarts));
   } catch (error) {
-    console.error('Erro ao salvar carrinhos:', error);
+    if (import.meta.env.DEV) {
+      console.error('Erro ao salvar carrinhos:', error);
+    }
   }
 };
 
@@ -147,20 +151,26 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const addToCart = useCallback((product: any, quantity: number, variant?: any) => {
     if (!currentStoreId) {
-      console.error('Nenhuma loja definida para adicionar ao carrinho');
+      if (import.meta.env.DEV) {
+        console.error('Nenhuma loja definida para adicionar ao carrinho');
+      }
       toast.error("Erro: Loja não identificada.");
       return;
     }
 
     // VALIDAÇÃO CRÍTICA - Produto
     if (!product || !product.id || typeof product.current_price !== 'number') {
-      console.error('Tentativa de adicionar produto inválido:', product);
+      if (import.meta.env.DEV) {
+        console.error('Tentativa de adicionar produto inválido:', product);
+      }
       toast.error("Erro: Produto inválido. Atualize a página e tente novamente.");
       return;
     }
     
     if (isNaN(product.current_price) || product.current_price < 0) {
-      console.error('Preço inválido:', product.current_price);
+      if (import.meta.env.DEV) {
+        console.error('Preço inválido:', product.current_price);
+      }
       toast.error("Erro: Preço do produto inválido.");
       return;
     }
@@ -312,7 +322,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const cartTotal = useMemo(() => 
     cartItems.reduce((sum, item) => {
       if (!item.product || typeof item.product.current_price !== 'number') {
-        console.warn('Item inválido no cálculo do total:', item);
+        if (import.meta.env.DEV) {
+          console.warn('Item inválido no cálculo do total:', item);
+        }
         return sum;
       }
       
