@@ -104,19 +104,19 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
       </div>
 
       {/* Product Info */}
-      <div className="p-3 sm:p-4 space-y-2">
-        <h3 className="font-medium text-sm sm:text-base line-clamp-2 min-h-[2.5rem] group-hover:text-primary transition-colors leading-tight">
+      <div className="p-3 sm:p-4 space-y-2.5">
+        <h3 className="font-semibold text-base sm:text-lg line-clamp-2 min-h-[2.75rem] group-hover:text-primary transition-colors leading-snug">
           {productName}
         </h3>
 
         {/* Price */}
         <div className="flex items-baseline gap-2 flex-wrap">
           {hasDiscount && (
-            <span className="text-xs text-muted-foreground line-through">
+            <span className="text-sm text-muted-foreground line-through">
               {formatCurrency(originalPrice)}
             </span>
           )}
-          <span className={`text-base sm:text-lg font-bold ${hasDiscount ? 'text-green-600 dark:text-green-500' : 'text-foreground'}`}>
+          <span className={`text-lg sm:text-xl font-bold ${hasDiscount ? 'text-green-600 dark:text-green-500' : 'text-foreground'}`}>
             {formatCurrency(currentPrice)}
           </span>
         </div>
