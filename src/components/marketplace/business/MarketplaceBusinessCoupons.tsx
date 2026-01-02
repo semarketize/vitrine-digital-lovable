@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import { Ticket, Copy, Info } from "lucide-react";
+import { Ticket, Copy, Info, Globe, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
@@ -9,6 +9,7 @@ import { SectionHeader, HorizontalScroll } from "../shared";
 import { motion } from "framer-motion";
 import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
 import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
+import { getUsageMessage } from "@/lib/coupons";
 
 interface Coupon {
   id: string;
@@ -22,6 +23,7 @@ interface Coupon {
   valid_until?: string | null;
   usage_limit?: number | null;
   usage_count?: number | null;
+  usage_type?: "online" | "in_store" | "both" | null;
 }
 
 interface MarketplaceBusinessCouponsProps {
@@ -52,12 +54,12 @@ export function MarketplaceBusinessCoupons({
       // Se não tem storeId nem profileId, retornar vazio
       if (!storeId && !profileId) return [];
       
-      // Buscar cupons da vitrine (discount_coupons) com campos adicionais
+      // Buscar cupons da vitrine (discount_coupons) com campos adicionais incluindo usage_type
       let storeCoupons: Coupon[] = [];
       if (storeId) {
         const { data, error } = await supabase
           .from("discount_coupons")
-          .select("id, code, discount_type, discount_value, description, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count")
+          .select("id, code, discount_type, discount_value, description, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count, usage_type")
           .eq("store_id", storeId)
           .eq("is_active", true)
           .or("valid_until.is.null,valid_until.gte.now()");
@@ -105,7 +107,10 @@ export function MarketplaceBusinessCoupons({
     e.stopPropagation();
     navigator.clipboard.writeText(coupon.code);
     setCopiedId(coupon.id);
-    toast.success("Código copiado!");
+    
+    // Toast adaptado ao tipo de uso
+    const usageMessage = getUsageMessage(coupon.usage_type);
+    toast.success("Código copiado!", { description: usageMessage });
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -159,7 +164,7 @@ export function MarketplaceBusinessCoupons({
                   repeat: Infinity,
                   ease: "easeInOut"
                 }}
-                className="mb-3"
+                className="mb-2"
               >
                 <Badge 
                   className="border-0 text-white shadow-sm"
@@ -171,6 +176,28 @@ export function MarketplaceBusinessCoupons({
                   {formatDiscount(coupon)}
                 </Badge>
               </motion.div>
+              
+              {/* Usage Type Badge */}
+              <div className="mb-2">
+                {(!coupon.usage_type || coupon.usage_type === 'online') && (
+                  <Badge variant="outline" className="text-[9px] gap-0.5 text-blue-600 border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800">
+                    <Globe className="w-2.5 h-2.5" />
+                    Online
+                  </Badge>
+                )}
+                {coupon.usage_type === 'in_store' && (
+                  <Badge variant="outline" className="text-[9px] gap-0.5 text-green-600 border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-800">
+                    <MapPin className="w-2.5 h-2.5" />
+                    Presencial
+                  </Badge>
+                )}
+                {coupon.usage_type === 'both' && (
+                  <Badge variant="outline" className="text-[9px] gap-0.5 text-purple-600 border-purple-200 bg-purple-50 dark:bg-purple-950/30 dark:border-purple-800">
+                    <Globe className="w-2.5 h-2.5" />
+                    Online + Loja
+                  </Badge>
+                )}
+              </div>
               
               <div className="flex items-center justify-between">
                 <p 

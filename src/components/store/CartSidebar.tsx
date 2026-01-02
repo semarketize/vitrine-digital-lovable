@@ -427,29 +427,23 @@ export const CartSidebar = ({
       return;
     }
 
-    const { data: coupon, error } = await supabase
-      .from("discount_coupons")
-      .select("*")
-      .eq("code", couponCode.toUpperCase())
-      .eq("is_active", true)
-      .maybeSingle();
-
-    if (error || !coupon) {
-      toast.error("Cupom inválido ou expirado");
+    if (!storeId) {
+      toast.error("Loja não identificada");
       return;
     }
 
-    // Calculate discount
-    let discount = 0;
-    if (coupon.discount_type === "fixed") {
-      discount = Number(coupon.discount_value);
-    } else if (coupon.discount_type === "percentage") {
-      discount = (subtotal * Number(coupon.discount_value)) / 100;
+    // Importar e usar a função de validação centralizada
+    const { validateCoupon } = await import("@/lib/coupons");
+    const result = await validateCoupon(storeId, couponCode, subtotal, 'online');
+
+    if (!result.valid) {
+      toast.error(result.message);
+      return;
     }
 
-    setAppliedDiscount(discount);
-    setAppliedCouponCode(coupon.code);
-    toast.success(`Cupom aplicado! Desconto: R$ ${discount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    setAppliedDiscount(result.discount);
+    setAppliedCouponCode(result.coupon?.code);
+    toast.success(result.message);
   };
 
   const handleAddressSelect = (address: { zip_code: string; full_address: string }) => {
