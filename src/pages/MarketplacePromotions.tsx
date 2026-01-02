@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Navigate, Link } from "react-router-dom";
-import { Flame, ArrowLeft, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Flame, ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
@@ -179,18 +179,15 @@ export default function MarketplacePromotions() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-destructive/10 rounded-xl">
-              <Flame className="h-6 w-6 text-destructive" />
+            <div className="p-3 bg-primary/10 rounded-xl">
+              <Flame className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
+              <h1 className="text-2xl font-bold">
                 Promoções
-                <Sparkles className="h-5 w-5 text-yellow-500" />
               </h1>
               <p className="text-muted-foreground">
-                {isLoading
-                  ? "Carregando..."
-                  : `${products.length} ${products.length === 1 ? "oferta encontrada" : "ofertas encontradas"} em ${city?.name}`}
+                Aproveite as melhores ofertas em {city?.name}
               </p>
             </div>
           </div>
