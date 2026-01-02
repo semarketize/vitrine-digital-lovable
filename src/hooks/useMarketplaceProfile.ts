@@ -340,7 +340,7 @@ export function useMarketplaceProfile(userId?: string) {
 
   // Coupon mutations
   const createCouponMutation = useMutation({
-    mutationFn: async (couponData: { code: string; discount_value: number; discount_type?: string; description?: string | null; min_order_value?: number | null; max_uses?: number | null; end_date?: string | null }) => {
+    mutationFn: async (couponData: { code: string; discount_value: number; discount_type?: string; description?: string | null; min_order_value?: number | null; max_uses?: number | null; end_date?: string | null; usage_type?: string }) => {
       if (!profile?.id) throw new Error("Perfil não encontrado");
       
       const { data, error } = await supabase
@@ -354,6 +354,7 @@ export function useMarketplaceProfile(userId?: string) {
           min_order_value: couponData.min_order_value,
           max_uses: couponData.max_uses,
           end_date: couponData.end_date,
+          usage_type: couponData.usage_type || 'in_store',
         })
         .select()
         .single();

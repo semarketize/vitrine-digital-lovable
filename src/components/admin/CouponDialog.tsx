@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { CalendarIcon, Ticket, Settings2, Globe } from "lucide-react";
+import { CalendarIcon, Ticket, Settings2, Globe, MapPin, Store } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +33,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
   const [validUntil, setValidUntil] = useState<Date | undefined>(undefined);
   const [discountType, setDiscountType] = useState<"fixed" | "percentage">("percentage");
   const [showOnMarketplace, setShowOnMarketplace] = useState(true);
+  const [usageType, setUsageType] = useState<"online" | "in_store" | "both">("online");
 
   const { data: coupon } = useQuery({
     queryKey: ["coupon", couponId],
@@ -62,6 +63,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       }
       setDiscountType(coupon.discount_type || "percentage");
       setShowOnMarketplace((coupon as any).show_on_marketplace !== false);
+      setUsageType((coupon as any).usage_type || "online");
     }
   }, [coupon]);
 
@@ -125,6 +127,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       usage_limit: usageLimit ? parseInt(usageLimit) : null,
       description: description || null,
       show_on_marketplace: showOnMarketplace,
+      usage_type: usageType,
     };
 
     let result;
@@ -353,6 +356,67 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Usage Type */}
+          <div className="space-y-4 pt-4 border-t">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600">
+                <MapPin className="h-4 w-4" />
+              </div>
+              <h3 className="font-semibold text-sm">Onde o cupom pode ser usado</h3>
+            </div>
+            
+            <div className="grid grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => setUsageType("online")}
+                className={cn(
+                  "p-3 rounded-lg border text-center transition-all",
+                  usageType === "online" 
+                    ? "border-primary bg-primary/5 ring-1 ring-primary" 
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <Globe className="w-5 h-5 mx-auto mb-1.5 text-blue-600" />
+                <span className="text-sm font-medium">Online</span>
+                <p className="text-[10px] text-muted-foreground mt-0.5">Vitrine digital</p>
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => setUsageType("in_store")}
+                className={cn(
+                  "p-3 rounded-lg border text-center transition-all",
+                  usageType === "in_store" 
+                    ? "border-primary bg-primary/5 ring-1 ring-primary" 
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <Store className="w-5 h-5 mx-auto mb-1.5 text-green-600" />
+                <span className="text-sm font-medium">Presencial</span>
+                <p className="text-[10px] text-muted-foreground mt-0.5">No estabelecimento</p>
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => setUsageType("both")}
+                className={cn(
+                  "p-3 rounded-lg border text-center transition-all",
+                  usageType === "both" 
+                    ? "border-primary bg-primary/5 ring-1 ring-primary" 
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <div className="flex items-center justify-center gap-0.5 mb-1.5">
+                  <Globe className="w-4 h-4 text-blue-600" />
+                  <span className="text-muted-foreground">+</span>
+                  <Store className="w-4 h-4 text-green-600" />
+                </div>
+                <span className="text-sm font-medium">Ambos</span>
+                <p className="text-[10px] text-muted-foreground mt-0.5">Online e presencial</p>
+              </button>
+            </div>
           </div>
 
           {/* Marketplace Visibility */}

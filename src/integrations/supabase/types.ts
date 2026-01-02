@@ -478,6 +478,7 @@ export type Database = {
           updated_at: string | null
           usage_count: number | null
           usage_limit: number | null
+          usage_type: string | null
           valid_from: string | null
           valid_until: string | null
         }
@@ -496,6 +497,7 @@ export type Database = {
           updated_at?: string | null
           usage_count?: number | null
           usage_limit?: number | null
+          usage_type?: string | null
           valid_from?: string | null
           valid_until?: string | null
         }
@@ -514,6 +516,7 @@ export type Database = {
           updated_at?: string | null
           usage_count?: number | null
           usage_limit?: number | null
+          usage_type?: string | null
           valid_from?: string | null
           valid_until?: string | null
         }
@@ -1163,6 +1166,7 @@ export type Database = {
           min_order_value: number | null
           profile_id: string
           start_date: string | null
+          usage_type: string | null
           used_count: number | null
         }
         Insert: {
@@ -1179,6 +1183,7 @@ export type Database = {
           min_order_value?: number | null
           profile_id: string
           start_date?: string | null
+          usage_type?: string | null
           used_count?: number | null
         }
         Update: {
@@ -1195,6 +1200,7 @@ export type Database = {
           min_order_value?: number | null
           profile_id?: string
           start_date?: string | null
+          usage_type?: string | null
           used_count?: number | null
         }
         Relationships: [
