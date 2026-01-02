@@ -112,6 +112,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
     const minPurchase = formData.get("min_purchase_amount") as string;
     const maxDiscount = formData.get("max_discount_amount") as string;
     const usageLimit = formData.get("usage_limit") as string;
+    const usageLimitPerCustomer = formData.get("usage_limit_per_customer") as string;
     const description = formData.get("description") as string;
 
     const couponData = {
@@ -125,6 +126,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       min_purchase_amount: minPurchase ? parseFloat(minPurchase) : 0,
       max_discount_amount: maxDiscount ? parseFloat(maxDiscount) : null,
       usage_limit: usageLimit ? parseInt(usageLimit) : null,
+      usage_limit_per_customer: usageLimitPerCustomer ? parseInt(usageLimitPerCustomer) : null,
       description: description || null,
       show_on_marketplace: showOnMarketplace,
       usage_type: usageType,
@@ -280,6 +282,21 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
                   Quantidade máxima de vezes que o cupom pode ser usado
                 </p>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="usage_limit_per_customer">Limite por Cliente (CPF/Email)</Label>
+              <Input
+                id="usage_limit_per_customer"
+                name="usage_limit_per_customer"
+                type="number"
+                min="1"
+                defaultValue={(coupon as any)?.usage_limit_per_customer || ""}
+                placeholder="Ex: 1 (deixe vazio para ilimitado)"
+              />
+              <p className="text-xs text-muted-foreground">
+                Quantas vezes cada cliente pode usar este cupom (baseado em CPF e email)
+              </p>
             </div>
           </div>
 

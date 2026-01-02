@@ -432,9 +432,16 @@ export const CartSidebar = ({
       return;
     }
 
+    // Build customer info for per-customer limit validation
+    const customerInfo = {
+      customerId: customer?.id,
+      email: customer?.email,
+      document: customerDocument || undefined,
+    };
+
     // Importar e usar a função de validação centralizada
     const { validateCoupon } = await import("@/lib/coupons");
-    const result = await validateCoupon(storeId, couponCode, subtotal, 'online');
+    const result = await validateCoupon(storeId, couponCode, subtotal, 'online', customerInfo);
 
     if (!result.valid) {
       toast.error(result.message);

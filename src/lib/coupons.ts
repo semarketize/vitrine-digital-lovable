@@ -11,11 +11,18 @@ export interface ValidationResult {
   coupon?: any;
 }
 
+export interface CustomerInfo {
+  customerId?: string;
+  email?: string;
+  document?: string;
+}
+
 export async function validateCoupon(
   storeId: string,
   code: string,
   subtotal: number,
-  context: UsageContext = 'online'
+  context: UsageContext = 'online',
+  customerInfo?: CustomerInfo
 ): Promise<ValidationResult> {
   try {
     // Buscar cupom
@@ -90,7 +97,7 @@ export async function validateCoupon(
       }
     }
 
-    // Validar limite de uso
+    // Validar limite de uso total
     if (coupon.usage_limit !== null && coupon.usage_count >= coupon.usage_limit) {
       return {
         valid: false,
@@ -98,6 +105,26 @@ export async function validateCoupon(
         finalAmount: subtotal,
         message: '🚫 Este cupom atingiu o limite de usos',
       };
+    }
+
+    // Validar limite de uso por cliente
+    if (coupon.usage_limit_per_customer && customerInfo) {
+      const usageCheck = await checkCustomerCouponUsage(
+        code,
+        storeId,
+        customerInfo.customerId,
+        customerInfo.email,
+        customerInfo.document
+      );
+
+      if (!usageCheck.valid) {
+        return {
+          valid: false,
+          discount: 0,
+          finalAmount: subtotal,
+          message: usageCheck.error || '🚫 Você já utilizou este cupom o número máximo de vezes',
+        };
+      }
     }
 
     // Validar valor mínimo de compra
@@ -133,6 +160,44 @@ export async function validateCoupon(
       finalAmount: subtotal,
       message: '❌ Erro ao validar cupom. Tente novamente.',
     };
+  }
+}
+
+// Check customer coupon usage via database function
+export async function checkCustomerCouponUsage(
+  couponCode: string,
+  storeId: string,
+  customerId?: string,
+  customerEmail?: string,
+  customerDocument?: string
+): Promise<{ valid: boolean; error?: string; usageCount?: number; limit?: number; remaining?: number }> {
+  try {
+    const { data, error } = await supabase.rpc('check_customer_coupon_usage', {
+      p_coupon_code: couponCode.toUpperCase(),
+      p_store_id: storeId,
+      p_customer_id: customerId || null,
+      p_customer_email: customerEmail || null,
+      p_customer_document: customerDocument || null,
+    });
+
+    if (error) {
+      console.error('Error checking coupon usage:', error);
+      return { valid: true }; // Allow if check fails
+    }
+
+    // Cast data to the expected shape
+    const result = data as { valid?: boolean; error?: string; usage_count?: number; limit?: number; remaining?: number } | null;
+
+    return {
+      valid: result?.valid ?? true,
+      error: result?.error,
+      usageCount: result?.usage_count,
+      limit: result?.limit,
+      remaining: result?.remaining,
+    };
+  } catch (error) {
+    console.error('Error checking coupon usage:', error);
+    return { valid: true }; // Allow if check fails
   }
 }
 

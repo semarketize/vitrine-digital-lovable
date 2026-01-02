@@ -191,7 +191,7 @@ const Coupons = () => {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm">
+                    <div className="text-sm space-y-1">
                       {coupon.usage_limit ? (
                         <>
                           <div className="font-medium">
@@ -206,6 +206,11 @@ const Coupons = () => {
                           <div className="font-medium">{coupon.usage_count}</div>
                           <div className="text-xs text-muted-foreground">Ilimitado</div>
                         </>
+                      )}
+                      {(coupon as any).usage_limit_per_customer && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Máx. {(coupon as any).usage_limit_per_customer}x/cliente
+                        </Badge>
                       )}
                     </div>
                   </TableCell>
