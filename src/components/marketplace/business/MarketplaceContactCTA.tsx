@@ -125,8 +125,7 @@ export function MarketplaceContactCTA({
             variant="secondary"
             size="sm"
             className="whitespace-nowrap flex-shrink-0 font-medium shadow-sm
-                       hover:scale-105 transition-transform duration-200
-                       animate-[pulse_2s_ease-in-out_infinite]"
+                       hover:scale-105 transition-transform duration-200"
           >
             <span className="hidden sm:inline">{buttonText}</span>
             <span className="sm:hidden">Contato</span>
