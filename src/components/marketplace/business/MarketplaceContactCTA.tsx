@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { generateWhatsAppURL } from '@/lib/whatsapp';
 import { trackMarketplaceEvent } from '@/lib/marketplaceAnalytics';
-import vitrineIcon from '@/assets/icone-vitrine-digital.webp';
+import vitrineIcon from '@/assets/icone-vitrine-virtual-2.webp';
 
 // WhatsApp Logo SVG
 const WhatsAppLogo = ({ className }: { className?: string }) => (
