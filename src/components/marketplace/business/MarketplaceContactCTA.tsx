@@ -102,12 +102,12 @@ export function MarketplaceContactCTA({
                      flex items-center justify-between gap-2 sm:gap-3
                      border-t border-primary-foreground/10"
         >
-          {/* Icon - hidden on mobile */}
-          <div className="hidden sm:flex p-2 bg-primary-foreground/20 rounded-full flex-shrink-0">
+          {/* Icon */}
+          <div className="flex p-1.5 sm:p-2 bg-primary-foreground/20 rounded-full flex-shrink-0">
             {hasContactForm ? (
-              <img src={vitrineIcon} alt="" className="h-5 w-5" />
+              <img src={vitrineIcon} alt="" className="h-4 w-4 sm:h-5 sm:w-5" />
             ) : (
-              <WhatsAppLogo className="h-4 w-4" />
+              <WhatsAppLogo className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             )}
           </div>
           
@@ -125,7 +125,8 @@ export function MarketplaceContactCTA({
             variant="secondary"
             size="sm"
             className="whitespace-nowrap flex-shrink-0 font-medium shadow-sm
-                       hover:scale-105 transition-transform duration-200"
+                       hover:scale-105 transition-transform duration-200
+                       animate-[pulse_2s_ease-in-out_infinite]"
           >
             <span className="hidden sm:inline">{buttonText}</span>
             <span className="sm:hidden">Contato</span>
