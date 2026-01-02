@@ -9,7 +9,8 @@ type MarketplaceEventType =
   | 'link_click_tiktok'
   | 'link_click_website'
   | 'link_click_maps'
-  | 'highlight_click';
+  | 'highlight_click'
+  | 'cta_scroll_to_form';
 
 interface TrackEventParams {
   storeId: string;
