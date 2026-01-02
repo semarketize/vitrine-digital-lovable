@@ -4,6 +4,7 @@ import { useRecommendations } from "@/hooks/useRecommendations";
 import { sortProductImages } from "@/lib/productUtils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 interface BasedOnFavoritesProps {
   storeId?: string;
@@ -82,20 +83,19 @@ export function BasedOnFavorites({
             >
               <Link to={productUrl} className="block">
                 <div className="aspect-square relative bg-muted">
-                  {mainImage ? (
-                    <img
-                      src={mainImage}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      <Heart className="h-8 w-8" />
-                    </div>
-                  )}
+                  <LazyImage
+                    src={mainImage || ''}
+                    alt={product.name}
+                    aspectRatio="aspect-square"
+                    className="group-hover:scale-105 transition-transform duration-300"
+                    fallback={
+                      <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground">
+                        <Heart className="h-8 w-8" />
+                      </div>
+                    }
+                  />
                   {discountPercent > 0 && (
-                    <span className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded">
+                    <span className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded z-10">
                       -{discountPercent}%
                     </span>
                   )}
