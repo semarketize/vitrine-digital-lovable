@@ -12,6 +12,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
+import { useCart } from "@/contexts/CartContext";
 import { useCustomerAddresses } from "@/hooks/useCustomerAddresses";
 import { useStockReservation } from "@/hooks/useStockReservation";
 import { Link, useLocation } from "react-router-dom";
@@ -20,6 +21,7 @@ import { AddressSelector } from "./AddressSelector";
 import { CartItem } from "@/contexts/CartContext";
 import { CartItemCard, formatVariantAttributes, formatVariantAddons } from "./CartItemCard";
 import { FreeShippingProgress } from "./FreeShippingProgress";
+import { OrderBumpCarousel } from "./OrderBumpCarousel";
 
 interface CartSidebarProps {
   open: boolean;
@@ -92,6 +94,7 @@ export const CartSidebar = ({
   const lastSavedDataRef = useRef<string>("");
 
   const { customer, isAuthenticated } = useCustomerAuth();
+  const { addToCart } = useCart();
   const { defaultAddress } = useCustomerAddresses();
   const { 
     isReserving, 
@@ -664,6 +667,13 @@ export const CartSidebar = ({
               />
             ))}
           </div>
+
+          {/* Order Bump - Cross-sell Section */}
+          <OrderBumpCarousel
+            storeId={storeId}
+            items={items}
+            onAddToCart={addToCart}
+          />
 
           {/* Stock Reservation Timer */}
           {stockReserved && timeRemaining !== null && timeRemaining > 0 && (
