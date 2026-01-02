@@ -61,6 +61,8 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     queryKey: ["store", "by-slug", slug],
     staleTime: 10 * 60 * 1000, // 10 minutes - store data changes infrequently
     gcTime: 15 * 60 * 1000,
+    retry: 2, // Retry on failure
+    refetchOnMount: 'always', // Always refetch when component mounts
     queryFn: async () => {
       // First, try to find store using the PUBLIC view (works for anonymous users)
       const { data, error } = await supabase

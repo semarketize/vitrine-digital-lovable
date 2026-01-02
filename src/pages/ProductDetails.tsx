@@ -44,6 +44,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   const { data: store, isLoading: isLoadingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
+    retry: 2, // Retry on failure
+    refetchOnMount: 'always', // Always refetch when component mounts
     queryFn: async () => {
       // Use stores_public view for anonymous access
       const { data, error } = await supabase

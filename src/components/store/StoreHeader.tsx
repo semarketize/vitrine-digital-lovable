@@ -91,7 +91,7 @@ export const StoreHeader = ({
 
             {/* Store Logo and Name - Linked to store home */}
             <Link 
-              to={storeSlug ? `/store/${storeSlug}` : "#"}
+              to={storeSlug ? `/store/${storeSlug}` : store?.slug ? `/store/${store.slug}` : "#"}
               className="flex items-center gap-2 sm:gap-4 min-w-0"
             >
               {/* Store Logo */}
