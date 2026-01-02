@@ -114,8 +114,8 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       <section className="space-y-4">
         <SectionHeader
           icon={Ticket}
-          iconBgColor="from-violet-500/10 to-violet-500/5"
-          iconColor="text-violet-500"
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
           title="Cupons disponíveis"
           subtitle="Economize nas suas compras"
         />
@@ -136,8 +136,8 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       <div className="flex items-center justify-between">
         <SectionHeader
           icon={Ticket}
-          iconBgColor="from-violet-500/10 to-violet-500/5"
-          iconColor="text-violet-500"
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
           title="Cupons disponíveis"
           subtitle="Economize nas suas compras"
         />
@@ -161,7 +161,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
           <button
             key={coupon.id}
             onClick={() => handleCouponClick(coupon.store.slug)}
-            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-purple-600 via-violet-600 to-purple-700 rounded-2xl overflow-hidden shadow-md hover:shadow-lg hover:brightness-110 hover:ring-2 hover:ring-white/30 transition-all duration-300 text-left"
+            className="group min-w-[220px] sm:min-w-[260px] flex-shrink-0 bg-gradient-to-br from-blue-600 via-primary to-blue-700 rounded-2xl overflow-hidden shadow-md hover:shadow-lg hover:brightness-110 hover:ring-2 hover:ring-white/30 transition-all duration-300 text-left"
           >
             {/* Main Content */}
             <div className="p-4 flex items-center gap-4">
@@ -197,7 +197,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
                 
                 {/* Coupon Code */}
                 <div className="bg-white/95 dark:bg-white rounded-lg px-3 py-1.5 inline-block">
-                  <span className="text-sm font-mono font-bold text-purple-700 tracking-wide">
+                  <span className="text-sm font-mono font-bold text-primary tracking-wide">
                     {maskCode(coupon.code)}
                   </span>
                 </div>
