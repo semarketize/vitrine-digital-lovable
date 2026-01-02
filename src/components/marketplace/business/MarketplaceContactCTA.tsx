@@ -98,7 +98,7 @@ export function MarketplaceContactCTA({
       <div className="container max-w-4xl mx-auto px-2 sm:px-4">
         <div 
           className="bg-primary text-primary-foreground rounded-t-xl md:rounded-xl md:mb-3 
-                     shadow-xl pt-4 pb-5 px-3.5 sm:pt-5 sm:pb-6 sm:px-4
+                     shadow-xl h-16 sm:h-[72px] px-3.5 sm:px-4
                      flex items-center justify-between gap-2 sm:gap-3
                      border-t border-primary-foreground/10"
         >
