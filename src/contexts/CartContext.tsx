@@ -235,7 +235,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
 
     toast.success("Produto adicionado ao carrinho!", {
-      position: "bottom-left",
       duration: 2000,
     });
   }, [currentStoreId, allCarts]);

@@ -160,7 +160,7 @@ const App = () => (
         <OfflineIndicator />
         <UpdatePrompt />
         <Toaster />
-        <Sonner position="top-right" />
+        <Sonner />
         <InstallPrompt />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ScrollToTop />
