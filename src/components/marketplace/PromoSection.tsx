@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Tag } from "lucide-react";
+import { ChevronRight, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,6 @@ const useGridColumns = () => {
 
 export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSectionProps) {
   const navigate = useNavigate();
-  const [isExpanded, setIsExpanded] = useState(false);
   const columns = useGridColumns();
 
   const { data: products = [], isLoading, isError, refetch } = useQuery({
@@ -117,13 +116,13 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
   // Dynamic limit: 5 rows × current column count
   const initialVisibleItems = ROWS_TO_SHOW * columns;
 
-  // Determine visible products based on expanded state
+  // Show only initial visible items (5 rows)
   const visibleProducts = useMemo(() => {
-    if (isExpanded || products.length <= initialVisibleItems) {
+    if (products.length <= initialVisibleItems) {
       return products;
     }
     return products.slice(0, initialVisibleItems);
-  }, [products, isExpanded, initialVisibleItems]);
+  }, [products, initialVisibleItems]);
 
   const hasMoreProducts = products.length > initialVisibleItems;
   const remainingCount = products.length - initialVisibleItems;
@@ -213,14 +212,14 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
       </div>
 
       {/* Subtle "Ver mais" button when there are more products */}
-      {hasMoreProducts && !isExpanded && (
+      {hasMoreProducts && (
         <div className="flex justify-center pt-2">
           <button
-            onClick={() => setIsExpanded(true)}
+            onClick={() => navigate(`/${citySlug}/promocoes`)}
             className="group flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <span>Ver mais {remainingCount} ofertas</span>
-            <ChevronDown className="h-4 w-4 group-hover:translate-y-0.5 transition-transform" />
+            <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
       )}
