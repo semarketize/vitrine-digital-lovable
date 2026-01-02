@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Tag } from "lucide-react";
+import { ChevronDown, ChevronRight, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
@@ -30,8 +30,12 @@ interface PromoSectionProps {
   maxItems?: number;
 }
 
-export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionProps) {
+// Max items to show before "ver mais" (5 rows x 5 columns on desktop)
+const INITIAL_VISIBLE_ITEMS = 25;
+
+export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSectionProps) {
   const navigate = useNavigate();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["promo-products", cityName, maxItems],
@@ -88,6 +92,17 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
     retry: 2,
   });
 
+  // Determine visible products based on expanded state
+  const visibleProducts = useMemo(() => {
+    if (isExpanded || products.length <= INITIAL_VISIBLE_ITEMS) {
+      return products;
+    }
+    return products.slice(0, INITIAL_VISIBLE_ITEMS);
+  }, [products, isExpanded]);
+
+  const hasMoreProducts = products.length > INITIAL_VISIBLE_ITEMS;
+  const remainingCount = products.length - INITIAL_VISIBLE_ITEMS;
+
   if (isLoading) {
     return (
       <section className="py-6">
@@ -95,8 +110,8 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
           <Skeleton className="h-6 w-6 rounded-full" />
           <Skeleton className="h-6 w-40" />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="aspect-square w-full rounded-xl" />
               <Skeleton className="h-4 w-3/4" />
@@ -147,14 +162,14 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
           className="text-primary gap-1"
           onClick={() => navigate(`/${citySlug}/promocoes`)}
         >
-          Ver mais
+          Ver todas
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
 
-      {/* Products Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
-        {products.map((product) => (
+      {/* Products Grid - 5 columns on desktop */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        {visibleProducts.map((product) => (
           <MarketplaceProductCard
             key={product.id}
             productId={product.id}
@@ -171,6 +186,19 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
           />
         ))}
       </div>
+
+      {/* Subtle "Ver mais" button when there are more products */}
+      {hasMoreProducts && !isExpanded && (
+        <div className="flex justify-center pt-2">
+          <button
+            onClick={() => setIsExpanded(true)}
+            className="group flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <span>Ver mais {remainingCount} ofertas</span>
+            <ChevronDown className="h-4 w-4 group-hover:translate-y-0.5 transition-transform" />
+          </button>
+        </div>
+      )}
     </section>
   );
 }
