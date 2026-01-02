@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sortProductImages } from "@/lib/productUtils";
 import { SectionHeader } from "./shared/SectionHeader";
+import { QueryErrorState } from "./shared/QueryErrorState";
 
 interface PromoProduct {
   id: string;
@@ -32,7 +33,7 @@ interface PromoSectionProps {
 export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionProps) {
   const navigate = useNavigate();
 
-  const { data: products = [], isLoading } = useQuery({
+  const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["promo-products", cityName, maxItems],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -62,7 +63,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
 
       if (error) {
         console.error("Error loading promo products:", error);
-        return [];
+        throw error;
       }
 
       return (data || []).map((p: any): PromoProduct => {
@@ -82,8 +83,9 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
         };
       });
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    gcTime: 1000 * 60 * 10, // 10 minutes
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+    retry: 2,
   });
 
   if (isLoading) {
@@ -102,6 +104,26 @@ export function PromoSection({ cityName, citySlug, maxItems = 8 }: PromoSectionP
             </div>
           ))}
         </div>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section className="space-y-4">
+        <SectionHeader
+          icon={Tag}
+          iconBgColor="from-red-500/10 to-red-500/5"
+          iconColor="text-red-500"
+          title="Ofertas Especiais"
+          subtitle="Descontos imperdíveis para você"
+        />
+        <QueryErrorState
+          variant="inline"
+          title="Erro ao carregar ofertas"
+          description="Não foi possível buscar as promoções."
+          onRetry={() => refetch()}
+        />
       </section>
     );
   }

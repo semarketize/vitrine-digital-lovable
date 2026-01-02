@@ -4,6 +4,8 @@ import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles } from "lucide-react";
 import { sortProductImages } from "@/lib/productUtils";
+import { QueryErrorState } from "./shared/QueryErrorState";
+import { SectionHeader } from "./shared/SectionHeader";
 
 interface Product {
   id: string;
@@ -28,6 +30,7 @@ interface NewProductsSectionProps {
 export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProductsSectionProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     loadNewProducts();
@@ -35,31 +38,38 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
 
   async function loadNewProducts() {
     setIsLoading(true);
+    setHasError(false);
     
-    // Get products from last 30 days
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    try {
+      // Get products from last 30 days
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const { data, error } = await supabase
-      .from("products")
-      .select(`
-        id,
-        name,
-        current_price,
-        original_price,
-        discount_active,
-        created_at,
-        store:stores!inner(slug, name, city),
-        images:product_images(image_url)
-      `)
-      .eq("is_active", true)
-      .eq("stores.city", cityName)
-      .gte("created_at", thirtyDaysAgo.toISOString())
-      .order("created_at", { ascending: false })
-      .limit(maxItems);
+      const { data, error } = await supabase
+        .from("products")
+        .select(`
+          id,
+          name,
+          current_price,
+          original_price,
+          discount_active,
+          created_at,
+          store:stores!inner(slug, name, city),
+          images:product_images(image_url)
+        `)
+        .eq("is_active", true)
+        .eq("stores.city", cityName)
+        .gte("created_at", thirtyDaysAgo.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(maxItems);
 
-    if (!error && data) {
-      const formattedProducts = data.map((p: any) => {
+      if (error) {
+        console.error("Error loading new products:", error);
+        setHasError(true);
+        return;
+      }
+
+      const formattedProducts = (data || []).map((p: any) => {
         const sortedImages = sortProductImages(p.images || []);
         return {
           id: p.id,
@@ -72,9 +82,12 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
         };
       });
       setProducts(formattedProducts);
+    } catch (err) {
+      console.error("Error loading new products:", err);
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   }
 
   if (isLoading) {
@@ -93,20 +106,40 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
     );
   }
 
+  if (hasError) {
+    return (
+      <section className="py-4 sm:py-6">
+        <SectionHeader
+          icon={Sparkles}
+          iconBgColor="from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30"
+          iconColor="text-blue-600 dark:text-blue-400"
+          title="Novidades"
+          subtitle="Produtos recém-adicionados"
+        />
+        <QueryErrorState
+          variant="minimal"
+          title="Erro ao carregar novidades"
+          onRetry={loadNewProducts}
+          className="mt-4"
+        />
+      </section>
+    );
+  }
+
   if (products.length === 0) {
     return null;
   }
 
   return (
     <section className="py-4 sm:py-6">
-      <div className="flex items-center gap-3 mb-4 sm:mb-6">
-        <div className="p-2.5 sm:p-3 bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30 rounded-xl shadow-sm">
-          <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
-        </div>
-        <div>
-          <h2 className="text-base sm:text-xl font-bold">Novidades</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">Produtos recém-adicionados</p>
-        </div>
+      <div className="mb-4 sm:mb-6">
+        <SectionHeader
+          icon={Sparkles}
+          iconBgColor="from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/30"
+          iconColor="text-blue-600 dark:text-blue-400"
+          title="Novidades"
+          subtitle="Produtos recém-adicionados"
+        />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">

@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FeaturedStoreCard } from "./FeaturedStoreCard";
+import { SectionHeader } from "./shared/SectionHeader";
+import { QueryErrorState } from "./shared/QueryErrorState";
 
 interface Store {
   id: string;
@@ -40,7 +42,7 @@ export function FeaturedStoresSection({
 }: FeaturedStoresSectionProps) {
   
   // Fetch featured stores from curated table
-  const { data: featuredStoresData, isLoading } = useQuery({
+  const { data: featuredStoresData, isLoading, isError, refetch } = useQuery({
     queryKey: ["featured-stores-marketplace", cityName],
     queryFn: async () => {
       // First get featured store IDs that are active
@@ -63,7 +65,7 @@ export function FeaturedStoresSection({
 
       if (featuredError) {
         console.error("Error fetching featured stores:", featuredError);
-        return [];
+        throw featuredError;
       }
 
       return featuredData?.map((f: any) => ({
@@ -79,6 +81,7 @@ export function FeaturedStoresSection({
       })) || [];
     },
     staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   // Fetch banners for featured stores
@@ -118,6 +121,26 @@ export function FeaturedStoresSection({
 
   if (isLoading) {
     return <FeaturedStoresSkeleton />;
+  }
+
+  if (isError) {
+    return (
+      <section className="space-y-4">
+        <SectionHeader
+          icon={Store}
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
+          title="Vitrines Famosas"
+          subtitle="As mais populares da cidade"
+        />
+        <QueryErrorState
+          variant="inline"
+          title="Erro ao carregar vitrines"
+          description="Não foi possível buscar as lojas em destaque."
+          onRetry={() => refetch()}
+        />
+      </section>
+    );
   }
 
   if (sortedStores.length === 0) return null;

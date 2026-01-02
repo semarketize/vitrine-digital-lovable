@@ -34,7 +34,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
 
-  const { data: banners, isLoading } = useQuery({
+  const { data: banners, isLoading, isError } = useQuery({
     queryKey: ["geo-banners", citySlug, cityState],
     queryFn: async () => {
       const now = new Date().toISOString();
@@ -71,7 +71,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
       return filtered as Banner[];
     },
-    enabled: true,
+    retry: 2,
   });
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
@@ -109,7 +109,8 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
     );
   }
 
-  if (!banners || banners.length === 0) {
+  // Silent fail on error - banners are not critical
+  if (isError || !banners || banners.length === 0) {
     return null;
   }
 

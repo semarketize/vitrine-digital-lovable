@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { SectionHeader } from "./shared/SectionHeader";
+import { QueryErrorState } from "./shared/QueryErrorState";
 
 interface CouponWithStore {
   id: string;
@@ -34,7 +35,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
 
-  const { data: coupons, isLoading } = useQuery({
+  const { data: coupons, isLoading, isError, refetch } = useQuery({
     queryKey: ["marketplace-coupons", cityName],
     queryFn: async () => {
       // First get stores in the city using stores_public view for security
@@ -43,7 +44,8 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
         .select("id, name, slug, logo_url")
         .eq("city", cityName);
 
-      if (storesError || !stores?.length) return [];
+      if (storesError) throw storesError;
+      if (!stores?.length) return [];
 
       const storeIds = stores.map(s => s.id);
       const storeMap = new Map(stores.map(s => [s.id, s]));
@@ -58,7 +60,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
         .or(`valid_until.is.null,valid_until.gte.${now}`)
         .limit(maxItems);
 
-      if (couponsError) return [];
+      if (couponsError) throw couponsError;
 
       return (couponsData || []).map(coupon => ({
         ...coupon,
@@ -66,6 +68,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       })).filter(c => c.store) as CouponWithStore[];
     },
     staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   // HOOKS MUST come BEFORE any conditional returns
@@ -102,6 +105,25 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
             <Skeleton key={i} className="h-28 min-w-[280px] rounded-xl" />
           ))}
         </div>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section className="space-y-4">
+        <SectionHeader
+          icon={Ticket}
+          iconBgColor="from-violet-500/10 to-violet-500/5"
+          iconColor="text-violet-500"
+          title="Cupons disponíveis"
+          subtitle="Economize nas suas compras"
+        />
+        <QueryErrorState
+          variant="minimal"
+          title="Erro ao carregar cupons"
+          onRetry={() => refetch()}
+        />
       </section>
     );
   }
