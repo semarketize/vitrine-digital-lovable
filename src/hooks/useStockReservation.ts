@@ -20,7 +20,7 @@ interface UseStockReservationReturn {
 }
 
 // Reservation duration in minutes
-const RESERVATION_MINUTES = 15;
+const RESERVATION_MINUTES = 5;
 
 // Get or create session ID
 const getOrCreateSessionId = (): string => {
@@ -53,7 +53,7 @@ export const useStockReservation = (): UseStockReservationReturn => {
 
       if (remaining <= 0) {
         setReservationExpiresAt(null);
-        setReservationError('Reserva expirada. Por favor, tente novamente.');
+        setReservationError('Atenção! Sua reserva expirou. Finalize sua compra agora para garantir seus produtos!');
       }
     };
 
