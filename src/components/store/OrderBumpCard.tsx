@@ -141,28 +141,28 @@ export function OrderBumpCard({ product, cartProductIds, onAddToCart }: OrderBum
 
   return (
     <div 
-      className={`relative flex gap-3 p-3 rounded-lg border transition-all min-w-[280px] max-w-[300px] flex-shrink-0 ${
+      className={`relative flex flex-col p-2.5 rounded-lg border transition-all w-[160px] flex-shrink-0 ${
         justAdded 
-          ? "bg-green-50 border-green-300" 
+          ? "bg-green-50 border-green-300 dark:bg-green-950/30" 
           : "bg-card border-border hover:border-primary/30"
       }`}
     >
       {/* Discount Badge */}
       {hasDiscount && (
-        <Badge className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] px-1.5 py-0.5">
+        <Badge className="absolute -top-1.5 -right-1.5 bg-destructive text-destructive-foreground text-[9px] px-1 py-0 h-4">
           -{discountPercent}%
         </Badge>
       )}
 
       {/* In Cart Badge */}
       {isInCart && !justAdded && (
-        <Badge className="absolute -top-2 -left-2 bg-green-600 text-white text-[10px] px-1.5 py-0.5">
-          <Check className="h-3 w-3" />
+        <Badge className="absolute -top-1.5 -left-1.5 bg-green-600 text-white text-[9px] px-1 py-0 h-4">
+          <Check className="h-2.5 w-2.5" />
         </Badge>
       )}
 
       {/* Product Image */}
-      <div className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
+      <div className="w-full h-20 rounded-md overflow-hidden bg-muted mb-2">
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -175,76 +175,75 @@ export function OrderBumpCard({ product, cartProductIds, onAddToCart }: OrderBum
         )}
       </div>
 
-      {/* Product Info */}
-      <div className="flex-1 min-w-0 flex flex-col justify-between">
-        <div>
-          {/* Product Name */}
-          <h4 className="text-sm font-medium line-clamp-2 leading-tight">
-            {product.name}
-          </h4>
+      {/* Product Name */}
+      <h4 className="text-xs font-medium line-clamp-1 leading-tight mb-1">
+        {product.name}
+      </h4>
 
-          {/* Price */}
-          <div className="flex items-center gap-2 mt-1">
-            {hasDiscount && (
-              <span className="text-xs text-muted-foreground line-through">
-                R$ {product.original_price!.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-              </span>
-            )}
-            <span className="text-sm font-bold text-primary">
-              R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-        </div>
-
-        {/* Variant Selectors */}
-        {product.has_variants && attributeEntries.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {attributeEntries.map(({ name, values }) => (
-              <Select
-                key={name}
-                value={selectedAttributes[name] || ""}
-                onValueChange={(value) => 
-                  setSelectedAttributes(prev => ({ ...prev, [name]: value }))
-                }
-              >
-                <SelectTrigger className="h-7 text-xs px-2 w-auto min-w-[70px]">
-                  <SelectValue placeholder={name} />
-                </SelectTrigger>
-                <SelectContent>
-                  {values.map((value) => (
-                    <SelectItem key={value} value={value} className="text-xs">
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ))}
-          </div>
+      {/* Price */}
+      <div className="flex items-center gap-1.5 mb-2">
+        {hasDiscount && (
+          <span className="text-[10px] text-muted-foreground line-through">
+            R$ {product.original_price!.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </span>
         )}
+        <span className="text-xs font-bold text-primary">
+          R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+        </span>
       </div>
+
+      {/* Variant Selectors */}
+      {product.has_variants && attributeEntries.length > 0 && (
+        <div className="flex flex-col gap-1 mb-2">
+          {attributeEntries.map(({ name, values }) => (
+            <Select
+              key={name}
+              value={selectedAttributes[name] || ""}
+              onValueChange={(value) => 
+                setSelectedAttributes(prev => ({ ...prev, [name]: value }))
+              }
+            >
+              <SelectTrigger className="h-6 text-[10px] px-2 w-full">
+                <SelectValue placeholder={name} />
+              </SelectTrigger>
+              <SelectContent>
+                {values.map((value) => (
+                  <SelectItem key={value} value={value} className="text-xs">
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ))}
+        </div>
+      )}
 
       {/* Add Button */}
-      <div className="flex items-center">
-        <Button
-          variant={justAdded ? "default" : "outline"}
-          size="icon"
-          className={`h-8 w-8 rounded-full transition-all ${
-            justAdded 
-              ? "bg-green-600 hover:bg-green-600 text-white" 
-              : ""
-          }`}
-          disabled={!canAdd || isAdding || justAdded}
-          onClick={handleAdd}
-        >
-          {isAdding ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : justAdded ? (
-            <Check className="h-4 w-4" />
-          ) : (
-            <Plus className="h-4 w-4" />
-          )}
-        </Button>
-      </div>
+      <Button
+        variant={justAdded ? "default" : "outline"}
+        size="sm"
+        className={`w-full h-7 text-xs transition-all ${
+          justAdded 
+            ? "bg-green-600 hover:bg-green-600 text-white" 
+            : ""
+        }`}
+        disabled={!canAdd || isAdding || justAdded}
+        onClick={handleAdd}
+      >
+        {isAdding ? (
+          <Loader2 className="h-3 w-3 animate-spin" />
+        ) : justAdded ? (
+          <>
+            <Check className="h-3 w-3 mr-1" />
+            Adicionado
+          </>
+        ) : (
+          <>
+            <Plus className="h-3 w-3 mr-1" />
+            Adicionar
+          </>
+        )}
+      </Button>
     </div>
   );
 }

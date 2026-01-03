@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { OrderBumpCard } from "./OrderBumpCard";
 import { useOrderBumpProducts } from "@/hooks/useOrderBumpProducts";
 import { CartItem } from "@/contexts/CartContext";
@@ -43,7 +43,7 @@ export function OrderBumpCarousel({ storeId, items, onAddToCart }: OrderBumpCaro
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
-    const scrollAmount = 300;
+    const scrollAmount = 200;
     scrollRef.current.scrollBy({
       left: direction === "left" ? -scrollAmount : scrollAmount,
       behavior: "smooth",
@@ -55,48 +55,37 @@ export function OrderBumpCarousel({ storeId, items, onAddToCart }: OrderBumpCaro
     return null;
   }
 
-  // Dynamic title based on context
-  const hasPromoItems = suggestions.some(p => p.discount_active);
-  const hasSameCategoryItems = suggestions.some(p => cartCategoryIds.includes(p.category_id));
-  
-  let sectionTitle = "Sugestões para você";
-  if (hasSameCategoryItems) {
-    sectionTitle = "Leve também";
-  } else if (hasPromoItems) {
-    sectionTitle = "Aproveite estas ofertas";
-  }
+  // Limit to max 4 strategic products
+  const displayProducts = suggestions.slice(0, 4);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-amber-500" />
-          <h3 className="text-sm font-semibold text-foreground">
-            {sectionTitle}
-          </h3>
-        </div>
+        <h3 className="text-sm font-medium text-muted-foreground">
+          Sugestões para você
+        </h3>
 
         {/* Navigation Arrows */}
-        {suggestions.length > 1 && (
+        {displayProducts.length > 2 && (
           <div className="flex gap-1">
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="h-6 w-6"
               onClick={() => scroll("left")}
               disabled={!canScrollLeft}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="h-6 w-6"
               onClick={() => scroll("right")}
               disabled={!canScrollRight}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
         )}
@@ -105,11 +94,15 @@ export function OrderBumpCarousel({ storeId, items, onAddToCart }: OrderBumpCaro
       {/* Carousel */}
       <div
         ref={scrollRef}
-        className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 -mx-1 px-1"
+        className="flex gap-2 overflow-x-auto scrollbar-hide pb-1"
         style={{ scrollSnapType: "x mandatory" }}
       >
-        {suggestions.map((product) => (
-          <div key={product.id} style={{ scrollSnapAlign: "start" }}>
+        {displayProducts.map((product) => (
+          <div 
+            key={product.id} 
+            className="flex-shrink-0"
+            style={{ scrollSnapAlign: "start" }}
+          >
             <OrderBumpCard
               product={product}
               cartProductIds={cartProductIds}
