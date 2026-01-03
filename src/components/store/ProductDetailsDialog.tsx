@@ -207,10 +207,9 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       return;
     }
 
-    // Build variant info for cart with unique ID for new model
-    const variantId = `variant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    // Build variant info for cart - use null ID for new model (no real variant in DB)
     const variantInfo = {
-      id: variantId,
+      id: null, // NULL for new model - no real variant exists in database
       attributes: selectedVariants,
       addons: selectedAddons,
       price_adjustment: totalAddonPrice,

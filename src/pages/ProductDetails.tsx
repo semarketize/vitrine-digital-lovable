@@ -300,10 +300,9 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     
     if (product.has_variants) {
       if (useNewModel) {
-        // New model: build variant info from selections
-        const variantId = `variant-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        // New model: build variant info from selections - use null ID (no real variant in DB)
         variantInfo = {
-          id: variantId,
+          id: null, // NULL for new model - no real variant exists in database
           attributes: selectedAttributes,
           addons: selectedAddons,
           price_adjustment: totalPriceAdjustment,

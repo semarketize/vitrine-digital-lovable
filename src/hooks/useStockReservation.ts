@@ -85,10 +85,16 @@ export const useStockReservation = (): UseStockReservationReturn => {
     try {
       const sessionId = getOrCreateSessionId();
       
-      // Prepare items for reservation
+      // Helper to validate if variant_id is a valid UUID
+      const isValidUUID = (id: string | null | undefined): boolean => {
+        if (!id) return false;
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      };
+      
+      // Prepare items for reservation - only send valid UUIDs for variant_id
       const itemsPayload = items.map(item => ({
         product_id: item.product.id,
-        variant_id: item.variant?.id || null,
+        variant_id: isValidUUID(item.variant?.id) ? item.variant?.id : null,
         quantity: item.quantity
       }));
 
