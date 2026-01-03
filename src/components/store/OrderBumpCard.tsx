@@ -141,28 +141,14 @@ export function OrderBumpCard({ product, cartProductIds, onAddToCart }: OrderBum
 
   return (
     <div 
-      className={`relative flex flex-col p-2.5 rounded-lg border transition-all w-[160px] flex-shrink-0 ${
+      className={`relative flex flex-col p-2.5 rounded-lg border transition-all w-[160px] min-h-[220px] flex-shrink-0 ${
         justAdded 
           ? "bg-green-50 border-green-300 dark:bg-green-950/30" 
           : "bg-card border-border hover:border-primary/30"
       }`}
     >
-      {/* Discount Badge */}
-      {hasDiscount && (
-        <Badge className="absolute -top-1.5 -right-1.5 bg-destructive text-destructive-foreground text-[9px] px-1 py-0 h-4">
-          -{discountPercent}%
-        </Badge>
-      )}
-
-      {/* In Cart Badge */}
-      {isInCart && !justAdded && (
-        <Badge className="absolute -top-1.5 -left-1.5 bg-green-600 text-white text-[9px] px-1 py-0 h-4">
-          <Check className="h-2.5 w-2.5" />
-        </Badge>
-      )}
-
-      {/* Product Image */}
-      <div className="w-full h-20 rounded-md overflow-hidden bg-muted mb-2">
+      {/* Product Image with Badges */}
+      <div className="relative aspect-square w-full rounded-md overflow-hidden bg-muted mb-2">
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -173,10 +159,24 @@ export function OrderBumpCard({ product, cartProductIds, onAddToCart }: OrderBum
         ) : (
           <div className="w-full h-full bg-muted" />
         )}
+        
+        {/* Discount Badge - inside image */}
+        {hasDiscount && (
+          <Badge className="absolute top-1 right-1 bg-destructive text-destructive-foreground text-[9px] px-1.5 py-0.5 h-auto">
+            -{discountPercent}%
+          </Badge>
+        )}
+
+        {/* In Cart Badge - inside image */}
+        {isInCart && !justAdded && (
+          <Badge className="absolute top-1 left-1 bg-green-600 text-white text-[9px] px-1 py-0.5 h-auto">
+            <Check className="h-2.5 w-2.5" />
+          </Badge>
+        )}
       </div>
 
       {/* Product Name */}
-      <h4 className="text-xs font-medium line-clamp-1 leading-tight mb-1">
+      <h4 className="text-xs font-medium line-clamp-2 leading-tight mb-1">
         {product.name}
       </h4>
 
@@ -192,31 +192,33 @@ export function OrderBumpCard({ product, cartProductIds, onAddToCart }: OrderBum
         </span>
       </div>
 
-      {/* Variant Selectors */}
-      {product.has_variants && attributeEntries.length > 0 && (
-        <div className="flex flex-col gap-1 mb-2">
-          {attributeEntries.map(({ name, values }) => (
-            <Select
-              key={name}
-              value={selectedAttributes[name] || ""}
-              onValueChange={(value) => 
-                setSelectedAttributes(prev => ({ ...prev, [name]: value }))
-              }
-            >
-              <SelectTrigger className="h-6 text-[10px] px-2 w-full">
-                <SelectValue placeholder={name} />
-              </SelectTrigger>
-              <SelectContent>
-                {values.map((value) => (
-                  <SelectItem key={value} value={value} className="text-xs">
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ))}
-        </div>
-      )}
+      {/* Spacer + Variant Selectors - pushes button to bottom */}
+      <div className="flex-grow flex flex-col justify-end">
+        {product.has_variants && attributeEntries.length > 0 && (
+          <div className="flex flex-col gap-1 mb-2">
+            {attributeEntries.map(({ name, values }) => (
+              <Select
+                key={name}
+                value={selectedAttributes[name] || ""}
+                onValueChange={(value) => 
+                  setSelectedAttributes(prev => ({ ...prev, [name]: value }))
+                }
+              >
+                <SelectTrigger className="h-6 text-[10px] px-2 w-full">
+                  <SelectValue placeholder={name} />
+                </SelectTrigger>
+                <SelectContent>
+                  {values.map((value) => (
+                    <SelectItem key={value} value={value} className="text-xs">
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Add Button */}
       <Button
