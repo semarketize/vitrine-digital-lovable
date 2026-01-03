@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback,
 import { toast } from "sonner";
 
 export interface CartVariant {
-  id: string;
+  id: string | null; // Can be null for new variant model
   variant_name: string;
   sku?: string | null;
   price_adjustment?: number | null;
@@ -204,12 +204,23 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
     setAllCarts((prev) => {
       const storeCart = prev[currentStoreId] || [];
-      const itemKey = variant ? `${product.id}-${variant.id}` : product.id;
+      
+      // Generate unique key for cart items - handle null variant IDs (new model)
+      const getItemKey = (productId: string, v?: any): string => {
+        if (!v) return productId;
+        // For real variants with UUID, use the ID
+        if (v.id) return `${productId}-${v.id}`;
+        // For new model (null ID), use attributes hash to differentiate
+        if (v.attributes) {
+          return `${productId}-new-${JSON.stringify(v.attributes)}`;
+        }
+        return productId;
+      };
+      
+      const itemKey = getItemKey(product.id, variant);
       
       const existing = storeCart.find((item) => {
-        const existingKey = item.variant 
-          ? `${item.product.id}-${item.variant.id}` 
-          : item.product.id;
+        const existingKey = getItemKey(item.product.id, item.variant);
         return existingKey === itemKey;
       });
 
@@ -217,9 +228,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       if (existing) {
         newStoreCart = storeCart.map((item) => {
-          const existingKey = item.variant 
-            ? `${item.product.id}-${item.variant.id}` 
-            : item.product.id;
+          const existingKey = getItemKey(item.product.id, item.variant);
           return existingKey === itemKey
             ? { ...item, quantity: item.quantity + quantity }
             : item;

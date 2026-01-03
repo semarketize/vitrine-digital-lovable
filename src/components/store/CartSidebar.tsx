@@ -526,6 +526,12 @@ export const CartSidebar = ({
 
     try {
       // Preparar itens para a RPC com suporte a variantes e adicionais
+      // Helper to validate if variant_id is a valid UUID
+      const isValidUUID = (id: string | null | undefined): boolean => {
+        if (!id) return false;
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      };
+      
       const itemsPayload = items.map(item => {
         const priceAdjustment = item.variant?.price_adjustment || 0;
         const unitPrice = item.product.current_price + priceAdjustment;
@@ -542,10 +548,14 @@ export const CartSidebar = ({
           productName += ` [${addonsStr}]`;
         }
         
+        // Only send variant_id if it's a valid UUID (real variant from DB)
+        // For new model variants with null/invalid IDs, send null
+        const validVariantId = isValidUUID(item.variant?.id) ? item.variant?.id : null;
+        
         return {
           product_id: item.product.id,
           product_name: productName,
-          variant_id: item.variant?.id || null,
+          variant_id: validVariantId,
           variant_name: item.variant?.variant_name || null,
           variant_sku: item.variant?.sku || null,
           variant_attributes: variantAttributes || null,
