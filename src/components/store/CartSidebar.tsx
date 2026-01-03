@@ -693,9 +693,9 @@ export const CartSidebar = ({
 
           {/* Reservation Error Alert */}
           {reservationError && (
-            <Alert className="bg-red-50 border-red-200">
-              <AlertTriangle className="h-4 w-4 text-red-600" />
-              <AlertDescription className="text-sm text-red-800">
+            <Alert className="bg-gradient-to-r from-red-50 to-orange-50 border-red-300 animate-pulse">
+              <AlertTriangle className="h-5 w-5 text-red-600" />
+              <AlertDescription className="text-sm font-medium text-red-800">
                 {reservationError}
               </AlertDescription>
             </Alert>
