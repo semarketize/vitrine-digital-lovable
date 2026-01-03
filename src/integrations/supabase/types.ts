@@ -3528,11 +3528,15 @@ export type Database = {
           business_hours: Json | null
           business_segment: string | null
           city: string | null
+          cnpj: string | null
+          contact_email: string | null
           created_at: string | null
           default_shipping_fee: number | null
           description: string | null
           enable_gender_filter: boolean | null
+          facebook_pixel_id: string | null
           free_shipping_threshold: number | null
+          google_tag_manager_id: string | null
           id: string | null
           is_blocked: boolean | null
           is_marketplace_visible: boolean | null
@@ -3541,6 +3545,7 @@ export type Database = {
           minimum_order_value: number | null
           name: string | null
           payment_methods: Json | null
+          phone: string | null
           pickup_enabled: boolean | null
           primary_color: string | null
           secondary_color: string | null
@@ -3551,17 +3556,22 @@ export type Database = {
           store_rating_average: number | null
           store_rating_count: number | null
           updated_at: string | null
+          whatsapp: string | null
           youtube_url: string | null
         }
         Insert: {
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
+          cnpj?: string | null
+          contact_email?: string | null
           created_at?: string | null
           default_shipping_fee?: number | null
           description?: string | null
           enable_gender_filter?: boolean | null
+          facebook_pixel_id?: string | null
           free_shipping_threshold?: number | null
+          google_tag_manager_id?: string | null
           id?: string | null
           is_blocked?: boolean | null
           is_marketplace_visible?: boolean | null
@@ -3570,6 +3580,7 @@ export type Database = {
           minimum_order_value?: number | null
           name?: string | null
           payment_methods?: Json | null
+          phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           secondary_color?: string | null
@@ -3580,17 +3591,22 @@ export type Database = {
           store_rating_average?: number | null
           store_rating_count?: number | null
           updated_at?: string | null
+          whatsapp?: string | null
           youtube_url?: string | null
         }
         Update: {
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
+          cnpj?: string | null
+          contact_email?: string | null
           created_at?: string | null
           default_shipping_fee?: number | null
           description?: string | null
           enable_gender_filter?: boolean | null
+          facebook_pixel_id?: string | null
           free_shipping_threshold?: number | null
+          google_tag_manager_id?: string | null
           id?: string | null
           is_blocked?: boolean | null
           is_marketplace_visible?: boolean | null
@@ -3599,6 +3615,7 @@ export type Database = {
           minimum_order_value?: number | null
           name?: string | null
           payment_methods?: Json | null
+          phone?: string | null
           pickup_enabled?: boolean | null
           primary_color?: string | null
           secondary_color?: string | null
@@ -3609,6 +3626,7 @@ export type Database = {
           store_rating_average?: number | null
           store_rating_count?: number | null
           updated_at?: string | null
+          whatsapp?: string | null
           youtube_url?: string | null
         }
         Relationships: []
