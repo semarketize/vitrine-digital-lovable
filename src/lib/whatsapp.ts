@@ -86,8 +86,15 @@ _Obrigado pela preferência!_
   `.trim();
 }
 
-export function generateWhatsAppURL(phone: string, message: string): string {
+export function generateWhatsAppURL(phone: string, message: string): string | null {
   const cleanPhone = normalizePhoneBR(phone);
+  
+  // Validate minimum phone length (country code + area code + number)
+  if (!cleanPhone || cleanPhone.length < 10) {
+    console.warn("WhatsApp URL generation failed: invalid phone number", { phone, cleanPhone });
+    return null;
+  }
+  
   const encoded = encodeURIComponent(message);
   return `https://wa.me/${cleanPhone}?text=${encoded}`;
 }

@@ -71,9 +71,12 @@ Aguardo confirmação! 😊`;
     toast.success("Link do WhatsApp copiado!");
   };
 
-  if (!storeWhatsapp) return null;
+  // Validate store WhatsApp - must have minimum length
+  const phoneNumber = storeWhatsapp ? normalizePhoneBR(storeWhatsapp) : "";
+  const hasValidWhatsApp = phoneNumber && phoneNumber.length >= 10;
+  
+  if (!hasValidWhatsApp) return null;
 
-  const phoneNumber = normalizePhoneBR(storeWhatsapp);
   const message = generateMessage();
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
