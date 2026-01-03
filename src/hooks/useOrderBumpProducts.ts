@@ -34,104 +34,64 @@ export function useOrderBumpProducts({
     queryFn: async (): Promise<OrderBumpProduct[]> => {
       if (!storeId) return [];
 
-      // Query 1: Same category products (higher relevance)
-      let sameCategoryProducts: OrderBumpProduct[] = [];
+      // Strategy: Prioritize promotional products, then best rated
+      // Only fetch products NOT in cart
       
-      if (validCategoryIds.length > 0) {
-        const { data: sameCategory } = await supabase
-          .from("products")
-          .select(`
-            id, name, current_price, original_price, discount_active,
-            has_variants, variant_settings, category_id, rating_average,
-            product_images(image_url, order_position)
-          `)
-          .eq("store_id", storeId)
-          .eq("is_active", true)
-          .in("category_id", validCategoryIds)
-          .order("discount_active", { ascending: false })
-          .order("rating_average", { ascending: false, nullsFirst: false })
-          .limit(6);
-        
-        sameCategoryProducts = (sameCategory || [])
-          .filter(p => !cartProductIds.includes(p.id))
-          .map(p => ({
-            ...p,
-            product_images: p.product_images?.sort((a, b) => 
-              (a.order_position || 0) - (b.order_position || 0)
-            ) || []
-          })) as OrderBumpProduct[];
+      // Query 1: Promotional products first (highest conversion potential)
+      const { data: promoProducts } = await supabase
+        .from("products")
+        .select(`
+          id, name, current_price, original_price, discount_active,
+          has_variants, variant_settings, category_id, rating_average,
+          product_images(image_url, order_position)
+        `)
+        .eq("store_id", storeId)
+        .eq("is_active", true)
+        .eq("discount_active", true)
+        .order("rating_average", { ascending: false, nullsFirst: false })
+        .limit(4);
+      
+      const promos = (promoProducts || [])
+        .filter(p => !cartProductIds.includes(p.id))
+        .map(p => ({
+          ...p,
+          product_images: p.product_images?.sort((a, b) => 
+            (a.order_position || 0) - (b.order_position || 0)
+          ) || []
+        })) as OrderBumpProduct[];
+
+      // If we have 4 promo products, we're done
+      if (promos.length >= 4) {
+        return promos.slice(0, 4);
       }
 
-      // Query 2: Promotional products from store (if not enough from same category)
-      let promoProducts: OrderBumpProduct[] = [];
+      // Query 2: Fill remaining spots with best rated products
+      const excludeIds = [...cartProductIds, ...promos.map(p => p.id)];
+      const remaining = 4 - promos.length;
       
-      if (sameCategoryProducts.length < 4) {
-        const excludeIds = [...cartProductIds, ...sameCategoryProducts.map(p => p.id)];
-        
-        const { data: promos } = await supabase
-          .from("products")
-          .select(`
-            id, name, current_price, original_price, discount_active,
-            has_variants, variant_settings, category_id, rating_average,
-            product_images(image_url, order_position)
-          `)
-          .eq("store_id", storeId)
-          .eq("is_active", true)
-          .eq("discount_active", true)
-          .order("rating_average", { ascending: false, nullsFirst: false })
-          .limit(4);
-        
-        promoProducts = (promos || [])
-          .filter(p => !excludeIds.includes(p.id))
-          .map(p => ({
-            ...p,
-            product_images: p.product_images?.sort((a, b) => 
-              (a.order_position || 0) - (b.order_position || 0)
-            ) || []
-          })) as OrderBumpProduct[];
-      }
-
-      // Query 3: Best rated products (fallback)
-      let bestRatedProducts: OrderBumpProduct[] = [];
-      const currentTotal = sameCategoryProducts.length + promoProducts.length;
+      const { data: bestRated } = await supabase
+        .from("products")
+        .select(`
+          id, name, current_price, original_price, discount_active,
+          has_variants, variant_settings, category_id, rating_average,
+          product_images(image_url, order_position)
+        `)
+        .eq("store_id", storeId)
+        .eq("is_active", true)
+        .order("rating_average", { ascending: false, nullsFirst: false })
+        .limit(remaining + excludeIds.length); // Fetch extra to account for filtering
       
-      if (currentTotal < 4) {
-        const excludeIds = [
-          ...cartProductIds, 
-          ...sameCategoryProducts.map(p => p.id),
-          ...promoProducts.map(p => p.id)
-        ];
-        
-        const { data: bestRated } = await supabase
-          .from("products")
-          .select(`
-            id, name, current_price, original_price, discount_active,
-            has_variants, variant_settings, category_id, rating_average,
-            product_images(image_url, order_position)
-          `)
-          .eq("store_id", storeId)
-          .eq("is_active", true)
-          .order("rating_average", { ascending: false, nullsFirst: false })
-          .limit(4 - currentTotal);
-        
-        bestRatedProducts = (bestRated || [])
-          .filter(p => !excludeIds.includes(p.id))
-          .map(p => ({
-            ...p,
-            product_images: p.product_images?.sort((a, b) => 
-              (a.order_position || 0) - (b.order_position || 0)
-            ) || []
-          })) as OrderBumpProduct[];
-      }
+      const rated = (bestRated || [])
+        .filter(p => !excludeIds.includes(p.id))
+        .slice(0, remaining)
+        .map(p => ({
+          ...p,
+          product_images: p.product_images?.sort((a, b) => 
+            (a.order_position || 0) - (b.order_position || 0)
+          ) || []
+        })) as OrderBumpProduct[];
 
-      // Combine and dedupe
-      const combined = [...sameCategoryProducts, ...promoProducts, ...bestRatedProducts];
-      const uniqueProducts = combined.filter(
-        (product, index, self) => 
-          index === self.findIndex(p => p.id === product.id)
-      );
-
-      return uniqueProducts.slice(0, 6);
+      return [...promos, ...rated].slice(0, 4);
     },
   });
 }
