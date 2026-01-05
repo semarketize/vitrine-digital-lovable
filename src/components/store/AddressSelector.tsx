@@ -22,11 +22,18 @@ import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { toast } from "sonner";
 
+interface AddressDetails {
+  zip_code: string;
+  street: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  number?: string;
+  complement?: string;
+}
+
 interface AddressSelectorProps {
-  onAddressSelect: (address: {
-    zip_code: string;
-    full_address: string;
-  }) => void;
+  onAddressSelect: (address: AddressDetails) => void;
   selectedZipCode?: string;
   selectedAddress?: string;
 }
@@ -46,19 +53,14 @@ export const AddressSelector = ({
   const [isSearchingCep, setIsSearchingCep] = useState(false);
 
   const handleSelectAddress = (address: CustomerAddress) => {
-    const fullAddress = [
-      address.street,
-      address.number && `nº ${address.number}`,
-      address.complement,
-      address.neighborhood,
-      `${address.city}/${address.state}`,
-    ]
-      .filter(Boolean)
-      .join(", ");
-
     onAddressSelect({
       zip_code: address.zip_code,
-      full_address: fullAddress,
+      street: address.street,
+      neighborhood: address.neighborhood,
+      city: address.city,
+      state: address.state,
+      number: address.number || "",
+      complement: address.complement || "",
     });
     setIsExpanded(false);
   };
@@ -79,17 +81,14 @@ export const AddressSelector = ({
         return;
       }
 
-      const fullAddress = [
-        cityData.street,
-        cityData.neighborhood,
-        `${cityData.city}/${cityData.state}`,
-      ]
-        .filter(Boolean)
-        .join(", ");
-
       onAddressSelect({
         zip_code: digitsOnly,
-        full_address: fullAddress,
+        street: cityData.street || "",
+        neighborhood: cityData.neighborhood || "",
+        city: cityData.city || "",
+        state: cityData.state || "",
+        number: "",
+        complement: "",
       });
       
       toast.success("Endereço encontrado!");
