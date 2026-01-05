@@ -108,6 +108,26 @@ const saveAllCarts = (carts: StoreCartData) => {
   }
 };
 
+// Utility function to generate unique key for cart items
+const getItemKey = (productId: string, variant?: CartVariant): string => {
+  if (!variant) return productId;
+  // For real variants with UUID, use the ID
+  if (variant.id) return `${productId}-${variant.id}`;
+  // For new model (null ID), use attributes hash to differentiate
+  if (variant.attributes) {
+    return `${productId}-new-${JSON.stringify(variant.attributes)}`;
+  }
+  return productId;
+};
+
+// Generate variant key for matching (used by CartItemCard)
+export const getVariantKey = (variant?: CartVariant): string | null => {
+  if (!variant) return null;
+  if (variant.id) return variant.id;
+  if (variant.attributes) return `new-${JSON.stringify(variant.attributes)}`;
+  return null;
+};
+
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [allCarts, setAllCarts] = useState<StoreCartData>(() => loadAllCarts());
   const [currentStoreId, setCurrentStoreId] = useState<string | null>(null);
@@ -206,18 +226,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setAllCarts((prev) => {
       const storeCart = prev[currentStoreId] || [];
       
-      // Generate unique key for cart items - handle null variant IDs (new model)
-      const getItemKey = (productId: string, v?: any): string => {
-        if (!v) return productId;
-        // For real variants with UUID, use the ID
-        if (v.id) return `${productId}-${v.id}`;
-        // For new model (null ID), use attributes hash to differentiate
-        if (v.attributes) {
-          return `${productId}-new-${JSON.stringify(v.attributes)}`;
-        }
-        return productId;
-      };
-      
       const itemKey = getItemKey(product.id, variant);
       
       const existing = storeCart.find((item) => {
@@ -249,16 +257,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [currentStoreId, allCarts]);
 
-  const updateQuantity = useCallback((productId: string, quantity: number, variantId?: string | null) => {
+  const updateQuantity = useCallback((productId: string, quantity: number, variantKey?: string | null) => {
     if (!currentStoreId) return;
+
+    // Build target key for matching
+    const targetKey = variantKey 
+      ? `${productId}-${variantKey}`
+      : productId;
 
     // Encontrar item no carrinho para validar estoque
     const storeCart = allCarts[currentStoreId] || [];
-    const item = storeCart.find(i => 
-      variantId 
-        ? i.product.id === productId && i.variant?.id === variantId
-        : i.product.id === productId && !i.variant
-    );
+    const item = storeCart.find(i => getItemKey(i.product.id, i.variant) === targetKey);
 
     if (item) {
       // Validação de estoque para variante
@@ -280,10 +289,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setAllCarts((prev) => {
       const storeCart = prev[currentStoreId] || [];
       const newStoreCart = storeCart.map((item) => {
-        const matches = variantId
-          ? item.product.id === productId && item.variant?.id === variantId
-          : item.product.id === productId && !item.variant;
-        return matches ? { ...item, quantity } : item;
+        const itemKey = getItemKey(item.product.id, item.variant);
+        return itemKey === targetKey ? { ...item, quantity } : item;
       });
 
       return {
@@ -293,16 +300,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [currentStoreId, allCarts]);
 
-  const removeItem = useCallback((productId: string, variantId?: string | null) => {
+  const removeItem = useCallback((productId: string, variantKey?: string | null) => {
     if (!currentStoreId) return;
+
+    // Build target key for matching
+    const targetKey = variantKey 
+      ? `${productId}-${variantKey}`
+      : productId;
 
     setAllCarts((prev) => {
       const storeCart = prev[currentStoreId] || [];
       const newStoreCart = storeCart.filter((item) => {
-        const matches = variantId
-          ? item.product.id === productId && item.variant?.id === variantId
-          : item.product.id === productId && !item.variant;
-        return !matches;
+        const itemKey = getItemKey(item.product.id, item.variant);
+        return itemKey !== targetKey;
       });
 
       return {
