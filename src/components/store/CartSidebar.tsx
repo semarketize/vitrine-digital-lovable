@@ -185,6 +185,7 @@ export const CartSidebar = ({
       }
     } catch (error) {
       console.error('Error saving abandoned cart:', error);
+      // Erro silencioso para o usuário - não impacta a experiência de compra
     }
   }, [storeId, items, cartTotal, customerName, customerPhone]);
 
@@ -206,6 +207,7 @@ export const CartSidebar = ({
       lastSavedDataRef.current = "";
     } catch (error) {
       console.error('Error marking cart as recovered:', error);
+      // Erro silencioso - não impacta a finalização do pedido
     }
   }, []);
 

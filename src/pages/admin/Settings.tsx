@@ -1399,6 +1399,18 @@ const Settings = () => {
         <TabsContent value="delivery" className="space-y-6">
           <Card>
             <CardContent className="pt-6 space-y-6">
+              {/* Loading State */}
+              {isLoadingStore && (
+                <div className="space-y-4">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-32 w-full" />
+                  <Skeleton className="h-32 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              )}
+              
+              {!isLoadingStore && (
+                <>
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div>
@@ -1543,6 +1555,8 @@ const Settings = () => {
                   <p className="text-sm text-muted-foreground">Nenhuma cidade configurada</p>
                 )}
               </div>
+              </>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

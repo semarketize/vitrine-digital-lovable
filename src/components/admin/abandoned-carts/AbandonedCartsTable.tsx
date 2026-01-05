@@ -111,6 +111,7 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
       onRefetch();
     } catch (error) {
       console.error("Error updating contact:", error);
+      toast.error("Erro ao registrar contato");
     }
 
     const phone = cart.customer_phone.replace(/\D/g, "");

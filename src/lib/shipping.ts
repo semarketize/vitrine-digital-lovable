@@ -277,16 +277,25 @@ export async function calculateShipping(
         method = 'default';
       } else if (hasCitiesConfigured || hasZonesConfigured) {
         // Loja tem zonas/cidades configuradas mas o CEP não foi encontrado nelas
-        // E default_shipping_fee é 0 - pode ser frete grátis intencional para regiões não mapeadas
-        // Neste caso, retornar "não entregamos" ao invés de frete grátis
-        return {
-          success: true,
-          fee: 0,
-          freeShipping: false,
-          method: 'default',
-          message: 'Não entregamos nessa região. Entre em contato com a loja.',
-          notConfigured: true,
-        };
+        // Verificar se existe um default_shipping_fee >= 0 que pode ser usado como fallback
+        const defaultFee = store.default_shipping_fee;
+        const hasDefaultAsFallback = defaultFee !== null && defaultFee !== undefined;
+        
+        if (hasDefaultAsFallback && Number(defaultFee) > 0) {
+          // Usar default como fallback para regiões não mapeadas
+          shippingFee = Number(defaultFee);
+          method = 'default';
+        } else {
+          // Sem fallback configurado - não entrega nessa região
+          return {
+            success: true,
+            fee: 0,
+            freeShipping: false,
+            method: 'default',
+            message: 'Não entregamos nessa região. Entre em contato com a loja.',
+            notConfigured: true,
+          };
+        }
       } else {
         // Loja não configurou NADA sobre frete - retornar "A combinar"
         return {
