@@ -252,9 +252,36 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       };
     });
 
-    toast.success("Produto adicionado ao carrinho!", {
-      duration: 2000,
-    });
+    // Emitir evento para animação do header
+    window.dispatchEvent(new CustomEvent('cart-item-added'));
+
+    // Toast aprimorado com imagem e ação
+    toast.success(
+      <div className="flex items-center gap-3">
+        {product.product_images?.[0]?.image_url && (
+          <img 
+            src={product.product_images[0].image_url} 
+            alt="" 
+            className="w-10 h-10 rounded object-cover flex-shrink-0"
+          />
+        )}
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-sm">Adicionado ao carrinho!</p>
+          <p className="text-xs text-muted-foreground truncate">
+            {product.name}
+          </p>
+        </div>
+      </div>,
+      {
+        duration: 3000,
+        action: {
+          label: "Ver carrinho",
+          onClick: () => {
+            window.dispatchEvent(new CustomEvent('open-cart'));
+          },
+        },
+      }
+    );
   }, [currentStoreId, allCarts]);
 
   const updateQuantity = useCallback((productId: string, quantity: number, variantKey?: string | null) => {
