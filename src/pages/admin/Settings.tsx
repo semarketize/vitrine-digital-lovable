@@ -636,10 +636,15 @@ const Settings = () => {
     
     setFreeShippingEnabled(checked);
     
+    // Usar valor existente ou padrão de 100.00 quando ativar
+    const thresholdValue = checked 
+      ? (store.free_shipping_threshold || 100.00)
+      : null;
+    
     const { error } = await supabase
       .from("stores")
       .update({ 
-        free_shipping_threshold: checked ? store.free_shipping_threshold : null
+        free_shipping_threshold: thresholdValue
       })
       .eq("id", store.id);
 
