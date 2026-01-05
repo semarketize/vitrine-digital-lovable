@@ -8,7 +8,8 @@ export interface CartVariant {
   price_adjustment?: number | null;
   stock_quantity?: number | null;
   image_url?: string | null;
-  attributes?: Record<string, string>;
+  // Support both single selection (string) and multiple selection (string[])
+  attributes?: Record<string, string | string[]>;
   // New model support for addons
   addons?: Record<string, string[]>;
 }

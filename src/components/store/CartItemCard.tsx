@@ -16,7 +16,13 @@ export function formatVariantAttributes(variant?: CartVariant): string | null {
   const attributes = variant.attributes;
   if (attributes && typeof attributes === 'object' && Object.keys(attributes).length > 0) {
     return Object.entries(attributes)
-      .map(([key, value]) => `${key}: ${value}`)
+      .map(([key, value]) => {
+        // Handle both single (string) and multiple (string[]) selections
+        if (Array.isArray(value)) {
+          return `${key}: ${value.join(', ')}`;
+        }
+        return `${key}: ${value}`;
+      })
       .join(' • ');
   }
   

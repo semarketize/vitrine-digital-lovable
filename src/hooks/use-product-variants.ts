@@ -45,7 +45,8 @@ export const useProductVariants = ({
   attributeTypes,
   variantSettings,
 }: UseProductVariantsProps) => {
-  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  // Support both single and multiple selection for regular variants
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string | string[]>>({});
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
   const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
 
@@ -151,7 +152,14 @@ export const useProductVariants = ({
       // For new model, check required regular variants
       return regularVariantSettings
         .filter(v => v.is_required)
-        .every((type) => selectedAttributes[type.name.toLowerCase()] || selectedAttributes[type.name]);
+        .every((type) => {
+          const selected = selectedAttributes[type.name.toLowerCase()] || selectedAttributes[type.name];
+          // For multiple selection, at least one must be selected
+          if (Array.isArray(selected)) {
+            return selected.length > 0;
+          }
+          return !!selected;
+        });
     }
     
     if (effectiveAttributeTypes.length === 0) return false;
@@ -175,11 +183,21 @@ export const useProductVariants = ({
 
     let total = 0;
 
-    // Add prices from regular variants
+    // Add prices from regular variants (support both single and multiple selection)
     regularVariantSettings.forEach(variant => {
       const selected = selectedAttributes[variant.name] || selectedAttributes[variant.name.toLowerCase()];
-      if (selected && variant.prices_per_value && variant.prices_per_value[selected]) {
-        total += variant.prices_per_value[selected];
+      if (selected && variant.prices_per_value) {
+        if (Array.isArray(selected)) {
+          // Multiple selection: sum all selected values
+          selected.forEach(value => {
+            if (variant.prices_per_value[value]) {
+              total += variant.prices_per_value[value];
+            }
+          });
+        } else if (variant.prices_per_value[selected]) {
+          // Single selection
+          total += variant.prices_per_value[selected];
+        }
       }
     });
 
@@ -219,11 +237,32 @@ export const useProductVariants = ({
     setSelectedVariant(matchingVariant || null);
   }, [selectedAttributes, variants, effectiveAttributeTypes, productHasVariants, allAttributesSelected, useNewModel]);
 
+  // Handle single selection for regular variants
   const handleAttributeChange = useCallback((attributeName: string, value: string) => {
     setSelectedAttributes((prev) => ({
       ...prev,
       [attributeName.toLowerCase()]: value,
     }));
+  }, []);
+
+  // Handle multiple selection for regular variants with allow_multiple = true
+  const handleMultipleAttributeChange = useCallback((attributeName: string, value: string) => {
+    setSelectedAttributes((prev) => {
+      const key = attributeName.toLowerCase();
+      const current = prev[key];
+      
+      if (Array.isArray(current)) {
+        if (current.includes(value)) {
+          // Remove if already selected
+          return { ...prev, [key]: current.filter(v => v !== value) };
+        }
+        // Add to selection
+        return { ...prev, [key]: [...current, value] };
+      }
+      
+      // Initialize as array
+      return { ...prev, [key]: [value] };
+    });
   }, []);
 
   const handleAddonToggle = useCallback((addonName: string, value: string) => {
@@ -249,6 +288,7 @@ export const useProductVariants = ({
     allAttributesSelected,
     allRequiredAddonsSelected,
     handleAttributeChange,
+    handleMultipleAttributeChange,
     handleAddonToggle,
     resetSelection,
     hasDataInconsistency,

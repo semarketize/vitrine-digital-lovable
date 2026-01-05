@@ -36,8 +36,8 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   const [quantity, setQuantity] = useState(minimumQty);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
   
-  // New state for variant_settings
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  // New state for variant_settings - support both single and multiple selection
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string | string[]>>({});
   const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
 
   // Parse variant_settings from product
@@ -107,11 +107,21 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   const calculateTotalPrice = () => {
     let total = currentPrice;
     
-    // Add prices from regular variants (single selection per type)
+    // Add prices from regular variants (support both single and multiple selection)
     regularVariants.forEach(variant => {
       const selected = selectedVariants[variant.name];
-      if (selected && variant.prices_per_value && variant.prices_per_value[selected]) {
-        total += variant.prices_per_value[selected];
+      if (selected && variant.prices_per_value) {
+        if (Array.isArray(selected)) {
+          // Multiple selection: sum all selected values
+          selected.forEach(value => {
+            if (variant.prices_per_value[value]) {
+              total += variant.prices_per_value[value];
+            }
+          });
+        } else if (variant.prices_per_value[selected]) {
+          // Single selection
+          total += variant.prices_per_value[selected];
+        }
       }
     });
     
@@ -134,7 +144,14 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   // Check if all required variants are selected
   const allRequiredSelected = regularVariants
     .filter(v => v.is_required)
-    .every(v => selectedVariants[v.name]);
+    .every(v => {
+      const selected = selectedVariants[v.name];
+      // For multiple selection, at least one must be selected
+      if (Array.isArray(selected)) {
+        return selected.length > 0;
+      }
+      return !!selected;
+    });
 
   // Check if all required addons are selected (at least one option)
   const allRequiredAddonsSelected = addonVariants
@@ -150,11 +167,31 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     ? allRequiredSelected && allRequiredAddonsSelected && !isOutOfStock 
     : !isOutOfStock;
 
+  // Handle single selection for regular variants
   const handleVariantChange = (variantName: string, value: string) => {
     setSelectedVariants(prev => ({
       ...prev,
       [variantName]: value,
     }));
+  };
+
+  // Handle multiple selection for regular variants with allow_multiple = true
+  const handleMultipleVariantChange = (variantName: string, value: string) => {
+    setSelectedVariants(prev => {
+      const current = prev[variantName];
+      
+      if (Array.isArray(current)) {
+        if (current.includes(value)) {
+          // Remove if already selected
+          return { ...prev, [variantName]: current.filter(v => v !== value) };
+        }
+        // Add to selection
+        return { ...prev, [variantName]: [...current, value] };
+      }
+      
+      // Initialize as array
+      return { ...prev, [variantName]: [value] };
+    });
   };
 
   const handleAddonToggle = (addonName: string, value: string) => {
@@ -208,12 +245,20 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     }
 
     // Build variant info for cart - use null ID for new model (no real variant in DB)
+    // Generate variant_name from selected values
+    const variantNameParts = Object.entries(selectedVariants).map(([k, v]) => {
+      if (Array.isArray(v)) {
+        return `${k}: ${v.join(', ')}`;
+      }
+      return `${k}: ${v}`;
+    });
+
     const variantInfo = {
       id: null, // NULL for new model - no real variant exists in database
       attributes: selectedVariants,
       addons: selectedAddons,
       price_adjustment: totalAddonPrice,
-      variant_name: Object.entries(selectedVariants).map(([k, v]) => `${k}: ${v}`).join(', '),
+      variant_name: variantNameParts.join(' | '),
     };
 
     addToCart(
@@ -293,10 +338,12 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               </div>
             )}
 
-            {/* Regular Variants (Single Selection) */}
+            {/* Regular Variants (Single or Multiple Selection based on allow_multiple) */}
             {product.has_variants && regularVariants.length > 0 && (
               <div className="space-y-4">
                 {regularVariants.map((variant) => {
+                  const allowMultiple = variant.allow_multiple;
+                  
                   // Helper to check if option is out of stock
                   const isOptionOutOfStock = (value: string) => {
                     if (!variant.track_stock) return false;
@@ -316,6 +363,79 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                     return variant.stock_per_value?.[value] ?? null;
                   };
 
+                  // Check if value is selected (handle both single and multiple selection)
+                  const isValueSelected = (value: string) => {
+                    const selected = selectedVariants[variant.name];
+                    if (Array.isArray(selected)) {
+                      return selected.includes(value);
+                    }
+                    return selected === value;
+                  };
+
+                  // Multiple selection mode - render as checkboxes
+                  if (allowMultiple) {
+                    return (
+                      <div key={variant.id || variant.name}>
+                        <h3 className="font-bold mb-3 text-slate-700 flex items-center gap-1">
+                          {variant.name}
+                          {variant.is_required && <span className="text-red-500">*</span>}
+                          {!variant.is_required && <span className="text-xs font-normal text-muted-foreground">(opcional)</span>}
+                          <span className="text-xs font-normal text-muted-foreground ml-1">
+                            (escolha quantos quiser)
+                          </span>
+                        </h3>
+                        <div className="grid grid-cols-2 gap-2">
+                          {variant.values.map((value) => {
+                            const isSelected = isValueSelected(value);
+                            const priceAdjust = variant.prices_per_value?.[value] || 0;
+                            const outOfStock = isOptionOutOfStock(value);
+                            const lowStock = isOptionLowStock(value);
+                            const stock = getOptionStock(value);
+
+                            return (
+                              <label
+                                key={value}
+                                className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all relative ${
+                                  outOfStock
+                                    ? "border-slate-200 bg-slate-100 cursor-not-allowed opacity-60"
+                                    : isSelected
+                                      ? "border-blue-500 bg-blue-50 cursor-pointer"
+                                      : "border-slate-200 hover:border-blue-300 cursor-pointer"
+                                }`}
+                              >
+                                <Checkbox
+                                  checked={isSelected}
+                                  onCheckedChange={() => !outOfStock && handleMultipleVariantChange(variant.name, value)}
+                                  disabled={outOfStock}
+                                  className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                                />
+                                <span className={`flex-1 font-medium text-sm ${outOfStock ? "line-through text-slate-400" : ""}`}>
+                                  {value}
+                                </span>
+                                {priceAdjust > 0 && !outOfStock && (
+                                  <span className="text-xs text-green-600 font-semibold">
+                                    {formatPrice(priceAdjust)}
+                                  </span>
+                                )}
+                                {outOfStock && (
+                                  <Badge variant="destructive" className="text-[9px] px-1 py-0">
+                                    Esgotado
+                                  </Badge>
+                                )}
+                                {lowStock && !outOfStock && stock !== null && (
+                                  <Badge variant="secondary" className="text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
+                                    Últimas {stock}
+                                  </Badge>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Single selection mode - render as buttons (default behavior)
                   return (
                     <div key={variant.id || variant.name}>
                       <h3 className="font-bold mb-3 text-slate-700 flex items-center gap-1">
@@ -325,7 +445,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                       </h3>
                       <div className="flex gap-2 flex-wrap">
                         {variant.values.map((value) => {
-                          const isSelected = selectedVariants[variant.name] === value;
+                          const isSelected = isValueSelected(value);
                           const priceAdjust = variant.prices_per_value?.[value] || 0;
                           const outOfStock = isOptionOutOfStock(value);
                           const lowStock = isOptionLowStock(value);
