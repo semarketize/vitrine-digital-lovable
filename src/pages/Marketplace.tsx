@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { MarketplaceHeader } from "@/components/marketplace/MarketplaceHeader";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { MarketplaceFooter } from "@/components/marketplace/MarketplaceFooter";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 
 // Lazy load GlobalPopup to defer Dialog (Radix UI) loading
 const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then(m => ({ default: m.GlobalPopup })));
@@ -216,7 +217,7 @@ export default function Marketplace() {
         <MarketplaceHeader />
 
         {/* Location Selection Modal-like Card */}
-        <main className="flex-1 flex items-center justify-center p-4">
+        <main className="flex-1 flex items-center justify-center p-4 pb-24 md:pb-4">
           <div className="w-full max-w-lg bg-background rounded-2xl shadow-xl border p-8 space-y-6">
             {/* Illustration */}
             <div className="flex justify-center">
@@ -415,6 +416,8 @@ export default function Marketplace() {
 
         {/* Marketplace Footer */}
         <MarketplaceFooter />
+        
+        <BottomNavigation />
       </div>
       
       <Suspense fallback={null}>

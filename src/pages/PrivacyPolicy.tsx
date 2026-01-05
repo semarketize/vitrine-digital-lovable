@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SEOHead } from "@/components/SEOHead";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 
 export default function PrivacyPolicy() {
   return (
@@ -30,7 +31,7 @@ export default function PrivacyPolicy() {
         </header>
 
         {/* Content */}
-        <main className="container max-w-4xl mx-auto px-4 py-8">
+        <main className="container max-w-4xl mx-auto px-4 py-8 pb-24 md:pb-8">
           <ScrollArea className="h-full">
             <div className="prose prose-neutral dark:prose-invert max-w-none">
               <h1 className="text-3xl font-bold mb-2">Política de Privacidade</h1>
@@ -240,6 +241,8 @@ export default function PrivacyPolicy() {
             </div>
           </ScrollArea>
         </main>
+        
+        <BottomNavigation />
       </div>
     </>
   );
