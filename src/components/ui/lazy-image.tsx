@@ -99,7 +99,7 @@ export function LazyImage({
             )}
           />
         )}
-        <img
+          <img
           src={src}
           alt={alt}
           className={cn(
@@ -111,7 +111,7 @@ export function LazyImage({
           onError={handleError}
           loading="eager"
           decoding="sync"
-          fetchPriority="high"
+          {...{ fetchpriority: "high" }}
           {...props}
         />
         {hasError && fallback && (

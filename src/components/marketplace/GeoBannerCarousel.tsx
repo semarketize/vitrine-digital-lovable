@@ -139,7 +139,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
           )}
           loading={isPriority ? "eager" : "lazy"}
           decoding={isPriority ? "sync" : "async"}
-          fetchPriority={isPriority ? "high" : undefined}
+          {...(isPriority ? { fetchpriority: "high" } : {})}
           onLoad={() => setIsLoaded(true)}
         />
       </div>
