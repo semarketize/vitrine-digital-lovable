@@ -82,8 +82,15 @@ export const CartSidebar = ({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerDocument, setCustomerDocument] = useState("");
-  const [deliveryAddress, setDeliveryAddress] = useState("");
+  
+  // Detailed address state
   const [deliveryZipCode, setDeliveryZipCode] = useState("");
+  const [deliveryStreet, setDeliveryStreet] = useState("");
+  const [deliveryNumber, setDeliveryNumber] = useState("");
+  const [deliveryComplement, setDeliveryComplement] = useState("");
+  const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
+  const [deliveryCity, setDeliveryCity] = useState("");
+  const [deliveryState, setDeliveryState] = useState("");
 
   // Dynamic shipping calculation state
   const [shippingResult, setShippingResult] = useState<ShippingResult | null>(null);
@@ -293,21 +300,16 @@ export const CartSidebar = ({
 
   // Pre-fill default address if available
   useEffect(() => {
-    if (defaultAddress && !deliveryAddress) {
-      const fullAddress = [
-        defaultAddress.street,
-        defaultAddress.number && `nº ${defaultAddress.number}`,
-        defaultAddress.complement,
-        defaultAddress.neighborhood,
-        `${defaultAddress.city}/${defaultAddress.state}`,
-      ]
-        .filter(Boolean)
-        .join(", ");
-      
-      setDeliveryAddress(fullAddress);
+    if (defaultAddress && !deliveryStreet) {
       setDeliveryZipCode(defaultAddress.zip_code);
+      setDeliveryStreet(defaultAddress.street);
+      setDeliveryNumber(defaultAddress.number || "");
+      setDeliveryComplement(defaultAddress.complement || "");
+      setDeliveryNeighborhood(defaultAddress.neighborhood);
+      setDeliveryCity(defaultAddress.city);
+      setDeliveryState(defaultAddress.state);
     }
-  }, [defaultAddress, deliveryAddress]);
+  }, [defaultAddress, deliveryStreet]);
 
   // Fetch store settings for minimum order, blocked status, and free shipping threshold
   const { data: store } = useQuery({
@@ -461,9 +463,35 @@ export const CartSidebar = ({
     toast.success(result.message);
   };
 
-  const handleAddressSelect = (address: { zip_code: string; full_address: string }) => {
+  const handleAddressSelect = (address: { 
+    zip_code: string; 
+    street: string; 
+    neighborhood: string; 
+    city: string; 
+    state: string; 
+    number?: string; 
+    complement?: string; 
+  }) => {
     setDeliveryZipCode(address.zip_code);
-    setDeliveryAddress(address.full_address);
+    setDeliveryStreet(address.street);
+    setDeliveryNeighborhood(address.neighborhood);
+    setDeliveryCity(address.city);
+    setDeliveryState(address.state);
+    setDeliveryNumber(address.number || "");
+    setDeliveryComplement(address.complement || "");
+  };
+
+  // Helper to build full address string
+  const buildFullAddress = () => {
+    return [
+      deliveryStreet,
+      deliveryNumber && `nº ${deliveryNumber}`,
+      deliveryComplement,
+      deliveryNeighborhood,
+      `${deliveryCity}/${deliveryState}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -509,11 +537,13 @@ export const CartSidebar = ({
       }
     }
     
+    const fullAddress = buildFullAddress();
+    
     const rawData = {
       customer_name: customerName,
       customer_phone: customerPhone,
       customer_document: customerDocument,
-      delivery_address: deliveryOption === "delivery" ? deliveryAddress : undefined,
+      delivery_address: deliveryOption === "delivery" ? fullAddress : undefined,
       delivery_zip_code: deliveryOption === "delivery" ? deliveryZipCode : undefined,
     };
 
@@ -830,12 +860,12 @@ export const CartSidebar = ({
                 <AddressSelector
                   onAddressSelect={handleAddressSelect}
                   selectedZipCode={deliveryZipCode}
-                  selectedAddress={deliveryAddress}
+                  selectedAddress={deliveryStreet ? buildFullAddress() : undefined}
                 />
                 
                 {/* Show selected address details for editing */}
-                {deliveryAddress && (
-                  <div className="space-y-2 pt-2 border-t">
+                {deliveryStreet && (
+                  <div className="space-y-3 pt-3 border-t">
                     <div className="space-y-2">
                       <Label htmlFor="delivery_zip_code" className="text-xs">CEP</Label>
                       <Input 
@@ -851,15 +881,75 @@ export const CartSidebar = ({
                         </p>
                       )}
                     </div>
+                    
                     <div className="space-y-2">
-                      <Label htmlFor="delivery_address" className="text-xs">Endereço Completo</Label>
+                      <Label htmlFor="delivery_street" className="text-xs">Rua / Logradouro *</Label>
                       <Input 
-                        id="delivery_address" 
-                        name="delivery_address"
-                        value={deliveryAddress}
-                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        id="delivery_street" 
+                        name="delivery_street"
+                        value={deliveryStreet}
+                        onChange={(e) => setDeliveryStreet(e.target.value)}
                         required 
                       />
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="delivery_number" className="text-xs">Número *</Label>
+                        <Input 
+                          id="delivery_number" 
+                          name="delivery_number"
+                          placeholder="Ex: 123"
+                          value={deliveryNumber}
+                          onChange={(e) => setDeliveryNumber(e.target.value)}
+                          required 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="delivery_complement" className="text-xs">Complemento</Label>
+                        <Input 
+                          id="delivery_complement" 
+                          name="delivery_complement"
+                          placeholder="Apto, Bloco..."
+                          value={deliveryComplement}
+                          onChange={(e) => setDeliveryComplement(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="delivery_neighborhood" className="text-xs">Bairro *</Label>
+                      <Input 
+                        id="delivery_neighborhood" 
+                        name="delivery_neighborhood"
+                        value={deliveryNeighborhood}
+                        onChange={(e) => setDeliveryNeighborhood(e.target.value)}
+                        required 
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="delivery_city" className="text-xs">Cidade *</Label>
+                        <Input 
+                          id="delivery_city" 
+                          name="delivery_city"
+                          value={deliveryCity}
+                          onChange={(e) => setDeliveryCity(e.target.value)}
+                          required 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="delivery_state" className="text-xs">Estado *</Label>
+                        <Input 
+                          id="delivery_state" 
+                          name="delivery_state"
+                          value={deliveryState}
+                          onChange={(e) => setDeliveryState(e.target.value)}
+                          maxLength={2}
+                          required 
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
