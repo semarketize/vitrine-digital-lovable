@@ -123,7 +123,7 @@ export default function Marketplace() {
           title: `Localização encontrada: ${matchedCity.name}`,
           description: geocodeResult.street 
             ? `${geocodeResult.street}, ${geocodeResult.neighborhood || geocodeResult.city}`
-            : `${matchedCity.stores_count} loja${matchedCity.stores_count !== 1 ? "s" : ""} disponíve${matchedCity.stores_count !== 1 ? "is" : "l"}`,
+            : `Bem-vindo(a) a Vitrine Digital de ${matchedCity.name}!`,
         });
         handleCitySelect(matchedCity);
       } else {
@@ -273,9 +273,6 @@ export default function Marketplace() {
                         <MapPin className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         <span className="font-medium">{city.name}</span>
                       </div>
-                      <span className="text-sm text-muted-foreground">
-                        {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
-                      </span>
                     </button>
                   ))}
                 </div>

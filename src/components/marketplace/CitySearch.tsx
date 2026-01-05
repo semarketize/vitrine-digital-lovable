@@ -70,16 +70,9 @@ export function CitySearch() {
               onClick={() => setSelectedCity(city.name, city.slug)}
               className="p-6 border rounded-lg hover:border-primary hover:bg-accent transition-all text-left group"
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
-                    {city.name}
-                  </h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {city.stores_count} {city.stores_count === 1 ? "loja" : "lojas"}
-                  </p>
-                </div>
-              </div>
+              <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
+                {city.name}
+              </h3>
             </button>
           ))}
         </div>
