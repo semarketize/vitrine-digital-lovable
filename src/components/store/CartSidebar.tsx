@@ -386,11 +386,12 @@ export const CartSidebar = ({
   }, [storeId, deliveryZipCode, deliveryOption, subtotal]);
 
   // Determine shipping fee based on calculation result or fallback
+  // Se não configurado (notConfigured) ou não calculado, mostrar "A combinar" (null)
   const shippingFee = deliveryOption === "pickup" 
     ? 0 
-    : shippingResult?.success 
+    : shippingResult?.success && !shippingResult.notConfigured
       ? shippingResult.fee 
-      : (hasDeliveryConfig ? null : null); // null = "A combinar"
+      : null;
   
   const total = subtotal + (shippingFee || 0) - appliedDiscount;
 

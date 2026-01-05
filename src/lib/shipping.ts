@@ -8,6 +8,7 @@ export interface ShippingResult {
   method: 'free' | 'city' | 'zone' | 'default' | 'pickup';
   message: string;
   error?: string;
+  notConfigured?: boolean;
 }
 
 export interface CityData {
@@ -225,6 +226,22 @@ export async function calculateShipping(
     let shippingFee: number | null = null;
     let method: 'city' | 'zone' | 'default' = 'default';
 
+    // Verificar se a loja tem alguma configuração de frete
+    const { count: citiesCount } = await supabase
+      .from('city_delivery_fees')
+      .select('*', { count: 'exact', head: true })
+      .eq('store_id', storeId);
+
+    const { count: zonesCount } = await supabase
+      .from('delivery_zones')
+      .select('*', { count: 'exact', head: true })
+      .eq('store_id', storeId);
+
+    const hasDefaultFeeConfigured = store.default_shipping_fee !== null && store.default_shipping_fee !== undefined;
+    const hasCitiesConfigured = citiesCount !== null && citiesCount > 0;
+    const hasZonesConfigured = zonesCount !== null && zonesCount > 0;
+    const hasAnyShippingConfig = hasDefaultFeeConfigured || hasCitiesConfigured || hasZonesConfigured;
+
     // Tentar calcular baseado na configuração da loja
     if (store.shipping_calculation_method === 'cities' || store.shipping_calculation_method === 'both') {
       shippingFee = await calculateByCity(storeId, cityData.city);
@@ -244,20 +261,45 @@ export async function calculateShipping(
       }
     }
 
-    // Se não encontrou frete específico, usar padrão
+    // Se não encontrou frete específico
     if (shippingFee === null) {
-      shippingFee = Number(store.default_shipping_fee) || 0;
-      method = 'default';
+      // Verificar se tem default_shipping_fee configurado explicitamente
+      if (hasDefaultFeeConfigured) {
+        shippingFee = Number(store.default_shipping_fee);
+        method = 'default';
+      } else if (!hasAnyShippingConfig) {
+        // Loja não configurou NADA sobre frete - retornar "A combinar"
+        return {
+          success: true,
+          fee: 0,
+          freeShipping: false,
+          method: 'default',
+          message: 'Frete a combinar com a loja.',
+          notConfigured: true,
+        };
+      }
     }
 
-    // Verificar se ainda qualifica para frete grátis
-    if (shippingFee === 0) {
+    // Verificar se qualifica para frete grátis (APENAS se foi configurado intencionalmente)
+    if (shippingFee === 0 && hasDefaultFeeConfigured && store.default_shipping_fee === 0) {
       return {
         success: true,
         fee: 0,
         freeShipping: true,
         method: 'free',
         message: '🎉 Frete grátis para sua região!',
+      };
+    }
+
+    // Se shippingFee ainda é null aqui, significa que não encontrou na cidade/zona mas tem config
+    if (shippingFee === null) {
+      return {
+        success: true,
+        fee: 0,
+        freeShipping: false,
+        method: 'default',
+        message: 'Não entregamos nessa região. Entre em contato com a loja.',
+        notConfigured: true,
       };
     }
 
