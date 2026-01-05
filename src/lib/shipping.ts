@@ -237,10 +237,18 @@ export async function calculateShipping(
       .select('*', { count: 'exact', head: true })
       .eq('store_id', storeId);
 
-    const hasDefaultFeeConfigured = store.default_shipping_fee !== null && store.default_shipping_fee !== undefined;
     const hasCitiesConfigured = citiesCount !== null && citiesCount > 0;
     const hasZonesConfigured = zonesCount !== null && zonesCount > 0;
-    const hasAnyShippingConfig = hasDefaultFeeConfigured || hasCitiesConfigured || hasZonesConfigured;
+    
+    // Verificar se default_shipping_fee foi configurado EXPLICITAMENTE (valor > 0)
+    // Valor 0 é o default do banco, então só consideramos como "configurado" se:
+    // 1. O valor é > 0 (lojista definiu um valor explícito)
+    // 2. OU a loja tem outras configurações (zonas/cidades) e o default é 0 (frete grátis intencional)
+    const hasExplicitDefaultFee = store.default_shipping_fee !== null && 
+                                   store.default_shipping_fee !== undefined && 
+                                   Number(store.default_shipping_fee) > 0;
+    
+    const hasAnyShippingConfig = hasExplicitDefaultFee || hasCitiesConfigured || hasZonesConfigured;
 
     // Tentar calcular baseado na configuração da loja
     if (store.shipping_calculation_method === 'cities' || store.shipping_calculation_method === 'both') {
@@ -263,11 +271,23 @@ export async function calculateShipping(
 
     // Se não encontrou frete específico
     if (shippingFee === null) {
-      // Verificar se tem default_shipping_fee configurado explicitamente
-      if (hasDefaultFeeConfigured) {
+      // Verificar se tem default_shipping_fee > 0 configurado explicitamente
+      if (hasExplicitDefaultFee) {
         shippingFee = Number(store.default_shipping_fee);
         method = 'default';
-      } else if (!hasAnyShippingConfig) {
+      } else if (hasCitiesConfigured || hasZonesConfigured) {
+        // Loja tem zonas/cidades configuradas mas o CEP não foi encontrado nelas
+        // E default_shipping_fee é 0 - pode ser frete grátis intencional para regiões não mapeadas
+        // Neste caso, retornar "não entregamos" ao invés de frete grátis
+        return {
+          success: true,
+          fee: 0,
+          freeShipping: false,
+          method: 'default',
+          message: 'Não entregamos nessa região. Entre em contato com a loja.',
+          notConfigured: true,
+        };
+      } else {
         // Loja não configurou NADA sobre frete - retornar "A combinar"
         return {
           success: true,
@@ -278,17 +298,6 @@ export async function calculateShipping(
           notConfigured: true,
         };
       }
-    }
-
-    // Verificar se qualifica para frete grátis (APENAS se foi configurado intencionalmente)
-    if (shippingFee === 0 && hasDefaultFeeConfigured && store.default_shipping_fee === 0) {
-      return {
-        success: true,
-        fee: 0,
-        freeShipping: true,
-        method: 'free',
-        message: '🎉 Frete grátis para sua região!',
-      };
     }
 
     // Se shippingFee ainda é null aqui, significa que não encontrou na cidade/zona mas tem config
