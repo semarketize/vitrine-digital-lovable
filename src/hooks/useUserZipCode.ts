@@ -42,6 +42,7 @@ export const useUserZipCode = (): UseUserZipCodeReturn => {
       }
     } catch (error) {
       console.error("Error syncing zip code on login:", error);
+      // Erro silencioso - sincronização de CEP não é crítica
     }
   }, []);
 
@@ -134,6 +135,7 @@ export const useUserZipCode = (): UseUserZipCodeReturn => {
         queryClient.invalidateQueries({ queryKey: ["customer"] });
       } catch (error) {
         console.error("Error saving zip code to database:", error);
+        // Erro silencioso - CEP já foi salvo no cookie, apenas log para debug
       }
     }
   }, [userId, queryClient]);
