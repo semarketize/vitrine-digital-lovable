@@ -15,6 +15,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 
 const helpCategories = [
   {
@@ -134,7 +135,7 @@ export default function HelpCenter() {
         </header>
 
         {/* Content */}
-        <main className="container max-w-4xl mx-auto px-4 py-8">
+        <main className="container max-w-4xl mx-auto px-4 py-8 pb-24 md:pb-8">
           <ScrollArea className="h-full">
             {/* Hero Section */}
             <div className="text-center mb-10">
@@ -298,6 +299,8 @@ export default function HelpCenter() {
             </div>
           </ScrollArea>
         </main>
+        
+        <BottomNavigation />
       </div>
     </>
   );

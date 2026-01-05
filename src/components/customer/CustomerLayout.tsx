@@ -15,6 +15,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { SmartNotificationBell } from "@/components/customer/SmartNotificationBell";
+import { BottomNavigation } from "@/components/marketplace/BottomNavigation";
 
 interface CustomerLayoutProps {
   children: React.ReactNode;
@@ -91,7 +92,9 @@ export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
         </div>
       </header>
 
-      <main className="container py-6">{children}</main>
+      <main className="container py-6 pb-24 md:pb-6">{children}</main>
+      
+      <BottomNavigation />
     </div>
   );
 };
