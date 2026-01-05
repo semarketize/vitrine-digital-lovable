@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { CartItem, CartVariant } from "@/contexts/CartContext";
+import { CartItem, CartVariant, getVariantKey } from "@/contexts/CartContext";
 
 interface CartItemCardProps {
   item: CartItem;
-  onUpdateQuantity: (productId: string, quantity: number, variantId?: string | null) => void;
-  onRemoveItem: (productId: string, variantId?: string | null) => void;
+  onUpdateQuantity: (productId: string, quantity: number, variantKey?: string | null) => void;
+  onRemoveItem: (productId: string, variantKey?: string | null) => void;
 }
 
 // Helper to format variant attributes for display
@@ -49,7 +49,8 @@ export const CartItemCard = ({
     return null;
   }
 
-  const variantId = item.variant?.id || null;
+  // Use consistent key generation for variant matching
+  const variantKey = getVariantKey(item.variant);
   const minQty = item.product.minimum_order_quantity || 1;
   const hasInsufficientQty = item.quantity < minQty;
   
@@ -159,9 +160,9 @@ export const CartItemCard = ({
               className="h-7 w-7 sm:h-8 sm:w-8"
               onClick={() => {
                 if (item.quantity <= 1) {
-                  onRemoveItem(item.product.id, variantId);
+                  onRemoveItem(item.product.id, variantKey);
                 } else {
-                  onUpdateQuantity(item.product.id, item.quantity - 1, variantId);
+                  onUpdateQuantity(item.product.id, item.quantity - 1, variantKey);
                 }
               }}
             >
@@ -174,7 +175,7 @@ export const CartItemCard = ({
               variant="outline"
               size="icon"
               className="h-7 w-7 sm:h-8 sm:w-8"
-              onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1, variantId)}
+              onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1, variantKey)}
             >
               <Plus className="h-3 w-3" />
             </Button>
@@ -189,7 +190,7 @@ export const CartItemCard = ({
               variant="ghost"
               size="icon"
               className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive"
-              onClick={() => onRemoveItem(item.product.id, variantId)}
+              onClick={() => onRemoveItem(item.product.id, variantKey)}
             >
               <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
             </Button>
