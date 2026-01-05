@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Plus, Navigation, Loader2, ChevronDown, Pencil } from "lucide-react";
+import { MapPin, Plus, Loader2, ChevronDown, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,6 @@ import { AddressForm } from "@/components/customer/AddressForm";
 import { useCustomerAddresses, CustomerAddress, AddressFormData } from "@/hooks/useCustomerAddresses";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
-import { getCurrentPosition, reverseGeocode } from "@/lib/geolocation";
 import { toast } from "sonner";
 
 interface AddressSelectorProps {
@@ -43,7 +42,6 @@ export const AddressSelector = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<CustomerAddress | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
   const [manualZipCode, setManualZipCode] = useState("");
   const [isSearchingCep, setIsSearchingCep] = useState(false);
 
@@ -65,40 +63,6 @@ export const AddressSelector = ({
     setIsExpanded(false);
   };
 
-  const handleUseLocation = async () => {
-    setIsLocating(true);
-    try {
-      const position = await getCurrentPosition();
-      const { latitude, longitude } = position.coords;
-      const geocodeResult = await reverseGeocode(latitude, longitude);
-      
-      if (geocodeResult.error) {
-        toast.error(geocodeResult.error);
-        return;
-      }
-      
-      const fullAddress = [
-        geocodeResult.street,
-        geocodeResult.neighborhood,
-        geocodeResult.city && geocodeResult.state && `${geocodeResult.city}/${geocodeResult.state}`,
-      ]
-        .filter(Boolean)
-        .join(", ");
-
-      onAddressSelect({
-        zip_code: geocodeResult.postalCode || "",
-        full_address: fullAddress || `${geocodeResult.city}/${geocodeResult.state}`,
-      });
-      
-      toast.success("Localização detectada!");
-      setIsExpanded(false);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Erro ao obter localização";
-      toast.error(message);
-    } finally {
-      setIsLocating(false);
-    }
-  };
 
   const handleManualCepSearch = async () => {
     const digitsOnly = manualZipCode.replace(/\D/g, "");
@@ -160,26 +124,10 @@ export const AddressSelector = ({
     setIsFormOpen(true);
   };
 
-  // If user has no addresses saved, show simple inputs
+  // If user has no addresses saved, show simple CEP input
   if (!isAuthenticated || addresses.length === 0) {
     return (
       <div className="space-y-3">
-        {/* Geolocation Button */}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleUseLocation}
-          disabled={isLocating}
-          className="w-full justify-start"
-        >
-          {isLocating ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Navigation className="h-4 w-4 mr-2" />
-          )}
-          {isLocating ? "Detectando..." : "Usar minha localização"}
-        </Button>
-        
         {/* Manual CEP Input */}
         <div className="flex gap-2">
           <div className="flex-1">
@@ -272,21 +220,6 @@ export const AddressSelector = ({
             Adicionar novo endereço
           </Button>
 
-          {/* Geolocation */}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleUseLocation}
-            disabled={isLocating}
-            className="w-full justify-start text-muted-foreground"
-          >
-            {isLocating ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Navigation className="h-4 w-4 mr-2" />
-            )}
-            {isLocating ? "Detectando localização..." : "Usar minha localização atual"}
-          </Button>
         </CollapsibleContent>
       </Collapsible>
 
