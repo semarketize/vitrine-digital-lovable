@@ -886,8 +886,15 @@ export const CartSidebar = ({
               )}
               <div className="flex justify-between text-lg pt-2 border-t-2 border-slate-200">
                 <span className="font-bold text-slate-900">Total</span>
-                {shippingFee === null ? (
-                  <span className="font-bold text-orange-600 text-xl">A combinar</span>
+                {shippingFee === null && deliveryOption === "delivery" ? (
+                  <div className="text-right">
+                    <span className="font-bold text-slate-900 text-xl">
+                      R$ {(subtotal - appliedDiscount).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-orange-600 text-sm font-medium ml-1">
+                      + Frete
+                    </span>
+                  </div>
                 ) : (
                   <span className="font-bold text-green-600 text-2xl">R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 )}
