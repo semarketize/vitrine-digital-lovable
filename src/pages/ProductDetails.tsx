@@ -201,6 +201,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     allAttributesSelected,
     allRequiredAddonsSelected,
     handleAttributeChange,
+    handleMultipleAttributeChange,
     handleAddonToggle,
     resetSelection,
     effectiveAttributeTypes,
@@ -301,12 +302,20 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     if (product.has_variants) {
       if (useNewModel) {
         // New model: build variant info from selections - use null ID (no real variant in DB)
+        // Generate variant_name from selected values (handle both single and multiple selection)
+        const variantNameParts = Object.entries(selectedAttributes).map(([k, v]) => {
+          if (Array.isArray(v)) {
+            return `${k}: ${v.join(', ')}`;
+          }
+          return `${k}: ${v}`;
+        });
+        
         variantInfo = {
           id: null, // NULL for new model - no real variant exists in database
           attributes: selectedAttributes,
           addons: selectedAddons,
           price_adjustment: totalPriceAdjustment,
-          variant_name: Object.entries(selectedAttributes).map(([k, v]) => `${k}: ${v}`).join(', '),
+          variant_name: variantNameParts.join(' | '),
         };
       } else if (selectedVariant) {
         // Legacy model: use selected variant
@@ -536,6 +545,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
               <div className="space-y-4 border-t border-border pt-4">
                 {regularVariantSettings.map((variant: any) => {
                   const isRequired = variant.is_required;
+                  const allowMultiple = variant.allow_multiple;
                   
                   // Stock helpers
                   const isOptionOutOfStock = (value: string) => {
@@ -556,6 +566,80 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                     return variant.stock_per_value?.[value] ?? null;
                   };
 
+                  // Check if value is selected (handle both single and multiple selection)
+                  const isValueSelected = (value: string) => {
+                    const attributeKey = variant.name.toLowerCase();
+                    const selected = selectedAttributes[attributeKey];
+                    if (Array.isArray(selected)) {
+                      return selected.includes(value);
+                    }
+                    return selected === value;
+                  };
+
+                  // Multiple selection mode - render as checkboxes
+                  if (allowMultiple) {
+                    return (
+                      <div key={variant.id || variant.name}>
+                        <h3 className="font-bold mb-3 text-foreground flex items-center gap-1">
+                          {variant.name}
+                          {isRequired && <span className="text-red-500">*</span>}
+                          <span className="text-xs font-normal text-muted-foreground ml-1">
+                            (escolha quantos quiser)
+                          </span>
+                        </h3>
+                        <div className="grid grid-cols-2 gap-2">
+                          {variant.values.map((value: string) => {
+                            const isSelected = isValueSelected(value);
+                            const priceAdjust = variant.prices_per_value?.[value] || 0;
+                            const outOfStock = isOptionOutOfStock(value);
+                            const lowStock = isOptionLowStock(value);
+                            const stock = getOptionStock(value);
+                            
+                            return (
+                              <label
+                                key={value}
+                                className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all relative ${
+                                  outOfStock
+                                    ? "border-muted bg-muted cursor-not-allowed opacity-60"
+                                    : isSelected
+                                      ? "border-primary bg-primary/10 cursor-pointer"
+                                      : "border-border hover:border-primary/50 cursor-pointer"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => !outOfStock && handleMultipleAttributeChange(variant.name, value)}
+                                  disabled={outOfStock}
+                                  className="w-4 h-4 accent-primary"
+                                />
+                                <span className={`flex-1 font-medium text-sm ${outOfStock ? "line-through text-muted-foreground" : ""}`}>
+                                  {value}
+                                </span>
+                                {priceAdjust > 0 && !outOfStock && (
+                                  <span className="text-xs text-green-600 font-semibold">
+                                    +R$ {priceAdjust.toFixed(2).replace('.', ',')}
+                                  </span>
+                                )}
+                                {outOfStock && (
+                                  <Badge variant="destructive" className="text-[9px] px-1 py-0">
+                                    Esgotado
+                                  </Badge>
+                                )}
+                                {lowStock && !outOfStock && stock !== null && (
+                                  <Badge variant="secondary" className="text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
+                                    Últimas {stock}
+                                  </Badge>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Single selection mode - render as buttons (default behavior)
                   return (
                     <div key={variant.id || variant.name}>
                       <h3 className="font-bold mb-3 text-foreground flex items-center gap-1">
@@ -564,8 +648,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                       </h3>
                       <div className="flex gap-2 flex-wrap">
                         {variant.values.map((value: string) => {
-                          const attributeKey = variant.name.toLowerCase();
-                          const isSelected = selectedAttributes[attributeKey] === value;
+                          const isSelected = isValueSelected(value);
                           const priceAdjust = variant.prices_per_value?.[value] || 0;
                           const outOfStock = isOptionOutOfStock(value);
                           const lowStock = isOptionLowStock(value);
