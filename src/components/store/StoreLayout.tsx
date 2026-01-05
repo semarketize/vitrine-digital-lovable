@@ -52,6 +52,13 @@ export const StoreLayout = ({
     }
   }, [store?.id, setCurrentStore]);
 
+  // Listener para abrir carrinho via toast action
+  useEffect(() => {
+    const handleOpenCart = () => setIsCartOpen(true);
+    window.addEventListener('open-cart', handleOpenCart);
+    return () => window.removeEventListener('open-cart', handleOpenCart);
+  }, []);
+
   // Handle URL param to open coupons modal (from footer link)
   useEffect(() => {
     if (searchParams.get("cupons") === "1") {

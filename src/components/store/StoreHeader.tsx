@@ -32,7 +32,19 @@ export const StoreHeader = ({
 }: StoreHeaderProps) => {
   const [localSearchValue, setLocalSearchValue] = useState(searchQuery);
   const [showClearButton, setShowClearButton] = useState(searchQuery.length > 0);
+  const [isCartAnimating, setIsCartAnimating] = useState(false);
   const debouncedSearchValue = useDebounce(localSearchValue, 300);
+
+  // Listener para evento de item adicionado ao carrinho
+  useEffect(() => {
+    const handleCartItemAdded = () => {
+      setIsCartAnimating(true);
+      setTimeout(() => setIsCartAnimating(false), 600);
+    };
+    
+    window.addEventListener('cart-item-added', handleCartItemAdded);
+    return () => window.removeEventListener('cart-item-added', handleCartItemAdded);
+  }, []);
 
   // Sync debounced value to parent
   useEffect(() => {
@@ -195,7 +207,8 @@ export const StoreHeader = ({
             {/* Cart button */}
             <Button
               onClick={onCartClick}
-              className="relative flex items-center gap-2 h-10 sm:h-12 px-3 sm:px-4 rounded-full font-bold text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-sm transition-all duration-200 flex-shrink-0 shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+              data-animating={isCartAnimating}
+              className={`relative flex items-center gap-2 h-10 sm:h-12 px-3 sm:px-4 rounded-full font-bold text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-sm transition-all duration-200 flex-shrink-0 shadow-lg hover:shadow-xl hover:-translate-y-0.5 ${isCartAnimating ? 'animate-bounce scale-110' : ''}`}
             >
               {cartCount > 0 && (
                 <div className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-20 pointer-events-none" />
