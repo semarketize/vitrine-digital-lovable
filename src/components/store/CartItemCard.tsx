@@ -46,7 +46,27 @@ export const CartItemCard = ({
 }: CartItemCardProps) => {
   if (!item.product || typeof item.product.current_price !== 'number') {
     console.error('CartItemCard: Item inválido', item);
-    return null;
+    return (
+      <div className="flex gap-3 p-3 bg-destructive/10 rounded-lg border-2 border-destructive/30">
+        <div className="flex-1">
+          <p className="text-sm text-destructive font-medium">
+            ⚠️ Item indisponível
+          </p>
+          <p className="text-xs text-destructive/80">
+            Este produto foi removido ou está temporariamente indisponível.
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
+            onClick={() => onRemoveItem(item.product?.id || '', null)}
+          >
+            <Trash2 className="h-3 w-3 mr-1" />
+            Remover
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   // Use consistent key generation for variant matching

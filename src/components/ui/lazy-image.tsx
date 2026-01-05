@@ -82,6 +82,10 @@ export function LazyImage({
   const handleError = () => {
     setHasError(true);
     setIsLoaded(true);
+    // Log para debug em desenvolvimento
+    if (import.meta.env.DEV) {
+      console.warn(`[LazyImage] Falha ao carregar imagem: ${src}`);
+    }
   };
 
   // Priority images: render immediately with high fetch priority
