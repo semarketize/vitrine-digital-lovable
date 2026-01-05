@@ -11,35 +11,45 @@ export function UpdatePrompt() {
   useEffect(() => {
     // Check for service worker updates
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.ready.then((reg) => {
-        setRegistration(reg);
-        
-        // Listen for new service worker waiting
-        reg.addEventListener('updatefound', () => {
-          const newWorker = reg.installing;
-          if (newWorker) {
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                setShowUpdate(true);
-              }
-            });
-          }
-        });
-      });
-
-      // Listen for controller change and reload
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        window.location.reload();
-      });
-
-      // Check for updates every 30 minutes
-      const interval = setInterval(() => {
+      try {
         navigator.serviceWorker.ready.then((reg) => {
-          reg.update();
+          setRegistration(reg);
+          
+          // Listen for new service worker waiting
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (newWorker) {
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  setShowUpdate(true);
+                }
+              });
+            }
+          });
+        }).catch((err) => {
+          console.warn('[SW] Erro ao registrar service worker:', err);
         });
-      }, 30 * 60 * 1000);
 
-      return () => clearInterval(interval);
+        // Listen for controller change and reload
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          window.location.reload();
+        });
+
+        // Check for updates every 30 minutes
+        const interval = setInterval(() => {
+          navigator.serviceWorker.ready.then((reg) => {
+            reg.update().catch((err) => {
+              console.warn('[SW] Erro ao atualizar SW:', err);
+            });
+          }).catch((err) => {
+            console.warn('[SW] Erro ao verificar atualização:', err);
+          });
+        }, 30 * 60 * 1000);
+
+        return () => clearInterval(interval);
+      } catch (err) {
+        console.warn('[SW] Erro não crítico de Service Worker:', err);
+      }
     }
   }, []);
 
