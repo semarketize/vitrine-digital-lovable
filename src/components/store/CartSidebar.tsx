@@ -814,7 +814,7 @@ export const CartSidebar = ({
 
             <div className="space-y-2">
               <Label htmlFor="customer_document">
-                {customerType === "individual" ? "CPF" : "CNPJ"} (opcional)
+                {customerType === "individual" ? "CPF" : "CNPJ"}
               </Label>
               <Input 
                 id="customer_document" 
