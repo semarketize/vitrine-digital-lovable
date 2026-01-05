@@ -18,6 +18,7 @@ import { motion, type Variants } from "framer-motion";
 import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/components/ui/animated-checkmark";
 import { CelebrationModal } from "@/components/ui/confetti-celebration";
 import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
+import { DeliveryConfigAlert } from "@/components/admin/DeliveryConfigAlert";
 import { useNotificationSound } from "@/hooks/useNotificationSound";
 import { useSubscription } from "@/hooks/useSubscription";
 
@@ -570,6 +571,9 @@ const Dashboard = () => {
       ) : (
         /* ========== REGULAR DASHBOARD WITH DATA ========== */
         <>
+          {/* Delivery Config Alert */}
+          <DeliveryConfigAlert hasDeliveryConfig={setupStatus?.hasDeliveryConfig ?? true} />
+          
           {/* Metrics Grid */}
           <div className="grid gap-4 md:grid-cols-4">
             <Card className="admin-metric-card group border-border/50 bg-background hover-lift">
