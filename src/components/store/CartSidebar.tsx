@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ShoppingBag, Info, Clock, AlertTriangle } from "lucide-react";
+import { ShoppingBag, Info, Clock, AlertTriangle, Loader2 } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -377,6 +377,7 @@ export const CartSidebar = ({
       } catch (error) {
         console.error('Erro ao calcular frete:', error);
         setShippingResult(null);
+        toast.error("Erro ao calcular frete. Verifique o CEP e tente novamente.");
       } finally {
         setIsCalculatingShipping(false);
       }
@@ -844,6 +845,11 @@ export const CartSidebar = ({
                         onChange={(e) => setDeliveryZipCode(e.target.value)}
                         required 
                       />
+                      {deliveryZipCode && deliveryZipCode.replace(/\D/g, '').length < 8 && (
+                        <p className="text-xs text-muted-foreground">
+                          Digite o CEP completo (8 dígitos) para calcular o frete
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="delivery_address" className="text-xs">Endereço Completo</Label>
@@ -869,7 +875,12 @@ export const CartSidebar = ({
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Frete</span>
-                {shippingFee === null ? (
+                {isCalculatingShipping ? (
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Calculando...
+                  </span>
+                ) : shippingFee === null ? (
                   <span className="font-semibold text-orange-600">A combinar</span>
                 ) : (
                   <span className="font-semibold text-green-600">R$ {shippingFee.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -919,7 +930,7 @@ export const CartSidebar = ({
               type="submit" 
               className="w-full h-14 text-lg font-bold bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
               size="lg"
-              disabled={isReserving || !!reservationError}
+              disabled={isReserving || !!reservationError || isCalculatingShipping}
             >
               {isReserving ? (
                 <>
