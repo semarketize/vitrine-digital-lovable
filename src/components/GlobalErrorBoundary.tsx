@@ -21,6 +21,17 @@ class GlobalErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // Ignorar erros de Service Worker - não são críticos para a aplicação
+    if (error.message.includes('active worker') || 
+        error.message.includes('claim clients') ||
+        error.message.includes('ServiceWorker') ||
+        error.name === 'InvalidStateError') {
+      console.warn('[ErrorBoundary] Erro de Service Worker ignorado:', error.message);
+      // Reset state para não mostrar tela de erro
+      this.setState({ hasError: false, error: null, errorInfo: null });
+      return;
+    }
+
     // Log detailed error information
     console.error('[GLOBAL ERROR BOUNDARY] =====================================');
     console.error('[GLOBAL ERROR BOUNDARY] Erro capturado:', error.message);
