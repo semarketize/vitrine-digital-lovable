@@ -39,6 +39,15 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const { addToCart, setCurrentStore, cartCount } = useCart();
   const { buildStoreUrl } = useStoreRouteContext();
   const { addToHistory } = useViewHistory();
+
+  // Função para navegar quando selecionar categoria no menu lateral
+  const handleCategorySelect = (categoryId: string | null) => {
+    if (categoryId) {
+      navigate(`/store/${slug}?category=${categoryId}`);
+    } else {
+      navigate(`/store/${slug}`);
+    }
+  };
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
@@ -347,7 +356,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   
   if (!product) {
     return (
-      <StoreLayout store={store} categories={categories?.tree || []} hideHeader={hideStoreHeader}>
+      <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
         <SEOHead title="Produto não encontrado" description="O produto que você está procurando não existe." />
         <div className="min-h-screen flex items-center justify-center p-4">
           <div className="text-center">
@@ -366,7 +375,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   if (typeof product.current_price !== 'number' || isNaN(product.current_price)) {
     console.error('ProductDetails: Produto com preço inválido', product);
     return (
-      <StoreLayout store={store} categories={categories?.tree || []} hideHeader={hideStoreHeader}>
+      <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
         <div className="min-h-screen flex items-center justify-center p-4">
           <Alert variant="destructive" className="max-w-md">
             <AlertCircle className="h-4 w-4" />
@@ -383,7 +392,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const currentImage = images[selectedImageIndex]?.image_url || "";
 
   return (
-    <StoreLayout store={store} categories={categories?.tree || []} hideHeader={hideStoreHeader}>
+    <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
       <SEOHead title={`${product.name} - ${store?.name}`} description={product.description || ""} />
       
       <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
