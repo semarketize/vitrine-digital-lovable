@@ -76,7 +76,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
           className="w-full h-full object-cover"
           loading={isFirst ? "eager" : "lazy"}
           decoding={isFirst ? "sync" : "async"}
-          fetchPriority={isFirst ? "high" : "auto"}
+          {...(isFirst ? { fetchpriority: "high" } : {})}
         />
       </div>
     );

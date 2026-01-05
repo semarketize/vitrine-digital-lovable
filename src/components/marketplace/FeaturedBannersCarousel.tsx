@@ -157,7 +157,7 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                     className="w-full h-full object-cover"
                     loading={index < 2 ? "eager" : "lazy"}
                     decoding={index < 2 ? "sync" : "async"}
-                    fetchPriority={index < 2 ? "high" : undefined}
+                    {...(index < 2 ? { fetchpriority: "high" } : {})}
                   />
                 </button>
               </div>
