@@ -78,7 +78,7 @@ export default function MarketplacePromotions() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
-    // Load promo products
+    // Load promo products (only from published stores)
     const { data, error } = await supabase
       .from("products")
       .select(`
@@ -95,12 +95,16 @@ export default function MarketplacePromotions() {
           name,
           slug,
           logo_url,
-          city
+          city,
+          is_marketplace_visible,
+          is_blocked
         )
       `)
       .eq("is_active", true)
       .eq("discount_active", true)
       .eq("stores.city", cityData.name)
+      .eq("stores.is_marketplace_visible", true)
+      .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
       .not("original_price", "is", null);
 
     if (error) {
