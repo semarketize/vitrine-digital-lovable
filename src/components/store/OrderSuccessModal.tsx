@@ -1,12 +1,9 @@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CheckCircle, Info, Truck, Store as StoreIcon, Copy } from "lucide-react";
+import { CheckCircle, Truck, Store as StoreIcon, Copy } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatOrderMessage, generateWhatsAppURL, OrderItemForWhatsApp } from "@/lib/whatsapp";
-import { useCustomerAuth } from "@/hooks/useCustomerAuth";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 interface OrderSuccessModalProps {
@@ -22,9 +19,6 @@ export const OrderSuccessModal = ({
   orderData,
   store,
 }: OrderSuccessModalProps) => {
-  const { isAuthenticated } = useCustomerAuth();
-  const navigate = useNavigate();
-
   if (!orderData) return null;
 
   // Build order items with variant info for WhatsApp message
@@ -60,17 +54,6 @@ export const OrderSuccessModal = ({
     toast.success("Detalhes do pedido copiados!");
   };
 
-  const handleCreateAccount = () => {
-    const searchParams = new URLSearchParams({
-      name: orderData.customer_name || "",
-      email: orderData.customer_email || "",
-      phone: orderData.customer_phone || "",
-      order_id: orderData.id || "",
-    });
-    navigate(`/cliente/auth?${searchParams.toString()}`);
-    onClose();
-  };
-
   const formatCurrency = (value: number) => 
     value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -98,28 +81,6 @@ export const OrderSuccessModal = ({
             </DialogDescription>
           </div>
         </DialogHeader>
-
-        {/* Account creation prompt */}
-        {!isAuthenticated && (
-          <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800">
-            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <AlertDescription className="text-sm">
-              <p className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
-                💡 Quer acompanhar seu pedido?
-              </p>
-              <p className="text-blue-700 dark:text-blue-300 mb-3 text-xs sm:text-sm">
-                Crie uma conta agora (rápido e grátis). Seus dados já estão preenchidos.
-              </p>
-              <Button
-                size="sm"
-                onClick={handleCreateAccount}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Criar uma conta agora
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
 
         {/* Order summary */}
         <div className="space-y-3 py-2">
