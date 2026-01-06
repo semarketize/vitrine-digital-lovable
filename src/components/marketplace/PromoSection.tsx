@@ -117,16 +117,6 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
     retry: 2,
   });
 
-  // Calculate segment counts
-  const segmentCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    products.forEach((product) => {
-      const segment = product.store_segment || "Outros";
-      counts.set(segment, (counts.get(segment) || 0) + 1);
-    });
-    return counts;
-  }, [products]);
-
   // Filter products by selected segment
   const filteredProducts = useMemo(() => {
     if (selectedSegment === "all") return products;
@@ -221,7 +211,6 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
       <SectionSegmentFilter
         selectedSegment={selectedSegment}
         onSelectSegment={setSelectedSegment}
-        counts={segmentCounts}
       />
 
       {/* Products Grid - 5 columns on desktop */}

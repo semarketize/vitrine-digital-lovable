@@ -57,16 +57,6 @@ export const AllStoresSection = memo(function AllStoresSection({
   const [selectedSegment, setSelectedSegment] = useState("all");
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Calculate segment counts
-  const segmentCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    listings.forEach((listing) => {
-      const segment = listing.business_segment || "Outros";
-      counts.set(segment, (counts.get(segment) || 0) + 1);
-    });
-    return counts;
-  }, [listings]);
-
   // Filter listings by selected segment
   const filteredListings = useMemo(() => {
     if (selectedSegment === "all") return listings;
@@ -168,7 +158,6 @@ export const AllStoresSection = memo(function AllStoresSection({
       <SectionSegmentFilter
         selectedSegment={selectedSegment}
         onSelectSegment={setSelectedSegment}
-        counts={segmentCounts}
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {displayedListings.map((listing) => (
