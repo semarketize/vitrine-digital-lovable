@@ -19,14 +19,12 @@ interface MarketplaceCategory {
 interface SectionSegmentFilterProps {
   selectedSegment: string;
   onSelectSegment: (segment: string) => void;
-  counts?: Map<string, number>;
   className?: string;
 }
 
 export const SectionSegmentFilter = memo(function SectionSegmentFilter({
   selectedSegment,
   onSelectSegment,
-  counts,
   className,
 }: SectionSegmentFilterProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -91,15 +89,6 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
     return null;
   };
 
-  const getCount = (segmentName: string) => {
-    if (!counts) return null;
-    return counts.get(segmentName) || 0;
-  };
-
-  const totalCount = counts
-    ? Array.from(counts.values()).reduce((sum, c) => sum + c, 0)
-    : null;
-
   return (
     <div className={cn("relative", className)}>
       {/* Left scroll button */}
@@ -132,25 +121,11 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
           )}
         >
           <span>Todos</span>
-          {totalCount !== null && (
-            <span className={cn(
-              "text-[10px] px-1.5 py-0.5 rounded-full",
-              selectedSegment === "all"
-                ? "bg-primary-foreground/20 text-primary-foreground"
-                : "bg-muted text-muted-foreground"
-            )}>
-              {totalCount}
-            </span>
-          )}
         </button>
 
         {/* Category options */}
         {categories.map((category) => {
-          const count = getCount(category.name);
           const isSelected = selectedSegment === category.name;
-          const hasItems = count === null || count > 0;
-
-          if (!hasItems) return null;
 
           return (
             <button
@@ -166,16 +141,6 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
             >
               {renderIcon(category)}
               <span>{category.label}</span>
-              {count !== null && (
-                <span className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded-full",
-                  isSelected
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
-                )}>
-                  {count}
-                </span>
-              )}
             </button>
           );
         })}
