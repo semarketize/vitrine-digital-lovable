@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ChevronRight, Store, Ticket } from "lucide-react";
@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { SectionHeader } from "./shared/SectionHeader";
 import { QueryErrorState } from "./shared/QueryErrorState";
+import { SectionSegmentFilter } from "./SectionSegmentFilter";
 
 interface CouponWithStore {
   id: string;
@@ -22,6 +23,7 @@ interface CouponWithStore {
     name: string;
     slug: string;
     logo_url: string | null;
+    business_segment: string | null;
   };
 }
 
@@ -34,6 +36,7 @@ interface CouponCarouselProps {
 export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug, maxItems = 6 }: CouponCarouselProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
+  const [selectedSegment, setSelectedSegment] = useState("all");
 
   const { data: coupons, isLoading, isError, refetch } = useQuery({
     queryKey: ["marketplace-coupons", cityName],
@@ -41,7 +44,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       // First get stores in the city using stores_public view for security
       const { data: stores, error: storesError } = await supabase
         .from("stores_public")
-        .select("id, name, slug, logo_url")
+        .select("id, name, slug, logo_url, business_segment")
         .eq("city", cityName);
 
       if (storesError) throw storesError;
@@ -88,6 +91,14 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
     if (code.length <= 4) return code;
     return code.slice(0, 4) + "••••";
   }, []);
+
+  // Filter coupons by selected segment
+  const filteredCoupons = useMemo(() => {
+    if (selectedSegment === "all") return coupons || [];
+    return (coupons || []).filter(
+      coupon => coupon.store.business_segment === selectedSegment
+    );
+  }, [coupons, selectedSegment]);
 
   // Conditional returns AFTER all hooks
   if (isLoading) {
@@ -152,12 +163,18 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
         </Button>
       </div>
 
+      {/* Segment Filter */}
+      <SectionSegmentFilter
+        selectedSegment={selectedSegment}
+        onSelectSegment={setSelectedSegment}
+      />
+
       {/* Coupons Carousel */}
       <div 
         className="flex gap-3 overflow-x-auto pt-2 pb-4 scrollbar-hide -mx-3 px-3 sm:-mx-4 sm:px-4 md:mx-0 md:px-0"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
-        {coupons.map((coupon) => (
+        {filteredCoupons.map((coupon) => (
           <button
             key={coupon.id}
             onClick={() => handleCouponClick(coupon.store.slug)}
