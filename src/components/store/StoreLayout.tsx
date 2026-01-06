@@ -70,6 +70,16 @@ export const StoreLayout = ({
     }
   }, [searchParams, setSearchParams]);
 
+  // Auto-open cart after login redirect
+  useEffect(() => {
+    if (searchParams.get("openCart") === "true") {
+      setIsCartOpen(true);
+      // Remove the param from URL to prevent reopening on refresh
+      searchParams.delete("openCart");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
   // Fetch social links from marketplace profile
   const { data: marketplaceProfile } = useQuery({
     queryKey: ["marketplace-profile-footer", store?.id],
