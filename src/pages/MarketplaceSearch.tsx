@@ -119,16 +119,6 @@ export default function MarketplaceSearch() {
             />
           </div>
 
-          {/* Desktop search bar */}
-          <div className="hidden lg:block mb-6">
-            <div className="max-w-2xl mx-auto">
-              <SearchAutocomplete 
-                placeholder="Buscar por vitrines, produtos, serviços..."
-                autoFocus={!query}
-              />
-            </div>
-          </div>
-
           {/* Page Banner - Desktop only */}
           <PageBanner 
             placement="search" 
