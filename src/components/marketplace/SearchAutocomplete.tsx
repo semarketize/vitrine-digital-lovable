@@ -216,7 +216,7 @@ export function SearchAutocomplete({
 
       {/* Dropdown */}
       {isOpen && (displayValue.length > 0 || searchHistory.length > 0 || trending.length > 0) && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-50 max-h-[70vh] overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-[60] max-h-[70vh] overflow-y-auto">
           {/* No query - show history and trending */}
           {!displayValue && (
             <>
