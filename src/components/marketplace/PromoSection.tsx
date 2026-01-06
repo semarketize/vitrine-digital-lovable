@@ -79,12 +79,16 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
             slug,
             logo_url,
             city,
-            business_segment
+            business_segment,
+            is_marketplace_visible,
+            is_blocked
           )
         `)
         .eq("is_active", true)
         .eq("discount_active", true)
         .eq("stores.city", cityName)
+        .eq("stores.is_marketplace_visible", true)
+        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
         .not("original_price", "is", null)
         .order("created_at", { ascending: false })
         .limit(maxItems);

@@ -54,11 +54,13 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
           original_price,
           discount_active,
           created_at,
-          store:stores!inner(slug, name, city),
+          store:stores!inner(slug, name, city, is_marketplace_visible, is_blocked),
           images:product_images(image_url)
         `)
         .eq("is_active", true)
         .eq("stores.city", cityName)
+        .eq("stores.is_marketplace_visible", true)
+        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
         .gte("created_at", thirtyDaysAgo.toISOString())
         .order("created_at", { ascending: false })
         .limit(maxItems);

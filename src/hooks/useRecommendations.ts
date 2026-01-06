@@ -51,10 +51,12 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           id, name, current_price, original_price, discount_active,
           store_id, category_id, rating_average,
           product_images(image_url, order_position),
-          stores:store_id(name, slug)
+          stores!inner(name, slug, is_marketplace_visible, is_blocked)
         `)
         .in("id", recentProductIds.slice(0, 8))
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .eq("stores.is_marketplace_visible", true)
+        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" });
 
       // Filter by store when inside a specific store page
       if (storeId) {
@@ -98,10 +100,12 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           id, name, current_price, original_price, discount_active,
           store_id, category_id, rating_average,
           product_images(image_url, order_position),
-          stores:store_id(name, slug)
+          stores!inner(name, slug, is_marketplace_visible, is_blocked)
         `)
         .in("category_id", categoryIds)
         .eq("is_active", true)
+        .eq("stores.is_marketplace_visible", true)
+        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
         .not("id", "in", `(${[...favoriteCategoryIds, ...excludeProductIds].join(",")})`)
         .order("rating_average", { ascending: false, nullsFirst: false })
         .limit(limit);
@@ -139,9 +143,11 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           id, name, current_price, original_price, discount_active,
           store_id, category_id, rating_average,
           product_images(image_url, order_position),
-          stores:store_id(name, slug)
+          stores!inner(name, slug, is_marketplace_visible, is_blocked)
         `)
         .eq("is_active", true)
+        .eq("stores.is_marketplace_visible", true)
+        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
         .order("rating_average", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .limit(limit * 2); // Fetch more to filter
