@@ -114,7 +114,7 @@ export default function MarketplaceSearch() {
             </Link>
             
             <SearchAutocomplete 
-              placeholder="Buscar lojas e produtos..."
+              placeholder="Buscar por vitrines, produtos, serviços..."
               autoFocus={!query}
             />
           </div>
@@ -123,7 +123,7 @@ export default function MarketplaceSearch() {
           <div className="hidden lg:block mb-6">
             <div className="max-w-2xl mx-auto">
               <SearchAutocomplete 
-                placeholder="Buscar lojas e produtos..."
+                placeholder="Buscar por vitrines, produtos, serviços..."
                 autoFocus={!query}
               />
             </div>

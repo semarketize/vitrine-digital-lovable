@@ -21,7 +21,7 @@ interface SearchAutocompleteProps {
 
 export function SearchAutocomplete({
   className,
-  placeholder = "Buscar lojas e produtos...",
+  placeholder = "Buscar por vitrines, produtos, serviços...",
   onResultClick,
   autoFocus = false,
   showInlineResults = false,
