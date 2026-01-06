@@ -63,6 +63,27 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
   const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["promo-products", cityName, maxItems],
     queryFn: async () => {
+      // First get stores with published profiles
+      const { data: storesData } = await supabase
+        .from("stores")
+        .select(`
+          id,
+          marketplace_business_profiles(is_published)
+        `)
+        .eq("city", cityName)
+        .eq("is_marketplace_visible", true)
+        .or("is_blocked.is.null,is_blocked.eq.false");
+
+      // Filter out stores whose profile is explicitly unpublished
+      const visibleStoreIds = (storesData || [])
+        .filter((s: any) => {
+          const profile = s.marketplace_business_profiles;
+          return !profile || profile.is_published !== false;
+        })
+        .map((s: any) => s.id);
+
+      if (visibleStoreIds.length === 0) return [];
+
       const { data, error } = await supabase
         .from("products")
         .select(`
@@ -79,16 +100,12 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
             slug,
             logo_url,
             city,
-            business_segment,
-            is_marketplace_visible,
-            is_blocked
+            business_segment
           )
         `)
         .eq("is_active", true)
         .eq("discount_active", true)
-        .eq("stores.city", cityName)
-        .eq("stores.is_marketplace_visible", true)
-        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
+        .in("store_id", visibleStoreIds)
         .not("original_price", "is", null)
         .order("created_at", { ascending: false })
         .limit(maxItems);

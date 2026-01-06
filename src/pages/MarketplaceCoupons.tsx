@@ -116,16 +116,33 @@ export default function MarketplaceCoupons() {
     queryFn: async () => {
       if (!city?.name) return [];
 
-      // Get stores with business_segment
+      // Get stores with business_segment and check profile publication status
       const { data: stores, error: storesError } = await supabase
         .from("stores_public")
-        .select("id, name, slug, logo_url, business_segment")
+        .select(`
+          id, name, slug, logo_url, business_segment,
+          marketplace_business_profiles(is_published)
+        `)
         .eq("city", city.name);
 
       if (storesError || !stores?.length) return [];
 
-      const storeIds = stores.map(s => s.id);
-      const storeMap = new Map(stores.map(s => [s.id, s]));
+      // Filter out stores whose profile is explicitly unpublished
+      const visibleStores = stores.filter((s: any) => {
+        const profile = s.marketplace_business_profiles;
+        return !profile || profile.is_published !== false;
+      });
+
+      if (visibleStores.length === 0) return [];
+
+      const storeIds = visibleStores.map((s: any) => s.id);
+      const storeMap = new Map(visibleStores.map((s: any) => [s.id, {
+        id: s.id,
+        name: s.name,
+        slug: s.slug,
+        logo_url: s.logo_url,
+        business_segment: s.business_segment,
+      }]));
 
       // Get active coupons
       const now = new Date().toISOString();

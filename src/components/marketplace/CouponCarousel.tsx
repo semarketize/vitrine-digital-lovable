@@ -42,16 +42,35 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
     queryKey: ["marketplace-coupons", cityName],
     queryFn: async () => {
       // First get stores in the city using stores_public view for security
+      // Also check if their marketplace_business_profiles is published
       const { data: stores, error: storesError } = await supabase
         .from("stores_public")
-        .select("id, name, slug, logo_url, business_segment")
+        .select(`
+          id, name, slug, logo_url, business_segment,
+          marketplace_business_profiles(is_published)
+        `)
         .eq("city", cityName);
 
       if (storesError) throw storesError;
       if (!stores?.length) return [];
 
-      const storeIds = stores.map(s => s.id);
-      const storeMap = new Map(stores.map(s => [s.id, s]));
+      // Filter out stores whose profile is explicitly unpublished
+      const visibleStores = stores.filter((s: any) => {
+        const profile = s.marketplace_business_profiles;
+        // Include if no profile exists OR profile is published
+        return !profile || profile.is_published !== false;
+      });
+
+      if (visibleStores.length === 0) return [];
+
+      const storeIds = visibleStores.map((s: any) => s.id);
+      const storeMap = new Map(visibleStores.map((s: any) => [s.id, {
+        id: s.id,
+        name: s.name,
+        slug: s.slug,
+        logo_url: s.logo_url,
+        business_segment: s.business_segment,
+      }]));
 
       // Get active coupons from these stores
       const now = new Date().toISOString();

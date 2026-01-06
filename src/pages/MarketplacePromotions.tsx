@@ -78,6 +78,31 @@ export default function MarketplacePromotions() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
+    // First get stores with published profiles
+    const { data: storesData } = await supabase
+      .from("stores")
+      .select(`
+        id,
+        marketplace_business_profiles(is_published)
+      `)
+      .eq("city", cityData.name)
+      .eq("is_marketplace_visible", true)
+      .or("is_blocked.is.null,is_blocked.eq.false");
+
+    // Filter out stores whose profile is explicitly unpublished
+    const visibleStoreIds = (storesData || [])
+      .filter((s: any) => {
+        const profile = s.marketplace_business_profiles;
+        return !profile || profile.is_published !== false;
+      })
+      .map((s: any) => s.id);
+
+    if (visibleStoreIds.length === 0) {
+      setProducts([]);
+      setIsLoading(false);
+      return;
+    }
+
     // Load promo products (only from published stores)
     const { data, error } = await supabase
       .from("products")
@@ -95,16 +120,12 @@ export default function MarketplacePromotions() {
           name,
           slug,
           logo_url,
-          city,
-          is_marketplace_visible,
-          is_blocked
+          city
         )
       `)
       .eq("is_active", true)
       .eq("discount_active", true)
-      .eq("stores.city", cityData.name)
-      .eq("stores.is_marketplace_visible", true)
-      .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
+      .in("store_id", visibleStoreIds)
       .not("original_price", "is", null);
 
     if (error) {
