@@ -10,6 +10,7 @@ import WhatsAppButton from "./WhatsAppButton";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 import { StoreFooter } from "./StoreFooter";
 import { StoreCouponsModal } from "./StoreCouponsModal";
+import { FreeShippingBanner } from "./FreeShippingBanner";
 import { useCart } from "@/contexts/CartContext";
 
 interface StoreLayoutProps {
@@ -103,6 +104,12 @@ export const StoreLayout = ({
       className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20"
       style={{ contain: 'layout style' }}
     >
+      {/* Free Shipping Banner - Above Header */}
+      <FreeShippingBanner 
+        threshold={store?.free_shipping_threshold} 
+        primaryColor={store?.primary_color} 
+      />
+
       {!hideHeader && (
         <StoreHeader
           store={store}
