@@ -764,7 +764,7 @@ export const CartSidebar = ({
                     </div>
                   </div>
                   <Link 
-                    to={`/cliente/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+                    to={`/cliente/auth?redirect=${encodeURIComponent(location.pathname + (location.search ? location.search + '&openCart=true' : '?openCart=true'))}`}
                     className="flex-shrink-0"
                   >
                     <Button
