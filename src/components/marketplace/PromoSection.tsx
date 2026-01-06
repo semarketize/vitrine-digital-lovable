@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { sortProductImages } from "@/lib/productUtils";
 import { SectionHeader } from "./shared/SectionHeader";
 import { QueryErrorState } from "./shared/QueryErrorState";
+import { SectionSegmentFilter } from "./SectionSegmentFilter";
 
 interface PromoProduct {
   id: string;
@@ -22,6 +23,7 @@ interface PromoProduct {
   store_name: string;
   store_slug: string;
   store_logo: string | null;
+  store_segment: string | null;
 }
 
 interface PromoSectionProps {
@@ -57,7 +59,7 @@ const useGridColumns = () => {
 export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSectionProps) {
   const navigate = useNavigate();
   const columns = useGridColumns();
-
+  const [selectedSegment, setSelectedSegment] = useState("all");
   const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["promo-products", cityName, maxItems],
     queryFn: async () => {
@@ -76,7 +78,8 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
             name,
             slug,
             logo_url,
-            city
+            city,
+            business_segment
           )
         `)
         .eq("is_active", true)
@@ -105,6 +108,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
           store_name: p.stores.name,
           store_slug: p.stores.slug,
           store_logo: p.stores.logo_url,
+          store_segment: p.stores.business_segment,
         };
       });
     },
@@ -113,19 +117,35 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
     retry: 2,
   });
 
+  // Calculate segment counts
+  const segmentCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    products.forEach((product) => {
+      const segment = product.store_segment || "Outros";
+      counts.set(segment, (counts.get(segment) || 0) + 1);
+    });
+    return counts;
+  }, [products]);
+
+  // Filter products by selected segment
+  const filteredProducts = useMemo(() => {
+    if (selectedSegment === "all") return products;
+    return products.filter((p) => p.store_segment === selectedSegment);
+  }, [products, selectedSegment]);
+
   // Dynamic limit: 5 rows × current column count
   const initialVisibleItems = ROWS_TO_SHOW * columns;
 
   // Show only initial visible items (5 rows)
   const visibleProducts = useMemo(() => {
-    if (products.length <= initialVisibleItems) {
-      return products;
+    if (filteredProducts.length <= initialVisibleItems) {
+      return filteredProducts;
     }
-    return products.slice(0, initialVisibleItems);
-  }, [products, initialVisibleItems]);
+    return filteredProducts.slice(0, initialVisibleItems);
+  }, [filteredProducts, initialVisibleItems]);
 
-  const hasMoreProducts = products.length > initialVisibleItems;
-  const remainingCount = products.length - initialVisibleItems;
+  const hasMoreProducts = filteredProducts.length > initialVisibleItems;
+  const remainingCount = filteredProducts.length - initialVisibleItems;
 
   if (isLoading) {
     return (
@@ -169,6 +189,13 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
 
   if (products.length === 0) return null;
 
+  // Don't show section if no products after filtering
+  if (filteredProducts.length === 0 && selectedSegment !== "all") {
+    // Reset to all if filtered results are empty
+    setSelectedSegment("all");
+    return null;
+  }
+
   return (
     <section className="space-y-4">
       {/* Section Header */}
@@ -190,6 +217,12 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
+
+      <SectionSegmentFilter
+        selectedSegment={selectedSegment}
+        onSelectSegment={setSelectedSegment}
+        counts={segmentCounts}
+      />
 
       {/* Products Grid - 5 columns on desktop */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">

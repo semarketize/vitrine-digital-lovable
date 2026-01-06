@@ -5,6 +5,7 @@ import { FeaturedStoreCard } from "./FeaturedStoreCard";
 import { SectionHeader } from "./shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, Store } from "lucide-react";
+import { SectionSegmentFilter } from "./SectionSegmentFilter";
 
 interface MarketplaceListing {
   id: string;
@@ -53,14 +54,36 @@ export const AllStoresSection = memo(function AllStoresSection({
 }: AllStoresSectionProps) {
   const [visibleCount, setVisibleCount] = useState(batchSize);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [selectedSegment, setSelectedSegment] = useState("all");
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  // Calculate segment counts
+  const segmentCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    listings.forEach((listing) => {
+      const segment = listing.business_segment || "Outros";
+      counts.set(segment, (counts.get(segment) || 0) + 1);
+    });
+    return counts;
+  }, [listings]);
+
+  // Filter listings by selected segment
+  const filteredListings = useMemo(() => {
+    if (selectedSegment === "all") return listings;
+    return listings.filter((l) => l.business_segment === selectedSegment);
+  }, [listings, selectedSegment]);
 
   // Sort listings by popularity
   const sortedListings = useMemo(() => {
-    return [...listings].sort((a, b) => {
+    return [...filteredListings].sort((a, b) => {
       return calculatePopularityScore(b) - calculatePopularityScore(a);
     });
-  }, [listings]);
+  }, [filteredListings]);
+
+  // Reset visible count when segment changes
+  useEffect(() => {
+    setVisibleCount(batchSize);
+  }, [selectedSegment, batchSize]);
 
   // Get visible store IDs for banner fetching (only for stores, businesses have banner_url in view)
   const visibleStoreIds = useMemo(() => {
@@ -142,6 +165,11 @@ export const AllStoresSection = memo(function AllStoresSection({
         subtitle={`As mais populares em ${cityName}`}
       />
 
+      <SectionSegmentFilter
+        selectedSegment={selectedSegment}
+        onSelectSegment={setSelectedSegment}
+        counts={segmentCounts}
+      />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {displayedListings.map((listing) => (
           <FeaturedStoreCard
