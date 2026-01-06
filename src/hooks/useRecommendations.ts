@@ -51,7 +51,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           id, name, current_price, original_price, discount_active,
           store_id, category_id, rating_average,
           product_images(image_url, order_position),
-          stores!inner(name, slug, is_marketplace_visible, is_blocked)
+          stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
         `)
         .in("id", recentProductIds.slice(0, 8))
         .eq("is_active", true)
@@ -66,8 +66,14 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
+      // Filter out products from stores with unpublished profiles
+      const filtered = (data || []).filter((p: any) => {
+        const profile = p.stores?.marketplace_business_profiles;
+        return !profile || profile.is_published !== false;
+      });
+
       // Sort by view order (most recent first)
-      return (data || []).sort((a, b) => {
+      return filtered.sort((a: any, b: any) => {
         const indexA = recentProductIds.indexOf(a.id);
         const indexB = recentProductIds.indexOf(b.id);
         return indexA - indexB;
@@ -100,7 +106,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           id, name, current_price, original_price, discount_active,
           store_id, category_id, rating_average,
           product_images(image_url, order_position),
-          stores!inner(name, slug, is_marketplace_visible, is_blocked)
+          stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
         `)
         .in("category_id", categoryIds)
         .eq("is_active", true)
@@ -108,7 +114,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
         .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
         .not("id", "in", `(${[...favoriteCategoryIds, ...excludeProductIds].join(",")})`)
         .order("rating_average", { ascending: false, nullsFirst: false })
-        .limit(limit);
+        .limit(limit * 2); // Fetch more to filter
 
       if (storeId) {
         query = query.eq("store_id", storeId);
@@ -117,7 +123,13 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
-      return (data || []) as RecommendedProduct[];
+      // Filter out products from stores with unpublished profiles
+      const filtered = (data || []).filter((p: any) => {
+        const profile = p.stores?.marketplace_business_profiles;
+        return !profile || profile.is_published !== false;
+      }).slice(0, limit);
+
+      return filtered as RecommendedProduct[];
     },
     enabled: enabled && favoriteCategoryIds.length > 0,
     staleTime: 1000 * 60 * 5,
@@ -143,14 +155,14 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           id, name, current_price, original_price, discount_active,
           store_id, category_id, rating_average,
           product_images(image_url, order_position),
-          stores!inner(name, slug, is_marketplace_visible, is_blocked)
+          stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
         `)
         .eq("is_active", true)
         .eq("stores.is_marketplace_visible", true)
         .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
         .order("rating_average", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
-        .limit(limit * 2); // Fetch more to filter
+        .limit(limit * 3); // Fetch more to filter
 
       // Filter by store if specified
       if (storeId) {
@@ -168,10 +180,13 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
-      // Score and sort products
+      // Filter out products from stores with unpublished profiles
       const excludeSet = new Set([...recentProductIds, ...excludeProductIds]);
       const filtered = (data || [])
-        .filter((p) => !excludeSet.has(p.id))
+        .filter((p: any) => {
+          const profile = p.stores?.marketplace_business_profiles;
+          return !excludeSet.has(p.id) && (!profile || profile.is_published !== false);
+        })
         .map((p) => ({
           ...p,
           _score: calculateRelevanceScore(p, {
