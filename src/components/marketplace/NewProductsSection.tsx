@@ -52,11 +52,12 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
         .eq("is_marketplace_visible", true)
         .or("is_blocked.is.null,is_blocked.eq.false");
 
-      // Filter out stores whose profile is explicitly unpublished
+      // Filter: include ONLY stores with published marketplace profiles
       const visibleStoreIds = (storesData || [])
         .filter((s: any) => {
           const profile = s.marketplace_business_profiles;
-          return !profile || profile.is_published !== false;
+          // Must have a profile AND it must be published
+          return profile && profile.is_published === true;
         })
         .map((s: any) => s.id);
 

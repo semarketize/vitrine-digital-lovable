@@ -127,10 +127,11 @@ export default function MarketplaceCoupons() {
 
       if (storesError || !stores?.length) return [];
 
-      // Filter out stores whose profile is explicitly unpublished
+      // Filter: include ONLY stores with published marketplace profiles
       const visibleStores = stores.filter((s: any) => {
         const profile = s.marketplace_business_profiles;
-        return !profile || profile.is_published !== false;
+        // Must have a profile AND it must be published
+        return profile && profile.is_published === true;
       });
 
       if (visibleStores.length === 0) return [];

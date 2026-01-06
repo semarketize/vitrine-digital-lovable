@@ -66,10 +66,11 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
-      // Filter out products from stores with unpublished profiles
+      // Filter: include ONLY products from stores with published marketplace profiles
       const filtered = (data || []).filter((p: any) => {
         const profile = p.stores?.marketplace_business_profiles;
-        return !profile || profile.is_published !== false;
+        // Must have a profile AND it must be published
+        return profile && profile.is_published === true;
       });
 
       // Sort by view order (most recent first)
@@ -123,10 +124,11 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
-      // Filter out products from stores with unpublished profiles
+      // Filter: include ONLY products from stores with published marketplace profiles
       const filtered = (data || []).filter((p: any) => {
         const profile = p.stores?.marketplace_business_profiles;
-        return !profile || profile.is_published !== false;
+        // Must have a profile AND it must be published
+        return profile && profile.is_published === true;
       }).slice(0, limit);
 
       return filtered as RecommendedProduct[];
@@ -180,12 +182,13 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       const { data, error } = await query;
       if (error) throw error;
 
-      // Filter out products from stores with unpublished profiles
+      // Filter: include ONLY products from stores with published marketplace profiles
       const excludeSet = new Set([...recentProductIds, ...excludeProductIds]);
       const filtered = (data || [])
         .filter((p: any) => {
           const profile = p.stores?.marketplace_business_profiles;
-          return !excludeSet.has(p.id) && (!profile || profile.is_published !== false);
+          // Must have a profile AND it must be published
+          return !excludeSet.has(p.id) && profile && profile.is_published === true;
         })
         .map((p) => ({
           ...p,
