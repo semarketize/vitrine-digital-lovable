@@ -42,7 +42,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
         
         <SearchAutocomplete 
           autoFocus 
-          placeholder="Buscar lojas e produtos..."
+          placeholder="Buscar por vitrines, produtos, serviços..."
           onResultClick={onClose}
         />
       </div>
