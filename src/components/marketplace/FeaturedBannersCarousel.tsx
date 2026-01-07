@@ -53,11 +53,16 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
     retry: 2,
   });
 
-  // Filter banners by geo-targeting
+  // Filter banners by geo-targeting and deduplicate
   const banners = useMemo(() => {
     if (!allBanners) return [];
 
+    const seen = new Set<string>();
     return allBanners.filter((banner) => {
+      // Deduplicate by image_url
+      if (seen.has(banner.image_url)) return false;
+      seen.add(banner.image_url);
+
       const targetType = banner.target_type || "all";
 
       // Show to everyone

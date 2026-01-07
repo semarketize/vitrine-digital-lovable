@@ -148,6 +148,17 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
     }
   };
 
+  const checkDuplicateBanner = async (imageUrl: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from("store_banners")
+      .select("id")
+      .eq("store_id", storeId!)
+      .eq("image_url", imageUrl)
+      .maybeSingle();
+    
+    return !!data;
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!storeId) return;

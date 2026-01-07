@@ -75,10 +75,28 @@ export function PromotionBannerDialog({
     setImageAspectWarning(false);
   }, [banner, open]);
 
+  const checkDuplicateBanner = async (imageUrl: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from("promotion_banners")
+      .select("id")
+      .eq("store_id", storeId)
+      .eq("image_url", imageUrl)
+      .neq("id", banner?.id || "")
+      .maybeSingle();
+    
+    return !!data;
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!formData.image_url) {
         throw new Error("Imagem desktop é obrigatória");
+      }
+
+      // Check for duplicates
+      const isDuplicate = await checkDuplicateBanner(formData.image_url);
+      if (isDuplicate) {
+        throw new Error("Este banner já foi adicionado à loja");
       }
 
       const data = {

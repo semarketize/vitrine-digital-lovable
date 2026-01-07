@@ -4,7 +4,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { Card } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import Autoplay from "embla-carousel-autoplay";
-import { useRef } from "react";
+import { useRef, useMemo } from "react";
 
 export function AdminBannerCarousel() {
   const plugin = useRef(Autoplay({ delay: 5000, stopOnInteraction: true }));
@@ -27,7 +27,18 @@ export function AdminBannerCarousel() {
     },
   });
 
-  if (!banners || banners.length === 0) return null;
+  // Deduplicate banners by image_url
+  const uniqueBanners = useMemo(() => {
+    const seen = new Set<string>();
+    return (banners || []).filter(banner => {
+      const imageUrl = banner.admin_image_url || banner.image_url;
+      if (!imageUrl || seen.has(imageUrl)) return false;
+      seen.add(imageUrl);
+      return true;
+    });
+  }, [banners]);
+
+  if (uniqueBanners.length === 0) return null;
 
   return (
     <div className="mb-6">
@@ -39,14 +50,8 @@ export function AdminBannerCarousel() {
         onMouseLeave={() => plugin.current.reset()}
       >
         <CarouselContent>
-          {banners.map((banner) => {
-            // Use admin-specific image if available, otherwise fallback to main image
+          {uniqueBanners.map((banner) => {
             const imageUrl = banner.admin_image_url || banner.image_url;
-            
-            // Skip banners without valid image URL
-            if (!imageUrl || imageUrl.trim() === '') {
-              return null;
-            }
             
             return (
               <CarouselItem key={banner.id}>
@@ -73,7 +78,7 @@ export function AdminBannerCarousel() {
             );
           })}
         </CarouselContent>
-        {banners.length > 1 && (
+        {uniqueBanners.length > 1 && (
           <>
             <CarouselPrevious className="left-2" />
             <CarouselNext className="right-2" />
