@@ -135,7 +135,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
   const BannerImage = ({ banner, isPriority = false }: { banner: Banner; isPriority?: boolean }) => {
     const image = (
-      <div className="relative w-full">
+      <div className="aspect-[4/3] md:aspect-[16/9] relative">
         <picture>
           {banner.mobile_image_url && (
             <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
@@ -144,7 +144,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
           <img
             src={banner.image_url}
             alt={banner.title}
-            className="w-full h-auto rounded-xl"
+            className="absolute inset-0 w-full h-full object-cover rounded-xl"
             loading={isPriority ? "eager" : "lazy"}
             decoding={isPriority ? "sync" : "async"}
             {...(isPriority ? { fetchPriority: "high" as const } : {})}

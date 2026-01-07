@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Upload, Trash2, AlertCircle, Monitor, Smartphone } from "lucide-react";
 import { compressImage } from "@/lib/imageCompression";
+import { resizeToAspectRatio } from "@/lib/imageResize";
 
 interface PromotionBanner {
   id: string;
@@ -137,26 +138,22 @@ export function PromotionBannerDialog({
     if (!file) return;
 
     try {
-      // Check image aspect ratio for desktop (should be ~16:9)
+      // Compress first
+      const result = await compressImage(file, "banner");
+      
+      // Auto-resize to standard aspect ratio
+      const resizedFile = await resizeToAspectRatio(result.file, type);
+      
+      // Clear aspect warning since we auto-resize now
       if (type === 'desktop') {
-        const img = new Image();
-        const objectUrl = URL.createObjectURL(file);
-        
-        img.onload = async () => {
-          const aspectRatio = img.width / img.height;
-          const is16by9 = aspectRatio >= 1.5 && aspectRatio <= 2.0; // ~16:9 tolerance
-          setImageAspectWarning(!is16by9);
-          URL.revokeObjectURL(objectUrl);
-        };
-        img.src = objectUrl;
+        setImageAspectWarning(false);
       }
 
-      const result = await compressImage(file, "product");
       const fileName = `${storeId}/promo-banner-${type}-${Date.now()}.webp`;
 
       const { error: uploadError } = await supabase.storage
         .from("marketing-assets")
-        .upload(fileName, result.file, { contentType: "image/webp", upsert: true });
+        .upload(fileName, resizedFile, { contentType: "image/webp", upsert: true });
 
       if (uploadError) throw uploadError;
 
@@ -164,10 +161,11 @@ export function PromotionBannerDialog({
       
       if (type === 'desktop') {
         setFormData({ ...formData, image_url: urlData.publicUrl });
+        toast.success("Imagem desktop ajustada para 16:9 e enviada!");
       } else {
         setFormData({ ...formData, mobile_image_url: urlData.publicUrl });
+        toast.success("Imagem mobile ajustada para 4:3 e enviada!");
       }
-      toast.success(`Imagem ${type === 'desktop' ? 'desktop' : 'mobile'} enviada!`);
     } catch (error) {
       toast.error("Erro ao enviar imagem");
     }
@@ -193,7 +191,7 @@ export function PromotionBannerDialog({
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x1080px (proporção 16:9)
+              Recomendado: 1920x1080px (16:9) - Ajustado automaticamente
             </p>
             {formData.image_url ? (
               <div className="relative w-full max-w-xs mx-auto">
@@ -242,11 +240,11 @@ export function PromotionBannerDialog({
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1080x1920px (proporção 9:16 vertical)
+              Recomendado: 1080x810px (4:3) - Ajustado automaticamente
             </p>
             {formData.mobile_image_url ? (
-              <div className="relative w-24 mx-auto">
-                <div className="aspect-[9/16] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
+              <div className="relative w-full max-w-xs mx-auto">
+                <div className="aspect-[4/3] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
                   <img
                     src={formData.mobile_image_url}
                     alt="Preview Mobile"
@@ -263,10 +261,10 @@ export function PromotionBannerDialog({
                 </Button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center w-24 mx-auto aspect-[9/16] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
+              <label className="flex flex-col items-center justify-center w-full max-w-xs mx-auto aspect-[4/3] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
                 <Upload className="h-6 w-6 text-muted-foreground mb-1" />
                 <span className="text-xs text-muted-foreground text-center px-2">
-                  Enviar imagem 9:16
+                  Enviar imagem 4:3
                 </span>
                 <input
                   type="file"

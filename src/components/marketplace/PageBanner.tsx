@@ -125,18 +125,20 @@ export function PageBanner({
 
   const BannerImage = ({ banner }: { banner: Banner }) => {
     const image = (
-      <picture>
-        {banner.mobile_image_url && (
-          <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
-        )}
-        <source media="(min-width: 768px)" srcSet={banner.image_url} />
-        <img
-          src={banner.image_url}
-          alt={banner.title}
-          className="w-full h-auto rounded-xl"
-          loading="lazy"
-        />
-      </picture>
+      <div className="aspect-[4/3] md:aspect-[16/9] relative">
+        <picture>
+          {banner.mobile_image_url && (
+            <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
+          )}
+          <source media="(min-width: 768px)" srcSet={banner.image_url} />
+          <img
+            src={banner.image_url}
+            alt={banner.title}
+            className="absolute inset-0 w-full h-full object-cover rounded-xl"
+            loading="lazy"
+          />
+        </picture>
+      </div>
     );
 
     if (banner.link_url) {

@@ -157,20 +157,23 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                     banner.link_url ? "cursor-pointer" : "cursor-default"
                   )}
                 >
-                  <picture>
-                    {banner.mobile_image_url && (
-                      <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
-                    )}
-                    <source media="(min-width: 768px)" srcSet={banner.image_url} />
-                    <img
-                      src={banner.image_url}
-                      alt={banner.title}
-                      className="w-full h-auto rounded-xl"
-                      loading={index < 2 ? "eager" : "lazy"}
-                      decoding={index < 2 ? "sync" : "async"}
-                      {...(index < 2 ? { fetchPriority: "high" as const } : {})}
-                    />
-                  </picture>
+                  {/* Standard aspect ratio: 16:9 desktop, 4:3 mobile */}
+                  <div className="aspect-[4/3] md:aspect-[16/9] relative">
+                    <picture>
+                      {banner.mobile_image_url && (
+                        <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
+                      )}
+                      <source media="(min-width: 768px)" srcSet={banner.image_url} />
+                      <img
+                        src={banner.image_url}
+                        alt={banner.title}
+                        className="absolute inset-0 w-full h-full object-cover rounded-xl"
+                        loading={index < 2 ? "eager" : "lazy"}
+                        decoding={index < 2 ? "sync" : "async"}
+                        {...(index < 2 ? { fetchPriority: "high" as const } : {})}
+                      />
+                    </picture>
+                  </div>
                 </button>
               </div>
             ))}
