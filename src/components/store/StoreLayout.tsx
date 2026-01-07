@@ -110,113 +110,116 @@ export const StoreLayout = ({
   });
 
   return (
-    <div 
-      className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20"
-      style={{ contain: 'layout style' }}
-    >
-      {/* Free Shipping Banner - Above Header */}
-      <FreeShippingBanner 
-        threshold={store?.free_shipping_threshold} 
-        primaryColor={store?.primary_color} 
-      />
+    <>
+      <div 
+        className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20"
+        style={{ contain: 'layout style' }}
+      >
+        {/* Free Shipping Banner - Above Header */}
+        <FreeShippingBanner 
+          threshold={store?.free_shipping_threshold} 
+          primaryColor={store?.primary_color} 
+        />
 
-      {!hideHeader && (
-        <StoreHeader
+        {!hideHeader && (
+          <StoreHeader
+            store={store}
+            storeSlug={slug}
+            cartCount={cartCount}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onMenuClick={() => setIsSidebarOpen(true)}
+            onCartClick={() => setIsCartOpen(true)}
+            onSearchClick={() => setIsSearchModalOpen(true)}
+            couponsCount={couponsCount}
+            onCouponsClick={() => setIsCouponsModalOpen(true)}
+          />
+        )}
+
+        <CategorySidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
           store={store}
-          storeSlug={slug}
-          cartCount={cartCount}
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={onSelectCategory}
+          genderFilters={genderFilters}
+          onToggleGender={onToggleGender}
+        />
+
+        <SearchModal
+          isOpen={isSearchModalOpen}
+          onClose={() => setIsSearchModalOpen(false)}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onMenuClick={() => setIsSidebarOpen(true)}
-          onCartClick={() => setIsCartOpen(true)}
-          onSearchClick={() => setIsSearchModalOpen(true)}
-          couponsCount={couponsCount}
-          onCouponsClick={() => setIsCouponsModalOpen(true)}
         />
-      )}
 
-      <CategorySidebar
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        store={store}
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={onSelectCategory}
-        genderFilters={genderFilters}
-        onToggleGender={onToggleGender}
-      />
-
-      <SearchModal
-        isOpen={isSearchModalOpen}
-        onClose={() => setIsSearchModalOpen(false)}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
-
-      <CartSidebar
-        open={isCartOpen}
-        onOpenChange={setIsCartOpen}
-        items={cartItems}
-        storeId={store?.id}
-        storeSlug={slug}
-        onUpdateQuantity={(id, q, variantId) => updateQuantity(id, q, variantId)}
-        onRemoveItem={(id, variantId) => removeItem(id, variantId)}
-        onCheckout={async (data) => {
-          setOrderData(data);
-          setIsCartOpen(false);
-          setIsOrderSuccessOpen(true);
-          // Limpar o carrinho da loja atual após pedido bem-sucedido
-          clearCart();
-        }}
-        storeWhatsapp={store?.whatsapp}
-      />
-
-      <OrderSuccessModal
-        open={isOrderSuccessOpen}
-        onClose={() => setIsOrderSuccessOpen(false)}
-        orderData={orderData}
-        store={store}
-      />
-
-      {children}
-
-      {/* Coupons Modal */}
-      {store?.id && (
-        <StoreCouponsModal
-          open={isCouponsModalOpen}
-          onOpenChange={setIsCouponsModalOpen}
-          storeId={store.id}
-          primaryColor={store.primary_color}
-        />
-      )}
-
-      {/* Store Footer */}
-      {store?.show_footer !== false && store && (
-        <StoreFooter 
-          store={{
-            id: store.id,
-            name: store.name,
-            slug: store.slug,
-            logo_url: store.logo_url,
-            description: store.description,
-            primary_color: store.primary_color,
-            whatsapp: store.whatsapp,
-            phone: store.phone,
-            contact_email: store.contact_email,
-            business_hours: store.business_hours as Record<string, { open: string; close: string }> | null,
-            cnpj: store.cnpj,
-            city: store.city,
-            state: store.state,
-            payment_methods: store.payment_methods as string[] | null,
-            youtube_url: store.youtube_url,
+        <CartSidebar
+          open={isCartOpen}
+          onOpenChange={setIsCartOpen}
+          items={cartItems}
+          storeId={store?.id}
+          storeSlug={slug}
+          onUpdateQuantity={(id, q, variantId) => updateQuantity(id, q, variantId)}
+          onRemoveItem={(id, variantId) => removeItem(id, variantId)}
+          onCheckout={async (data) => {
+            setOrderData(data);
+            setIsCartOpen(false);
+            setIsOrderSuccessOpen(true);
+            // Limpar o carrinho da loja atual após pedido bem-sucedido
+            clearCart();
           }}
-          socialLinks={marketplaceProfile}
-          hasCoupons={couponsCount > 0}
-          onCouponsClick={() => setIsCouponsModalOpen(true)}
+          storeWhatsapp={store?.whatsapp}
         />
-      )}
 
+        <OrderSuccessModal
+          open={isOrderSuccessOpen}
+          onClose={() => setIsOrderSuccessOpen(false)}
+          orderData={orderData}
+          store={store}
+        />
+
+        {children}
+
+        {/* Coupons Modal */}
+        {store?.id && (
+          <StoreCouponsModal
+            open={isCouponsModalOpen}
+            onOpenChange={setIsCouponsModalOpen}
+            storeId={store.id}
+            primaryColor={store.primary_color}
+          />
+        )}
+
+        {/* Store Footer */}
+        {store?.show_footer !== false && store && (
+          <StoreFooter 
+            store={{
+              id: store.id,
+              name: store.name,
+              slug: store.slug,
+              logo_url: store.logo_url,
+              description: store.description,
+              primary_color: store.primary_color,
+              whatsapp: store.whatsapp,
+              phone: store.phone,
+              contact_email: store.contact_email,
+              business_hours: store.business_hours as Record<string, { open: string; close: string }> | null,
+              cnpj: store.cnpj,
+              city: store.city,
+              state: store.state,
+              payment_methods: store.payment_methods as string[] | null,
+              youtube_url: store.youtube_url,
+            }}
+            socialLinks={marketplaceProfile}
+            hasCoupons={couponsCount > 0}
+            onCouponsClick={() => setIsCouponsModalOpen(true)}
+          />
+        )}
+      </div>
+
+      {/* WhatsApp Button - Outside container to fix position:fixed */}
       <WhatsAppButton storeWhatsapp={store?.whatsapp} storeName={store?.name} />
-    </div>
+    </>
   );
 };
