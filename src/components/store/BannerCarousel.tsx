@@ -70,14 +70,20 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     
     const content = (
       <div className="w-full overflow-hidden rounded-lg">
-        <img
-          src={banner.image_url}
-          alt="Banner promocional"
-          className="w-full h-auto rounded-lg"
-          loading={isFirst ? "eager" : "lazy"}
-          decoding={isFirst ? "sync" : "async"}
-          {...(isFirst ? { fetchpriority: "high" } : {})}
-        />
+        <picture>
+          {banner.mobile_image_url && (
+            <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
+          )}
+          <source media="(min-width: 768px)" srcSet={banner.image_url} />
+          <img
+            src={banner.image_url}
+            alt="Banner promocional"
+            className="w-full h-auto rounded-lg"
+            loading={isFirst ? "eager" : "lazy"}
+            decoding={isFirst ? "sync" : "async"}
+            {...(isFirst ? { fetchPriority: "high" as const } : {})}
+          />
+        </picture>
       </div>
     );
 

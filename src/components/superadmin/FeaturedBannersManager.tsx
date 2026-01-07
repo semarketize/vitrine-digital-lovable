@@ -51,6 +51,7 @@ interface FeaturedBanner {
   id: string;
   title: string;
   image_url: string;
+  mobile_image_url: string | null;
   link_url: string | null;
   start_date: string | null;
   end_date: string | null;
@@ -77,6 +78,12 @@ export default function FeaturedBannersManager() {
   const [bannerFilePreview, setBannerFilePreview] = useState<string | null>(null);
   const [bannerValidation, setBannerValidation] = useState<ImageValidationResult | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
+  
+  // Mobile image state
+  const [mobileBannerFile, setMobileBannerFile] = useState<File | null>(null);
+  const [mobileBannerFilePreview, setMobileBannerFilePreview] = useState<string | null>(null);
+  const [isCompressingMobile, setIsCompressingMobile] = useState(false);
+  
   const [hasDateRange, setHasDateRange] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
@@ -133,6 +140,7 @@ export default function FeaturedBannersManager() {
       });
       setHasDateRange(selectedBanner.has_date_range || false);
       setBannerFilePreview(selectedBanner.image_url || null);
+      setMobileBannerFilePreview(selectedBanner.mobile_image_url || null);
       // Load geo-targeting data
       setTargetType(selectedBanner.target_type || "all");
       setSelectedStates(selectedBanner.target_states || []);
@@ -150,6 +158,8 @@ export default function FeaturedBannersManager() {
       setBannerFile(null);
       setBannerFilePreview(null);
       setBannerValidation(null);
+      setMobileBannerFile(null);
+      setMobileBannerFilePreview(null);
       // Reset geo-targeting
       setTargetType("all");
       setSelectedStates([]);
@@ -165,6 +175,15 @@ export default function FeaturedBannersManager() {
       return () => URL.revokeObjectURL(url);
     }
   }, [bannerFile]);
+
+  // Handle mobile file preview
+  useEffect(() => {
+    if (mobileBannerFile) {
+      const url = URL.createObjectURL(mobileBannerFile);
+      setMobileBannerFilePreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+  }, [mobileBannerFile]);
 
   // Handle file selection with compression
   const handleFileChange = async (file: File | null) => {
@@ -204,6 +223,34 @@ export default function FeaturedBannersManager() {
     }
   };
 
+  // Handle mobile file selection
+  const handleMobileFileChange = async (file: File | null) => {
+    if (!file) {
+      setMobileBannerFile(null);
+      return;
+    }
+
+    setIsCompressingMobile(true);
+    const toastId = toast.loading("Otimizando imagem mobile...");
+
+    try {
+      const compressionResult = await compressImage(file, "banner");
+      setMobileBannerFile(compressionResult.file);
+
+      toast.dismiss(toastId);
+
+      if (compressionResult.savings > 0) {
+        toast.success(`✓ Imagem mobile otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+      }
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem mobile");
+      console.error(error);
+    } finally {
+      setIsCompressingMobile(false);
+    }
+  };
+
   // Upload image
   const uploadImage = async (file: File) => {
     const fileExt = file.name.split(".").pop();
@@ -226,18 +273,24 @@ export default function FeaturedBannersManager() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       let imageUrl = selectedBanner?.image_url;
+      let mobileImageUrl = selectedBanner?.mobile_image_url || null;
 
       if (bannerFile) {
         imageUrl = await uploadImage(bannerFile);
       }
 
+      if (mobileBannerFile) {
+        mobileImageUrl = await uploadImage(mobileBannerFile);
+      }
+
       if (!imageUrl) {
-        throw new Error("Imagem é obrigatória");
+        throw new Error("Imagem desktop é obrigatória");
       }
 
       const bannerData = {
         title: formData.title,
         image_url: imageUrl,
+        mobile_image_url: mobileImageUrl,
         link_url: formData.link_url || null,
         display_order: formData.display_order,
         is_active: formData.is_active,
@@ -357,83 +410,157 @@ export default function FeaturedBannersManager() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label>Imagem do Banner *</Label>
-                <p className="text-xs text-muted-foreground">
-                  {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)}
-                </p>
-                
-                {bannerFilePreview ? (
-                  <div className="space-y-2">
-                    <div className="relative inline-block">
-                      <img
-                        src={bannerFilePreview}
-                        alt="Preview"
-                        className="h-32 rounded-lg border object-cover"
-                      />
+              <div className="grid md:grid-cols-2 gap-4">
+                {/* Desktop Image */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4" />
+                    Imagem Desktop *
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)}
+                  </p>
+                  
+                  {bannerFilePreview ? (
+                    <div className="space-y-2">
+                      <div className="relative inline-block">
+                        <img
+                          src={bannerFilePreview}
+                          alt="Preview Desktop"
+                          className="h-24 rounded-lg border object-cover"
+                        />
+                      </div>
+                      {bannerValidation && (
+                        <Alert variant={bannerValidation.severity === "error" ? "destructive" : "default"} className="py-2">
+                          {bannerValidation.severity === "error" ? (
+                            <AlertTriangle className="h-4 w-4" />
+                          ) : bannerValidation.severity === "warning" ? (
+                            <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                          )}
+                          <AlertDescription className="text-xs">
+                            {bannerValidation.message}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isCompressing}
+                          onClick={() => document.getElementById("banner-image-input")?.click()}
+                        >
+                          {isCompressing ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+                          Trocar
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => {
+                            setBannerFile(null);
+                            setBannerFilePreview(null);
+                            setBannerValidation(null);
+                          }}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Remover
+                        </Button>
+                      </div>
                     </div>
-                    {bannerValidation && (
-                      <Alert variant={bannerValidation.severity === "error" ? "destructive" : "default"} className="py-2">
-                        {bannerValidation.severity === "error" ? (
-                          <AlertTriangle className="h-4 w-4" />
-                        ) : bannerValidation.severity === "warning" ? (
-                          <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                        ) : (
-                          <CheckCircle2 className="h-4 w-4 text-green-500" />
-                        )}
-                        <AlertDescription className="text-xs">
-                          {bannerValidation.message}
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={isCompressing}
-                        onClick={() => document.getElementById("banner-image-input")?.click()}
-                      >
-                        {isCompressing ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
-                        Trocar
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => {
-                          setBannerFile(null);
-                          setBannerFilePreview(null);
-                          setBannerValidation(null);
-                        }}
-                      >
-                        <X className="h-3 w-3 mr-1" />
-                        Remover
-                      </Button>
+                  ) : (
+                    <div
+                      className="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer hover:border-primary transition-colors"
+                      onClick={() => document.getElementById("banner-image-input")?.click()}
+                    >
+                      {isCompressing ? (
+                        <Loader2 className="h-6 w-6 mx-auto text-muted-foreground animate-spin" />
+                      ) : (
+                        <ImageIcon className="h-6 w-6 mx-auto text-muted-foreground" />
+                      )}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Clique para selecionar
+                      </p>
                     </div>
-                  </div>
-                ) : (
-                  <div
-                    className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
-                    onClick={() => document.getElementById("banner-image-input")?.click()}
-                  >
-                    {isCompressing ? (
-                      <Loader2 className="h-8 w-8 mx-auto text-muted-foreground animate-spin" />
-                    ) : (
-                      <ImageIcon className="h-8 w-8 mx-auto text-muted-foreground" />
-                    )}
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Clique para selecionar uma imagem
-                    </p>
-                  </div>
-                )}
-                <input
-                  id="banner-image-input"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
-                />
+                  )}
+                  <input
+                    id="banner-image-input"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
+                  />
+                </div>
+
+                {/* Mobile Image */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4" />
+                    Imagem Mobile (opcional)
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Se não fornecida, usa a imagem desktop
+                  </p>
+                  
+                  {mobileBannerFilePreview ? (
+                    <div className="space-y-2">
+                      <div className="relative inline-block">
+                        <img
+                          src={mobileBannerFilePreview}
+                          alt="Preview Mobile"
+                          className="h-24 rounded-lg border object-cover"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isCompressingMobile}
+                          onClick={() => document.getElementById("mobile-banner-image-input")?.click()}
+                        >
+                          {isCompressingMobile ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+                          Trocar
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => {
+                            setMobileBannerFile(null);
+                            setMobileBannerFilePreview(null);
+                          }}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Remover
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="border-2 border-dashed border-blue-300 rounded-lg p-6 text-center cursor-pointer hover:border-blue-500 transition-colors"
+                      onClick={() => document.getElementById("mobile-banner-image-input")?.click()}
+                    >
+                      {isCompressingMobile ? (
+                        <Loader2 className="h-6 w-6 mx-auto text-muted-foreground animate-spin" />
+                      ) : (
+                        <ImageIcon className="h-6 w-6 mx-auto text-muted-foreground" />
+                      )}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Clique para selecionar
+                      </p>
+                    </div>
+                  )}
+                  <input
+                    id="mobile-banner-image-input"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleMobileFileChange(e.target.files?.[0] || null)}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">

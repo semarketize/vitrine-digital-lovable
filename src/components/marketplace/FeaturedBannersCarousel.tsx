@@ -13,6 +13,7 @@ interface FeaturedBanner {
   id: string;
   title: string;
   image_url: string;
+  mobile_image_url: string | null;
   link_url: string | null;
   display_order: number;
   target_type: string | null;
@@ -151,14 +152,20 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                     banner.link_url ? "cursor-pointer" : "cursor-default"
                   )}
                 >
-                  <img
-                    src={banner.image_url}
-                    alt={banner.title}
-                    className="w-full h-auto rounded-xl"
-                    loading={index < 2 ? "eager" : "lazy"}
-                    decoding={index < 2 ? "sync" : "async"}
-                    {...(index < 2 ? { fetchpriority: "high" } : {})}
-                  />
+                  <picture>
+                    {banner.mobile_image_url && (
+                      <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
+                    )}
+                    <source media="(min-width: 768px)" srcSet={banner.image_url} />
+                    <img
+                      src={banner.image_url}
+                      alt={banner.title}
+                      className="w-full h-auto rounded-xl"
+                      loading={index < 2 ? "eager" : "lazy"}
+                      decoding={index < 2 ? "sync" : "async"}
+                      {...(index < 2 ? { fetchPriority: "high" as const } : {})}
+                    />
+                  </picture>
                 </button>
               </div>
             ))}

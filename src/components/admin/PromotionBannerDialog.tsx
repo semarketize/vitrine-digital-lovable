@@ -9,13 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Upload, Trash2, AlertCircle } from "lucide-react";
+import { Upload, Trash2, AlertCircle, Monitor, Smartphone } from "lucide-react";
 import { compressImage } from "@/lib/imageCompression";
 
 interface PromotionBanner {
   id: string;
   title: string | null;
   image_url: string;
+  mobile_image_url?: string | null;
   destination_type: string;
   destination_url: string | null;
   destination_message: string | null;
@@ -41,6 +42,7 @@ export function PromotionBannerDialog({
   const [formData, setFormData] = useState({
     title: "",
     image_url: "",
+    mobile_image_url: "",
     destination_type: "whatsapp" as string,
     destination_url: "",
     destination_message: "",
@@ -53,6 +55,7 @@ export function PromotionBannerDialog({
       setFormData({
         title: banner.title || "",
         image_url: banner.image_url,
+        mobile_image_url: banner.mobile_image_url || "",
         destination_type: banner.destination_type,
         destination_url: banner.destination_url || "",
         destination_message: banner.destination_message || "",
@@ -62,6 +65,7 @@ export function PromotionBannerDialog({
       setFormData({
         title: "",
         image_url: "",
+        mobile_image_url: "",
         destination_type: "whatsapp",
         destination_url: "",
         destination_message: "",
@@ -74,13 +78,14 @@ export function PromotionBannerDialog({
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!formData.image_url) {
-        throw new Error("Imagem é obrigatória");
+        throw new Error("Imagem desktop é obrigatória");
       }
 
       const data = {
         store_id: storeId,
         title: formData.title || null,
         image_url: formData.image_url,
+        mobile_image_url: formData.mobile_image_url || null,
         destination_type: formData.destination_type,
         destination_url: formData.destination_url || null,
         destination_message: formData.destination_message || null,
@@ -109,26 +114,27 @@ export function PromotionBannerDialog({
     },
   });
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'desktop' | 'mobile') => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     try {
-      // Check image aspect ratio
-      const img = new Image();
-      const objectUrl = URL.createObjectURL(file);
-      
-      img.onload = async () => {
-        const aspectRatio = img.height / img.width;
-        // 3:4 ratio is 1.33, allow some tolerance
-        const isVertical = aspectRatio >= 1.1;
-        setImageAspectWarning(!isVertical);
-        URL.revokeObjectURL(objectUrl);
-      };
-      img.src = objectUrl;
+      // Check image aspect ratio for desktop
+      if (type === 'desktop') {
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        
+        img.onload = async () => {
+          const aspectRatio = img.height / img.width;
+          const isVertical = aspectRatio >= 1.1;
+          setImageAspectWarning(!isVertical);
+          URL.revokeObjectURL(objectUrl);
+        };
+        img.src = objectUrl;
+      }
 
       const result = await compressImage(file, "product");
-      const fileName = `${storeId}/promo-banner-${Date.now()}.webp`;
+      const fileName = `${storeId}/promo-banner-${type}-${Date.now()}.webp`;
 
       const { error: uploadError } = await supabase.storage
         .from("marketing-assets")
@@ -138,8 +144,12 @@ export function PromotionBannerDialog({
 
       const { data: urlData } = supabase.storage.from("marketing-assets").getPublicUrl(fileName);
       
-      setFormData({ ...formData, image_url: urlData.publicUrl });
-      toast.success("Imagem enviada!");
+      if (type === 'desktop') {
+        setFormData({ ...formData, image_url: urlData.publicUrl });
+      } else {
+        setFormData({ ...formData, mobile_image_url: urlData.publicUrl });
+      }
+      toast.success(`Imagem ${type === 'desktop' ? 'desktop' : 'mobile'} enviada!`);
     } catch (error) {
       toast.error("Erro ao enviar imagem");
     }
@@ -158,9 +168,12 @@ export function PromotionBannerDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Image */}
+          {/* Desktop Image */}
           <div className="space-y-2">
-            <Label>Imagem do Banner *</Label>
+            <Label className="flex items-center gap-2">
+              <Monitor className="h-4 w-4" />
+              Imagem Desktop *
+            </Label>
             <p className="text-xs text-muted-foreground">
               Recomendado: proporção 3:4 (vertical) - Ex: 300x400px
             </p>
@@ -169,7 +182,7 @@ export function PromotionBannerDialog({
                 <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-orange-300">
                   <img
                     src={formData.image_url}
-                    alt="Preview"
+                    alt="Preview Desktop"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -192,7 +205,7 @@ export function PromotionBannerDialog({
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={handleImageUpload}
+                  onChange={(e) => handleImageUpload(e, 'desktop')}
                 />
               </label>
             )}
@@ -201,6 +214,49 @@ export function PromotionBannerDialog({
                 <AlertCircle className="h-4 w-4" />
                 <span>Imagem não é vertical. Recomendamos proporção 3:4.</span>
               </div>
+            )}
+          </div>
+
+          {/* Mobile Image */}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Smartphone className="h-4 w-4" />
+              Imagem Mobile (opcional)
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Se não fornecida, usa a imagem desktop
+            </p>
+            {formData.mobile_image_url ? (
+              <div className="relative w-32 mx-auto">
+                <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
+                  <img
+                    src={formData.mobile_image_url}
+                    alt="Preview Mobile"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="absolute -top-2 -right-2 h-7 w-7"
+                  onClick={() => setFormData({ ...formData, mobile_image_url: "" })}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center w-32 mx-auto aspect-[3/4] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
+                <Upload className="h-6 w-6 text-muted-foreground mb-1" />
+                <span className="text-xs text-muted-foreground text-center px-2">
+                  Enviar imagem mobile
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageUpload(e, 'mobile')}
+                />
+              </label>
             )}
           </div>
 

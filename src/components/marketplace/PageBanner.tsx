@@ -19,6 +19,7 @@ interface Banner {
   id: string;
   title: string;
   image_url: string;
+  mobile_image_url: string | null;
   link_url: string | null;
   display_order: number | null;
   target_type: string | null;
@@ -124,12 +125,18 @@ export function PageBanner({
 
   const BannerImage = ({ banner }: { banner: Banner }) => {
     const image = (
-      <img
-        src={banner.image_url}
-        alt={banner.title}
-        className="w-full h-auto rounded-xl"
-        loading="lazy"
-      />
+      <picture>
+        {banner.mobile_image_url && (
+          <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
+        )}
+        <source media="(min-width: 768px)" srcSet={banner.image_url} />
+        <img
+          src={banner.image_url}
+          alt={banner.title}
+          className="w-full h-auto rounded-xl"
+          loading="lazy"
+        />
+      </picture>
     );
 
     if (banner.link_url) {
