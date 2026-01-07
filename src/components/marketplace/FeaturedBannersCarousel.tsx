@@ -147,14 +147,14 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                 <button
                   onClick={() => handleBannerClick(banner)}
                   className={cn(
-                    "w-full aspect-[16/7] rounded-xl overflow-hidden relative",
+                    "w-full rounded-xl overflow-hidden relative",
                     banner.link_url ? "cursor-pointer" : "cursor-default"
                   )}
                 >
                   <img
                     src={banner.image_url}
                     alt={banner.title}
-                    className="w-full h-full object-contain bg-muted/30"
+                    className="w-full h-auto rounded-xl"
                     loading={index < 2 ? "eager" : "lazy"}
                     decoding={index < 2 ? "sync" : "async"}
                     {...(index < 2 ? { fetchpriority: "high" } : {})}

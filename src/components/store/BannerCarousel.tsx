@@ -73,7 +73,7 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
         <img
           src={banner.image_url}
           alt="Banner promocional"
-          className="w-full h-auto object-contain bg-muted/30 rounded-lg"
+          className="w-full h-auto rounded-lg"
           loading={isFirst ? "eager" : "lazy"}
           decoding={isFirst ? "sync" : "async"}
           {...(isFirst ? { fetchpriority: "high" } : {})}
