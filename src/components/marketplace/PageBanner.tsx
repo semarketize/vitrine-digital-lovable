@@ -107,7 +107,7 @@ export function PageBanner({
   if (isLoading) {
     return (
       <div className={cn("w-full", mobileOnly && "lg:hidden", className)}>
-        <Skeleton className="w-full aspect-[16/6] sm:aspect-[16/5] rounded-xl" />
+        <Skeleton className="w-full h-32 md:h-40 rounded-xl" />
       </div>
     );
   }
@@ -127,7 +127,7 @@ export function PageBanner({
       <img
         src={banner.image_url}
         alt={banner.title}
-        className="w-full aspect-[16/6] sm:aspect-[16/5] object-contain rounded-xl bg-muted/30"
+        className="w-full h-auto rounded-xl"
         loading="lazy"
       />
     );
