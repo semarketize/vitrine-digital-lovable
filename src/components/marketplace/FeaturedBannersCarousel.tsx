@@ -154,7 +154,7 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                   <img
                     src={banner.image_url}
                     alt={banner.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain bg-muted/30"
                     loading={index < 2 ? "eager" : "lazy"}
                     decoding={index < 2 ? "sync" : "async"}
                     {...(index < 2 ? { fetchpriority: "high" } : {})}
