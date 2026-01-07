@@ -58,7 +58,7 @@ export function AdminBannerCarousel() {
                 {banner.link_url ? (
                   <Link to={banner.link_url}>
                     <Card className="overflow-hidden border-0 shadow-md rounded-xl">
-                      <div className="aspect-[16/9] relative">
+                    <div className="aspect-[16/4.5] relative">
                         <img
                           src={imageUrl}
                           alt={banner.title}
@@ -69,7 +69,7 @@ export function AdminBannerCarousel() {
                   </Link>
                 ) : (
                   <Card className="overflow-hidden border-0 shadow-md rounded-xl">
-                    <div className="aspect-[16/9] relative">
+                    <div className="aspect-[16/4.5] relative">
                       <img
                         src={imageUrl}
                         alt={banner.title}

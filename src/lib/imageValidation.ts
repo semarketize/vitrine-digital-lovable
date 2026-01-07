@@ -27,24 +27,24 @@ export const IMAGE_REQUIREMENTS = {
   // STANDARD BANNERS (Unified dimensions)
   // ========================================
   
-  // Desktop banner - 16:9 aspect ratio
+  // Desktop banner - 16:4.5 aspect ratio (wide hero banner)
   standardBanner: {
     recommendedWidth: 1920,
-    recommendedHeight: 1080,
+    recommendedHeight: 540,
     minWidth: 1280,
-    minHeight: 720,
-    aspectRatio: 16 / 9,
+    minHeight: 360,
+    aspectRatio: 16 / 4.5,
     aspectRatioTolerance: 0.1,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   
-  // Mobile banner - 16:9 aspect ratio (horizontal, same as desktop)
+  // Mobile banner - 16:4.5 aspect ratio (same as desktop)
   standardBannerMobile: {
     recommendedWidth: 1080,
-    recommendedHeight: 608,
+    recommendedHeight: 304,
     minWidth: 720,
-    minHeight: 405,
-    aspectRatio: 16 / 9,
+    minHeight: 203,
+    aspectRatio: 16 / 4.5,
     aspectRatioTolerance: 0.1,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
@@ -97,10 +97,10 @@ export const IMAGE_REQUIREMENTS = {
   },
   mobileBanner: {
     recommendedWidth: 1080,
-    recommendedHeight: 608,
+    recommendedHeight: 304,
     minWidth: 720,
-    minHeight: 405,
-    aspectRatio: 16 / 9,
+    minHeight: 203,
+    aspectRatio: 16 / 4.5,
     aspectRatioTolerance: 0.2,
     maxSizeBytes: 2 * 1024 * 1024,
   },

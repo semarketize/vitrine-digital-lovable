@@ -94,9 +94,9 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       toast.dismiss(toastId);
       
       if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada e ajustada para 16:9`);
+        toast.success(`✓ Imagem otimizada e ajustada para 16:4.5`);
       } else {
-        toast.success(`✓ Imagem ajustada para proporção 16:9`);
+        toast.success(`✓ Imagem ajustada para proporção 16:4.5`);
       }
       
       if (validationResult.severity === 'error') {
@@ -137,7 +137,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       
       toast.dismiss(toastId);
       
-      toast.success(`✓ Imagem mobile ajustada para proporção 4:3`);
+      toast.success(`✓ Imagem mobile ajustada para proporção 16:4.5`);
       
       if (validationResult.severity === 'error') {
         toast.error(validationResult.message);
@@ -270,7 +270,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x1080px (16:9) - A imagem será ajustada automaticamente
+              Recomendado: 1920x540px (16:4.5) - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 
@@ -321,7 +321,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1080x810px (4:3) - A imagem será ajustada automaticamente
+              Recomendado: 1080x304px (16:4.5) - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 
