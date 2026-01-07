@@ -170,7 +170,7 @@ export function MarketplaceHighlightDialog({
           <div className="space-y-2">
             <Label>Banner *</Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1200x525px (proporção 16:7)
+              Recomendado: 1920x1080px (proporção 16:9)
             </p>
             {formData.image_url ? (
               <div className="relative aspect-[16/7] rounded-lg overflow-hidden bg-muted">
