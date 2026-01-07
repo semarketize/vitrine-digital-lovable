@@ -7,8 +7,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Loader2, Monitor, Smartphone } from "lucide-react";
-import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
+import { validateImage, IMAGE_REQUIREMENTS, type ImageValidationResult } from "@/lib/imageValidation";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
+import { resizeToAspectRatio } from "@/lib/imageResize";
 
 interface BannerDialogProps {
   open: boolean;
@@ -79,24 +80,27 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
     const toastId = toast.loading("Otimizando imagem desktop...");
 
     try {
+      // First compress
       const compressionResult = await compressImage(file, 'banner');
-      const compressedFile = compressionResult.file;
       
-      setSelectedFile(compressedFile);
+      // Then resize to standard aspect ratio (16:9)
+      const resizedFile = await resizeToAspectRatio(compressionResult.file, 'desktop');
       
-      const validationResult = await validateImage(compressedFile, IMAGE_REQUIREMENTS.storeBanner);
+      setSelectedFile(resizedFile);
+      
+      const validationResult = await validateImage(resizedFile, IMAGE_REQUIREMENTS.standardBanner);
       setValidation(validationResult);
       
       toast.dismiss(toastId);
       
       if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+        toast.success(`✓ Imagem otimizada e ajustada para 16:9`);
+      } else {
+        toast.success(`✓ Imagem ajustada para proporção 16:9`);
       }
       
       if (validationResult.severity === 'error') {
         toast.error(validationResult.message);
-      } else if (validationResult.severity === 'warning') {
-        toast.warning(validationResult.message);
       }
     } catch (error) {
       toast.dismiss(toastId);
@@ -120,24 +124,23 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
     const toastId = toast.loading("Otimizando imagem mobile...");
 
     try {
+      // First compress
       const compressionResult = await compressImage(file, 'banner');
-      const compressedFile = compressionResult.file;
       
-      setMobileFile(compressedFile);
+      // Then resize to mobile aspect ratio (4:3)
+      const resizedFile = await resizeToAspectRatio(compressionResult.file, 'mobile');
       
-      const validationResult = await validateImage(compressedFile, IMAGE_REQUIREMENTS.storeBanner);
+      setMobileFile(resizedFile);
+      
+      const validationResult = await validateImage(resizedFile, IMAGE_REQUIREMENTS.standardBannerMobile);
       setMobileValidation(validationResult);
       
       toast.dismiss(toastId);
       
-      if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem mobile otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
-      }
+      toast.success(`✓ Imagem mobile ajustada para proporção 4:3`);
       
       if (validationResult.severity === 'error') {
         toast.error(validationResult.message);
-      } else if (validationResult.severity === 'warning') {
-        toast.warning(validationResult.message);
       }
     } catch (error) {
       toast.dismiss(toastId);
@@ -267,7 +270,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x1080px (proporção 16:9)
+              Recomendado: 1920x1080px (16:9) - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 
@@ -318,7 +321,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1080x1920px (proporção 9:16 vertical) - Se não fornecida, usa a imagem desktop
+              Recomendado: 1080x810px (4:3) - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 

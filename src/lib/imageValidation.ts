@@ -23,79 +23,104 @@ export interface ImageRequirements {
 }
 
 export const IMAGE_REQUIREMENTS = {
-  // Legacy - kept for backwards compatibility
+  // ========================================
+  // STANDARD BANNERS (Unified dimensions)
+  // ========================================
+  
+  // Desktop banner - 16:9 aspect ratio
+  standardBanner: {
+    recommendedWidth: 1920,
+    recommendedHeight: 1080,
+    minWidth: 1280,
+    minHeight: 720,
+    aspectRatio: 16 / 9,
+    aspectRatioTolerance: 0.1,
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+  },
+  
+  // Mobile banner - 4:3 aspect ratio (horizontal, optimized for mobile screens)
+  standardBannerMobile: {
+    recommendedWidth: 1080,
+    recommendedHeight: 810,
+    minWidth: 720,
+    minHeight: 540,
+    aspectRatio: 4 / 3,
+    aspectRatioTolerance: 0.1,
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+  },
+
+  // ========================================
+  // LEGACY (kept for backwards compatibility)
+  // ========================================
   marketingBanner: {
     recommendedWidth: 1920,
     recommendedHeight: 1080,
     minWidth: 1280,
     minHeight: 720,
-    aspectRatio: 16/9, // 16:9
+    aspectRatio: 16 / 9,
     aspectRatioTolerance: 0.15,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
-  // Marketplace banners (larger, more prominent display)
   marketingBannerMarketplace: {
     recommendedWidth: 1920,
     recommendedHeight: 1080,
     minWidth: 1280,
     minHeight: 720,
-    aspectRatio: 16/9, // 16:9
+    aspectRatio: 16 / 9,
     aspectRatioTolerance: 0.15,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
-  // Admin panel banners (smaller, compact display)
   marketingBannerAdmin: {
     recommendedWidth: 1280,
     recommendedHeight: 720,
     minWidth: 854,
     minHeight: 480,
-    aspectRatio: 16/9, // 16:9
+    aspectRatio: 16 / 9,
     aspectRatioTolerance: 0.15,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
   marketingPopup: {
     recommendedWidth: 600,
     recommendedHeight: 400,
     minWidth: 300,
     minHeight: 200,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
   storeBanner: {
     recommendedWidth: 1920,
     recommendedHeight: 1080,
     minWidth: 1280,
     minHeight: 720,
-    aspectRatio: 16/9, // 16:9
+    aspectRatio: 16 / 9,
     aspectRatioTolerance: 0.15,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
-  // Mobile banners - proporção 9:16 (vertical)
   mobileBanner: {
     recommendedWidth: 1080,
-    recommendedHeight: 1920,
+    recommendedHeight: 810,
     minWidth: 720,
-    minHeight: 1280,
-    aspectRatio: 9/16, // 9:16 (vertical)
+    minHeight: 540,
+    aspectRatio: 4 / 3,
     aspectRatioTolerance: 0.2,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
   productImage: {
     recommendedWidth: 800,
     recommendedHeight: 800,
     minWidth: 400,
     minHeight: 400,
-    aspectRatio: 1, // 1:1
+    aspectRatio: 1,
     aspectRatioTolerance: 0.5,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
   storeLogo: {
     recommendedWidth: 400,
     recommendedHeight: 400,
     minWidth: 100,
     minHeight: 100,
-    aspectRatio: 1, // 1:1
+    aspectRatio: 1,
     aspectRatioTolerance: 0.2,
-    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+    maxSizeBytes: 2 * 1024 * 1024,
   },
 } as const;
 

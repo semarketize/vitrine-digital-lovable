@@ -57,23 +57,23 @@ export function AdminBannerCarousel() {
               <CarouselItem key={banner.id}>
                 {banner.link_url ? (
                   <Link to={banner.link_url}>
-                    <Card className="overflow-hidden border-0 shadow-md">
-                      <div className="aspect-[16/9]">
+                    <Card className="overflow-hidden border-0 shadow-md rounded-xl">
+                      <div className="aspect-[4/3] md:aspect-[16/9] relative">
                         <img
                           src={imageUrl}
                           alt={banner.title}
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                         />
                       </div>
                     </Card>
                   </Link>
                 ) : (
-                  <Card className="overflow-hidden border-0 shadow-md">
-                    <div className="aspect-[16/9]">
+                  <Card className="overflow-hidden border-0 shadow-md rounded-xl">
+                    <div className="aspect-[4/3] md:aspect-[16/9] relative">
                       <img
                         src={imageUrl}
                         alt={banner.title}
-                        className="w-full h-full object-cover"
+                        className="absolute inset-0 w-full h-full object-cover"
                       />
                     </div>
                   </Card>

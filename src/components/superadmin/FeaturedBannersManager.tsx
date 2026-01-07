@@ -14,8 +14,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Plus, Trash2, Edit, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2, Image as ImageIcon, MapPin, Map, Globe } from "lucide-react";
-import { validateImage, IMAGE_REQUIREMENTS, formatDimensionsHint, type ImageValidationResult } from "@/lib/imageValidation";
-import { compressImage, formatFileSize } from "@/lib/imageCompression";
+import { validateImage, IMAGE_REQUIREMENTS, type ImageValidationResult } from "@/lib/imageValidation";
+import { compressImage } from "@/lib/imageCompression";
+import { resizeToAspectRatio } from "@/lib/imageResize";
 
 const BRAZILIAN_STATES = [
   { value: "AC", label: "Acre" },
@@ -185,7 +186,7 @@ export default function FeaturedBannersManager() {
     }
   }, [mobileBannerFile]);
 
-  // Handle file selection with compression
+  // Handle file selection with compression and auto-resize
   const handleFileChange = async (file: File | null) => {
     if (!file) {
       setBannerFile(null);
@@ -194,25 +195,24 @@ export default function FeaturedBannersManager() {
     }
 
     setIsCompressing(true);
-    const toastId = toast.loading("Otimizando imagem...");
+    const toastId = toast.loading("Otimizando imagem desktop...");
 
     try {
+      // Compress first
       const compressionResult = await compressImage(file, "banner");
-      setBannerFile(compressionResult.file);
+      
+      // Then resize to standard 16:9 aspect ratio
+      const resizedFile = await resizeToAspectRatio(compressionResult.file, "desktop");
+      setBannerFile(resizedFile);
 
-      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.marketingBannerMarketplace);
+      const result = await validateImage(resizedFile, IMAGE_REQUIREMENTS.standardBanner);
       setBannerValidation(result);
 
       toast.dismiss(toastId);
-
-      if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
-      }
+      toast.success("✓ Imagem desktop otimizada e ajustada para 16:9");
 
       if (result.severity === "error") {
         toast.error(result.message);
-      } else if (result.severity === "warning") {
-        toast.warning(result.message);
       }
     } catch (error) {
       toast.dismiss(toastId);
@@ -223,7 +223,7 @@ export default function FeaturedBannersManager() {
     }
   };
 
-  // Handle mobile file selection
+  // Handle mobile file selection with auto-resize
   const handleMobileFileChange = async (file: File | null) => {
     if (!file) {
       setMobileBannerFile(null);
@@ -234,14 +234,15 @@ export default function FeaturedBannersManager() {
     const toastId = toast.loading("Otimizando imagem mobile...");
 
     try {
+      // Compress first
       const compressionResult = await compressImage(file, "banner");
-      setMobileBannerFile(compressionResult.file);
+      
+      // Then resize to standard 4:3 aspect ratio for mobile
+      const resizedFile = await resizeToAspectRatio(compressionResult.file, "mobile");
+      setMobileBannerFile(resizedFile);
 
       toast.dismiss(toastId);
-
-      if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem mobile otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
-      }
+      toast.success("✓ Imagem mobile otimizada e ajustada para 4:3");
     } catch (error) {
       toast.dismiss(toastId);
       toast.error("Erro ao processar imagem mobile");
@@ -418,7 +419,7 @@ export default function FeaturedBannersManager() {
                     Imagem Desktop *
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)}
+                    Recomendado: 1920x1080px (16:9) - A imagem será ajustada automaticamente
                   </p>
                   
                   {bannerFilePreview ? (
@@ -501,7 +502,7 @@ export default function FeaturedBannersManager() {
                     Imagem Mobile (opcional)
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Se não fornecida, usa a imagem desktop
+                    Recomendado: 1080x810px (4:3) - A imagem será ajustada automaticamente
                   </p>
                   
                   {mobileBannerFilePreview ? (
