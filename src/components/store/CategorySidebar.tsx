@@ -281,6 +281,7 @@ export const CategorySidebar = ({
       <SheetContent
         side="left"
         className="w-80 sm:w-96 bg-background flex flex-col overflow-hidden p-0 border-r"
+        onOpenAutoFocus={(e) => e.preventDefault()}
       >
         {/* Header with breadcrumb */}
         <div className="flex-shrink-0 border-b bg-muted/30">
