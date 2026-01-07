@@ -122,9 +122,9 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
       <section className="space-y-3">
         <Skeleton className="h-6 w-32" />
         <div className="flex gap-3">
-          <Skeleton className="flex-1 aspect-[16/7] rounded-xl" />
-          <Skeleton className="hidden md:block flex-1 aspect-[16/7] rounded-xl" />
-          <Skeleton className="hidden md:block flex-1 aspect-[16/7] rounded-xl" />
+          <Skeleton className="flex-1 aspect-[16/9] rounded-xl" />
+          <Skeleton className="hidden md:block flex-1 aspect-[16/9] rounded-xl" />
+          <Skeleton className="hidden md:block flex-1 aspect-[16/9] rounded-xl" />
         </div>
       </section>
     );
@@ -222,9 +222,9 @@ export function FeaturedBannersSkeleton() {
     <section className="space-y-3">
       <Skeleton className="h-6 w-32" />
       <div className="flex gap-3">
-        <Skeleton className="flex-1 aspect-[16/7] rounded-xl" />
-        <Skeleton className="hidden md:block flex-1 aspect-[16/7] rounded-xl" />
-        <Skeleton className="hidden md:block flex-1 aspect-[16/7] rounded-xl" />
+        <Skeleton className="flex-1 aspect-[16/9] rounded-xl" />
+        <Skeleton className="hidden md:block flex-1 aspect-[16/9] rounded-xl" />
+        <Skeleton className="hidden md:block flex-1 aspect-[16/9] rounded-xl" />
       </div>
     </section>
   );

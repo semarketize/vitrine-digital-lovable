@@ -16,7 +16,7 @@ export function MarketplaceBusinessBanner({ bannerUrl, storeName, logoUrl, store
   return (
     <div className="relative">
       {/* Banner Image */}
-      <div className="relative w-full aspect-[16/7] sm:aspect-[16/5] rounded-2xl overflow-hidden">
+      <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden">
         {bannerUrl ? (
           <>
             {!bannerLoaded && (

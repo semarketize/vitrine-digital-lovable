@@ -173,7 +173,7 @@ export function MarketplaceHighlightDialog({
               Recomendado: 1920x1080px (proporção 16:9)
             </p>
             {formData.image_url ? (
-              <div className="relative aspect-[16/7] rounded-lg overflow-hidden bg-muted">
+              <div className="relative aspect-[16/9] rounded-lg overflow-hidden bg-muted">
                 <img
                   src={formData.image_url}
                   alt="Preview"

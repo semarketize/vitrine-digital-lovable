@@ -137,15 +137,15 @@ export function PromotionBannerDialog({
     if (!file) return;
 
     try {
-      // Check image aspect ratio for desktop
+      // Check image aspect ratio for desktop (should be ~16:9)
       if (type === 'desktop') {
         const img = new Image();
         const objectUrl = URL.createObjectURL(file);
         
         img.onload = async () => {
-          const aspectRatio = img.height / img.width;
-          const isVertical = aspectRatio >= 1.1;
-          setImageAspectWarning(!isVertical);
+          const aspectRatio = img.width / img.height;
+          const is16by9 = aspectRatio >= 1.5 && aspectRatio <= 2.0; // ~16:9 tolerance
+          setImageAspectWarning(!is16by9);
           URL.revokeObjectURL(objectUrl);
         };
         img.src = objectUrl;
@@ -193,11 +193,11 @@ export function PromotionBannerDialog({
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: proporção 3:4 (vertical) - Ex: 300x400px
+              Recomendado: 1920x1080px (proporção 16:9)
             </p>
             {formData.image_url ? (
-              <div className="relative w-32 mx-auto">
-                <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-orange-300">
+              <div className="relative w-full max-w-xs mx-auto">
+                <div className="aspect-[16/9] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-orange-300">
                   <img
                     src={formData.image_url}
                     alt="Preview Desktop"
@@ -214,10 +214,10 @@ export function PromotionBannerDialog({
                 </Button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center w-32 mx-auto aspect-[3/4] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-orange-300">
+              <label className="flex flex-col items-center justify-center w-full max-w-xs mx-auto aspect-[16/9] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-orange-300">
                 <Upload className="h-6 w-6 text-muted-foreground mb-1" />
                 <span className="text-xs text-muted-foreground text-center px-2">
-                  Enviar imagem vertical
+                  Enviar imagem 16:9
                 </span>
                 <input
                   type="file"
@@ -230,7 +230,7 @@ export function PromotionBannerDialog({
             {imageAspectWarning && (
               <div className="flex items-center gap-2 text-amber-600 text-xs mt-2">
                 <AlertCircle className="h-4 w-4" />
-                <span>Imagem não é vertical. Recomendamos proporção 3:4.</span>
+                <span>Imagem fora da proporção 16:9 recomendada.</span>
               </div>
             )}
           </div>
@@ -242,11 +242,11 @@ export function PromotionBannerDialog({
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Se não fornecida, usa a imagem desktop
+              Recomendado: 1080x1920px (proporção 9:16 vertical)
             </p>
             {formData.mobile_image_url ? (
-              <div className="relative w-32 mx-auto">
-                <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
+              <div className="relative w-24 mx-auto">
+                <div className="aspect-[9/16] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
                   <img
                     src={formData.mobile_image_url}
                     alt="Preview Mobile"
@@ -263,10 +263,10 @@ export function PromotionBannerDialog({
                 </Button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center w-32 mx-auto aspect-[3/4] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
+              <label className="flex flex-col items-center justify-center w-24 mx-auto aspect-[9/16] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
                 <Upload className="h-6 w-6 text-muted-foreground mb-1" />
                 <span className="text-xs text-muted-foreground text-center px-2">
-                  Enviar imagem mobile
+                  Enviar imagem 9:16
                 </span>
                 <input
                   type="file"
