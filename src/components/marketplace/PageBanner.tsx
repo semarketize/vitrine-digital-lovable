@@ -125,7 +125,7 @@ export function PageBanner({
 
   const BannerImage = ({ banner }: { banner: Banner }) => {
     const image = (
-      <div className="aspect-[4/3] md:aspect-[16/9] relative">
+      <div className="aspect-[16/9] relative">
         <picture>
           {banner.mobile_image_url && (
             <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />

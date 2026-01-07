@@ -157,8 +157,8 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                     banner.link_url ? "cursor-pointer" : "cursor-default"
                   )}
                 >
-                  {/* Standard aspect ratio: 16:9 desktop, 4:3 mobile */}
-                  <div className="aspect-[4/3] md:aspect-[16/9] relative">
+                  {/* Standard 16:9 aspect ratio for all devices */}
+                  <div className="aspect-[16/9] relative">
                     <picture>
                       {banner.mobile_image_url && (
                         <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />

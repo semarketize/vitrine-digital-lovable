@@ -244,7 +244,7 @@ export function PromotionBannerDialog({
             </p>
             {formData.mobile_image_url ? (
               <div className="relative w-full max-w-xs mx-auto">
-                <div className="aspect-[4/3] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
+                <div className="aspect-[16/9] rounded-xl overflow-hidden bg-muted border-2 border-dashed border-blue-300">
                   <img
                     src={formData.mobile_image_url}
                     alt="Preview Mobile"
@@ -261,7 +261,7 @@ export function PromotionBannerDialog({
                 </Button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center w-full max-w-xs mx-auto aspect-[4/3] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
+              <label className="flex flex-col items-center justify-center w-full max-w-xs mx-auto aspect-[16/9] border-2 border-dashed rounded-xl cursor-pointer hover:bg-muted/50 border-blue-300">
                 <Upload className="h-6 w-6 text-muted-foreground mb-1" />
                 <span className="text-xs text-muted-foreground text-center px-2">
                   Enviar imagem 4:3
