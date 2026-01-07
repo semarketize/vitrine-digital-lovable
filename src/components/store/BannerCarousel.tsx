@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import useEmblaCarousel from "embla-carousel-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CriticalImagePreloader } from "@/components/marketplace/CriticalImagePreloader";
@@ -53,8 +53,16 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     emblaApi.on("reInit", onSelect);
   }, [emblaApi, onSelect]);
 
-  // Filter out banners without valid image URLs
-  const validBanners = banners?.filter(b => b.image_url && b.image_url.trim() !== '') || [];
+  // Filter and deduplicate banners
+  const validBanners = useMemo(() => {
+    const seen = new Set<string>();
+    return (banners || []).filter(b => {
+      if (!b.image_url || b.image_url.trim() === '' || seen.has(b.image_url)) return false;
+      seen.add(b.image_url);
+      return true;
+    });
+  }, [banners]);
+
   if (validBanners.length === 0) return null;
 
   // Get first banner URL for preload

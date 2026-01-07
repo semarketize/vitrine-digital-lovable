@@ -96,10 +96,20 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
     };
   }, [emblaApi, onSelect]);
 
+  // Extract and deduplicate banners
+  const uniqueBanners = useMemo(() => {
+    const seen = new Set<string>();
+    return (banners || []).filter(banner => {
+      if (seen.has(banner.image_url)) return false;
+      seen.add(banner.image_url);
+      return true;
+    });
+  }, [banners]);
+
   // Extract critical images for preloading (first banner)
   const criticalImages = useMemo(() => 
-    banners?.slice(0, 1).map(b => b.image_url) || [],
-    [banners]
+    uniqueBanners.slice(0, 1).map(b => b.image_url),
+    [uniqueBanners]
   );
 
   if (isLoading) {
@@ -111,7 +121,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   }
 
   // Silent fail on error - banners are not critical
-  if (isError || !banners || banners.length === 0) {
+  if (isError || uniqueBanners.length === 0) {
     return null;
   }
 
@@ -158,11 +168,11 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   };
 
   // Single banner - no carousel
-  if (banners.length === 1) {
+  if (uniqueBanners.length === 1) {
     return (
       <section className="w-full rounded-xl ring-1 ring-border/20 shadow-sm overflow-hidden">
         <CriticalImagePreloader images={criticalImages} maxPreload={1} />
-        <BannerImage banner={banners[0]} isPriority />
+        <BannerImage banner={uniqueBanners[0]} isPriority />
       </section>
     );
   }
@@ -172,7 +182,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
       <CriticalImagePreloader images={criticalImages} maxPreload={1} />
       <div className="overflow-hidden rounded-xl ring-1 ring-border/20 shadow-sm" ref={emblaRef}>
         <div className="flex">
-          {banners.map((banner, index) => (
+          {uniqueBanners.map((banner, index) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0">
               <BannerImage banner={banner} isPriority={index === 0} />
             </div>
@@ -206,7 +216,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
       {/* Pagination dots */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-        {banners.map((_, index) => (
+        {uniqueBanners.map((_, index) => (
           <button
             key={index}
             onClick={() => emblaApi?.scrollTo(index)}
