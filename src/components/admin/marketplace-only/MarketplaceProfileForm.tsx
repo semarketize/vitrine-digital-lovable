@@ -393,7 +393,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
             <p className="text-sm text-muted-foreground mb-2">
               Recomendado: 1920x1080px (proporção 16:9)
             </p>
-            <div className="aspect-[3/1] rounded-xl bg-muted overflow-hidden border mb-3">
+            <div className="aspect-[16/9] rounded-xl bg-muted overflow-hidden border mb-3">
               {profile?.banner_url ? (
                 <img src={profile.banner_url} alt="Banner" className="w-full h-full object-cover" />
               ) : (

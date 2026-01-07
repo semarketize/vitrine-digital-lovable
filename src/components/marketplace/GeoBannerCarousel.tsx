@@ -115,7 +115,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   if (isLoading) {
     return (
       <div className="w-full">
-        <Skeleton className="w-full h-40 md:h-56 lg:h-64 rounded-xl" />
+        <Skeleton className="w-full aspect-[16/9] rounded-xl" />
       </div>
     );
   }
