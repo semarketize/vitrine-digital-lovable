@@ -108,7 +108,7 @@ export function PageBanner({
   if (isLoading) {
     return (
       <div className={cn("w-full", mobileOnly && "lg:hidden", className)}>
-        <Skeleton className="w-full aspect-[16/4.5] rounded-xl" />
+        <Skeleton className="w-full aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
       </div>
     );
   }
@@ -125,7 +125,7 @@ export function PageBanner({
 
   const BannerImage = ({ banner }: { banner: Banner }) => {
     const image = (
-      <div className="aspect-[16/4.5] relative">
+      <div className="aspect-[16/9] md:aspect-[1920/300] relative">
         <picture>
           {banner.mobile_image_url && (
             <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />

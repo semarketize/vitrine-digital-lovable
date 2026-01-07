@@ -209,7 +209,7 @@ export default function FeaturedBannersManager() {
       setBannerValidation(result);
 
       toast.dismiss(toastId);
-      toast.success("✓ Imagem desktop otimizada e ajustada para 16:4.5");
+      toast.success("✓ Imagem desktop otimizada e ajustada para 1920x300");
 
       if (result.severity === "error") {
         toast.error(result.message);
@@ -242,7 +242,7 @@ export default function FeaturedBannersManager() {
       setMobileBannerFile(resizedFile);
 
       toast.dismiss(toastId);
-      toast.success("✓ Imagem mobile otimizada e ajustada para 16:4.5");
+      toast.success("✓ Imagem mobile otimizada e ajustada para 16:9");
     } catch (error) {
       toast.dismiss(toastId);
       toast.error("Erro ao processar imagem mobile");
@@ -419,7 +419,7 @@ export default function FeaturedBannersManager() {
                     Imagem Desktop *
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Recomendado: 1920x540px (16:4.5) - A imagem será ajustada automaticamente
+                    Recomendado: 1920x300px - A imagem será ajustada automaticamente
                   </p>
                   
                   {bannerFilePreview ? (

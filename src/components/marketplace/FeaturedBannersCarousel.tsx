@@ -122,9 +122,9 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
       <section className="space-y-3">
         <Skeleton className="h-6 w-32" />
         <div className="flex gap-3">
-        <Skeleton className="flex-1 aspect-[16/4.5] rounded-xl" />
-          <Skeleton className="hidden md:block flex-1 aspect-[16/4.5] rounded-xl" />
-          <Skeleton className="hidden md:block flex-1 aspect-[16/4.5] rounded-xl" />
+        <Skeleton className="flex-1 aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
+          <Skeleton className="hidden md:block flex-1 aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
+          <Skeleton className="hidden md:block flex-1 aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
         </div>
       </section>
     );
@@ -157,8 +157,8 @@ export function FeaturedBannersCarousel({ citySlug, cityState }: FeaturedBanners
                     banner.link_url ? "cursor-pointer" : "cursor-default"
                   )}
                 >
-                  {/* Standard 16:4.5 aspect ratio for all devices */}
-                  <div className="aspect-[16/4.5] relative">
+                  {/* Responsive aspect ratio: 16:9 mobile, 1920:300 desktop */}
+                  <div className="aspect-[16/9] md:aspect-[1920/300] relative">
                     <picture>
                       {banner.mobile_image_url && (
                         <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
@@ -225,9 +225,9 @@ export function FeaturedBannersSkeleton() {
     <section className="space-y-3">
       <Skeleton className="h-6 w-32" />
       <div className="flex gap-3">
-        <Skeleton className="flex-1 aspect-[16/4.5] rounded-xl" />
-        <Skeleton className="hidden md:block flex-1 aspect-[16/4.5] rounded-xl" />
-        <Skeleton className="hidden md:block flex-1 aspect-[16/4.5] rounded-xl" />
+        <Skeleton className="flex-1 aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
+        <Skeleton className="hidden md:block flex-1 aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
+        <Skeleton className="hidden md:block flex-1 aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
       </div>
     </section>
   );

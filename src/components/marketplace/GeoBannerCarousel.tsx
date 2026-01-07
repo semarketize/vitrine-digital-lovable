@@ -115,7 +115,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   if (isLoading) {
     return (
       <div className="w-full">
-        <Skeleton className="w-full aspect-[16/4.5] rounded-xl" />
+        <Skeleton className="w-full aspect-[16/9] md:aspect-[1920/300] rounded-xl" />
       </div>
     );
   }
@@ -135,7 +135,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
 
   const BannerImage = ({ banner, isPriority = false }: { banner: Banner; isPriority?: boolean }) => {
     const image = (
-      <div className="aspect-[16/4.5] relative">
+      <div className="aspect-[16/9] md:aspect-[1920/300] relative">
         <picture>
           {banner.mobile_image_url && (
             <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
