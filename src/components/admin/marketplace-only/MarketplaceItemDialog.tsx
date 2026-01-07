@@ -17,7 +17,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Package, Wrench, Image as ImageIcon, Sparkles, X } from "lucide-react";
 import { useMarketplaceProfile, MarketplaceItem } from "@/hooks/useMarketplaceProfile";
 import { supabase } from "@/integrations/supabase/client";
-import imageCompression from "browser-image-compression";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { toast } from "sonner";
 
 interface MarketplaceItemDialogProps {
@@ -94,26 +94,10 @@ export function MarketplaceItemDialog({
 
     setIsUploading(true);
     try {
-      // Try compression with fallback
-      let compressedFile: Blob;
-      try {
-        compressedFile = await imageCompression(file, {
-          maxSizeMB: 0.5,
-          maxWidthOrHeight: 800,
-          useWebWorker: true,
-        });
-      } catch (compressionError) {
-        console.warn('Erro na compressão com worker, tentando sem:', compressionError);
-        try {
-          compressedFile = await imageCompression(file, {
-            maxSizeMB: 0.5,
-            maxWidthOrHeight: 800,
-            useWebWorker: false,
-          });
-        } catch {
-          // Use original file if compression fails
-          compressedFile = file;
-        }
+      const result = await compressImage(file, 'product');
+      
+      if (result.savings > 0) {
+        toast.info(`Imagem comprimida: ${formatFileSize(result.originalSize)} → ${formatFileSize(result.compressedSize)}`);
       }
 
       // Use storeId as prefix for RLS policy compliance
@@ -121,7 +105,7 @@ export function MarketplaceItemDialog({
       
       const { error: uploadError } = await supabase.storage
         .from("product-images")
-        .upload(fileName, compressedFile, { contentType: "image/webp", upsert: true });
+        .upload(fileName, result.file, { contentType: "image/webp", upsert: true });
 
       if (uploadError) throw uploadError;
 

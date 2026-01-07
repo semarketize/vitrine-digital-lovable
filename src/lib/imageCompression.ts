@@ -35,35 +35,19 @@ const COMPRESSION_CONFIGS: Record<string, CompressionConfig> = {
     maxSizeMB: 1,
     initialQuality: 0.85,
   },
+  gallery: { 
+    maxWidthOrHeight: 1200,
+    maxSizeMB: 1.5,
+    initialQuality: 0.85,
+  },
+  category: { 
+    maxWidthOrHeight: 400, 
+    maxSizeMB: 0.3,
+    initialQuality: 0.9,
+  },
 };
 
 export type ImageType = keyof typeof COMPRESSION_CONFIGS;
-
-// Cache do suporte a AVIF
-let avifSupportCache: boolean | null = null;
-
-/**
- * Detecta se o navegador suporta AVIF
- */
-async function supportsAvif(): Promise<boolean> {
-  if (avifSupportCache !== null) return avifSupportCache;
-  if (typeof window === 'undefined') return false;
-  
-  const avifData = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKBzgABq0kR/JXfv/gBBgABq0kR/JXfv/gBBgAAAAA';
-  
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      avifSupportCache = true;
-      resolve(true);
-    };
-    img.onerror = () => {
-      avifSupportCache = false;
-      resolve(false);
-    };
-    img.src = avifData;
-  });
-}
 
 /**
  * Formata o tamanho do arquivo para exibição
@@ -76,7 +60,7 @@ export function formatFileSize(bytes: number): string {
 
 /**
  * Comprime uma imagem mantendo as proporções
- * Tenta AVIF primeiro (30-50% menor), fallback para WebP
+ * Usa WebP para máxima compatibilidade (~97% dos navegadores)
  */
 export async function compressImage(
   file: File,
@@ -85,10 +69,9 @@ export async function compressImage(
   const config = COMPRESSION_CONFIGS[type] || COMPRESSION_CONFIGS.product;
   const originalSize = file.size;
   
-  // Determinar formato de saída: AVIF se suportado, senão WebP
-  const useAvif = await supportsAvif();
-  const outputFormat = useAvif ? 'image/avif' : 'image/webp';
-  const extension = useAvif ? '.avif' : '.webp';
+  // Sempre usar WebP para máxima compatibilidade
+  const outputFormat = 'image/webp';
+  const extension = '.webp';
   
   // Se já é pequena o suficiente e já está no formato ideal
   if (file.size <= config.maxSizeMB * 1024 * 1024 && file.type === outputFormat) {
@@ -105,12 +88,20 @@ export async function compressImage(
     maxWidthOrHeight: config.maxWidthOrHeight,
     initialQuality: config.initialQuality,
     useWebWorker: true,
-    fileType: outputFormat as 'image/webp' | 'image/avif',
+    fileType: outputFormat as 'image/webp',
     alwaysKeepResolution: false,
   };
 
   try {
-    const compressedFile = await imageCompression(file, options);
+    let compressedFile: Blob;
+    
+    // Tentar com Web Worker primeiro, fallback sem worker se CSP bloquear
+    try {
+      compressedFile = await imageCompression(file, options);
+    } catch (workerError) {
+      console.warn('Fallback: compressão sem Web Worker', workerError);
+      compressedFile = await imageCompression(file, { ...options, useWebWorker: false });
+    }
     
     // Criar novo File com extensão correta
     const newFileName = file.name.replace(/\.[^/.]+$/, extension);
@@ -122,6 +113,8 @@ export async function compressImage(
     const savings = originalSize > 0 
       ? Math.round(((originalSize - compressedSize) / originalSize) * 100)
       : 0;
+
+    console.log(`[ImageCompression] ${formatFileSize(originalSize)} → ${formatFileSize(compressedSize)} (${savings}% economia)`);
 
     return {
       file: finalFile,
@@ -149,11 +142,4 @@ export async function compressImages(
   type: ImageType
 ): Promise<CompressionResult[]> {
   return Promise.all(files.map(file => compressImage(file, type)));
-}
-
-/**
- * Verifica o suporte atual ao formato AVIF
- */
-export async function checkAvifSupport(): Promise<boolean> {
-  return supportsAvif();
 }

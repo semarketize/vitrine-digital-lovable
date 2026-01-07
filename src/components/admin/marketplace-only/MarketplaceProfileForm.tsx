@@ -15,7 +15,7 @@ import {
 import { MarketplaceBusinessProfile, ContactFormConfig } from "@/hooks/useMarketplaceProfile";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import { supabase } from "@/integrations/supabase/client";
-import imageCompression from "browser-image-compression";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { ContactFormConfigSection, getDefaultContactFormConfig } from "./ContactFormConfigSection";
@@ -207,22 +207,11 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
     setUploading(true);
     
     try {
-      let compressed: Blob;
+      const compressionType = type === 'logo' ? 'logo' : 'banner';
+      const result = await compressImage(file, compressionType);
       
-      // Try with Web Worker first, fallback without if CSP blocks it
-      try {
-        compressed = await imageCompression(file, {
-          maxSizeMB: 0.5,
-          maxWidthOrHeight: type === 'logo' ? 400 : 1200,
-          useWebWorker: true,
-        });
-      } catch (workerError) {
-        console.warn('Fallback: compressão sem Web Worker', workerError);
-        compressed = await imageCompression(file, {
-          maxSizeMB: 0.5,
-          maxWidthOrHeight: type === 'logo' ? 400 : 1200,
-          useWebWorker: false,
-        });
+      if (result.savings > 0) {
+        toast.success(`Imagem otimizada: ${formatFileSize(result.originalSize)} → ${formatFileSize(result.compressedSize)} (${result.savings}% economia)`);
       }
 
       // Use store_id for RLS policy compliance, fallback to profile id
@@ -232,7 +221,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
       
       const { error: uploadError } = await supabase.storage
         .from(bucket)
-        .upload(fileName, compressed, { upsert: true, contentType: 'image/webp' });
+        .upload(fileName, result.file, { upsert: true, contentType: 'image/webp' });
 
       if (uploadError) throw uploadError;
 
