@@ -267,7 +267,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x600px (proporção 16:5)
+              Recomendado: 1920x1080px (proporção 16:9)
             </p>
             <div className="relative">
               <Input 
@@ -318,7 +318,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 800x600px (proporção 4:3) - Se não fornecida, usa a imagem desktop
+              Recomendado: 1080x1920px (proporção 9:16 vertical) - Se não fornecida, usa a imagem desktop
             </p>
             <div className="relative">
               <Input 

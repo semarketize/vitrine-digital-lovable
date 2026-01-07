@@ -26,31 +26,31 @@ export const IMAGE_REQUIREMENTS = {
   // Legacy - kept for backwards compatibility
   marketingBanner: {
     recommendedWidth: 1920,
-    recommendedHeight: 300,
-    minWidth: 1200,
-    minHeight: 180,
-    aspectRatio: 6.4, // ~6:1
-    aspectRatioTolerance: 0.3,
+    recommendedHeight: 1080,
+    minWidth: 1280,
+    minHeight: 720,
+    aspectRatio: 16/9, // 16:9
+    aspectRatioTolerance: 0.15,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   // Marketplace banners (larger, more prominent display)
   marketingBannerMarketplace: {
     recommendedWidth: 1920,
-    recommendedHeight: 300,
-    minWidth: 1200,
-    minHeight: 180,
-    aspectRatio: 6.4, // ~6:1
-    aspectRatioTolerance: 0.3,
+    recommendedHeight: 1080,
+    minWidth: 1280,
+    minHeight: 720,
+    aspectRatio: 16/9, // 16:9
+    aspectRatioTolerance: 0.15,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   // Admin panel banners (smaller, compact display)
   marketingBannerAdmin: {
-    recommendedWidth: 1200,
-    recommendedHeight: 180,
-    minWidth: 800,
-    minHeight: 120,
-    aspectRatio: 6.7, // ~7:1
-    aspectRatioTolerance: 0.3,
+    recommendedWidth: 1280,
+    recommendedHeight: 720,
+    minWidth: 854,
+    minHeight: 480,
+    aspectRatio: 16/9, // 16:9
+    aspectRatioTolerance: 0.15,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   marketingPopup: {
@@ -61,12 +61,22 @@ export const IMAGE_REQUIREMENTS = {
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   storeBanner: {
-    recommendedWidth: 1200,
-    recommendedHeight: 400,
-    minWidth: 800,
-    minHeight: 200,
-    aspectRatio: 3, // 3:1
-    aspectRatioTolerance: 0.3,
+    recommendedWidth: 1920,
+    recommendedHeight: 1080,
+    minWidth: 1280,
+    minHeight: 720,
+    aspectRatio: 16/9, // 16:9
+    aspectRatioTolerance: 0.15,
+    maxSizeBytes: 2 * 1024 * 1024, // 2MB
+  },
+  // Mobile banners - proporção 9:16 (vertical)
+  mobileBanner: {
+    recommendedWidth: 1080,
+    recommendedHeight: 1920,
+    minWidth: 720,
+    minHeight: 1280,
+    aspectRatio: 9/16, // 9:16 (vertical)
+    aspectRatioTolerance: 0.2,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   productImage: {
