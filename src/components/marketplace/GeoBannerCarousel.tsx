@@ -18,6 +18,7 @@ interface Banner {
   id: string;
   title: string;
   image_url: string;
+  mobile_image_url: string | null;
   link_url: string | null;
   display_order: number | null;
   target_type: string | null;
@@ -123,19 +124,22 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   };
 
   const BannerImage = ({ banner, isPriority = false }: { banner: Banner; isPriority?: boolean }) => {
-    const [isLoaded, setIsLoaded] = useState(false);
-    
     const image = (
       <div className="relative w-full">
-        <img
-          src={banner.image_url}
-          alt={banner.title}
-          className="w-full h-auto rounded-xl"
-          loading={isPriority ? "eager" : "lazy"}
-          decoding={isPriority ? "sync" : "async"}
-          {...(isPriority ? { fetchpriority: "high" } : {})}
-          onLoad={() => setIsLoaded(true)}
-        />
+        <picture>
+          {banner.mobile_image_url && (
+            <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
+          )}
+          <source media="(min-width: 768px)" srcSet={banner.image_url} />
+          <img
+            src={banner.image_url}
+            alt={banner.title}
+            className="w-full h-auto rounded-xl"
+            loading={isPriority ? "eager" : "lazy"}
+            decoding={isPriority ? "sync" : "async"}
+            {...(isPriority ? { fetchPriority: "high" as const } : {})}
+          />
+        </picture>
       </div>
     );
 

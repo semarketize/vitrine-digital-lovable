@@ -732,6 +732,7 @@ export type Database = {
           image_url: string
           is_active: boolean | null
           link_url: string | null
+          mobile_image_url: string | null
           mobile_only: boolean | null
           page_placement: string | null
           position: string | null
@@ -752,6 +753,7 @@ export type Database = {
           image_url: string
           is_active?: boolean | null
           link_url?: string | null
+          mobile_image_url?: string | null
           mobile_only?: boolean | null
           page_placement?: string | null
           position?: string | null
@@ -772,6 +774,7 @@ export type Database = {
           image_url?: string
           is_active?: boolean | null
           link_url?: string | null
+          mobile_image_url?: string | null
           mobile_only?: boolean | null
           page_placement?: string | null
           position?: string | null
@@ -1315,6 +1318,7 @@ export type Database = {
           image_url: string
           is_active: boolean | null
           link_url: string | null
+          mobile_image_url: string | null
           start_date: string | null
           target_cities: string[] | null
           target_states: string[] | null
@@ -1331,6 +1335,7 @@ export type Database = {
           image_url: string
           is_active?: boolean | null
           link_url?: string | null
+          mobile_image_url?: string | null
           start_date?: string | null
           target_cities?: string[] | null
           target_states?: string[] | null
@@ -1347,6 +1352,7 @@ export type Database = {
           image_url?: string
           is_active?: boolean | null
           link_url?: string | null
+          mobile_image_url?: string | null
           start_date?: string | null
           target_cities?: string[] | null
           target_states?: string[] | null
@@ -2344,6 +2350,7 @@ export type Database = {
           id: string
           image_url: string
           is_active: boolean | null
+          mobile_image_url: string | null
           order_position: number | null
           start_date: string | null
           store_id: string
@@ -2358,6 +2365,7 @@ export type Database = {
           id?: string
           image_url: string
           is_active?: boolean | null
+          mobile_image_url?: string | null
           order_position?: number | null
           start_date?: string | null
           store_id: string
@@ -2372,6 +2380,7 @@ export type Database = {
           id?: string
           image_url?: string
           is_active?: boolean | null
+          mobile_image_url?: string | null
           order_position?: number | null
           start_date?: string | null
           store_id?: string
@@ -2639,6 +2648,7 @@ export type Database = {
           id: string
           image_url: string
           link_url: string | null
+          mobile_image_url: string | null
           order_position: number | null
           store_id: string
         }
@@ -2647,6 +2657,7 @@ export type Database = {
           id?: string
           image_url: string
           link_url?: string | null
+          mobile_image_url?: string | null
           order_position?: number | null
           store_id: string
         }
@@ -2655,6 +2666,7 @@ export type Database = {
           id?: string
           image_url?: string
           link_url?: string | null
+          mobile_image_url?: string | null
           order_position?: number | null
           store_id?: string
         }
