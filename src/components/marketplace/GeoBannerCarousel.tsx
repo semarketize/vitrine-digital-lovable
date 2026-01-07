@@ -104,7 +104,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
   if (isLoading) {
     return (
       <div className="w-full">
-        <Skeleton className="w-full h-[150px] md:h-[200px] lg:h-[250px] rounded-xl" />
+        <Skeleton className="w-full aspect-[16/6] sm:aspect-[16/5] lg:aspect-[16/4] rounded-xl" />
       </div>
     );
   }
@@ -126,7 +126,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
     const [isLoaded, setIsLoaded] = useState(false);
     
     const image = (
-      <div className="relative w-full h-[150px] md:h-[200px] lg:h-[250px]">
+      <div className="relative w-full aspect-[16/6] sm:aspect-[16/5] lg:aspect-[16/4]">
         {!isLoaded && (
           <Skeleton className="absolute inset-0 w-full h-full rounded-xl" />
         )}
@@ -134,7 +134,7 @@ export function GeoBannerCarousel({ citySlug, cityState }: GeoBannerCarouselProp
           src={banner.image_url}
           alt={banner.title}
           className={cn(
-            "w-full h-full object-cover rounded-xl transition-opacity duration-300",
+            "w-full h-full object-contain rounded-xl transition-opacity duration-300 bg-muted/30",
             isLoaded ? "opacity-100" : "opacity-0"
           )}
           loading={isPriority ? "eager" : "lazy"}

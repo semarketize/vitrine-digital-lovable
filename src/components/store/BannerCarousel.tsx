@@ -69,11 +69,11 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     const isFirst = index === 0;
     
     const content = (
-      <div className="aspect-[2/1] md:aspect-[3/1] w-full overflow-hidden rounded-lg">
+      <div className="w-full overflow-hidden rounded-lg">
         <img
           src={banner.image_url}
           alt="Banner promocional"
-          className="w-full h-full object-cover"
+          className="w-full h-auto object-contain bg-muted/30 rounded-lg"
           loading={isFirst ? "eager" : "lazy"}
           decoding={isFirst ? "sync" : "async"}
           {...(isFirst ? { fetchpriority: "high" } : {})}
