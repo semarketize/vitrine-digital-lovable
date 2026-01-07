@@ -78,8 +78,8 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
     
     const content = (
       <div className="w-full overflow-hidden rounded-lg">
-        {/* Responsive aspect ratio: 16:9 mobile, 1920:300 desktop */}
-          <div className="aspect-[16/9] md:aspect-[1920/300] relative">
+        {/* Responsive aspect ratio: 1080:500 mobile, 1920:300 desktop */}
+          <div className="aspect-[1080/500] md:aspect-[1920/300] relative">
           <picture>
             {banner.mobile_image_url && (
               <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />

@@ -38,14 +38,14 @@ export const IMAGE_REQUIREMENTS = {
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
   
-  // Mobile banner - 1080x608 (16:9 aspect ratio)
+  // Mobile banner - 1080x500 aspect ratio
   standardBannerMobile: {
     recommendedWidth: 1080,
-    recommendedHeight: 608,
+    recommendedHeight: 500,
     minWidth: 720,
-    minHeight: 405,
-    aspectRatio: 16 / 9,
-    aspectRatioTolerance: 0.1,
+    minHeight: 333,
+    aspectRatio: 1080 / 500, // ~2.16:1
+    aspectRatioTolerance: 0.15,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },
 
@@ -97,10 +97,10 @@ export const IMAGE_REQUIREMENTS = {
   },
   mobileBanner: {
     recommendedWidth: 1080,
-    recommendedHeight: 608,
+    recommendedHeight: 500,
     minWidth: 720,
-    minHeight: 405,
-    aspectRatio: 16 / 9,
+    minHeight: 333,
+    aspectRatio: 1080 / 500,
     aspectRatioTolerance: 0.15,
     maxSizeBytes: 2 * 1024 * 1024,
   },
