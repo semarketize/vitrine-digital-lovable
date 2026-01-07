@@ -6,17 +6,17 @@
 export const BANNER_STANDARDS = {
   desktop: {
     width: 1920,
-    height: 540,
-    aspectRatio: 16 / 4.5,
+    height: 300,
+    aspectRatio: 1920 / 300, // 6.4:1 or 16:2.5
     minWidth: 1280,
-    minHeight: 360,
+    minHeight: 200,
   },
   mobile: {
     width: 1080,
-    height: 304,
-    aspectRatio: 16 / 4.5,
+    height: 608,
+    aspectRatio: 16 / 9,
     minWidth: 720,
-    minHeight: 203,
+    minHeight: 405,
   },
 } as const;
 
