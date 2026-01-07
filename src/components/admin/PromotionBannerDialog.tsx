@@ -164,7 +164,7 @@ export function PromotionBannerDialog({
         toast.success("Imagem desktop ajustada para 1920x300 e enviada!");
       } else {
         setFormData({ ...formData, mobile_image_url: urlData.publicUrl });
-        toast.success("Imagem mobile ajustada para 16:9 e enviada!");
+        toast.success("Imagem mobile ajustada para 1080x500 e enviada!");
       }
     } catch (error) {
       toast.error("Erro ao enviar imagem");
@@ -240,7 +240,7 @@ export function PromotionBannerDialog({
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1080x608px (16:9) - Ajustado automaticamente
+              Recomendado: 1080x500px - Ajustado automaticamente
             </p>
             {formData.mobile_image_url ? (
               <div className="relative w-full max-w-xs mx-auto">

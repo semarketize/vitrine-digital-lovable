@@ -137,7 +137,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       
       toast.dismiss(toastId);
       
-      toast.success(`✓ Imagem mobile ajustada para proporção 16:9`);
+      toast.success(`✓ Imagem mobile ajustada para 1080x500`);
       
       if (validationResult.severity === 'error') {
         toast.error(validationResult.message);
@@ -321,7 +321,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Mobile (opcional)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1080x608px (16:9) - A imagem será ajustada automaticamente
+              Recomendado: 1080x500px - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 

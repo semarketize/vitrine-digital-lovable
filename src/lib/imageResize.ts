@@ -13,10 +13,10 @@ export const BANNER_STANDARDS = {
   },
   mobile: {
     width: 1080,
-    height: 608,
-    aspectRatio: 16 / 9,
+    height: 500,
+    aspectRatio: 1080 / 500, // ~2.16:1
     minWidth: 720,
-    minHeight: 405,
+    minHeight: 333,
   },
 } as const;
 

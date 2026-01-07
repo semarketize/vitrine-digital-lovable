@@ -242,7 +242,7 @@ export default function FeaturedBannersManager() {
       setMobileBannerFile(resizedFile);
 
       toast.dismiss(toastId);
-      toast.success("✓ Imagem mobile otimizada e ajustada para 16:9");
+      toast.success("✓ Imagem mobile otimizada e ajustada para 1080x500");
     } catch (error) {
       toast.dismiss(toastId);
       toast.error("Erro ao processar imagem mobile");
