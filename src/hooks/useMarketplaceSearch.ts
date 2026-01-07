@@ -124,7 +124,7 @@ export function useMarketplaceSearch(options?: UseMarketplaceSearchOptions) {
       const [productsResult, storesResult, categoriesResult] = await Promise.all([
         supabase
           .from("products")
-          .select("id, name, current_price, store_id")
+          .select("id, name, current_price, store_id, stores_public!inner(id)")
           .ilike("name", `%${debouncedQuery}%`)
           .eq("is_active", true)
           .limit(5),
