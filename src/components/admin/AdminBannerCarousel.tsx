@@ -50,8 +50,10 @@ export function AdminBannerCarousel() {
         onMouseLeave={() => plugin.current.reset()}
       >
         <CarouselContent>
-          {uniqueBanners.map((banner) => {
+        {uniqueBanners.map((banner) => {
+            // Use unified image fields with fallback
             const imageUrl = banner.admin_image_url || banner.image_url;
+            const mobileImageUrl = banner.admin_mobile_image_url || banner.mobile_image_url || imageUrl;
             
             return (
               <CarouselItem key={banner.id}>
@@ -62,7 +64,7 @@ export function AdminBannerCarousel() {
                         <picture>
                           <source 
                             media="(max-width: 767px)" 
-                            srcSet={banner.admin_mobile_image_url || imageUrl} 
+                            srcSet={mobileImageUrl} 
                           />
                           <img
                             src={imageUrl}
@@ -79,7 +81,7 @@ export function AdminBannerCarousel() {
                       <picture>
                         <source 
                           media="(max-width: 767px)" 
-                          srcSet={banner.admin_mobile_image_url || imageUrl} 
+                          srcSet={mobileImageUrl} 
                         />
                         <img
                           src={imageUrl}
