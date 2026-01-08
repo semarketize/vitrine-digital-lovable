@@ -188,7 +188,7 @@ export default function SuperAdminMarketing() {
       const compressionResult = await compressImage(file, 'banner');
       setBannerFile(compressionResult.file);
       
-      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.marketingBannerMarketplace);
+      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.standardBanner);
       setBannerValidation(result);
       
       toast.dismiss(toastId);
@@ -839,7 +839,7 @@ export default function SuperAdminMarketing() {
                           <Badge variant="outline" className="text-xs font-normal">≥768px</Badge>
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)} - Exibida APENAS em computadores e tablets grandes
+                          {formatDimensionsHint(IMAGE_REQUIREMENTS.standardBanner)}
                         </p>
                         {(bannerFilePreview || bannerPreview.imageUrl) ? (
                           <div className="mt-2 space-y-2">
@@ -919,7 +919,7 @@ export default function SuperAdminMarketing() {
                           <Badge variant="outline" className="text-xs font-normal">&lt;768px</Badge>
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)} - Exibida APENAS em celulares. Se não informada, usa a imagem desktop.
+                          {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)}
                         </p>
                         {(mobileBannerFilePreview || bannerPreview.mobileImageUrl) ? (
                           <div className="mt-2 space-y-2">
