@@ -115,7 +115,7 @@ export default function MarketplaceSearch() {
             
             <SearchAutocomplete 
               placeholder="Buscar por vitrines, produtos, serviços..."
-              autoFocus={!query}
+              autoFocus={false}
             />
           </div>
 
