@@ -70,7 +70,7 @@ export function OptimizedBannerImage({
       )}
     >
       {/* Fixed aspect ratio container - prevents layout shift */}
-      <div className="aspect-[1080/500] md:aspect-[16/9] relative bg-muted">
+      <div className="aspect-[1080/500] md:aspect-[3/1] relative bg-muted">
         {/* Skeleton - shows immediately */}
         {!isLoaded && (
           <Skeleton className="absolute inset-0 w-full h-full rounded-lg" />

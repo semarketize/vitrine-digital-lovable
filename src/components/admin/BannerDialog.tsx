@@ -83,7 +83,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       // First compress
       const compressionResult = await compressImage(file, 'banner');
       
-      // Then resize to standard aspect ratio (16:9)
+      // Then resize to standard aspect ratio (3:1)
       const resizedFile = await resizeToAspectRatio(compressionResult.file, 'desktop');
       
       setSelectedFile(resizedFile);
@@ -94,9 +94,9 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       toast.dismiss(toastId);
       
       if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada e ajustada para 1920x1080 (16:9)`);
+        toast.success(`✓ Imagem otimizada e ajustada para 1200x400 (3:1)`);
       } else {
-        toast.success(`✓ Imagem ajustada para proporção 16:9`);
+        toast.success(`✓ Imagem ajustada para proporção 3:1`);
       }
       
       if (validationResult.severity === 'error') {
@@ -270,7 +270,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x1080px (16:9) - A imagem será ajustada automaticamente
+              Recomendado: 1200x400px (3:1) - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 
