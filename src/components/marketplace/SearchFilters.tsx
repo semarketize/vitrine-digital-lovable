@@ -64,6 +64,7 @@ export function SearchFilters({ filters, onFiltersChange, resultCount }: SearchF
       .select("id, name, label")
       .eq("is_active", true)
       .eq("level", 0)
+      .neq("name", "all")
       .order("order_position");
     
     if (data) {
