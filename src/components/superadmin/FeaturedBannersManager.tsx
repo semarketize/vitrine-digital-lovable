@@ -186,7 +186,7 @@ export default function FeaturedBannersManager() {
     }
   }, [mobileBannerFile]);
 
-  // Handle file selection with compression and auto-resize
+  // Handle file selection with compression and auto-resize (featured banner - 2:1 aspect ratio)
   const handleFileChange = async (file: File | null) => {
     if (!file) {
       setBannerFile(null);
@@ -201,15 +201,15 @@ export default function FeaturedBannersManager() {
       // Compress first
       const compressionResult = await compressImage(file, "banner");
       
-      // Then resize to standard 16:9 aspect ratio
-      const resizedFile = await resizeToAspectRatio(compressionResult.file, "desktop");
+      // Then resize to featured banner 2:1 aspect ratio
+      const resizedFile = await resizeToAspectRatio(compressionResult.file, "featuredDesktop");
       setBannerFile(resizedFile);
 
-      const result = await validateImage(resizedFile, IMAGE_REQUIREMENTS.standardBanner);
+      const result = await validateImage(resizedFile, IMAGE_REQUIREMENTS.featuredBannerDesktop);
       setBannerValidation(result);
 
       toast.dismiss(toastId);
-      toast.success("✓ Imagem desktop otimizada e ajustada para 1920x300");
+      toast.success("✓ Imagem desktop otimizada e ajustada para 600x300");
 
       if (result.severity === "error") {
         toast.error(result.message);
@@ -223,7 +223,7 @@ export default function FeaturedBannersManager() {
     }
   };
 
-  // Handle mobile file selection with auto-resize
+  // Handle mobile file selection with auto-resize (featured banner - 2:1 aspect ratio)
   const handleMobileFileChange = async (file: File | null) => {
     if (!file) {
       setMobileBannerFile(null);
@@ -237,12 +237,12 @@ export default function FeaturedBannersManager() {
       // Compress first
       const compressionResult = await compressImage(file, "banner");
       
-      // Then resize to standard 4:3 aspect ratio for mobile
-      const resizedFile = await resizeToAspectRatio(compressionResult.file, "mobile");
+      // Then resize to featured banner 2:1 aspect ratio for mobile
+      const resizedFile = await resizeToAspectRatio(compressionResult.file, "featuredMobile");
       setMobileBannerFile(resizedFile);
 
       toast.dismiss(toastId);
-      toast.success("✓ Imagem mobile otimizada e ajustada para 1080x500");
+      toast.success("✓ Imagem mobile otimizada e ajustada para 400x200");
     } catch (error) {
       toast.dismiss(toastId);
       toast.error("Erro ao processar imagem mobile");
@@ -419,7 +419,7 @@ export default function FeaturedBannersManager() {
                     Imagem Desktop *
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Recomendado: 1920x300px - A imagem será ajustada automaticamente
+                    Recomendado: 600x300px (2:1) | Máx: 1MB
                   </p>
                   
                   {bannerFilePreview ? (
@@ -502,7 +502,7 @@ export default function FeaturedBannersManager() {
                     Imagem Mobile (opcional)
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Recomendado: 1080x810px (4:3) - A imagem será ajustada automaticamente
+                    Recomendado: 400x200px (2:1) | Máx: 1MB
                   </p>
                   
                   {mobileBannerFilePreview ? (
