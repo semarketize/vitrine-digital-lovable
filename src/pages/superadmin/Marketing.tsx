@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2, Smartphone } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2, Smartphone, Monitor, Info } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -815,15 +815,31 @@ export default function SuperAdminMarketing() {
                       </div>
                     )}
 
+                    {/* Responsive Image System Explanation */}
+                    {(bannerPosition === "marketplace" || bannerPosition === "both") && (
+                      <div className="p-3 bg-muted/50 rounded-lg border space-y-2">
+                        <div className="flex items-center gap-2 text-sm font-medium">
+                          <Info className="h-4 w-4 text-blue-500" />
+                          Como funciona o sistema de imagens
+                        </div>
+                        <ul className="text-xs text-muted-foreground space-y-1 ml-6 list-disc">
+                          <li><strong>Desktop:</strong> Exibida apenas em telas maiores que 768px (computadores e tablets grandes)</li>
+                          <li><strong>Mobile:</strong> Exibida apenas em telas menores que 768px (celulares e tablets pequenos)</li>
+                          <li>O sistema escolhe automaticamente a imagem correta - nunca são exibidas ao mesmo tempo</li>
+                        </ul>
+                      </div>
+                    )}
+
                     {/* Marketplace Banner Image - shown for marketplace or both */}
                     {(bannerPosition === "marketplace" || bannerPosition === "both") && (
-                      <div className="space-y-2 p-4 border rounded-lg bg-blue-50/50">
+                      <div className="space-y-2 p-4 border rounded-lg bg-blue-50/50 dark:bg-blue-950/20">
                         <Label className="flex items-center gap-2">
-                          <Globe className="h-4 w-4 text-blue-600" />
-                          Imagem para Marketplace
+                          <Monitor className="h-4 w-4 text-blue-600" />
+                          Imagem Desktop (Marketplace)
+                          <Badge variant="outline" className="text-xs font-normal">≥768px</Badge>
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)}
+                          {formatDimensionsHint(IMAGE_REQUIREMENTS.marketingBannerMarketplace)} - Exibida APENAS em computadores e tablets grandes
                         </p>
                         {(bannerFilePreview || bannerPreview.imageUrl) ? (
                           <div className="mt-2 space-y-2">
@@ -899,10 +915,11 @@ export default function SuperAdminMarketing() {
                       <div className="space-y-2 p-4 border rounded-lg bg-orange-50/50 dark:bg-orange-950/20">
                         <Label className="flex items-center gap-2">
                           <Smartphone className="h-4 w-4 text-orange-600" />
-                          Imagem para Celular (Mobile)
+                          Imagem Mobile (Celular)
+                          <Badge variant="outline" className="text-xs font-normal">&lt;768px</Badge>
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)} - Exibida em dispositivos móveis
+                          {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)} - Exibida APENAS em celulares. Se não informada, usa a imagem desktop.
                         </p>
                         {(mobileBannerFilePreview || bannerPreview.mobileImageUrl) ? (
                           <div className="mt-2 space-y-2">
@@ -1226,27 +1243,66 @@ export default function SuperAdminMarketing() {
                       <Eye className="h-4 w-4" />
                       Preview em tempo real
                     </div>
-                    <div className="border rounded-lg overflow-hidden bg-muted/20">
-                      {(bannerFilePreview || bannerPreview.imageUrl) ? (
-                        <div className="relative">
-                          <img 
-                            src={bannerFilePreview || bannerPreview.imageUrl} 
-                            alt="Preview do banner"
-                            className="w-full h-48 object-cover"
-                          />
-                          {bannerPreview.title && (
-                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
-                              <p className="text-white font-medium truncate">{bannerPreview.title}</p>
+                    
+                    {/* Side-by-side preview when both images are available */}
+                    {(bannerPosition === "marketplace" || bannerPosition === "both") && 
+                     (bannerFilePreview || bannerPreview.imageUrl) && 
+                     (mobileBannerFilePreview || bannerPreview.mobileImageUrl) ? (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Monitor className="h-3 w-3" /> Desktop <Badge variant="outline" className="text-[10px] px-1 py-0">≥768px</Badge>
                             </div>
-                          )}
+                            <div className="border rounded-lg overflow-hidden bg-muted/20">
+                              <img 
+                                src={bannerFilePreview || bannerPreview.imageUrl} 
+                                alt="Desktop Preview" 
+                                className="w-full aspect-[1920/300] object-cover"
+                              />
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Smartphone className="h-3 w-3" /> Mobile <Badge variant="outline" className="text-[10px] px-1 py-0">&lt;768px</Badge>
+                            </div>
+                            <div className="border rounded-lg overflow-hidden bg-muted/20">
+                              <img 
+                                src={mobileBannerFilePreview || bannerPreview.mobileImageUrl} 
+                                alt="Mobile Preview" 
+                                className="w-full aspect-[1080/500] object-cover"
+                              />
+                            </div>
+                          </div>
                         </div>
-                      ) : (
-                        <div className="h-48 flex flex-col items-center justify-center text-muted-foreground gap-2">
-                          <ImageIcon className="h-12 w-12" />
-                          <p className="text-sm">Selecione uma imagem</p>
-                        </div>
-                      )}
-                    </div>
+                        {bannerPreview.title && (
+                          <div className="text-sm font-medium text-center">{bannerPreview.title}</div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="border rounded-lg overflow-hidden bg-muted/20">
+                        {(bannerFilePreview || bannerPreview.imageUrl) ? (
+                          <div className="relative">
+                            <img 
+                              src={bannerFilePreview || bannerPreview.imageUrl} 
+                              alt="Preview do banner"
+                              className="w-full h-48 object-cover"
+                            />
+                            {bannerPreview.title && (
+                              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                                <p className="text-white font-medium truncate">{bannerPreview.title}</p>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="h-48 flex flex-col items-center justify-center text-muted-foreground gap-2">
+                            <ImageIcon className="h-12 w-12" />
+                            <p className="text-sm">Selecione uma imagem</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
                     <div className="text-xs text-muted-foreground space-y-1">
                       <p><strong>Título:</strong> {bannerPreview.title || "Não definido"}</p>
                       <p><strong>Link:</strong> {bannerPreview.linkUrl || "Sem link"}</p>
@@ -1299,7 +1355,12 @@ export default function SuperAdminMarketing() {
                       <Badge className="absolute top-2 left-2 bg-red-500">Expirado</Badge>
                     )}
                     {banner.mobile_only && (
-                      <Badge className="absolute top-2 right-2 bg-purple-500">📱 Mobile</Badge>
+                      <Badge className="absolute top-2 right-2 bg-purple-500">📱 Mobile Only</Badge>
+                    )}
+                    {(banner as any).mobile_image_url && !banner.mobile_only && (
+                      <Badge className="absolute top-2 right-2 bg-orange-500 flex items-center gap-1">
+                        <Smartphone className="h-3 w-3" /> Responsivo
+                      </Badge>
                     )}
                   </CardHeader>
                   <CardContent className="p-4">
