@@ -24,7 +24,12 @@ const AboutStore = () => {
         .maybeSingle();
       if (error) throw error;
       // Cast to include all fields available in the view
-      return data as typeof data & { whatsapp?: string; address?: string } | null;
+      return data as typeof data & { 
+        whatsapp?: string | null; 
+        address?: string | null;
+        city?: string | null;
+        state?: string | null;
+      } | null;
     },
   });
 
@@ -189,7 +194,7 @@ const AboutStore = () => {
           </div>
 
           {/* Contact Information */}
-          {(store.whatsapp || store.address) && (
+          {(store.whatsapp || store.address || store.city || store.state) && (
             <Card className="border-slate-200">
               <CardContent className="pt-6">
                 <h3 className="text-xl font-bold text-slate-900 mb-6">Entre em Contato</h3>
@@ -218,7 +223,7 @@ const AboutStore = () => {
                   )}
 
                   {/* Address */}
-                  {store.address && (
+                  {(store.address || store.city || store.state) && (
                     <div className="flex items-start gap-4 p-5 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 h-full">
                       <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm flex-shrink-0">
                         <MapPin className="w-6 h-6 text-blue-600" />
@@ -226,7 +231,7 @@ const AboutStore = () => {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-slate-900 mb-1">Localização</p>
                         <p className="text-sm text-slate-700 break-words leading-relaxed">
-                          {store.address}
+                          {store.address || [store.city, store.state].filter(Boolean).join(' - ')}
                         </p>
                       </div>
                     </div>
