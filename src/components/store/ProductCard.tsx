@@ -1,10 +1,12 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Package, Star, Truck } from "lucide-react";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
 import { useStoreRouteContext } from "@/hooks/useStoreRouteContext";
 import { getProductPrimaryImage } from "@/lib/productUtils";
 import { LazyImage } from "@/components/ui/lazy-image";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ProductCardProps {
   product: any;
@@ -22,6 +24,7 @@ export const ProductCard = ({
   const navigate = useNavigate();
   const { slug } = useParams();
   const { buildProductUrl } = useStoreRouteContext();
+  const queryClient = useQueryClient();
   const primaryColor = store?.primary_color || "#2563eb";
 
   // VALIDAÇÃO CRÍTICA: Verificar se produto tem dados válidos
@@ -40,6 +43,22 @@ export const ProductCard = ({
     navigate(buildProductUrl(slug || '', product.id));
   };
 
+  // Prefetch product data on hover for instant navigation
+  const handleMouseEnter = () => {
+    queryClient.prefetchQuery({
+      queryKey: ["product", product.id],
+      queryFn: async () => {
+        const { data } = await supabase
+          .from("products")
+          .select("*, product_images(*), product_categories(*)")
+          .eq("id", product.id)
+          .maybeSingle();
+        return data;
+      },
+      staleTime: 5 * 60 * 1000,
+    });
+  };
+
   const discountPercent =
     originalPrice > 0 && originalPrice > currentPrice
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
@@ -56,6 +75,7 @@ export const ProductCard = ({
   return (
     <Card
       onClick={handleCardClick}
+      onMouseEnter={handleMouseEnter}
       className="group bg-white rounded-lg border border-slate-200 hover:shadow-lg h-full flex flex-col relative cursor-pointer transition-all duration-200 overflow-hidden"
     >
       {/* Image container */}
