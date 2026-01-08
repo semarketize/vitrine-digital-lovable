@@ -53,8 +53,10 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   const { data: store, isLoading: isLoadingStore, isFetching: isFetchingStore } = useQuery({
     queryKey: ["store", "by-slug", slug],
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 15 * 60 * 1000,
     retry: 2, // Retry on failure
-    refetchOnMount: 'always', // Always refetch when component mounts
+    refetchOnMount: false, // Use cached data if available
     queryFn: async () => {
       // Use stores_public view for anonymous access
       const { data, error } = await supabase
@@ -71,6 +73,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const { data: categories } = useQuery({
     queryKey: ["store-categories", store?.id],
     enabled: !!store?.id,
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 15 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_categories")
@@ -114,6 +118,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const { data: product, isLoading: isLoadingProduct } = useQuery({
     queryKey: ["product", productId],
     enabled: !!productId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -350,7 +356,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   const discountPercent = finalOriginalPrice && finalOriginalPrice > finalPrice ? Math.round(((finalOriginalPrice - finalPrice) / finalOriginalPrice) * 100) : 0;
 
-  const isLoading = isLoadingStore || isLoadingProduct || (isFetchingStore && !store);
+  const isLoading = (isLoadingStore && !store) || (isLoadingProduct && !product);
   
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" /></div>;
   

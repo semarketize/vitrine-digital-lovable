@@ -1,6 +1,6 @@
 import { useState, ReactNode, useEffect } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { StoreHeader } from "./StoreHeader";
 import { CategorySidebar } from "./CategorySidebar";
@@ -35,6 +35,7 @@ export const StoreLayout = ({
   hideHeader = false,
 }: StoreLayoutProps) => {
   const { slug } = useParams();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
   
@@ -52,6 +53,24 @@ export const StoreLayout = ({
       setCurrentStore(store.id);
     }
   }, [store?.id, setCurrentStore]);
+
+  // Prefetch About page data when store loads
+  useEffect(() => {
+    if (store?.slug) {
+      queryClient.prefetchQuery({
+        queryKey: ["store-about", store.slug],
+        queryFn: async () => {
+          const { data } = await supabase
+            .from("stores_public")
+            .select("*")
+            .eq("slug", store.slug)
+            .maybeSingle();
+          return data;
+        },
+        staleTime: 10 * 60 * 1000,
+      });
+    }
+  }, [store?.slug, queryClient]);
 
   // Listener para abrir carrinho via toast action
   useEffect(() => {
