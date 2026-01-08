@@ -814,9 +814,8 @@ export default function SuperAdminMarketing() {
                                     />
                                     <Label
                                       htmlFor={`cat-${cat.id}`}
-                                      className="text-sm font-normal cursor-pointer flex items-center gap-1"
+                                      className="text-sm font-normal cursor-pointer"
                                     >
-                                      {cat.icon && <span>{cat.icon}</span>}
                                       {cat.label || cat.name}
                                     </Label>
                                   </div>
