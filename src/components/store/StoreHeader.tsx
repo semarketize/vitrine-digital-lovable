@@ -1,9 +1,16 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Menu, Search, ShoppingBag, BadgeCheck, X, Ticket } from "lucide-react";
-import { useDebounce } from "@/hooks/useDebounce";
+import { Menu, Search, ShoppingBag, BadgeCheck, Ticket } from "lucide-react";
+import { StoreSearchAutocomplete } from "./StoreSearchAutocomplete";
+
+interface Product {
+  id: string;
+  name: string;
+  current_price: number;
+  original_price?: number | null;
+  product_images?: { image_url: string }[];
+}
 
 interface StoreHeaderProps {
   store: any;
@@ -16,6 +23,8 @@ interface StoreHeaderProps {
   onSearchClick: () => void;
   couponsCount?: number;
   onCouponsClick?: () => void;
+  products?: Product[];
+  onProductClick?: (product: Product) => void;
 }
 
 export const StoreHeader = ({
@@ -29,11 +38,10 @@ export const StoreHeader = ({
   onSearchClick,
   couponsCount = 0,
   onCouponsClick,
+  products = [],
+  onProductClick,
 }: StoreHeaderProps) => {
-  const [localSearchValue, setLocalSearchValue] = useState(searchQuery);
-  const [showClearButton, setShowClearButton] = useState(searchQuery.length > 0);
   const [isCartAnimating, setIsCartAnimating] = useState(false);
-  const debouncedSearchValue = useDebounce(localSearchValue, 300);
 
   // Listener para evento de item adicionado ao carrinho
   useEffect(() => {
@@ -45,11 +53,6 @@ export const StoreHeader = ({
     window.addEventListener('cart-item-added', handleCartItemAdded);
     return () => window.removeEventListener('cart-item-added', handleCartItemAdded);
   }, []);
-
-  // Sync debounced value to parent
-  useEffect(() => {
-    onSearchChange(debouncedSearchValue);
-  }, [debouncedSearchValue, onSearchChange]);
 
   // Preload store logo for faster LCP
   useEffect(() => {
@@ -67,23 +70,6 @@ export const StoreHeader = ({
       };
     }
   }, [store?.logo_url]);
-
-  // Sync external searchQuery to local state
-  useEffect(() => {
-    setLocalSearchValue(searchQuery);
-    setShowClearButton(searchQuery.length > 0);
-  }, [searchQuery]);
-
-  const handleSearchChange = (value: string) => {
-    setLocalSearchValue(value);
-    setShowClearButton(value.length > 0);
-  };
-
-  const handleClearSearch = () => {
-    setLocalSearchValue("");
-    onSearchChange("");
-    setShowClearButton(false);
-  };
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100/60 shadow-sm">
@@ -156,28 +142,16 @@ export const StoreHeader = ({
               <Search className="w-5 h-5 text-slate-600" />
             </Button>
 
-            {/* Desktop: Search field */}
+            {/* Desktop: Search field with autocomplete */}
             <div className="hidden sm:block w-full max-w-md">
-              <div className="relative w-full rounded-full border-2 border-slate-200 bg-white hover:border-blue-300 focus-within:border-blue-400 focus-within:shadow-lg transition-all duration-300">
-                <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 sm:w-5 sm:h-5 pointer-events-none" />
-              <Input
-                  placeholder="Buscar produtos..."
-                  value={localSearchValue}
-                  onChange={(e) => handleSearchChange(e.target.value)}
-                  className="pl-9 sm:pl-12 pr-10 bg-transparent border-0 text-sm sm:text-base h-10 sm:h-12 placeholder:text-slate-400 focus:ring-0 focus-visible:ring-0 focus:border-0 font-medium rounded-full"
-                />
-                {showClearButton && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleClearSearch}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 sm:h-8 sm:w-8 rounded-full hover:bg-slate-100 p-0"
-                  >
-                    <X className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                )}
-              </div>
+              <StoreSearchAutocomplete
+                products={products}
+                value={searchQuery}
+                onChange={onSearchChange}
+                onProductClick={onProductClick}
+                placeholder="Buscar produtos..."
+                inputClassName="bg-white border-2 border-slate-200 hover:border-blue-300 focus-visible:border-blue-400 focus-visible:ring-0 rounded-full text-sm sm:text-base font-medium"
+              />
             </div>
 
             {/* Coupons button - only show when coupons available, positioned left of cart */}

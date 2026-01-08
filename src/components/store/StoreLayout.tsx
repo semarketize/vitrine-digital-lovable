@@ -14,6 +14,14 @@ import { StoreCouponsModal } from "./StoreCouponsModal";
 import { FreeShippingBanner } from "./FreeShippingBanner";
 import { useCart } from "@/contexts/CartContext";
 
+interface Product {
+  id: string;
+  name: string;
+  current_price: number;
+  original_price?: number | null;
+  product_images?: { image_url: string }[];
+}
+
 interface StoreLayoutProps {
   children: ReactNode;
   store: any;
@@ -25,6 +33,8 @@ interface StoreLayoutProps {
   hideHeader?: boolean;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  products?: Product[];
+  onProductClick?: (product: Product) => void;
 }
 
 export const StoreLayout = ({
@@ -38,6 +48,8 @@ export const StoreLayout = ({
   hideHeader = false,
   searchQuery: externalSearchQuery,
   onSearchChange: externalOnSearchChange,
+  products = [],
+  onProductClick,
 }: StoreLayoutProps) => {
   const { slug } = useParams();
   const location = useLocation();
@@ -161,6 +173,8 @@ export const StoreLayout = ({
             onSearchClick={() => setIsSearchModalOpen(true)}
             couponsCount={couponsCount}
             onCouponsClick={() => setIsCouponsModalOpen(true)}
+            products={products}
+            onProductClick={onProductClick}
           />
         )}
 
@@ -180,6 +194,8 @@ export const StoreLayout = ({
           onClose={() => setIsSearchModalOpen(false)}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          products={products}
+          onProductClick={onProductClick}
         />
 
         <CartSidebar

@@ -403,6 +403,8 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       hideHeader={hideStoreHeader}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
+      products={products || []}
+      onProductClick={setSelectedProduct}
     >
       <SEOHead
         title={store?.name || "Loja"}
