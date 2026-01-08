@@ -312,6 +312,7 @@ export default function SuperAdminMarketing() {
         .select("id, name, label, icon")
         .eq("is_active", true)
         .is("parent_category_id", null)
+        .neq("name", "all")
         .order("order_position", { ascending: true });
       if (error) throw error;
       return data || [];
