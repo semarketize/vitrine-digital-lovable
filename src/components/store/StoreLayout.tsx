@@ -1,6 +1,7 @@
 import { useState, ReactNode, useEffect } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { StoreHeader } from "./StoreHeader";
 import { CategorySidebar } from "./CategorySidebar";
@@ -35,6 +36,7 @@ export const StoreLayout = ({
   hideHeader = false,
 }: StoreLayoutProps) => {
   const { slug } = useParams();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
@@ -198,7 +200,17 @@ export const StoreLayout = ({
           store={store}
         />
 
-        {children}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ type: "tween", ease: "easeOut", duration: 0.2 }}
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
 
         {/* Coupons Modal */}
         {store?.id && (
