@@ -28,7 +28,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-x-0 top-0 bottom-[64px] z-[40] bg-background flex flex-col">
+    <div className="fixed inset-x-0 top-0 bottom-[64px] z-[60] bg-background flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-2 p-3 border-b border-border bg-background">
         <Button
