@@ -738,6 +738,7 @@ export type Database = {
           page_placement: string | null
           position: string | null
           start_date: string | null
+          target_categories: string[] | null
           target_cities: string[] | null
           target_states: string[] | null
           target_type: string | null
@@ -760,6 +761,7 @@ export type Database = {
           page_placement?: string | null
           position?: string | null
           start_date?: string | null
+          target_categories?: string[] | null
           target_cities?: string[] | null
           target_states?: string[] | null
           target_type?: string | null
@@ -782,6 +784,7 @@ export type Database = {
           page_placement?: string | null
           position?: string | null
           start_date?: string | null
+          target_categories?: string[] | null
           target_cities?: string[] | null
           target_states?: string[] | null
           target_type?: string | null

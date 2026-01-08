@@ -40,6 +40,7 @@ interface MarketingBannerType {
   target_type: string | null;
   target_states: string[] | null;
   target_cities: string[] | null;
+  target_categories: string[] | null;
   created_at: string | null;
 }
 
@@ -154,6 +155,10 @@ export default function SuperAdminMarketing() {
   const [targetType, setTargetType] = useState<string>("all");
   const [selectedStates, setSelectedStates] = useState<string[]>([]);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  
+  // Category targeting state for banners (when page_placement is "category")
+  const [categoryTargetType, setCategoryTargetType] = useState<"all" | "specific">("all");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   
   // Geo-targeting state for popups
   const [popupTargetType, setPopupTargetType] = useState<string>("all");
@@ -298,6 +303,21 @@ export default function SuperAdminMarketing() {
     },
   });
 
+  // Fetch marketplace categories for banner targeting
+  const { data: marketplaceCategories } = useQuery({
+    queryKey: ["marketplace-categories-active"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_categories")
+        .select("id, name, label, icon")
+        .eq("is_active", true)
+        .is("parent_category_id", null)
+        .order("order_position", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
   // Fetch banners
   const { data: banners } = useQuery({
     queryKey: ["marketing-banners"],
@@ -347,6 +367,14 @@ export default function SuperAdminMarketing() {
       setBannerHasDateRange(selectedBanner.has_date_range || false);
       setBannerPagePlacement(selectedBanner.page_placement || "home");
       setBannerMobileOnly(selectedBanner.mobile_only || false);
+      // Category targeting
+      if (selectedBanner.target_categories && selectedBanner.target_categories.length > 0) {
+        setCategoryTargetType("specific");
+        setSelectedCategories(selectedBanner.target_categories);
+      } else {
+        setCategoryTargetType("all");
+        setSelectedCategories([]);
+      }
       setBannerPreview({
         title: selectedBanner.title || "",
         imageUrl: selectedBanner.image_url || "",
@@ -361,6 +389,8 @@ export default function SuperAdminMarketing() {
       setBannerHasDateRange(false);
       setBannerPagePlacement("home");
       setBannerMobileOnly(false);
+      setCategoryTargetType("all");
+      setSelectedCategories([]);
       setBannerPreview({ title: "", imageUrl: "", mobileImageUrl: "", linkUrl: "" });
       setBannerFilePreview(null);
       setMobileBannerFilePreview(null);
@@ -471,6 +501,10 @@ export default function SuperAdminMarketing() {
         target_cities: targetType === "city" ? selectedCities : [],
         page_placement: bannerPagePlacement,
         mobile_only: bannerMobileOnly,
+        // Category targeting (only when page_placement is "category")
+        target_categories: bannerPagePlacement === "category" && categoryTargetType === "specific" 
+          ? selectedCategories 
+          : null,
       };
 
       if (data.id) {
@@ -498,6 +532,8 @@ export default function SuperAdminMarketing() {
       setBannerPosition("marketplace");
       setBannerPagePlacement("home");
       setBannerMobileOnly(false);
+      setCategoryTargetType("all");
+      setSelectedCategories([]);
     },
     onError: (error) => {
       toast.error("Erro ao salvar banner");
@@ -737,6 +773,64 @@ export default function SuperAdminMarketing() {
                           {bannerPagePlacement === "search" && "Exibido na página de busca"}
                           {bannerPagePlacement === "all" && "Exibido em todas as páginas internas (exceto home)"}
                         </p>
+
+                        {/* Category Selection - only when page_placement is "category" */}
+                        {bannerPagePlacement === "category" && (
+                          <div className="mt-3 pt-3 border-t space-y-3">
+                            <Label className="text-sm font-medium">Selecionar Categorias</Label>
+                            <RadioGroup
+                              value={categoryTargetType}
+                              onValueChange={(v) => setCategoryTargetType(v as "all" | "specific")}
+                              className="flex flex-col gap-2"
+                            >
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="all" id="cat-all" />
+                                <Label htmlFor="cat-all" className="text-sm font-normal cursor-pointer">
+                                  Todas as categorias
+                                </Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="specific" id="cat-specific" />
+                                <Label htmlFor="cat-specific" className="text-sm font-normal cursor-pointer">
+                                  Categorias específicas
+                                </Label>
+                              </div>
+                            </RadioGroup>
+
+                            {categoryTargetType === "specific" && (
+                              <div className="grid grid-cols-2 gap-2 p-3 bg-background rounded border max-h-48 overflow-y-auto">
+                                {marketplaceCategories?.map((cat) => (
+                                  <div key={cat.id} className="flex items-center space-x-2">
+                                    <Checkbox
+                                      id={`cat-${cat.id}`}
+                                      checked={selectedCategories.includes(cat.id)}
+                                      onCheckedChange={(checked) => {
+                                        setSelectedCategories(prev =>
+                                          checked
+                                            ? [...prev, cat.id]
+                                            : prev.filter(id => id !== cat.id)
+                                        );
+                                      }}
+                                    />
+                                    <Label
+                                      htmlFor={`cat-${cat.id}`}
+                                      className="text-sm font-normal cursor-pointer flex items-center gap-1"
+                                    >
+                                      {cat.icon && <span>{cat.icon}</span>}
+                                      {cat.label || cat.name}
+                                    </Label>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {categoryTargetType === "specific" && selectedCategories.length > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                {selectedCategories.length} categoria{selectedCategories.length !== 1 ? "s" : ""} selecionada{selectedCategories.length !== 1 ? "s" : ""}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         {/* Mobile Only Toggle */}
                         <div className="flex items-center justify-between pt-2 border-t">

@@ -11,6 +11,7 @@ interface PageBannerProps {
   placement: 'category' | 'promotions' | 'coupons' | 'search';
   citySlug?: string;
   cityState?: string;
+  categoryId?: string;
   mobileOnly?: boolean;
   className?: string;
 }
@@ -25,6 +26,7 @@ interface Banner {
   target_type: string | null;
   target_states: string[] | null;
   target_cities: string[] | null;
+  target_categories: string[] | null;
   page_placement: string | null;
   mobile_only: boolean | null;
 }
@@ -32,7 +34,8 @@ interface Banner {
 export function PageBanner({ 
   placement, 
   citySlug, 
-  cityState, 
+  cityState,
+  categoryId,
   mobileOnly = false,
   className 
 }: PageBannerProps) {
@@ -44,7 +47,7 @@ export function PageBanner({
   const [canScrollNext, setCanScrollNext] = useState(false);
 
   const { data: banners, isLoading } = useQuery({
-    queryKey: ["page-banners", placement, citySlug, cityState],
+    queryKey: ["page-banners", placement, citySlug, cityState, categoryId],
     queryFn: async () => {
       const now = new Date().toISOString();
       
@@ -60,23 +63,32 @@ export function PageBanner({
 
       if (error) throw error;
 
-      // Filter by geo-targeting on client side
+      // Filter by geo-targeting and category targeting on client side
       const filtered = (data || []).filter((banner: Banner) => {
+        // Geo-targeting check
         const targetType = banner.target_type || "all";
-        
-        if (targetType === "all") return true;
         
         if (targetType === "state" && cityState) {
           const states = banner.target_states || [];
-          return states.includes(cityState);
+          if (!states.includes(cityState)) return false;
         }
         
         if (targetType === "city" && citySlug) {
           const cities = banner.target_cities || [];
-          return cities.includes(citySlug);
+          if (!cities.includes(citySlug)) return false;
         }
         
-        return false;
+        // Category targeting check (only for category page placement)
+        if (placement === "category" && categoryId) {
+          const targetCategories = banner.target_categories;
+          // If target_categories is set and not empty, filter by it
+          if (targetCategories && targetCategories.length > 0) {
+            if (!targetCategories.includes(categoryId)) return false;
+          }
+          // If null or empty, banner shows on all categories
+        }
+        
+        return true;
       });
 
       return filtered as Banner[];
