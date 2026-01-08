@@ -867,7 +867,6 @@ export default function SuperAdminMarketing() {
                       <Label className="flex items-center gap-2">
                         <Monitor className="h-4 w-4 text-blue-600" />
                         Imagem Desktop
-                        <Badge variant="outline" className="text-xs font-normal">≥768px</Badge>
                       </Label>
                       <p className="text-xs text-muted-foreground">
                         {formatDimensionsHint(IMAGE_REQUIREMENTS.standardBanner)}
