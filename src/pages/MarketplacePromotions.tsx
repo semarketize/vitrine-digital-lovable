@@ -190,7 +190,7 @@ export default function MarketplacePromotions() {
 
       <MarketplaceHeader />
 
-      <main className="container py-6">
+      <main className="container py-6 pb-24 md:pb-6">
         {/* Breadcrumb */}
         <div className="mb-6">
           <Link

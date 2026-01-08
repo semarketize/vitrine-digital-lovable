@@ -176,7 +176,7 @@ export default function MarketplaceBusinessProfile() {
   } : null;
 
   return (
-    <div className="min-h-screen bg-background pb-40 md:pb-32">
+    <div className="min-h-screen bg-background pb-44 md:pb-32">
       <SEOHead
         title={`${profile.name} | Vitrine Digital`}
         description={profile.description || `Conheça ${profile.name} no marketplace Vitrine Digital`}

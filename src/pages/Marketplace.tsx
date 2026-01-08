@@ -412,7 +412,9 @@ export default function Marketplace() {
         </main>
 
         {/* Marketplace Footer */}
-        <MarketplaceFooter />
+        <div className="hidden md:block">
+          <MarketplaceFooter />
+        </div>
         
         <BottomNavigation />
       </div>
