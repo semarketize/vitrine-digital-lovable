@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Plus, Trash2, Edit, Bell, Globe, MapPin, Map, Calendar, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Loader2, Smartphone } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -111,14 +111,17 @@ export default function SuperAdminMarketing() {
   const [selectedPopup, setSelectedPopup] = useState<Partial<MarketingPopupType> | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [adminBannerFile, setAdminBannerFile] = useState<File | null>(null);
+  const [mobileBannerFile, setMobileBannerFile] = useState<File | null>(null);
   const [popupFile, setPopupFile] = useState<File | null>(null);
   
   // Banner preview state
-  const [bannerPreview, setBannerPreview] = useState({ title: "", imageUrl: "", adminImageUrl: "", linkUrl: "" });
+  const [bannerPreview, setBannerPreview] = useState({ title: "", imageUrl: "", adminImageUrl: "", mobileImageUrl: "", linkUrl: "" });
   const [bannerFilePreview, setBannerFilePreview] = useState<string | null>(null);
   const [adminBannerFilePreview, setAdminBannerFilePreview] = useState<string | null>(null);
+  const [mobileBannerFilePreview, setMobileBannerFilePreview] = useState<string | null>(null);
   const [bannerValidation, setBannerValidation] = useState<ImageValidationResult | null>(null);
   const [adminBannerValidation, setAdminBannerValidation] = useState<ImageValidationResult | null>(null);
+  const [mobileBannerValidation, setMobileBannerValidation] = useState<ImageValidationResult | null>(null);
   const [bannerPosition, setBannerPosition] = useState<string>("marketplace");
   const [bannerPagePlacement, setBannerPagePlacement] = useState<string>("home");
   const [bannerMobileOnly, setBannerMobileOnly] = useState<boolean>(false);
@@ -167,6 +170,7 @@ export default function SuperAdminMarketing() {
   // Compression states
   const [isCompressingBanner, setIsCompressingBanner] = useState(false);
   const [isCompressingAdminBanner, setIsCompressingAdminBanner] = useState(false);
+  const [isCompressingMobileBanner, setIsCompressingMobileBanner] = useState(false);
   const [isCompressingPopup, setIsCompressingPopup] = useState(false);
 
   // Handle marketplace banner file selection with compression and validation
@@ -242,6 +246,44 @@ export default function SuperAdminMarketing() {
       console.error(error);
     } finally {
       setIsCompressingAdminBanner(false);
+    }
+  };
+
+  // Handle mobile banner file selection with compression and validation
+  const handleMobileBannerFileChange = async (file: File | null) => {
+    if (!file) {
+      setMobileBannerFile(null);
+      setMobileBannerValidation(null);
+      return;
+    }
+    
+    setIsCompressingMobileBanner(true);
+    const toastId = toast.loading("Otimizando imagem mobile...");
+    
+    try {
+      const compressionResult = await compressImage(file, 'banner');
+      setMobileBannerFile(compressionResult.file);
+      
+      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.mobileBanner);
+      setMobileBannerValidation(result);
+      
+      toast.dismiss(toastId);
+      
+      if (compressionResult.savings > 0) {
+        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
+      }
+      
+      if (result.severity === 'error') {
+        toast.error(result.message);
+      } else if (result.severity === 'warning') {
+        toast.warning(result.message);
+      }
+    } catch (error) {
+      toast.dismiss(toastId);
+      toast.error("Erro ao processar imagem mobile");
+      console.error(error);
+    } finally {
+      setIsCompressingMobileBanner(false);
     }
   };
 
@@ -351,6 +393,7 @@ export default function SuperAdminMarketing() {
         title: selectedBanner.title || "",
         imageUrl: selectedBanner.image_url || "",
         adminImageUrl: selectedBanner.admin_image_url || "",
+        mobileImageUrl: (selectedBanner as any).mobile_image_url || "",
         linkUrl: selectedBanner.link_url || ""
       });
     } else {
@@ -361,10 +404,12 @@ export default function SuperAdminMarketing() {
       setBannerHasDateRange(false);
       setBannerPagePlacement("home");
       setBannerMobileOnly(false);
-      setBannerPreview({ title: "", imageUrl: "", adminImageUrl: "", linkUrl: "" });
+      setBannerPreview({ title: "", imageUrl: "", adminImageUrl: "", mobileImageUrl: "", linkUrl: "" });
       setBannerFilePreview(null);
       setAdminBannerFilePreview(null);
+      setMobileBannerFilePreview(null);
       setAdminBannerFile(null);
+      setMobileBannerFile(null);
     }
   }, [selectedBanner]);
 
@@ -414,6 +459,16 @@ export default function SuperAdminMarketing() {
     setAdminBannerFilePreview(null);
   }, [adminBannerFile]);
 
+  // Handle mobile banner file preview
+  useEffect(() => {
+    if (mobileBannerFile) {
+      const url = URL.createObjectURL(mobileBannerFile);
+      setMobileBannerFilePreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    setMobileBannerFilePreview(null);
+  }, [mobileBannerFile]);
+
   // Handle popup file preview
   useEffect(() => {
     if (popupFile) {
@@ -448,6 +503,7 @@ export default function SuperAdminMarketing() {
     mutationFn: async (data: any) => {
       let imageUrl = data.image_url;
       let adminImageUrl = data.admin_image_url;
+      let mobileImageUrl = data.mobile_image_url;
 
       // Upload marketplace banner if provided
       if (bannerFile) {
@@ -459,10 +515,16 @@ export default function SuperAdminMarketing() {
         adminImageUrl = await uploadImage(adminBannerFile, "marketing-assets");
       }
 
+      // Upload mobile banner if provided
+      if (mobileBannerFile) {
+        mobileImageUrl = await uploadImage(mobileBannerFile, "marketing-assets");
+      }
+
       const bannerData = {
         ...data,
         image_url: imageUrl,
         admin_image_url: adminImageUrl,
+        mobile_image_url: mobileImageUrl,
         target_type: targetType,
         target_states: targetType === "state" ? selectedStates : [],
         target_cities: targetType === "city" ? selectedCities : [],
@@ -489,6 +551,7 @@ export default function SuperAdminMarketing() {
       setSelectedBanner(null);
       setBannerFile(null);
       setAdminBannerFile(null);
+      setMobileBannerFile(null);
       setTargetType("all");
       setSelectedStates([]);
       setSelectedCities([]);
@@ -674,6 +737,7 @@ export default function SuperAdminMarketing() {
                         is_active: formData.get("is_active") === "on",
                         image_url: selectedBanner?.image_url,
                         admin_image_url: selectedBanner?.admin_image_url,
+                        mobile_image_url: (selectedBanner as any)?.mobile_image_url,
                         has_date_range: bannerHasDateRange,
                         start_date: bannerHasDateRange && startDate ? new Date(startDate).toISOString() : null,
                         end_date: bannerHasDateRange && endDate ? new Date(endDate).toISOString() : null,
@@ -825,6 +889,85 @@ export default function SuperAdminMarketing() {
                             type="file"
                             accept="image/*"
                             onChange={(e) => handleBannerFileChange(e.target.files?.[0] || null)}
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    {/* Mobile Banner Image - shown for marketplace or both */}
+                    {(bannerPosition === "marketplace" || bannerPosition === "both") && (
+                      <div className="space-y-2 p-4 border rounded-lg bg-orange-50/50 dark:bg-orange-950/20">
+                        <Label className="flex items-center gap-2">
+                          <Smartphone className="h-4 w-4 text-orange-600" />
+                          Imagem para Celular (Mobile)
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)} - Exibida em dispositivos móveis
+                        </p>
+                        {(mobileBannerFilePreview || bannerPreview.mobileImageUrl) ? (
+                          <div className="mt-2 space-y-2">
+                            <div className="relative inline-block">
+                              <img 
+                                src={mobileBannerFilePreview || bannerPreview.mobileImageUrl} 
+                                alt="Preview Mobile" 
+                                className="h-20 rounded border"
+                              />
+                            </div>
+                            {mobileBannerValidation && (
+                              <Alert variant={mobileBannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
+                                {mobileBannerValidation.severity === 'error' ? (
+                                  <AlertTriangle className="h-4 w-4" />
+                                ) : mobileBannerValidation.severity === 'warning' ? (
+                                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                                ) : (
+                                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                )}
+                                <AlertDescription className="text-xs">
+                                  {mobileBannerValidation.message}
+                                </AlertDescription>
+                              </Alert>
+                            )}
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => document.getElementById('mobile-banner-image-replace')?.click()}
+                              >
+                                <RefreshCw className="h-3 w-3 mr-1" />
+                                Trocar
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => {
+                                  setMobileBannerFile(null);
+                                  setMobileBannerFilePreview(null);
+                                  setMobileBannerValidation(null);
+                                  setBannerPreview(prev => ({ ...prev, mobileImageUrl: "" }));
+                                  if (selectedBanner) {
+                                    setSelectedBanner({ ...selectedBanner, mobile_image_url: null } as any);
+                                  }
+                                }}
+                              >
+                                <X className="h-3 w-3 mr-1" />
+                                Remover
+                              </Button>
+                            </div>
+                            <input
+                              id="mobile-banner-image-replace"
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleMobileBannerFileChange(e.target.files?.[0] || null)}
+                            />
+                          </div>
+                        ) : (
+                          <Input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleMobileBannerFileChange(e.target.files?.[0] || null)}
                           />
                         )}
                       </div>
