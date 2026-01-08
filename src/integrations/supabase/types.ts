@@ -3537,6 +3537,7 @@ export type Database = {
       }
       stores_public: {
         Row: {
+          address: string | null
           business_hours: Json | null
           business_segment: string | null
           city: string | null
@@ -3572,6 +3573,7 @@ export type Database = {
           youtube_url: string | null
         }
         Insert: {
+          address?: string | null
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
@@ -3607,6 +3609,7 @@ export type Database = {
           youtube_url?: string | null
         }
         Update: {
+          address?: string | null
           business_hours?: Json | null
           business_segment?: string | null
           city?: string | null
