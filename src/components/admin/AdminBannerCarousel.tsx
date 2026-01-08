@@ -58,23 +58,35 @@ export function AdminBannerCarousel() {
                 {banner.link_url ? (
                   <Link to={banner.link_url}>
                     <Card className="overflow-hidden border-0 shadow-md rounded-xl">
-                    <div className="aspect-[1080/500] md:aspect-[1920/300] relative">
-                        <img
-                          src={imageUrl}
-                          alt={banner.title}
-                          className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                        />
+                      <div className="aspect-[1080/500] md:aspect-[1920/300] relative">
+                        <picture>
+                          <source 
+                            media="(max-width: 767px)" 
+                            srcSet={banner.admin_mobile_image_url || imageUrl} 
+                          />
+                          <img
+                            src={imageUrl}
+                            alt={banner.title}
+                            className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          />
+                        </picture>
                       </div>
                     </Card>
                   </Link>
                 ) : (
                   <Card className="overflow-hidden border-0 shadow-md rounded-xl">
                     <div className="aspect-[1080/500] md:aspect-[1920/300] relative">
-                      <img
-                        src={imageUrl}
-                        alt={banner.title}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
+                      <picture>
+                        <source 
+                          media="(max-width: 767px)" 
+                          srcSet={banner.admin_mobile_image_url || imageUrl} 
+                        />
+                        <img
+                          src={imageUrl}
+                          alt={banner.title}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                      </picture>
                     </div>
                   </Card>
                 )}

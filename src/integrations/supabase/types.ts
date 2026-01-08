@@ -724,6 +724,7 @@ export type Database = {
       marketing_banners: {
         Row: {
           admin_image_url: string | null
+          admin_mobile_image_url: string | null
           created_at: string | null
           display_order: number | null
           end_date: string | null
@@ -745,6 +746,7 @@ export type Database = {
         }
         Insert: {
           admin_image_url?: string | null
+          admin_mobile_image_url?: string | null
           created_at?: string | null
           display_order?: number | null
           end_date?: string | null
@@ -766,6 +768,7 @@ export type Database = {
         }
         Update: {
           admin_image_url?: string | null
+          admin_mobile_image_url?: string | null
           created_at?: string | null
           display_order?: number | null
           end_date?: string | null
