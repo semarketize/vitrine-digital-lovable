@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CriticalImagePreloader } from "@/components/marketplace/CriticalImagePreloader";
+import { OptimizedBannerImage } from "@/components/store/OptimizedBannerImage";
 
 interface BannerCarouselProps {
   storeId: string;
@@ -68,57 +69,19 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
   // Get first banner URL for preload
   const firstBannerUrl = validBanners[0]?.image_url;
 
-  const BannerImage = ({ banner, index }: { banner: any; index: number }) => {
-    // Skip banners without valid image URL
-    if (!banner.image_url || banner.image_url.trim() === '') {
-      return null;
-    }
-    
-    const isFirst = index === 0;
-    
-    const content = (
-      <div className="w-full overflow-hidden rounded-lg">
-        {/* Responsive aspect ratio: 1080:500 mobile, 16:9 desktop */}
-          <div className="aspect-[1080/500] md:aspect-[16/9] relative">
-          <picture>
-            {banner.mobile_image_url && (
-              <source media="(max-width: 767px)" srcSet={banner.mobile_image_url} />
-            )}
-            <source media="(min-width: 768px)" srcSet={banner.image_url} />
-            <img
-              src={banner.image_url}
-              alt="Banner promocional"
-              className="absolute inset-0 w-full h-full object-cover rounded-lg"
-              loading={isFirst ? "eager" : "lazy"}
-              decoding={isFirst ? "sync" : "async"}
-              {...(isFirst ? { fetchPriority: "high" as const } : {})}
-            />
-          </picture>
-        </div>
-      </div>
-    );
-
-    return banner.link_url ? (
-      <a
-        href={banner.link_url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block"
-      >
-        {content}
-      </a>
-    ) : (
-      content
-    );
-  };
-
   if (validBanners.length === 1) {
     return (
       <>
-        {firstBannerUrl && <CriticalImagePreloader images={[firstBannerUrl]} maxPreload={1} />}
-        <section className="w-full mb-6 sm:mb-8 max-w-7xl mx-auto">
-          <BannerImage banner={validBanners[0]} index={0} />
-        </section>
+      {firstBannerUrl && <CriticalImagePreloader images={[firstBannerUrl]} maxPreload={1} />}
+      <section className="w-full mb-6 sm:mb-8 max-w-7xl mx-auto">
+        <OptimizedBannerImage
+          desktopSrc={validBanners[0].image_url}
+          mobileSrc={validBanners[0].mobile_image_url}
+          alt="Banner promocional"
+          isFirst={true}
+          linkUrl={validBanners[0].link_url}
+        />
+      </section>
       </>
     );
   }
@@ -135,7 +98,13 @@ export const BannerCarousel = ({ storeId }: BannerCarouselProps) => {
           <div className="flex">
             {validBanners.map((banner, index) => (
               <div key={banner.id} className="flex-[0_0_100%] min-w-0">
-                <BannerImage banner={banner} index={index} />
+                <OptimizedBannerImage
+                  desktopSrc={banner.image_url}
+                  mobileSrc={banner.mobile_image_url}
+                  alt="Banner promocional"
+                  isFirst={index === 0}
+                  linkUrl={banner.link_url}
+                />
               </div>
             ))}
           </div>
