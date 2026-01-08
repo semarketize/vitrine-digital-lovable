@@ -94,9 +94,9 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
       toast.dismiss(toastId);
       
       if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada e ajustada para 1920x300`);
+        toast.success(`✓ Imagem otimizada e ajustada para 1920x1080 (16:9)`);
       } else {
-        toast.success(`✓ Imagem ajustada para proporção 1920x300`);
+        toast.success(`✓ Imagem ajustada para proporção 16:9`);
       }
       
       if (validationResult.severity === 'error') {
@@ -270,7 +270,7 @@ export const BannerDialog = ({ open, onOpenChange, storeId, onSuccess }: BannerD
               Imagem Desktop *
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x300px - A imagem será ajustada automaticamente
+              Recomendado: 1920x1080px (16:9) - A imagem será ajustada automaticamente
             </p>
             <div className="relative">
               <Input 
