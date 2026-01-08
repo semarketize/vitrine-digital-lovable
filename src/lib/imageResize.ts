@@ -1,15 +1,15 @@
 /**
  * Banner dimension standards
- * Desktop: 16:9 aspect ratio (1920x1080)
- * Mobile: 4:3 aspect ratio (1080x810)
+ * Desktop: 3:1 aspect ratio (1200x400)
+ * Mobile: ~2.16:1 aspect ratio (1080x500)
  */
 export const BANNER_STANDARDS = {
   desktop: {
-    width: 1920,
-    height: 1080,
-    aspectRatio: 16 / 9, // 16:9
-    minWidth: 1280,
-    minHeight: 720,
+    width: 1200,
+    height: 400,
+    aspectRatio: 3, // 3:1
+    minWidth: 900,
+    minHeight: 300,
   },
   mobile: {
     width: 1080,
