@@ -23,6 +23,8 @@ interface StoreLayoutProps {
   genderFilters?: string[];
   onToggleGender?: (gender: string) => void;
   hideHeader?: boolean;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
 }
 
 export const StoreLayout = ({
@@ -34,6 +36,8 @@ export const StoreLayout = ({
   genderFilters = [],
   onToggleGender = () => {},
   hideHeader = false,
+  searchQuery: externalSearchQuery,
+  onSearchChange: externalOnSearchChange,
 }: StoreLayoutProps) => {
   const { slug } = useParams();
   const location = useLocation();
@@ -41,7 +45,10 @@ export const StoreLayout = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
   
-  const [searchQuery, setSearchQuery] = useState("");
+  // Use external state if provided, otherwise use internal state (backward compatibility)
+  const [internalSearchQuery, setInternalSearchQuery] = useState("");
+  const searchQuery = externalSearchQuery ?? internalSearchQuery;
+  const setSearchQuery = externalOnSearchChange ?? setInternalSearchQuery;
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);

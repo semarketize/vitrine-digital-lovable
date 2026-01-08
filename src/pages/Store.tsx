@@ -401,6 +401,8 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       genderFilters={genderFilters}
       onToggleGender={handleToggleGender}
       hideHeader={hideStoreHeader}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
     >
       <SEOHead
         title={store?.name || "Loja"}
