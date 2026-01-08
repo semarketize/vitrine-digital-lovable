@@ -27,13 +27,13 @@ export const IMAGE_REQUIREMENTS = {
   // STANDARD BANNERS (Unified dimensions)
   // ========================================
   
-  // Desktop banner - 1920x300 (16:2.5 aspect ratio - strip banner)
+  // Desktop banner - 1920x1080 (16:9 aspect ratio)
   standardBanner: {
     recommendedWidth: 1920,
-    recommendedHeight: 300,
+    recommendedHeight: 1080,
     minWidth: 1280,
-    minHeight: 200,
-    aspectRatio: 1920 / 300, // 6.4:1 or 16:2.5
+    minHeight: 720,
+    aspectRatio: 16 / 9, // 16:9
     aspectRatioTolerance: 0.15,
     maxSizeBytes: 2 * 1024 * 1024, // 2MB
   },

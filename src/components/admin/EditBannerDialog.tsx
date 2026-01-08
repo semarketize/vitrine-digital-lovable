@@ -105,7 +105,7 @@ export const EditBannerDialog = ({ open, onOpenChange, banner, onSuccess }: Edit
       setValidation(validationResult);
       
       toast.dismiss(toastId);
-      toast.success(`✓ Imagem otimizada e ajustada para 1920x300`);
+      toast.success(`✓ Imagem otimizada e ajustada para 1920x1080 (16:9)`);
       
       if (validationResult.severity === 'error') {
         toast.error(validationResult.message);
@@ -277,7 +277,7 @@ export const EditBannerDialog = ({ open, onOpenChange, banner, onSuccess }: Edit
               <Badge variant="outline" className="text-xs">≥768px</Badge>
             </Label>
             <p className="text-xs text-muted-foreground">
-              Recomendado: 1920x300px - Exibida APENAS em computadores e tablets grandes
+              Recomendado: 1920x1080px (16:9) - Exibida APENAS em computadores e tablets grandes
             </p>
             
             {currentDesktopImage && (
