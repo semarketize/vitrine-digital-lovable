@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { BannerDialog } from "@/components/admin/BannerDialog";
+import { EditBannerDialog } from "@/components/admin/EditBannerDialog";
 import { DeliveryZoneDialog } from "@/components/admin/DeliveryZoneDialog";
 import { CityFeeDialog } from "@/components/admin/CityFeeDialog";
 import { cn, generateCitySlug } from "@/lib/utils";
@@ -65,6 +66,8 @@ const Settings = () => {
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
+  const [isEditBannerDialogOpen, setIsEditBannerDialogOpen] = useState(false);
+  const [selectedBanner, setSelectedBanner] = useState<any>(null);
   const [isZoneDialogOpen, setIsZoneDialogOpen] = useState(false);
   const [isCityFeeDialogOpen, setIsCityFeeDialogOpen] = useState(false);
   const [minimumOrderEnabled, setMinimumOrderEnabled] = useState(false);
@@ -1641,14 +1644,33 @@ const Settings = () => {
                             <div className="flex items-center gap-3">
                               <img src={banner.image_url} alt="Banner" className="w-32 h-24 object-cover" />
                               <div className="flex-1">
-                                <p className="text-sm font-medium">
-                                  {index === 0 ? "Banner Principal" : `Banner ${index + 1}`}
-                                </p>
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-medium">
+                                    {index === 0 ? "Banner Principal" : `Banner ${index + 1}`}
+                                  </p>
+                                  {banner.mobile_image_url && (
+                                    <Badge variant="secondary" className="text-xs gap-1">
+                                      <Smartphone className="h-3 w-3" />
+                                      Mobile
+                                    </Badge>
+                                  )}
+                                </div>
                                 {banner.link_url && (
                                   <p className="text-xs text-muted-foreground truncate">{banner.link_url}</p>
                                 )}
                               </div>
                               <div className="flex items-center gap-1 pr-3">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedBanner(banner);
+                                    setIsEditBannerDialogOpen(true);
+                                  }}
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </Button>
                                 <Button
                                   type="button"
                                   variant="ghost"
@@ -1822,6 +1844,16 @@ const Settings = () => {
         onOpenChange={setIsBannerDialogOpen}
         storeId={store?.id}
         onSuccess={refetchBanners}
+      />
+      <EditBannerDialog
+        open={isEditBannerDialogOpen}
+        onOpenChange={setIsEditBannerDialogOpen}
+        banner={selectedBanner}
+        onSuccess={() => {
+          refetchBanners();
+          setIsEditBannerDialogOpen(false);
+          setSelectedBanner(null);
+        }}
       />
       <DeliveryZoneDialog
         open={isZoneDialogOpen}
