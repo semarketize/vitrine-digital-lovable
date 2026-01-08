@@ -18,6 +18,21 @@ export const BANNER_STANDARDS = {
     minWidth: 720,
     minHeight: 333,
   },
+  // Featured banners - smaller, 2:1 aspect ratio
+  featuredDesktop: {
+    width: 600,
+    height: 300,
+    aspectRatio: 2, // 2:1
+    minWidth: 400,
+    minHeight: 200,
+  },
+  featuredMobile: {
+    width: 400,
+    height: 200,
+    aspectRatio: 2, // 2:1
+    minWidth: 300,
+    minHeight: 150,
+  },
 } as const;
 
 /**
@@ -26,7 +41,7 @@ export const BANNER_STANDARDS = {
  */
 export async function resizeToAspectRatio(
   file: File,
-  type: 'desktop' | 'mobile',
+  type: 'desktop' | 'mobile' | 'featuredDesktop' | 'featuredMobile',
   maxWidth?: number
 ): Promise<File> {
   const standard = BANNER_STANDARDS[type];

@@ -50,6 +50,32 @@ export const IMAGE_REQUIREMENTS = {
   },
 
   // ========================================
+  // FEATURED BANNERS (smaller, 2:1 aspect ratio)
+  // ========================================
+  
+  // Featured Desktop - 600x300 (2:1 aspect ratio)
+  featuredBannerDesktop: {
+    recommendedWidth: 600,
+    recommendedHeight: 300,
+    minWidth: 400,
+    minHeight: 200,
+    aspectRatio: 2, // 2:1
+    aspectRatioTolerance: 0.15,
+    maxSizeBytes: 1 * 1024 * 1024, // 1MB
+  },
+  
+  // Featured Mobile - 400x200 (2:1 aspect ratio)
+  featuredBannerMobile: {
+    recommendedWidth: 400,
+    recommendedHeight: 200,
+    minWidth: 300,
+    minHeight: 150,
+    aspectRatio: 2, // 2:1
+    aspectRatioTolerance: 0.15,
+    maxSizeBytes: 1 * 1024 * 1024, // 1MB
+  },
+
+  // ========================================
   // LEGACY (kept for backwards compatibility)
   // ========================================
   marketingBanner: {
