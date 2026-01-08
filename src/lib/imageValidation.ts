@@ -243,17 +243,6 @@ export function formatDimensionsHint(requirements: ImageRequirements): string {
     parts.push(`Recomendado: ${requirements.recommendedWidth}x${requirements.recommendedHeight}px`);
   }
   
-  if (requirements.minWidth && requirements.minHeight) {
-    parts.push(`Mínimo: ${requirements.minWidth}x${requirements.minHeight}px`);
-  }
-  
-  if (requirements.aspectRatio) {
-    const ratio = requirements.aspectRatio >= 1 
-      ? `${requirements.aspectRatio}:1` 
-      : `1:${(1/requirements.aspectRatio).toFixed(1)}`;
-    parts.push(`Proporção: ${ratio}`);
-  }
-  
   if (requirements.maxSizeBytes) {
     const maxSizeMB = (requirements.maxSizeBytes / (1024 * 1024)).toFixed(0);
     parts.push(`Máx: ${maxSizeMB}MB`);
