@@ -64,7 +64,7 @@ interface StoreData {
   business_segment: string | null;
   city: string;
   created_at: string | null;
-  business_hours: any;
+  business_hours?: any;
 }
 
 interface City {
@@ -157,13 +157,12 @@ export default function MarketplaceCategory() {
     setCity(cityData);
     updateSelectedCity(cityData.name, cityData.slug);
 
-    // Load stores for this city using stores_public view for security
-    // Only show stores with marketplace visibility enabled
+    // Load stores for this city using marketplace_listings_public view
+    // This ensures only stores with published marketplace profiles are shown
     const { data: storesData } = await supabase
-      .from("stores_public")
-      .select("id, slug, name, description, logo_url, business_segment, city, created_at, business_hours")
+      .from("marketplace_listings_public")
+      .select("id, slug, name, description, logo_url, business_segment, city, created_at")
       .eq("city", cityData.name)
-      .eq("is_marketplace_visible", true)
       .order("created_at", { ascending: false });
 
     setStores(storesData || []);
