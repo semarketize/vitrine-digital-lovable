@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,10 +6,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt } from "lucide-react";
+import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt, ChevronDown, ChevronUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { validateCoupon } from "@/lib/coupons";
 import { z } from "zod";
+import { formatCurrency } from "@/lib/utils";
+import { OrderProductVariantSelector } from "./OrderProductVariantSelector";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 // Schema de validação Zod
 const orderSchema = z.object({
@@ -19,7 +22,6 @@ const orderSchema = z.object({
   address: z.string().max(500, "Endereço muito longo").optional().or(z.literal("")),
   zip_code: z.string().max(10, "CEP inválido").optional().or(z.literal("")),
 });
-import { formatCurrency } from "@/lib/utils";
 
 interface CreateOrderDialogProps {
   open: boolean;
@@ -31,6 +33,12 @@ interface CreateOrderDialogProps {
 interface OrderItem {
   product_id: string;
   quantity: number;
+  selectedVariants: Record<string, string | string[]>;
+  selectedAddons: Record<string, string[]>;
+  priceAdjustment: number;
+  variantName: string;
+  variantId: string | null;
+  isExpanded: boolean;
 }
 
 interface CouponState {
@@ -56,14 +64,14 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     message: ""
   });
 
-  // Buscar produtos da loja
+  // Buscar produtos da loja com variantes
   const { data: products } = useQuery({
-    queryKey: ["products", storeId],
+    queryKey: ["products-with-variants", storeId],
     enabled: !!storeId && open,
     queryFn: async () => {
       const { data } = await supabase
         .from("products")
-        .select("*")
+        .select("*, product_variants(*)")
         .eq("store_id", storeId!)
         .eq("is_active", true)
         .order("name");
@@ -71,28 +79,215 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     }
   });
 
+  // Check if product has variants that need selection
+  const productHasSelectableVariants = useCallback((productId: string) => {
+    const product = products?.find(p => p.id === productId);
+    if (!product?.has_variants) return false;
+    
+    // Check new model
+    if (product.variant_settings && Array.isArray(product.variant_settings) && product.variant_settings.length > 0) {
+      return true;
+    }
+    // Check old model
+    if (product.variant_attribute_types && Array.isArray(product.variant_attribute_types) && product.variant_attribute_types.length > 0) {
+      return true;
+    }
+    return false;
+  }, [products]);
+
+  // Calculate item price including variant adjustments
+  const getItemPrice = useCallback((item: OrderItem) => {
+    const product = products?.find(p => p.id === item.product_id);
+    if (!product) return 0;
+    return (product.current_price || 0) + (item.priceAdjustment || 0);
+  }, [products]);
+
+  // Build variant name string
+  const buildVariantName = useCallback((item: OrderItem, product: any) => {
+    const parts: string[] = [];
+    
+    // Add variants
+    Object.entries(item.selectedVariants).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        if (value.length > 0) parts.push(`${key}: ${value.join(', ')}`);
+      } else if (value) {
+        parts.push(`${key}: ${value}`);
+      }
+    });
+    
+    // Add addons
+    Object.entries(item.selectedAddons).forEach(([key, values]) => {
+      if (values.length > 0) parts.push(`${key}: ${values.join(', ')}`);
+    });
+    
+    return parts.join(' | ');
+  }, []);
+
+  // Calculate price adjustment for an item
+  const calculatePriceAdjustment = useCallback((item: OrderItem, product: any) => {
+    if (!product) return 0;
+    
+    const useNewModel = product.variant_settings && 
+      Array.isArray(product.variant_settings) && 
+      product.variant_settings.length > 0;
+
+    if (!useNewModel && product.product_variants?.length) {
+      // Old model - find matching variant
+      const variantAttrs = product.variant_attribute_types || [];
+      const allSelected = variantAttrs.every((v: any) => {
+        const key = v.name.toLowerCase();
+        return item.selectedVariants[key] || item.selectedVariants[v.name];
+      });
+      
+      if (allSelected) {
+        const matchedVariant = product.product_variants.find((variant: any) => {
+          const attrs = variant.attributes as Record<string, string>;
+          return variantAttrs.every((v: any) => {
+            const key = v.name.toLowerCase();
+            const selectedValue = item.selectedVariants[key] || item.selectedVariants[v.name];
+            return attrs[key] === selectedValue;
+          });
+        });
+        return matchedVariant?.price_adjustment || 0;
+      }
+      return 0;
+    }
+
+    // New model - calculate from settings
+    let total = 0;
+    const settings = product.variant_settings || [];
+    
+    settings.forEach((setting: any) => {
+      if (setting.is_addon) {
+        const selected = item.selectedAddons[setting.name] || [];
+        selected.forEach((value: string) => {
+          if (setting.prices_per_value?.[value]) {
+            total += setting.prices_per_value[value];
+          }
+        });
+      } else {
+        const selected = item.selectedVariants[setting.name] || item.selectedVariants[setting.name.toLowerCase()];
+        if (selected && setting.prices_per_value) {
+          if (Array.isArray(selected)) {
+            selected.forEach((value: string) => {
+              if (setting.prices_per_value[value]) {
+                total += setting.prices_per_value[value];
+              }
+            });
+          } else if (setting.prices_per_value[selected]) {
+            total += setting.prices_per_value[selected];
+          }
+        }
+      }
+    });
+
+    return total;
+  }, []);
+
   const addItem = () => {
-    setItems([...items, { product_id: "", quantity: 1 }]);
+    setItems([...items, { 
+      product_id: "", 
+      quantity: 1,
+      selectedVariants: {},
+      selectedAddons: {},
+      priceAdjustment: 0,
+      variantName: "",
+      variantId: null,
+      isExpanded: false,
+    }]);
   };
 
   const removeItem = (index: number) => {
     setItems(items.filter((_, i) => i !== index));
   };
 
-  const updateItem = (index: number, field: keyof OrderItem, value: any) => {
+  const updateItem = (index: number, updates: Partial<OrderItem>) => {
     const newItems = [...items];
-    newItems[index] = { ...newItems[index], [field]: value };
+    newItems[index] = { ...newItems[index], ...updates };
+    
+    // If product changed, reset variant selections and auto-expand if has variants
+    if (updates.product_id && updates.product_id !== items[index].product_id) {
+      newItems[index].selectedVariants = {};
+      newItems[index].selectedAddons = {};
+      newItems[index].priceAdjustment = 0;
+      newItems[index].variantName = "";
+      newItems[index].variantId = null;
+      newItems[index].isExpanded = productHasSelectableVariants(updates.product_id);
+    }
+    
     setItems(newItems);
+    
     // Recalculate coupon when items change
     if (coupon.isValid && coupon.code) {
       validateCouponCode(coupon.code, calculateSubtotal(newItems));
     }
   };
 
+  const handleVariantChange = (index: number, name: string, value: string, allowMultiple: boolean) => {
+    const item = items[index];
+    const product = products?.find(p => p.id === item.product_id);
+    
+    let newVariants = { ...item.selectedVariants };
+    const key = name.toLowerCase();
+    
+    if (allowMultiple) {
+      const current = newVariants[key];
+      if (Array.isArray(current)) {
+        if (current.includes(value)) {
+          newVariants[key] = current.filter(v => v !== value);
+        } else {
+          newVariants[key] = [...current, value];
+        }
+      } else {
+        newVariants[key] = [value];
+      }
+    } else {
+      newVariants[key] = value;
+    }
+    
+    const newItem: OrderItem = {
+      ...item,
+      selectedVariants: newVariants,
+    };
+    
+    // Recalculate price adjustment and variant name
+    newItem.priceAdjustment = calculatePriceAdjustment(newItem, product);
+    newItem.variantName = buildVariantName(newItem, product);
+    
+    updateItem(index, newItem);
+  };
+
+  const handleAddonChange = (index: number, name: string, value: string) => {
+    const item = items[index];
+    const product = products?.find(p => p.id === item.product_id);
+    
+    const current = item.selectedAddons[name] || [];
+    let newAddons = { ...item.selectedAddons };
+    
+    if (current.includes(value)) {
+      newAddons[name] = current.filter(v => v !== value);
+    } else {
+      newAddons[name] = [...current, value];
+    }
+    
+    const newItem: OrderItem = {
+      ...item,
+      selectedAddons: newAddons,
+    };
+    
+    // Recalculate price adjustment and variant name
+    newItem.priceAdjustment = calculatePriceAdjustment(newItem, product);
+    newItem.variantName = buildVariantName(newItem, product);
+    
+    updateItem(index, newItem);
+  };
+
   const calculateSubtotal = (currentItems: OrderItem[] = items) => {
     return currentItems.reduce((sum, item) => {
       const product = products?.find(p => p.id === item.product_id);
-      return sum + (product?.current_price || 0) * item.quantity;
+      if (!product) return sum;
+      const unitPrice = (product.current_price || 0) + (item.priceAdjustment || 0);
+      return sum + unitPrice * item.quantity;
     }, 0);
   };
 
@@ -134,6 +329,41 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     });
   };
 
+  // Check if all required variants are selected for an item
+  const isItemComplete = useCallback((item: OrderItem) => {
+    if (!item.product_id) return false;
+    
+    const product = products?.find(p => p.id === item.product_id);
+    if (!product?.has_variants) return true;
+    
+    const useNewModel = product.variant_settings && 
+      Array.isArray(product.variant_settings) && 
+      product.variant_settings.length > 0;
+
+    if (useNewModel) {
+      const settings = product.variant_settings as any[];
+      if (!Array.isArray(settings)) return true;
+      return settings
+        .filter((s: any) => s.is_required)
+        .every((s: any) => {
+          if (s.is_addon) {
+            return (item.selectedAddons[s.name] || []).length > 0;
+          }
+          const selected = item.selectedVariants[s.name] || item.selectedVariants[s.name.toLowerCase()];
+          if (Array.isArray(selected)) return selected.length > 0;
+          return !!selected;
+        });
+    }
+
+    // Old model
+    const attrs = product.variant_attribute_types as any[] || [];
+    if (!Array.isArray(attrs)) return true;
+    return attrs.every((attr: any) => {
+      const key = attr.name.toLowerCase();
+      return item.selectedVariants[key] || item.selectedVariants[attr.name];
+    });
+  }, [products]);
+
   const handleSubmit = async () => {
     try {
       // Validar campos com Zod
@@ -161,17 +391,28 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
         return;
       }
 
+      // Check if all items have required variants selected
+      const incompleteItems = items.filter(item => !isItemComplete(item));
+      if (incompleteItems.length > 0) {
+        toast.error("Selecione todas as opções obrigatórias dos produtos");
+        return;
+      }
+
       setIsCreating(true);
 
       // Preparar dados para create_order
       const itemsPayload = items.map(item => {
         const product = products?.find(p => p.id === item.product_id);
+        const unitPrice = (product?.current_price || 0) + (item.priceAdjustment || 0);
+        
         return {
           product_id: item.product_id,
           product_name: product!.name,
           quantity: item.quantity,
-          unit_price: product!.current_price,
-          total_price: product!.current_price * item.quantity
+          unit_price: unitPrice,
+          total_price: unitPrice * item.quantity,
+          variant_id: item.variantId,
+          variant_name: item.variantName || null,
         };
       });
 
@@ -371,47 +612,96 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                 Nenhum produto adicionado
               </p>
             ) : (
-              items.map((item, index) => (
-                <div key={index} className="flex gap-2 items-end">
-                  <div className="flex-1">
-                    <Label>Produto</Label>
-                    <Select
-                      value={item.product_id}
-                      onValueChange={(v) => updateItem(index, 'product_id', v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {products?.map(p => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.name} - {formatCurrency(p.current_price)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+              items.map((item, index) => {
+                const product = products?.find(p => p.id === item.product_id);
+                const hasVariants = productHasSelectableVariants(item.product_id);
+                const itemPrice = getItemPrice(item);
+                const isComplete = isItemComplete(item);
 
-                  <div className="w-24">
-                    <Label>Quantidade</Label>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={item.quantity}
-                      onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value) || 1)}
-                    />
-                  </div>
+                return (
+                  <div key={index} className="border rounded-lg p-3 space-y-3">
+                    <div className="flex gap-2 items-end">
+                      <div className="flex-1">
+                        <Label>Produto</Label>
+                        <Select
+                          value={item.product_id}
+                          onValueChange={(v) => updateItem(index, { product_id: v })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {products?.map(p => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.name} - {formatCurrency(p.current_price)}
+                                {p.has_variants && " (tem variações)"}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
 
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    onClick={() => removeItem(index)}
-                    type="button"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              ))
+                      <div className="w-24">
+                        <Label>Qtd</Label>
+                        <Input
+                          type="number"
+                          min="1"
+                          value={item.quantity}
+                          onChange={(e) => updateItem(index, { quantity: parseInt(e.target.value) || 1 })}
+                        />
+                      </div>
+
+                      <div className="w-28 text-right">
+                        <Label className="text-xs text-muted-foreground">Subtotal</Label>
+                        <p className="font-medium">{formatCurrency(itemPrice * item.quantity)}</p>
+                      </div>
+
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => removeItem(index)}
+                        type="button"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+
+                    {/* Variant selector */}
+                    {hasVariants && product && (
+                      <Collapsible 
+                        open={item.isExpanded} 
+                        onOpenChange={(open) => updateItem(index, { isExpanded: open })}
+                      >
+                        <CollapsibleTrigger asChild>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="w-full justify-between"
+                            type="button"
+                          >
+                            <span className="flex items-center gap-2">
+                              {!isComplete && (
+                                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+                              )}
+                              {item.variantName || "Selecionar opções..."}
+                            </span>
+                            {item.isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <OrderProductVariantSelector
+                            product={product as any}
+                            selectedVariants={item.selectedVariants}
+                            selectedAddons={item.selectedAddons}
+                            onVariantChange={(name, value, allowMultiple) => handleVariantChange(index, name, value, allowMultiple)}
+                            onAddonChange={(name, value) => handleAddonChange(index, name, value)}
+                          />
+                        </CollapsibleContent>
+                      </Collapsible>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
 
