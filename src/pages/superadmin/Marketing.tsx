@@ -110,20 +110,14 @@ export default function SuperAdminMarketing() {
   const [selectedBanner, setSelectedBanner] = useState<Partial<MarketingBannerType> | null>(null);
   const [selectedPopup, setSelectedPopup] = useState<Partial<MarketingPopupType> | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
-  const [adminBannerFile, setAdminBannerFile] = useState<File | null>(null);
-  const [adminMobileBannerFile, setAdminMobileBannerFile] = useState<File | null>(null);
   const [mobileBannerFile, setMobileBannerFile] = useState<File | null>(null);
   const [popupFile, setPopupFile] = useState<File | null>(null);
   
   // Banner preview state
-  const [bannerPreview, setBannerPreview] = useState({ title: "", imageUrl: "", adminImageUrl: "", adminMobileImageUrl: "", mobileImageUrl: "", linkUrl: "" });
+  const [bannerPreview, setBannerPreview] = useState({ title: "", imageUrl: "", mobileImageUrl: "", linkUrl: "" });
   const [bannerFilePreview, setBannerFilePreview] = useState<string | null>(null);
-  const [adminBannerFilePreview, setAdminBannerFilePreview] = useState<string | null>(null);
-  const [adminMobileBannerFilePreview, setAdminMobileBannerFilePreview] = useState<string | null>(null);
   const [mobileBannerFilePreview, setMobileBannerFilePreview] = useState<string | null>(null);
   const [bannerValidation, setBannerValidation] = useState<ImageValidationResult | null>(null);
-  const [adminBannerValidation, setAdminBannerValidation] = useState<ImageValidationResult | null>(null);
-  const [adminMobileBannerValidation, setAdminMobileBannerValidation] = useState<ImageValidationResult | null>(null);
   const [mobileBannerValidation, setMobileBannerValidation] = useState<ImageValidationResult | null>(null);
   const [bannerPosition, setBannerPosition] = useState<string>("marketplace");
   const [bannerPagePlacement, setBannerPagePlacement] = useState<string>("home");
@@ -172,7 +166,6 @@ export default function SuperAdminMarketing() {
   
   // Compression states
   const [isCompressingBanner, setIsCompressingBanner] = useState(false);
-  const [isCompressingAdminBanner, setIsCompressingAdminBanner] = useState(false);
   const [isCompressingMobileBanner, setIsCompressingMobileBanner] = useState(false);
   const [isCompressingPopup, setIsCompressingPopup] = useState(false);
 
@@ -211,79 +204,6 @@ export default function SuperAdminMarketing() {
       console.error(error);
     } finally {
       setIsCompressingBanner(false);
-    }
-  };
-
-  // Handle admin banner file selection with compression and validation
-  const handleAdminBannerFileChange = async (file: File | null) => {
-    if (!file) {
-      setAdminBannerFile(null);
-      setAdminBannerValidation(null);
-      return;
-    }
-    
-    setIsCompressingAdminBanner(true);
-    const toastId = toast.loading("Otimizando imagem do admin...");
-    
-    try {
-      const compressionResult = await compressImage(file, 'banner');
-      setAdminBannerFile(compressionResult.file);
-      
-      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.standardBanner);
-      setAdminBannerValidation(result);
-      
-      toast.dismiss(toastId);
-      
-      if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
-      }
-      
-      if (result.severity === 'error') {
-        toast.error(result.message);
-      } else if (result.severity === 'warning') {
-        toast.warning(result.message);
-      }
-    } catch (error) {
-      toast.dismiss(toastId);
-      toast.error("Erro ao processar imagem");
-      console.error(error);
-    } finally {
-      setIsCompressingAdminBanner(false);
-    }
-  };
-
-  // Handle admin mobile banner file selection with compression and validation
-  const handleAdminMobileBannerFileChange = async (file: File | null) => {
-    if (!file) {
-      setAdminMobileBannerFile(null);
-      setAdminMobileBannerValidation(null);
-      return;
-    }
-    
-    const toastId = toast.loading("Otimizando imagem admin mobile...");
-    
-    try {
-      const compressionResult = await compressImage(file, 'banner');
-      setAdminMobileBannerFile(compressionResult.file);
-      
-      const result = await validateImage(compressionResult.file, IMAGE_REQUIREMENTS.mobileBanner);
-      setAdminMobileBannerValidation(result);
-      
-      toast.dismiss(toastId);
-      
-      if (compressionResult.savings > 0) {
-        toast.success(`✓ Imagem otimizada: ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% menor)`);
-      }
-      
-      if (result.severity === 'error') {
-        toast.error(result.message);
-      } else if (result.severity === 'warning') {
-        toast.warning(result.message);
-      }
-    } catch (error) {
-      toast.dismiss(toastId);
-      toast.error("Erro ao processar imagem");
-      console.error(error);
     }
   };
 
@@ -430,8 +350,6 @@ export default function SuperAdminMarketing() {
       setBannerPreview({
         title: selectedBanner.title || "",
         imageUrl: selectedBanner.image_url || "",
-        adminImageUrl: selectedBanner.admin_image_url || "",
-        adminMobileImageUrl: (selectedBanner as any).admin_mobile_image_url || "",
         mobileImageUrl: (selectedBanner as any).mobile_image_url || "",
         linkUrl: selectedBanner.link_url || ""
       });
@@ -443,13 +361,9 @@ export default function SuperAdminMarketing() {
       setBannerHasDateRange(false);
       setBannerPagePlacement("home");
       setBannerMobileOnly(false);
-      setBannerPreview({ title: "", imageUrl: "", adminImageUrl: "", adminMobileImageUrl: "", mobileImageUrl: "", linkUrl: "" });
+      setBannerPreview({ title: "", imageUrl: "", mobileImageUrl: "", linkUrl: "" });
       setBannerFilePreview(null);
-      setAdminBannerFilePreview(null);
-      setAdminMobileBannerFilePreview(null);
       setMobileBannerFilePreview(null);
-      setAdminBannerFile(null);
-      setAdminMobileBannerFile(null);
       setMobileBannerFile(null);
     }
   }, [selectedBanner]);
@@ -489,26 +403,6 @@ export default function SuperAdminMarketing() {
     }
     setBannerFilePreview(null);
   }, [bannerFile]);
-
-  // Handle admin banner file preview
-  useEffect(() => {
-    if (adminBannerFile) {
-      const url = URL.createObjectURL(adminBannerFile);
-      setAdminBannerFilePreview(url);
-      return () => URL.revokeObjectURL(url);
-    }
-    setAdminBannerFilePreview(null);
-  }, [adminBannerFile]);
-
-  // Handle admin mobile banner file preview
-  useEffect(() => {
-    if (adminMobileBannerFile) {
-      const url = URL.createObjectURL(adminMobileBannerFile);
-      setAdminMobileBannerFilePreview(url);
-      return () => URL.revokeObjectURL(url);
-    }
-    setAdminMobileBannerFilePreview(null);
-  }, [adminMobileBannerFile]);
 
   // Handle mobile banner file preview
   useEffect(() => {
@@ -553,23 +447,11 @@ export default function SuperAdminMarketing() {
   const saveBannerMutation = useMutation({
     mutationFn: async (data: any) => {
       let imageUrl = data.image_url;
-      let adminImageUrl = data.admin_image_url;
-      let adminMobileImageUrl = data.admin_mobile_image_url;
       let mobileImageUrl = data.mobile_image_url;
 
-      // Upload marketplace banner if provided
+      // Upload desktop banner if provided
       if (bannerFile) {
         imageUrl = await uploadImage(bannerFile, "marketing-assets");
-      }
-
-      // Upload admin banner if provided
-      if (adminBannerFile) {
-        adminImageUrl = await uploadImage(adminBannerFile, "marketing-assets");
-      }
-
-      // Upload admin mobile banner if provided
-      if (adminMobileBannerFile) {
-        adminMobileImageUrl = await uploadImage(adminMobileBannerFile, "marketing-assets");
       }
 
       // Upload mobile banner if provided
@@ -580,8 +462,9 @@ export default function SuperAdminMarketing() {
       const bannerData = {
         ...data,
         image_url: imageUrl,
-        admin_image_url: adminImageUrl,
-        admin_mobile_image_url: adminMobileImageUrl,
+        // For admin, use the same images (unified approach)
+        admin_image_url: imageUrl,
+        admin_mobile_image_url: mobileImageUrl,
         mobile_image_url: mobileImageUrl,
         target_type: targetType,
         target_states: targetType === "state" ? selectedStates : [],
@@ -608,8 +491,6 @@ export default function SuperAdminMarketing() {
       toast.success("Banner salvo com sucesso!");
       setSelectedBanner(null);
       setBannerFile(null);
-      setAdminBannerFile(null);
-      setAdminMobileBannerFile(null);
       setMobileBannerFile(null);
       setTargetType("all");
       setSelectedStates([]);
@@ -875,345 +756,194 @@ export default function SuperAdminMarketing() {
                     )}
 
                     {/* Responsive Image System Explanation */}
-                    {(bannerPosition === "marketplace" || bannerPosition === "both") && (
-                      <div className="p-3 bg-muted/50 rounded-lg border space-y-2">
-                        <div className="flex items-center gap-2 text-sm font-medium">
-                          <Info className="h-4 w-4 text-blue-500" />
-                          Como funciona o sistema de imagens
-                        </div>
-                        <ul className="text-xs text-muted-foreground space-y-1 ml-6 list-disc">
-                          <li><strong>Desktop:</strong> Exibida apenas em telas maiores que 768px (computadores e tablets grandes)</li>
-                          <li><strong>Mobile:</strong> Exibida apenas em telas menores que 768px (celulares e tablets pequenos)</li>
-                          <li>O sistema escolhe automaticamente a imagem correta - nunca são exibidas ao mesmo tempo</li>
-                        </ul>
+                    <div className="p-3 bg-muted/50 rounded-lg border space-y-2">
+                      <div className="flex items-center gap-2 text-sm font-medium">
+                        <Info className="h-4 w-4 text-blue-500" />
+                        Como funciona o sistema de imagens
                       </div>
-                    )}
+                      <ul className="text-xs text-muted-foreground space-y-1 ml-6 list-disc">
+                        <li><strong>Desktop:</strong> Exibida apenas em telas maiores que 768px (computadores e tablets grandes)</li>
+                        <li><strong>Mobile:</strong> Exibida apenas em telas menores que 768px (celulares e tablets pequenos)</li>
+                        <li>O sistema escolhe automaticamente a imagem correta - nunca são exibidas ao mesmo tempo</li>
+                      </ul>
+                    </div>
 
-                    {/* Marketplace Banner Image - shown for marketplace or both */}
-                    {(bannerPosition === "marketplace" || bannerPosition === "both") && (
-                      <div className="space-y-2 p-4 border rounded-lg bg-blue-50/50 dark:bg-blue-950/20">
-                        <Label className="flex items-center gap-2">
-                          <Monitor className="h-4 w-4 text-blue-600" />
-                          Imagem Desktop (Marketplace)
-                          <Badge variant="outline" className="text-xs font-normal">≥768px</Badge>
-                        </Label>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDimensionsHint(IMAGE_REQUIREMENTS.standardBanner)}
-                        </p>
-                        {(bannerFilePreview || bannerPreview.imageUrl) ? (
-                          <div className="mt-2 space-y-2">
-                            <div className="relative inline-block">
-                              <img 
-                                src={bannerFilePreview || bannerPreview.imageUrl} 
-                                alt="Preview Marketplace" 
-                                className="h-20 rounded border"
-                              />
-                            </div>
-                            {bannerValidation && (
-                              <Alert variant={bannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
-                                {bannerValidation.severity === 'error' ? (
-                                  <AlertTriangle className="h-4 w-4" />
-                                ) : bannerValidation.severity === 'warning' ? (
-                                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                                ) : (
-                                  <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                )}
-                                <AlertDescription className="text-xs">
-                                  {bannerValidation.message}
-                                </AlertDescription>
-                              </Alert>
-                            )}
-                            <div className="flex gap-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => document.getElementById('banner-image-replace')?.click()}
-                              >
-                                <RefreshCw className="h-3 w-3 mr-1" />
-                                Trocar
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => {
-                                  setBannerFile(null);
-                                  setBannerFilePreview(null);
-                                  setBannerValidation(null);
-                                  setBannerPreview(prev => ({ ...prev, imageUrl: "" }));
-                                  if (selectedBanner) {
-                                    setSelectedBanner({ ...selectedBanner, image_url: null });
-                                  }
-                                }}
-                              >
-                                <X className="h-3 w-3 mr-1" />
-                                Remover
-                              </Button>
-                            </div>
-                            <input
-                              id="banner-image-replace"
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => handleBannerFileChange(e.target.files?.[0] || null)}
+                    {/* Desktop Banner Image */}
+                    <div className="space-y-2 p-4 border rounded-lg bg-blue-50/50 dark:bg-blue-950/20">
+                      <Label className="flex items-center gap-2">
+                        <Monitor className="h-4 w-4 text-blue-600" />
+                        Imagem Desktop
+                        <Badge variant="outline" className="text-xs font-normal">≥768px</Badge>
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDimensionsHint(IMAGE_REQUIREMENTS.standardBanner)}
+                      </p>
+                      {(bannerFilePreview || bannerPreview.imageUrl) ? (
+                        <div className="mt-2 space-y-2">
+                          <div className="relative inline-block">
+                            <img 
+                              src={bannerFilePreview || bannerPreview.imageUrl} 
+                              alt="Preview Desktop" 
+                              className="h-20 rounded border"
                             />
                           </div>
-                        ) : (
-                          <Input
+                          {bannerValidation && (
+                            <Alert variant={bannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
+                              {bannerValidation.severity === 'error' ? (
+                                <AlertTriangle className="h-4 w-4" />
+                              ) : bannerValidation.severity === 'warning' ? (
+                                <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                              ) : (
+                                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                              )}
+                              <AlertDescription className="text-xs">
+                                {bannerValidation.message}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                          {/* Display destination badges */}
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <span>Será exibida em:</span>
+                            {(bannerPosition === "marketplace" || bannerPosition === "both") && (
+                              <Badge variant="secondary" className="text-xs">Marketplace</Badge>
+                            )}
+                            {(bannerPosition === "admin" || bannerPosition === "both") && (
+                              <Badge variant="secondary" className="text-xs">Admin</Badge>
+                            )}
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => document.getElementById('banner-image-replace')?.click()}
+                            >
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Trocar
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                setBannerFile(null);
+                                setBannerFilePreview(null);
+                                setBannerValidation(null);
+                                setBannerPreview(prev => ({ ...prev, imageUrl: "" }));
+                                if (selectedBanner) {
+                                  setSelectedBanner({ ...selectedBanner, image_url: null });
+                                }
+                              }}
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Remover
+                            </Button>
+                          </div>
+                          <input
+                            id="banner-image-replace"
                             type="file"
                             accept="image/*"
+                            className="hidden"
                             onChange={(e) => handleBannerFileChange(e.target.files?.[0] || null)}
                           />
-                        )}
-                      </div>
-                    )}
+                        </div>
+                      ) : (
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleBannerFileChange(e.target.files?.[0] || null)}
+                        />
+                      )}
+                    </div>
 
-                    {/* Mobile Banner Image - shown for marketplace or both */}
-                    {(bannerPosition === "marketplace" || bannerPosition === "both") && (
-                      <div className="space-y-2 p-4 border rounded-lg bg-orange-50/50 dark:bg-orange-950/20">
-                        <Label className="flex items-center gap-2">
-                          <Smartphone className="h-4 w-4 text-orange-600" />
-                          Imagem Mobile (Celular)
-                          <Badge variant="outline" className="text-xs font-normal">&lt;768px</Badge>
-                        </Label>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)}
-                        </p>
-                        {(mobileBannerFilePreview || bannerPreview.mobileImageUrl) ? (
-                          <div className="mt-2 space-y-2">
-                            <div className="relative inline-block">
-                              <img 
-                                src={mobileBannerFilePreview || bannerPreview.mobileImageUrl} 
-                                alt="Preview Mobile" 
-                                className="h-20 rounded border"
-                              />
-                            </div>
-                            {mobileBannerValidation && (
-                              <Alert variant={mobileBannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
-                                {mobileBannerValidation.severity === 'error' ? (
-                                  <AlertTriangle className="h-4 w-4" />
-                                ) : mobileBannerValidation.severity === 'warning' ? (
-                                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                                ) : (
-                                  <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                )}
-                                <AlertDescription className="text-xs">
-                                  {mobileBannerValidation.message}
-                                </AlertDescription>
-                              </Alert>
-                            )}
-                            <div className="flex gap-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => document.getElementById('mobile-banner-image-replace')?.click()}
-                              >
-                                <RefreshCw className="h-3 w-3 mr-1" />
-                                Trocar
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => {
-                                  setMobileBannerFile(null);
-                                  setMobileBannerFilePreview(null);
-                                  setMobileBannerValidation(null);
-                                  setBannerPreview(prev => ({ ...prev, mobileImageUrl: "" }));
-                                  if (selectedBanner) {
-                                    setSelectedBanner({ ...selectedBanner, mobile_image_url: null } as any);
-                                  }
-                                }}
-                              >
-                                <X className="h-3 w-3 mr-1" />
-                                Remover
-                              </Button>
-                            </div>
-                            <input
-                              id="mobile-banner-image-replace"
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => handleMobileBannerFileChange(e.target.files?.[0] || null)}
+                    {/* Mobile Banner Image */}
+                    <div className="space-y-2 p-4 border rounded-lg bg-orange-50/50 dark:bg-orange-950/20">
+                      <Label className="flex items-center gap-2">
+                        <Smartphone className="h-4 w-4 text-orange-600" />
+                        Imagem Mobile (opcional)
+                        <Badge variant="outline" className="text-xs font-normal">&lt;768px</Badge>
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)}
+                      </p>
+                      {(mobileBannerFilePreview || bannerPreview.mobileImageUrl) ? (
+                        <div className="mt-2 space-y-2">
+                          <div className="relative inline-block">
+                            <img 
+                              src={mobileBannerFilePreview || bannerPreview.mobileImageUrl} 
+                              alt="Preview Mobile" 
+                              className="h-20 rounded border"
                             />
                           </div>
-                        ) : (
-                          <Input
+                          {mobileBannerValidation && (
+                            <Alert variant={mobileBannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
+                              {mobileBannerValidation.severity === 'error' ? (
+                                <AlertTriangle className="h-4 w-4" />
+                              ) : mobileBannerValidation.severity === 'warning' ? (
+                                <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                              ) : (
+                                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                              )}
+                              <AlertDescription className="text-xs">
+                                {mobileBannerValidation.message}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                          {/* Display destination badges */}
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <span>Será exibida em:</span>
+                            {(bannerPosition === "marketplace" || bannerPosition === "both") && (
+                              <Badge variant="secondary" className="text-xs">Marketplace</Badge>
+                            )}
+                            {(bannerPosition === "admin" || bannerPosition === "both") && (
+                              <Badge variant="secondary" className="text-xs">Admin</Badge>
+                            )}
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => document.getElementById('mobile-banner-image-replace')?.click()}
+                            >
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Trocar
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                setMobileBannerFile(null);
+                                setMobileBannerFilePreview(null);
+                                setMobileBannerValidation(null);
+                                setBannerPreview(prev => ({ ...prev, mobileImageUrl: "" }));
+                                if (selectedBanner) {
+                                  setSelectedBanner({ ...selectedBanner, mobile_image_url: null } as any);
+                                }
+                              }}
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Remover
+                            </Button>
+                          </div>
+                          <input
+                            id="mobile-banner-image-replace"
                             type="file"
                             accept="image/*"
+                            className="hidden"
                             onChange={(e) => handleMobileBannerFileChange(e.target.files?.[0] || null)}
                           />
-                        )}
-                      </div>
-                    )}
+                        </div>
+                      ) : (
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleMobileBannerFileChange(e.target.files?.[0] || null)}
+                        />
+                      )}
+                    </div>
 
-                    {/* Admin Banner Images - shown for admin or both */}
-                    {(bannerPosition === "admin" || bannerPosition === "both") && (
-                      <div className="space-y-4 p-4 border rounded-lg bg-purple-50/50">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Monitor className="h-4 w-4 text-purple-600" />
-                          <span className="font-medium text-purple-700">Imagens para Painel Admin</span>
-                        </div>
-                        
-                        {/* Admin Desktop */}
-                        <div className="space-y-2">
-                          <Label className="flex items-center gap-2">
-                            <Monitor className="h-4 w-4 text-purple-500" />
-                            Desktop
-                            <Badge variant="outline" className="text-xs font-normal">≥768px</Badge>
-                          </Label>
-                          <p className="text-xs text-muted-foreground">
-                            {formatDimensionsHint(IMAGE_REQUIREMENTS.standardBanner)}
-                          </p>
-                          {(adminBannerFilePreview || bannerPreview.adminImageUrl) ? (
-                            <div className="mt-2 space-y-2">
-                              <div className="relative inline-block">
-                                <img 
-                                  src={adminBannerFilePreview || bannerPreview.adminImageUrl} 
-                                  alt="Preview Admin Desktop" 
-                                  className="h-16 rounded border"
-                                />
-                              </div>
-                              {adminBannerValidation && (
-                                <Alert variant={adminBannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
-                                  {adminBannerValidation.severity === 'error' ? (
-                                    <AlertTriangle className="h-4 w-4" />
-                                  ) : adminBannerValidation.severity === 'warning' ? (
-                                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                                  ) : (
-                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                  )}
-                                  <AlertDescription className="text-xs">
-                                    {adminBannerValidation.message}
-                                  </AlertDescription>
-                                </Alert>
-                              )}
-                              <div className="flex gap-2">
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => document.getElementById('admin-banner-image-replace')?.click()}
-                                >
-                                  <RefreshCw className="h-3 w-3 mr-1" />
-                                  Trocar
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="destructive"
-                                  onClick={() => {
-                                    setAdminBannerFile(null);
-                                    setAdminBannerFilePreview(null);
-                                    setAdminBannerValidation(null);
-                                    setBannerPreview(prev => ({ ...prev, adminImageUrl: "" }));
-                                    if (selectedBanner) {
-                                      setSelectedBanner({ ...selectedBanner, admin_image_url: null });
-                                    }
-                                  }}
-                                >
-                                  <X className="h-3 w-3 mr-1" />
-                                  Remover
-                                </Button>
-                              </div>
-                              <input
-                                id="admin-banner-image-replace"
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => handleAdminBannerFileChange(e.target.files?.[0] || null)}
-                              />
-                            </div>
-                          ) : (
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleAdminBannerFileChange(e.target.files?.[0] || null)}
-                            />
-                          )}
-                        </div>
-
-                        {/* Admin Mobile */}
-                        <div className="space-y-2 pt-3 border-t border-purple-200/50">
-                          <Label className="flex items-center gap-2">
-                            <Smartphone className="h-4 w-4 text-purple-500" />
-                            Mobile (opcional)
-                            <Badge variant="outline" className="text-xs font-normal">&lt;768px</Badge>
-                          </Label>
-                          <p className="text-xs text-muted-foreground">
-                            {formatDimensionsHint(IMAGE_REQUIREMENTS.mobileBanner)}
-                          </p>
-                          {(adminMobileBannerFilePreview || bannerPreview.adminMobileImageUrl) ? (
-                            <div className="mt-2 space-y-2">
-                              <div className="relative inline-block">
-                                <img 
-                                  src={adminMobileBannerFilePreview || bannerPreview.adminMobileImageUrl} 
-                                  alt="Preview Admin Mobile" 
-                                  className="h-16 rounded border"
-                                />
-                              </div>
-                              {adminMobileBannerValidation && (
-                                <Alert variant={adminMobileBannerValidation.severity === 'error' ? 'destructive' : 'default'} className="py-2">
-                                  {adminMobileBannerValidation.severity === 'error' ? (
-                                    <AlertTriangle className="h-4 w-4" />
-                                  ) : adminMobileBannerValidation.severity === 'warning' ? (
-                                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                                  ) : (
-                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                  )}
-                                  <AlertDescription className="text-xs">
-                                    {adminMobileBannerValidation.message}
-                                  </AlertDescription>
-                                </Alert>
-                              )}
-                              <div className="flex gap-2">
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => document.getElementById('admin-mobile-banner-image-replace')?.click()}
-                                >
-                                  <RefreshCw className="h-3 w-3 mr-1" />
-                                  Trocar
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="destructive"
-                                  onClick={() => {
-                                    setAdminMobileBannerFile(null);
-                                    setAdminMobileBannerFilePreview(null);
-                                    setAdminMobileBannerValidation(null);
-                                    setBannerPreview(prev => ({ ...prev, adminMobileImageUrl: "" }));
-                                    if (selectedBanner) {
-                                      setSelectedBanner({ ...selectedBanner, admin_mobile_image_url: null } as any);
-                                    }
-                                  }}
-                                >
-                                  <X className="h-3 w-3 mr-1" />
-                                  Remover
-                                </Button>
-                              </div>
-                              <input
-                                id="admin-mobile-banner-image-replace"
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => handleAdminMobileBannerFileChange(e.target.files?.[0] || null)}
-                              />
-                            </div>
-                          ) : (
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleAdminMobileBannerFileChange(e.target.files?.[0] || null)}
-                            />
-                          )}
-                        </div>
-                      </div>
-                    )}
 
                     <div>
                       <Label htmlFor="link_url">Link (opcional)</Label>
