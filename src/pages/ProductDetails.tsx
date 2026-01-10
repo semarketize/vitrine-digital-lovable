@@ -54,7 +54,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const { 
-    data: store, 
+    data: storeResult, 
     isLoading: isLoadingStore, 
     isFetching: isFetchingStore,
     isSuccess: isStoreSuccess 
@@ -74,9 +74,13 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
         .eq("slug", slug)
         .maybeSingle();
       if (error) throw error;
-      return data;
+      // CRITICAL: Return same format as Store.tsx for cache compatibility
+      return { store: data, redirect: null };
     },
   });
+
+  // Extract store from result (compatible with Store.tsx format)
+  const store = storeResult?.store;
 
   // Fetch categories with hierarchy - para o menu lateral funcionar
   const { data: categories } = useQuery({

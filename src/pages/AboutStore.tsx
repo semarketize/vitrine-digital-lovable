@@ -14,8 +14,10 @@ const AboutStore = () => {
   const { buildStoreUrl } = useStoreRouteContext();
 
   // Fetch store data - use stores_public view for anonymous access
-  const { data: store, isLoading } = useQuery({
+  const { data: storeResult, isLoading } = useQuery({
     queryKey: ["store", "by-slug", slug],
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 15 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores_public")
@@ -23,15 +25,21 @@ const AboutStore = () => {
         .eq("slug", slug)
         .maybeSingle();
       if (error) throw error;
-      // Cast to include all fields available in the view
-      return data as typeof data & { 
-        whatsapp?: string | null; 
-        address?: string | null;
-        city?: string | null;
-        state?: string | null;
-      } | null;
+      // CRITICAL: Return same format as Store.tsx for cache compatibility
+      return { 
+        store: data as typeof data & { 
+          whatsapp?: string | null; 
+          address?: string | null;
+          city?: string | null;
+          state?: string | null;
+        } | null, 
+        redirect: null 
+      };
     },
   });
+
+  // Extract store from result (compatible with Store.tsx format)
+  const store = storeResult?.store;
 
   if (isLoading) {
     return (
