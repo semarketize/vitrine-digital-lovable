@@ -43,98 +43,122 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
   const { data: recentlyViewedProducts = [], isLoading: isLoadingRecent } = useQuery({
     queryKey: ["recently-viewed-products", recentProductIds.slice(0, 8), storeId],
     queryFn: async () => {
-      if (recentProductIds.length === 0) return [];
+      try {
+        if (recentProductIds.length === 0) return [];
 
-      let query = supabase
-        .from("products")
-        .select(`
-          id, name, current_price, original_price, discount_active,
-          store_id, category_id, rating_average,
-          product_images(image_url, order_position),
-          stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
-        `)
-        .in("id", recentProductIds.slice(0, 8))
-        .eq("is_active", true)
-        .eq("stores.is_marketplace_visible", true)
-        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" });
+        let query = supabase
+          .from("products")
+          .select(`
+            id, name, current_price, original_price, discount_active,
+            store_id, category_id, rating_average,
+            product_images(image_url, order_position),
+            stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
+          `)
+          .in("id", recentProductIds.slice(0, 8))
+          .eq("is_active", true)
+          .eq("stores.is_marketplace_visible", true)
+          .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" });
 
-      // Filter by store when inside a specific store page
-      if (storeId) {
-        query = query.eq("store_id", storeId);
+        // Filter by store when inside a specific store page
+        if (storeId) {
+          query = query.eq("store_id", storeId);
+        }
+
+        const { data, error } = await query;
+        if (error) {
+          console.warn("[useRecommendations] Error fetching recently viewed:", error.message);
+          return [];
+        }
+
+        // Filter: include ONLY products from stores with published marketplace profiles
+        // Also validate product data
+        const filtered = (data || []).filter((p: any) => {
+          if (!p || !p.id || typeof p.current_price !== "number") return false;
+          const profile = p.stores?.marketplace_business_profiles;
+          return profile && profile.is_published === true;
+        });
+
+        // Sort by view order (most recent first)
+        return filtered.sort((a: any, b: any) => {
+          const indexA = recentProductIds.indexOf(a.id);
+          const indexB = recentProductIds.indexOf(b.id);
+          return indexA - indexB;
+        }) as RecommendedProduct[];
+      } catch (err) {
+        console.warn("[useRecommendations] Exception in recently viewed query:", err);
+        return [];
       }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Filter: include ONLY products from stores with published marketplace profiles
-      const filtered = (data || []).filter((p: any) => {
-        const profile = p.stores?.marketplace_business_profiles;
-        // Must have a profile AND it must be published
-        return profile && profile.is_published === true;
-      });
-
-      // Sort by view order (most recent first)
-      return filtered.sort((a: any, b: any) => {
-        const indexA = recentProductIds.indexOf(a.id);
-        const indexB = recentProductIds.indexOf(b.id);
-        return indexA - indexB;
-      }) as RecommendedProduct[];
     },
     enabled: enabled && recentProductIds.length > 0,
     staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   // Fetch products based on favorites (same category as favorited products)
   const { data: basedOnFavorites = [], isLoading: isLoadingFavorites } = useQuery({
     queryKey: ["based-on-favorites", favoriteCategoryIds, storeId, excludeProductIds],
     queryFn: async () => {
-      if (favoriteCategoryIds.length === 0) return [];
+      try {
+        if (favoriteCategoryIds.length === 0) return [];
 
-      // First get categories of favorited products
-      const { data: favoriteProducts } = await supabase
-        .from("products")
-        .select("category_id")
-        .in("id", favoriteCategoryIds)
-        .not("category_id", "is", null);
+        // First get categories of favorited products
+        const { data: favoriteProducts, error: favError } = await supabase
+          .from("products")
+          .select("category_id")
+          .in("id", favoriteCategoryIds)
+          .not("category_id", "is", null);
 
-      const categoryIds = [...new Set((favoriteProducts || []).map((p) => p.category_id).filter(Boolean))];
+        if (favError) {
+          console.warn("[useRecommendations] Error fetching favorite categories:", favError.message);
+          return [];
+        }
 
-      if (categoryIds.length === 0) return [];
+        const categoryIds = [...new Set((favoriteProducts || []).map((p) => p.category_id).filter(Boolean))];
 
-      let query = supabase
-        .from("products")
-        .select(`
-          id, name, current_price, original_price, discount_active,
-          store_id, category_id, rating_average,
-          product_images(image_url, order_position),
-          stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
-        `)
-        .in("category_id", categoryIds)
-        .eq("is_active", true)
-        .eq("stores.is_marketplace_visible", true)
-        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
-        .not("id", "in", `(${[...favoriteCategoryIds, ...excludeProductIds].join(",")})`)
-        .order("rating_average", { ascending: false, nullsFirst: false })
-        .limit(limit * 2); // Fetch more to filter
+        if (categoryIds.length === 0) return [];
 
-      if (storeId) {
-        query = query.eq("store_id", storeId);
+        let query = supabase
+          .from("products")
+          .select(`
+            id, name, current_price, original_price, discount_active,
+            store_id, category_id, rating_average,
+            product_images(image_url, order_position),
+            stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
+          `)
+          .in("category_id", categoryIds)
+          .eq("is_active", true)
+          .eq("stores.is_marketplace_visible", true)
+          .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
+          .not("id", "in", `(${[...favoriteCategoryIds, ...excludeProductIds].join(",")})`)
+          .order("rating_average", { ascending: false, nullsFirst: false })
+          .limit(limit * 2);
+
+        if (storeId) {
+          query = query.eq("store_id", storeId);
+        }
+
+        const { data, error } = await query;
+        if (error) {
+          console.warn("[useRecommendations] Error fetching based on favorites:", error.message);
+          return [];
+        }
+
+        // Filter and validate
+        const filtered = (data || []).filter((p: any) => {
+          if (!p || !p.id || typeof p.current_price !== "number") return false;
+          const profile = p.stores?.marketplace_business_profiles;
+          return profile && profile.is_published === true;
+        }).slice(0, limit);
+
+        return filtered as RecommendedProduct[];
+      } catch (err) {
+        console.warn("[useRecommendations] Exception in favorites query:", err);
+        return [];
       }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Filter: include ONLY products from stores with published marketplace profiles
-      const filtered = (data || []).filter((p: any) => {
-        const profile = p.stores?.marketplace_business_profiles;
-        // Must have a profile AND it must be published
-        return profile && profile.is_published === true;
-      }).slice(0, limit);
-
-      return filtered as RecommendedProduct[];
     },
     enabled: enabled && favoriteCategoryIds.length > 0,
     staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   // Fetch "You might like" recommendations
@@ -147,63 +171,71 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
       excludeProductIds,
     ],
     queryFn: async () => {
-      // Combine signals: viewed categories + favorite stores
-      const allCategories = [...new Set(viewedCategories)];
-      const allStores = [...new Set([...favoriteStoreIds, ...viewedStores])];
+      try {
+        // Combine signals: viewed categories + favorite stores
+        const allCategories = [...new Set(viewedCategories)];
+        const allStores = [...new Set([...favoriteStoreIds, ...viewedStores])];
 
-      let query = supabase
-        .from("products")
-        .select(`
-          id, name, current_price, original_price, discount_active,
-          store_id, category_id, rating_average,
-          product_images(image_url, order_position),
-          stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
-        `)
-        .eq("is_active", true)
-        .eq("stores.is_marketplace_visible", true)
-        .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
-        .order("rating_average", { ascending: false, nullsFirst: false })
-        .order("created_at", { ascending: false })
-        .limit(limit * 3); // Fetch more to filter
+        let query = supabase
+          .from("products")
+          .select(`
+            id, name, current_price, original_price, discount_active,
+            store_id, category_id, rating_average,
+            product_images(image_url, order_position),
+            stores!inner(name, slug, is_marketplace_visible, is_blocked, marketplace_business_profiles(is_published))
+          `)
+          .eq("is_active", true)
+          .eq("stores.is_marketplace_visible", true)
+          .or("is_blocked.is.null,is_blocked.eq.false", { referencedTable: "stores" })
+          .order("rating_average", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .limit(limit * 3);
 
-      // Filter by store if specified
-      if (storeId) {
-        query = query.eq("store_id", storeId);
-      } else if (allStores.length > 0) {
-        // Prefer products from stores user has interacted with
-        query = query.in("store_id", allStores.slice(0, 10));
+        // Filter by store if specified
+        if (storeId) {
+          query = query.eq("store_id", storeId);
+        } else if (allStores.length > 0) {
+          query = query.in("store_id", allStores.slice(0, 10));
+        }
+
+        // Filter by categories if we have them
+        if (allCategories.length > 0) {
+          query = query.in("category_id", allCategories.slice(0, 10));
+        }
+
+        const { data, error } = await query;
+        if (error) {
+          console.warn("[useRecommendations] Error fetching recommendations:", error.message);
+          return [];
+        }
+
+        // Filter and validate
+        const excludeSet = new Set([...recentProductIds, ...excludeProductIds]);
+        const filtered = (data || [])
+          .filter((p: any) => {
+            if (!p || !p.id || typeof p.current_price !== "number") return false;
+            const profile = p.stores?.marketplace_business_profiles;
+            return !excludeSet.has(p.id) && profile && profile.is_published === true;
+          })
+          .map((p) => ({
+            ...p,
+            _score: calculateRelevanceScore(p, {
+              viewedCategories: allCategories,
+              favoriteStores: favoriteStoreIds as string[],
+            }),
+          }))
+          .sort((a, b) => b._score - a._score)
+          .slice(0, limit);
+
+        return filtered as RecommendedProduct[];
+      } catch (err) {
+        console.warn("[useRecommendations] Exception in recommendations query:", err);
+        return [];
       }
-
-      // Filter by categories if we have them
-      if (allCategories.length > 0) {
-        query = query.in("category_id", allCategories.slice(0, 10));
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Filter: include ONLY products from stores with published marketplace profiles
-      const excludeSet = new Set([...recentProductIds, ...excludeProductIds]);
-      const filtered = (data || [])
-        .filter((p: any) => {
-          const profile = p.stores?.marketplace_business_profiles;
-          // Must have a profile AND it must be published
-          return !excludeSet.has(p.id) && profile && profile.is_published === true;
-        })
-        .map((p) => ({
-          ...p,
-          _score: calculateRelevanceScore(p, {
-            viewedCategories: allCategories,
-            favoriteStores: favoriteStoreIds as string[],
-          }),
-        }))
-        .sort((a, b) => b._score - a._score)
-        .slice(0, limit);
-
-      return filtered as RecommendedProduct[];
     },
     enabled: enabled && (viewedCategories.length > 0 || favoriteStoreIds.length > 0),
     staleTime: 1000 * 60 * 5,
+    retry: 2,
   });
 
   const isLoading = isLoadingRecent || isLoadingFavorites || isLoadingRecommended;

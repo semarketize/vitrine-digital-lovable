@@ -12,7 +12,12 @@ export const RelatedProducts = ({ products, store }: RelatedProductsProps) => {
   const { slug } = useParams();
   const { buildProductUrl } = useStoreRouteContext();
 
-  if (!products || products.length === 0) return null;
+  // Validate products before rendering
+  const validProducts = (products || []).filter(
+    (p: any) => p && p.id && typeof p.name === "string"
+  );
+
+  if (validProducts.length === 0) return null;
 
   const handleProductClick = (productId: string) => {
     navigate(buildProductUrl(slug || '', productId));
@@ -27,7 +32,7 @@ export const RelatedProducts = ({ products, store }: RelatedProductsProps) => {
 
       {/* Responsive grid that works on all screen sizes */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
-        {products.slice(0, 8).map((product) => (
+        {validProducts.slice(0, 8).map((product: any) => (
           <ProductCard
             key={product.id}
             product={product}

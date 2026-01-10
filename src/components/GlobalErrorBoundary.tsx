@@ -74,6 +74,21 @@ class GlobalErrorBoundary extends Component<Props, State> {
       return;
     }
 
+    // ALWAYS save error to localStorage for debugging (even in production)
+    try {
+      localStorage.setItem('global_last_error', JSON.stringify({
+        message: error.message,
+        name: error.name,
+        stack: error.stack?.substring(0, 800),
+        componentStack: errorInfo.componentStack?.substring(0, 500),
+        timestamp: new Date().toISOString(),
+        url: window.location.href,
+        userAgent: navigator.userAgent
+      }));
+    } catch (e) {
+      // Ignore localStorage errors
+    }
+
     // Handle chunk loading errors with automatic recovery
     if (isChunkLoadError(error)) {
       console.warn('[ErrorBoundary] Chunk loading error detected, attempting recovery...');
@@ -86,7 +101,7 @@ class GlobalErrorBoundary extends Component<Props, State> {
       return;
     }
 
-    // Log detailed error information
+    // Log detailed error information (preserved even in production for ErrorBoundary)
     console.error('[GLOBAL ERROR BOUNDARY] =====================================');
     console.error('[GLOBAL ERROR BOUNDARY] Error caught:', error.message);
     console.error('[GLOBAL ERROR BOUNDARY] Error name:', error.name);
@@ -106,6 +121,14 @@ class GlobalErrorBoundary extends Component<Props, State> {
 
     this.setState({ error, errorInfo });
   }
+
+  handleGoBack = () => {
+    window.history.back();
+  };
+
+  handleGoHome = () => {
+    window.location.href = '/';
+  };
 
   handleReload = () => {
     clearAllCachesAndReload();
@@ -169,7 +192,7 @@ class GlobalErrorBoundary extends Component<Props, State> {
                 ? '🔄 Atualização Necessária'
                 : isError310 
                   ? '⚠️ Erro de Atualização Detectado' 
-                  : '❌ Algo deu errado'
+                  : '⚠️ Erro ao carregar'
               }
             </h1>
             
@@ -178,26 +201,68 @@ class GlobalErrorBoundary extends Component<Props, State> {
                 ? 'Uma nova versão do aplicativo está disponível. Clique no botão abaixo para atualizar.'
                 : isError310 
                   ? 'Detectamos uma versão desatualizada do aplicativo em cache. Clique no botão abaixo para limpar o cache e recarregar.'
-                  : 'Ocorreu um erro inesperado. Por favor, tente recarregar a página.'
+                  : 'Ocorreu um erro inesperado. Tente uma das opções abaixo.'
               }
             </p>
 
-            <button
-              onClick={this.handleReload}
-              style={{
-                padding: '12px 32px',
-                fontSize: '16px',
-                fontWeight: 'bold',
-                color: '#fff',
-                backgroundColor: '#e94560',
-                border: 'none',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                marginBottom: '20px'
-              }}
-            >
-              🔄 {isChunkError ? 'Atualizar Agora' : 'Limpar Cache e Recarregar'}
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
+              <button
+                onClick={this.handleReload}
+                style={{
+                  padding: '12px 32px',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  color: '#fff',
+                  backgroundColor: '#e94560',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px'
+                }}
+              >
+                🔄 {isChunkError ? 'Atualizar Agora' : 'Limpar Cache e Recarregar'}
+              </button>
+
+              <button
+                onClick={this.handleGoBack}
+                style={{
+                  padding: '12px 32px',
+                  fontSize: '14px',
+                  color: '#ccc',
+                  backgroundColor: 'transparent',
+                  border: '1px solid #444',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px'
+                }}
+              >
+                ← Voltar
+              </button>
+
+              <button
+                onClick={this.handleGoHome}
+                style={{
+                  padding: '12px 32px',
+                  fontSize: '14px',
+                  color: '#888',
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px'
+                }}
+              >
+                🏠 Ir para o início
+              </button>
+            </div>
 
             {import.meta.env.DEV && (
               <details style={{ textAlign: 'left', marginTop: '20px' }}>

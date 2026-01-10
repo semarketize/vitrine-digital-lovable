@@ -4,6 +4,7 @@ import { useRecommendations } from "@/hooks/useRecommendations";
 import { sortProductImages } from "@/lib/productUtils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LazyImage } from "@/components/ui/lazy-image";
+import { SafeProductPrice } from "./SafeProductPrice";
 
 interface RecentlyViewedProps {
   currentProductId?: string;
@@ -26,10 +27,11 @@ export function RecentlyViewed({
     limit,
   });
 
-  // Filter out current product
-  const products = currentProductId
+  // Filter out current product and validate data
+  const products = (currentProductId
     ? recentlyViewedProducts.filter((p) => p.id !== currentProductId)
-    : recentlyViewedProducts;
+    : recentlyViewedProducts
+  ).filter((p) => p && p.id && typeof p.name === "string");
 
   if (isLoading) {
     return (
@@ -97,23 +99,19 @@ export function RecentlyViewed({
               </div>
               <div className="p-2 sm:p-3">
                 <h3 className="text-sm font-medium truncate text-foreground group-hover:text-primary transition-colors">
-                  {product.name}
+                  {product.name || "Produto"}
                 </h3>
                 {store && (
                   <p className="text-xs text-muted-foreground truncate mt-0.5">
                     {store.name}
                   </p>
                 )}
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-sm font-semibold text-green-600 dark:text-green-500">
-                    R$ {product.current_price.toFixed(2)}
-                  </span>
-                  {product.discount_active && product.original_price && (
-                    <span className="text-xs text-muted-foreground line-through">
-                      R$ {product.original_price.toFixed(2)}
-                    </span>
-                  )}
-                </div>
+                <SafeProductPrice
+                  currentPrice={product.current_price}
+                  originalPrice={product.original_price}
+                  showDiscount={product.discount_active}
+                  className="mt-1"
+                />
               </div>
             </Link>
           );
