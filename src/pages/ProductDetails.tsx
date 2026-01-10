@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SEOHead } from "@/components/SEOHead";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Minus, Plus, Share2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StoreLayout } from "@/components/store/StoreLayout";
@@ -20,6 +21,7 @@ import { useViewHistory } from "@/hooks/useViewHistory";
 import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import { RecommendedProducts } from "@/components/store/RecommendedProducts";
 import { ProductCardErrorBoundary } from "@/components/store/ProductCardErrorBoundary";
+import { PageTransition } from "@/components/shared/PageTransition";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -377,15 +379,19 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-        <div className="h-16 bg-white shadow-sm animate-pulse" />
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/10">
+        <div className="h-16 bg-card shadow-sm animate-pulse" />
         <div className="container max-w-7xl mx-auto px-4 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+            <Skeleton className="aspect-square w-full rounded-lg" />
             <div className="space-y-4">
-              <div className="h-8 bg-slate-200 rounded animate-pulse w-3/4" />
-              <div className="h-12 bg-slate-200 rounded animate-pulse w-1/2" />
-              <div className="h-24 bg-slate-200 rounded animate-pulse" />
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-12 w-1/2" />
+              <Skeleton className="h-24 w-full" />
+              <div className="flex gap-2 pt-4">
+                <Skeleton className="h-12 w-32" />
+                <Skeleton className="h-12 flex-1" />
+              </div>
             </div>
           </div>
         </div>
@@ -420,15 +426,19 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   // Still fetching - show skeleton to avoid premature "not found"
   if (!product) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-        <div className="h-16 bg-white shadow-sm animate-pulse" />
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/10">
+        <div className="h-16 bg-card shadow-sm animate-pulse" />
         <div className="container max-w-7xl mx-auto px-4 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+            <Skeleton className="aspect-square w-full rounded-lg" />
             <div className="space-y-4">
-              <div className="h-8 bg-slate-200 rounded animate-pulse w-3/4" />
-              <div className="h-12 bg-slate-200 rounded animate-pulse w-1/2" />
-              <div className="h-24 bg-slate-200 rounded animate-pulse" />
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-12 w-1/2" />
+              <Skeleton className="h-24 w-full" />
+              <div className="flex gap-2 pt-4">
+                <Skeleton className="h-12 w-32" />
+                <Skeleton className="h-12 flex-1" />
+              </div>
             </div>
           </div>
         </div>

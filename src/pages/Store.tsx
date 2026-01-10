@@ -1,21 +1,28 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Package, StoreIcon } from "lucide-react";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
+import { PageTransition } from "@/components/shared/PageTransition";
 
 import TrustSeals from "@/components/store/TrustSeals";
 import FeaturedProducts from "@/components/store/FeaturedProducts";
 import ProductGrid from "@/components/store/ProductGrid";
 import { ProductDetailsDialog } from "@/components/store/ProductDetailsDialog";
-import { LoadingProductCard } from "@/components/ui/loading-skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
+import { 
+  BannerSkeleton, 
+  TrustSealsSkeleton, 
+  FeaturedProductsSkeleton, 
+  ProductGridSkeleton 
+} from "@/components/store/skeletons";
 
 interface StoreProps {
   hideStoreHeader?: boolean;
@@ -352,14 +359,14 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   // CRITICAL: Only show loading if we're truly loading (no data yet)
   if (isLoadingStore && !storeResult) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-        <div className="h-16 bg-white shadow-sm animate-pulse" />
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/10">
+        <div className="h-16 bg-card shadow-sm animate-pulse" />
         <div className="container max-w-7xl mx-auto px-4 py-8">
-          <div className="aspect-[3/1] bg-slate-200 rounded-lg mb-8 animate-pulse" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
-            ))}
+          <BannerSkeleton />
+          <div className="mt-8">
+            <TrustSealsSkeleton />
+            <FeaturedProductsSkeleton />
+            <ProductGridSkeleton count={8} />
           </div>
         </div>
       </div>
@@ -441,14 +448,14 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   // Still loading or transitioning - show skeleton instead of premature "not found"
   if (!store && (isFetchingStore || !isStoreSuccess)) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-        <div className="h-16 bg-white shadow-sm animate-pulse" />
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/10">
+        <div className="h-16 bg-card shadow-sm animate-pulse" />
         <div className="container max-w-7xl mx-auto px-4 py-8">
-          <div className="aspect-[3/1] bg-slate-200 rounded-lg mb-8 animate-pulse" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
-            ))}
+          <BannerSkeleton />
+          <div className="mt-8">
+            <TrustSealsSkeleton />
+            <FeaturedProductsSkeleton />
+            <ProductGridSkeleton count={8} />
           </div>
         </div>
       </div>
@@ -479,86 +486,115 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   }
 
   return (
-    <StoreLayout
-      store={store}
-      categories={categories?.tree || []}
-      selectedCategory={selectedCategory}
-      onSelectCategory={handleCategoryChange}
-      genderFilters={genderFilters}
-      onToggleGender={handleToggleGender}
-      hideHeader={hideStoreHeader}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      products={products || []}
-      onProductClick={setSelectedProduct}
-    >
-      <SEOHead
-        title={store?.name || "Loja"}
-        description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
-        image={store?.logo_url}
-        type="website"
-      />
+    <PageTransition variant="slideUp" speed="normal">
+      <StoreLayout
+        store={store}
+        categories={categories?.tree || []}
+        selectedCategory={selectedCategory}
+        onSelectCategory={handleCategoryChange}
+        genderFilters={genderFilters}
+        onToggleGender={handleToggleGender}
+        hideHeader={hideStoreHeader}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        products={products || []}
+        onProductClick={setSelectedProduct}
+      >
+        <SEOHead
+          title={store?.name || "Loja"}
+          description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
+          image={store?.logo_url}
+          type="website"
+        />
 
-
-      {/* Banner em largura total */}
-      {store?.id && (
-        <div className="w-full px-3 sm:px-4 lg:px-8 pt-4 sm:pt-6 lg:pt-8">
-          <BannerCarousel storeId={store.id} />
-        </div>
-      )}
-
-      <main className="container-mobile max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
-        <TrustSeals store={store} />
-
-        {isLoadingProducts ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <LoadingProductCard key={i} />
-            ))}
-          </div>
-        ) : filteredProducts.length > 0 ? (
-          <>
-            <FeaturedProducts
-              products={featuredProducts}
-              store={store}
-              onProductClick={setSelectedProduct}
-            />
-
-            <ProductGrid
-              products={regularProducts}
-              store={store}
-              showTitle={featuredProducts.length > 0}
-              onProductClick={setSelectedProduct}
-            />
-          </>
-        ) : (
-          <EmptyState
-            icon={Package}
-            title="Nenhum produto encontrado"
-            description={
-              hasFilters
-                ? "Tente ajustar sua busca ou filtros para encontrar produtos."
-                : "Esta loja ainda não possui produtos cadastrados."
-            }
-          />
+        {/* Banner em largura total */}
+        {store?.id && (
+          <motion.div 
+            className="w-full px-3 sm:px-4 lg:px-8 pt-4 sm:pt-6 lg:pt-8"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05, duration: 0.25 }}
+          >
+            <BannerCarousel storeId={store.id} />
+          </motion.div>
         )}
 
-        {/* Recomendações - Visto Recentemente */}
-        {isAuthenticated && store?.id && store?.show_recently_viewed !== false && (
-          <RecentlyViewed
-            storeId={store.id}
-            storeSlug={slug}
-            limit={8}
-          />
-        )}
-      </main>
+        <main className="container-mobile max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.2 }}
+          >
+            <TrustSeals store={store} />
+          </motion.div>
 
-      <ProductDetailsDialog
-        product={selectedProduct}
-        open={!!selectedProduct}
-        onOpenChange={(open) => !open && setSelectedProduct(null)}
-      />
-    </StoreLayout>
+          {isLoadingProducts ? (
+            <>
+              <FeaturedProductsSkeleton />
+              <ProductGridSkeleton count={8} />
+            </>
+          ) : filteredProducts.length > 0 ? (
+            <>
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15, duration: 0.25 }}
+              >
+                <FeaturedProducts
+                  products={featuredProducts}
+                  store={store}
+                  onProductClick={setSelectedProduct}
+                />
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2, duration: 0.25 }}
+              >
+                <ProductGrid
+                  products={regularProducts}
+                  store={store}
+                  showTitle={featuredProducts.length > 0}
+                  onProductClick={setSelectedProduct}
+                />
+              </motion.div>
+            </>
+          ) : (
+            <EmptyState
+              icon={Package}
+              title="Nenhum produto encontrado"
+              description={
+                hasFilters
+                  ? "Tente ajustar sua busca ou filtros para encontrar produtos."
+                  : "Esta loja ainda não possui produtos cadastrados."
+              }
+            />
+          )}
+
+          {/* Recomendações - Visto Recentemente */}
+          {isAuthenticated && store?.id && store?.show_recently_viewed !== false && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25, duration: 0.25 }}
+            >
+              <RecentlyViewed
+                storeId={store.id}
+                storeSlug={slug}
+                limit={8}
+              />
+            </motion.div>
+          )}
+        </main>
+
+        <ProductDetailsDialog
+          product={selectedProduct}
+          open={!!selectedProduct}
+          onOpenChange={(open) => !open && setSelectedProduct(null)}
+        />
+      </StoreLayout>
+    </PageTransition>
   );
 };
 

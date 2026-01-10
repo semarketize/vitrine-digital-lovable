@@ -34,10 +34,10 @@ const FeaturedProducts = ({
   return (
     <section className="mb-8 sm:mb-12">
       <div className="mb-6 sm:mb-8">
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900">
+        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">
           Melhores Ofertas
         </h2>
-        <p className="text-sm sm:text-base text-slate-600 mt-1">
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">
           Produtos selecionados com condições imperdíveis para você!
         </p>
       </div>
@@ -50,9 +50,9 @@ const FeaturedProducts = ({
             variant="outline"
             size="icon"
             onClick={scrollLeft}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white transition-all duration-300 -translate-x-1/2 border-slate-200 shadow-md"
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-card/90 backdrop-blur-sm hover:bg-card transition-all duration-300 -translate-x-1/2 border-border shadow-md"
           >
-            <ChevronLeft className="w-4 h-4 text-slate-600" />
+            <ChevronLeft className="w-4 h-4 text-muted-foreground" />
           </Button>
 
           <Button
@@ -60,9 +60,9 @@ const FeaturedProducts = ({
             variant="outline"
             size="icon"
             onClick={scrollRight}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white transition-all duration-300 translate-x-1/2 border-slate-200 shadow-md"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-card/90 backdrop-blur-sm hover:bg-card transition-all duration-300 translate-x-1/2 border-border shadow-md"
           >
-            <ChevronRight className="w-4 h-4 text-slate-600" />
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </Button>
         </div>
 
