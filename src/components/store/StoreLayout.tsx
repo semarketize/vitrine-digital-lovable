@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { StoreHeader } from "./StoreHeader";
 import { CategorySidebar } from "./CategorySidebar";
 import { SearchModal } from "./SearchModal";
+import { MobileStoreSearchDrawer } from "./MobileStoreSearchDrawer";
 import { CartSidebar } from "./CartSidebar";
 import WhatsAppButton from "./WhatsAppButton";
 import { OrderSuccessModal } from "./OrderSuccessModal";
@@ -13,6 +14,7 @@ import { StoreFooter } from "./StoreFooter";
 import { StoreCouponsModal } from "./StoreCouponsModal";
 import { FreeShippingBanner } from "./FreeShippingBanner";
 import { useCart } from "@/contexts/CartContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface Product {
   id: string;
@@ -56,6 +58,7 @@ export const StoreLayout = ({
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const { cartItems, cartCount, updateQuantity, removeItem, setCurrentStore, clearCart } = useCart();
+  const isMobile = useIsMobile();
   
   // Use external state if provided, otherwise use internal state (backward compatibility)
   const [internalSearchQuery, setInternalSearchQuery] = useState("");
@@ -189,14 +192,26 @@ export const StoreLayout = ({
           onToggleGender={onToggleGender}
         />
 
-        <SearchModal
-          isOpen={isSearchModalOpen}
-          onClose={() => setIsSearchModalOpen(false)}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          products={products}
-          onProductClick={onProductClick}
-        />
+        {/* Search - Mobile Drawer vs Desktop Modal */}
+        {isMobile ? (
+          <MobileStoreSearchDrawer
+            isOpen={isSearchModalOpen}
+            onClose={() => setIsSearchModalOpen(false)}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            products={products}
+            onProductClick={onProductClick}
+          />
+        ) : (
+          <SearchModal
+            isOpen={isSearchModalOpen}
+            onClose={() => setIsSearchModalOpen(false)}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            products={products}
+            onProductClick={onProductClick}
+          />
+        )}
 
         <CartSidebar
           open={isCartOpen}
