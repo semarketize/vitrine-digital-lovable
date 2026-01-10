@@ -28,19 +28,28 @@ interface StaggeredListProps {
   className?: string;
 }
 
-export const StaggeredList = ({ children, className }: StaggeredListProps) => (
-  <motion.div
-    variants={containerVariants}
-    initial="hidden"
-    animate="visible"
-    className={className}
-  >
-    {React.Children.map(children, (child) => (
-      <motion.div variants={itemVariants} transition={itemTransition}>
-        {child}
-      </motion.div>
-    ))}
-  </motion.div>
-);
+export const StaggeredList = ({ children, className }: StaggeredListProps) => {
+  // Filter valid children to prevent errors with null/undefined
+  const validChildren = React.Children.toArray(children).filter(Boolean);
+  
+  if (validChildren.length === 0) {
+    return null;
+  }
+  
+  return (
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className={className}
+    >
+      {validChildren.map((child, index) => (
+        <motion.div key={index} variants={itemVariants} transition={itemTransition}>
+          {child}
+        </motion.div>
+      ))}
+    </motion.div>
+  );
+};
 
 export default StaggeredList;

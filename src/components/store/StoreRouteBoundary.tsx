@@ -113,7 +113,24 @@ export class StoreRouteBoundary extends Component<Props, State> {
     }
   };
 
-  handleRetry = () => {
+  handleRetry = async () => {
+    // Para erros de chunk, limpar cache e recarregar
+    if (this.state.error && this.isChunkLoadError(this.state.error)) {
+      this.handleAutoRecover();
+      return;
+    }
+    
+    // Para outros erros, tentar limpar cache do React Query
+    try {
+      // Clear React Query cache for store-related queries
+      const queryClient = (window as any).__REACT_QUERY_CLIENT__;
+      if (queryClient?.clear) {
+        queryClient.clear();
+      }
+    } catch (e) {
+      // Silent fail - continue with retry
+    }
+    
     // Incrementar key para forçar re-mount completo dos children (refetch de dados)
     this.setState(prev => ({ 
       hasError: false, 
