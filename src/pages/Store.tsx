@@ -38,6 +38,10 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   
+  // State to prevent premature "not found" display during transitions/recovery
+  const [canShowNotFound, setCanShowNotFound] = useState(false);
+  const [lastCheckedSlug, setLastCheckedSlug] = useState<string | undefined>(undefined);
+  
   // Filter States - initialize from URL
   const [selectedCategory, setSelectedCategory] = useState<string | null>(
     () => searchParams.get("category")
@@ -65,6 +69,21 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       setSearchParams(newParams, { replace: true });
     }
   };
+  // Reset canShowNotFound when slug changes
+  useEffect(() => {
+    setCanShowNotFound(false);
+    setLastCheckedSlug(undefined);
+    
+    // Add delay before allowing "not found" to show
+    // This prevents premature display during error recovery or transitions
+    const timer = setTimeout(() => {
+      setLastCheckedSlug(slug);
+      setCanShowNotFound(true);
+    }, 800); // 800ms delay for safety margin
+    
+    return () => clearTimeout(timer);
+  }, [slug]);
+
   const { 
     data: storeResult, 
     isLoading: isLoadingStore, 
@@ -72,6 +91,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     isError: isStoreError,
     error: storeError,
     isSuccess: isStoreSuccess,
+    status: storeQueryStatus,
     dataUpdatedAt,
     refetch: refetchStore
   } = useQuery({
@@ -416,8 +436,16 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   }
 
   // Show "Store not found" message only when query TRULY completed successfully with no store
-  // CRITICAL: Must have dataUpdatedAt > 0 AND isLoadingStore false to ensure this isn't transitioning
-  const shouldShowNotFound = isStoreSuccess && 
+  // CRITICAL: Multiple safety checks to prevent premature "not found" display:
+  // 1. canShowNotFound must be true (delay passed after slug change)
+  // 2. lastCheckedSlug must match current slug (we actually tried to load THIS slug)
+  // 3. Query must have completed successfully with actual data update
+  // 4. No store found and no redirect pending
+  // 5. Not currently fetching or loading
+  const shouldShowNotFound = 
+    canShowNotFound &&
+    lastCheckedSlug === slug &&
+    storeQueryStatus === 'success' && 
     dataUpdatedAt > 0 && 
     !store && 
     !storeResult?.redirect && 
