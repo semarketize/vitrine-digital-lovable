@@ -5,29 +5,21 @@ interface Props {
   storeName?: string;
 }
 
-interface State {
-  retryKey: number;
-}
-
 /**
  * StoreRouteBoundary - Minimal Error Boundary for Store Routes
  * 
  * This boundary is intentionally minimal and transparent.
  * It does NOT show error screens - instead it auto-recovers silently.
  * 
+ * IMPORTANT: This boundary does NOT force re-mounts via retryKey anymore
+ * to prevent race conditions that cause "Loja não encontrada" to flash.
+ * 
  * The actual loading/error states are handled by:
  * - React Query (data fetching states)
  * - Suspense (lazy loading states)
  * - Individual page components (Store.tsx, ProductDetails.tsx)
  */
-export class StoreRouteBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      retryKey: 0,
-    };
-  }
-
+export class StoreRouteBoundary extends Component<Props> {
   static getDerivedStateFromError(): null {
     // Intentionally return null - do NOT set hasError
     // Let componentDidCatch handle the recovery
@@ -36,7 +28,7 @@ export class StoreRouteBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error) {
     // Log for debugging only
-    console.warn("[StoreRouteBoundary] Caught error, auto-recovering:", error.message);
+    console.warn("[StoreRouteBoundary] Caught error:", error.message);
 
     // Check if it's a chunk/lazy loading error
     const isChunkError = this.isChunkLoadError(error);
@@ -44,11 +36,9 @@ export class StoreRouteBoundary extends Component<Props, State> {
     if (isChunkError) {
       // For chunk errors, clear cache and reload
       this.handleChunkError();
-    } else {
-      // For other errors, just increment key to force re-mount
-      // This will trigger React Query to refetch data
-      this.setState(prev => ({ retryKey: prev.retryKey + 1 }));
     }
+    // For other errors, do nothing - React Query will handle refetching
+    // DO NOT force re-mount as this causes race conditions
   }
 
   isChunkLoadError(error: Error): boolean {
@@ -81,8 +71,7 @@ export class StoreRouteBoundary extends Component<Props, State> {
   };
 
   render() {
-    // Always render children - never show an error screen
-    // Use key to force re-mount after error recovery
-    return <div key={this.state.retryKey}>{this.props.children}</div>;
+    // Always render children transparently - no error screens, no forced re-mounts
+    return <>{this.props.children}</>;
   }
 }
