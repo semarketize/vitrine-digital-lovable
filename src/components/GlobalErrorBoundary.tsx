@@ -8,12 +8,55 @@ interface State {
   hasError: boolean;
   error: Error | null;
   errorInfo: ErrorInfo | null;
+  isRecovering: boolean;
 }
+
+// Helper to check if error is a chunk loading error
+const isChunkLoadError = (error: Error): boolean => {
+  return (
+    error.message.includes('Loading chunk') ||
+    error.message.includes('Failed to fetch dynamically') ||
+    error.message.includes('Loading module') ||
+    error.message.includes('Importing a module') ||
+    error.message.includes('ChunkLoadError') ||
+    error.message.includes('Unexpected token') ||
+    error.name === 'ChunkLoadError'
+  );
+};
+
+// Helper to clear all caches
+const clearAllCachesAndReload = async () => {
+  try {
+    // Clear browser caches
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    
+    // Unregister service workers
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(reg => reg.unregister()));
+    }
+    
+    // Clear local storage version markers
+    localStorage.removeItem('html_cache_version');
+    localStorage.removeItem('app_version');
+    
+    // Small delay then reload
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
+  } catch (e) {
+    // Fallback: just reload
+    window.location.reload();
+  }
+};
 
 class GlobalErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
+    this.state = { hasError: false, error: null, errorInfo: null, isRecovering: false };
   }
 
   static getDerivedStateFromError(error: Error): Partial<State> {
@@ -21,59 +64,87 @@ class GlobalErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Ignorar erros de Service Worker - não são críticos para a aplicação
+    // Ignore Service Worker errors - not critical for application
     if (error.message.includes('active worker') || 
         error.message.includes('claim clients') ||
         error.message.includes('ServiceWorker') ||
         error.name === 'InvalidStateError') {
-      console.warn('[ErrorBoundary] Erro de Service Worker ignorado:', error.message);
-      // Reset state para não mostrar tela de erro
+      console.warn('[ErrorBoundary] Service Worker error ignored:', error.message);
       this.setState({ hasError: false, error: null, errorInfo: null });
+      return;
+    }
+
+    // Handle chunk loading errors with automatic recovery
+    if (isChunkLoadError(error)) {
+      console.warn('[ErrorBoundary] Chunk loading error detected, attempting recovery...');
+      this.setState({ isRecovering: true });
+      
+      // Auto-recover after 1 second
+      setTimeout(() => {
+        clearAllCachesAndReload();
+      }, 1000);
       return;
     }
 
     // Log detailed error information
     console.error('[GLOBAL ERROR BOUNDARY] =====================================');
-    console.error('[GLOBAL ERROR BOUNDARY] Erro capturado:', error.message);
-    console.error('[GLOBAL ERROR BOUNDARY] Nome do erro:', error.name);
+    console.error('[GLOBAL ERROR BOUNDARY] Error caught:', error.message);
+    console.error('[GLOBAL ERROR BOUNDARY] Error name:', error.name);
     console.error('[GLOBAL ERROR BOUNDARY] Stack trace:', error.stack);
     console.error('[GLOBAL ERROR BOUNDARY] Component stack:', errorInfo.componentStack);
     console.error('[GLOBAL ERROR BOUNDARY] =====================================');
     
     // Check if it's error #310
     if (error.message.includes('310') || error.message.includes('Rendered more hooks')) {
-      console.error('[GLOBAL ERROR BOUNDARY] ERRO #310 DETECTADO!');
-      console.error('[GLOBAL ERROR BOUNDARY] Este erro ocorre quando:');
-      console.error('  1. Hooks são chamados condicionalmente (após if/return)');
-      console.error('  2. setState é chamado com callback (padrão antigo)');
-      console.error('  3. Número de hooks muda entre renders');
-      console.error('[GLOBAL ERROR BOUNDARY] Componente problemático:', errorInfo.componentStack?.split('\n')[1]);
+      console.error('[GLOBAL ERROR BOUNDARY] ERROR #310 DETECTED!');
+      console.error('[GLOBAL ERROR BOUNDARY] This error occurs when:');
+      console.error('  1. Hooks are called conditionally (after if/return)');
+      console.error('  2. setState is called with callback (old pattern)');
+      console.error('  3. Number of hooks changes between renders');
+      console.error('[GLOBAL ERROR BOUNDARY] Problematic component:', errorInfo.componentStack?.split('\n')[1]);
     }
 
     this.setState({ error, errorInfo });
   }
 
   handleReload = () => {
-    // Clear all caches before reload
-    if ('caches' in window) {
-      caches.keys().then(names => {
-        names.forEach(name => caches.delete(name));
-      });
-    }
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(registrations => {
-        registrations.forEach(reg => reg.unregister());
-      });
-    }
-    localStorage.removeItem('html_cache_version');
-    localStorage.removeItem('app_version');
-    setTimeout(() => window.location.reload(), 100);
+    clearAllCachesAndReload();
   };
 
   render() {
+    // Show recovering state for chunk errors
+    if (this.state.isRecovering) {
+      return (
+        <div style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px',
+          backgroundColor: '#f8fafc',
+          color: '#334155'
+        }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{
+              width: '48px',
+              height: '48px',
+              border: '4px solid #e2e8f0',
+              borderTopColor: '#3b82f6',
+              borderRadius: '50%',
+              animation: 'spin 1s linear infinite',
+              margin: '0 auto 16px'
+            }} />
+            <p style={{ fontSize: '16px' }}>Atualizando aplicação...</p>
+            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+          </div>
+        </div>
+      );
+    }
+
     if (this.state.hasError) {
       const isError310 = this.state.error?.message.includes('310') || 
                          this.state.error?.message.includes('Rendered more hooks');
+      const isChunkError = this.state.error && isChunkLoadError(this.state.error);
       
       return (
         <div style={{
@@ -94,13 +165,20 @@ class GlobalErrorBoundary extends Component<Props, State> {
             boxShadow: '0 4px 20px rgba(0,0,0,0.3)'
           }}>
             <h1 style={{ fontSize: '24px', marginBottom: '16px', color: '#e94560' }}>
-              {isError310 ? '⚠️ Erro de Atualização Detectado' : '❌ Algo deu errado'}
+              {isChunkError 
+                ? '🔄 Atualização Necessária'
+                : isError310 
+                  ? '⚠️ Erro de Atualização Detectado' 
+                  : '❌ Algo deu errado'
+              }
             </h1>
             
             <p style={{ marginBottom: '20px', color: '#ccc', lineHeight: 1.6 }}>
-              {isError310 
-                ? 'Detectamos uma versão desatualizada do aplicativo em cache. Clique no botão abaixo para limpar o cache e recarregar.'
-                : 'Ocorreu um erro inesperado. Por favor, tente recarregar a página.'
+              {isChunkError
+                ? 'Uma nova versão do aplicativo está disponível. Clique no botão abaixo para atualizar.'
+                : isError310 
+                  ? 'Detectamos uma versão desatualizada do aplicativo em cache. Clique no botão abaixo para limpar o cache e recarregar.'
+                  : 'Ocorreu um erro inesperado. Por favor, tente recarregar a página.'
               }
             </p>
 
@@ -118,10 +196,10 @@ class GlobalErrorBoundary extends Component<Props, State> {
                 marginBottom: '20px'
               }}
             >
-              🔄 Limpar Cache e Recarregar
+              🔄 {isChunkError ? 'Atualizar Agora' : 'Limpar Cache e Recarregar'}
             </button>
 
-            {process.env.NODE_ENV === 'development' && (
+            {import.meta.env.DEV && (
               <details style={{ textAlign: 'left', marginTop: '20px' }}>
                 <summary style={{ cursor: 'pointer', color: '#888' }}>
                   Detalhes técnicos (dev only)

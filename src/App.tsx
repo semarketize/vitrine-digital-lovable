@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, ComponentType } from "react";
 import { LoadingCard } from "@/components/ui/loading-skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
@@ -17,7 +17,7 @@ import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa"
 import { clearAllCaches } from "@/lib/clearCache";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.0.9';
+const APP_VERSION = '2.1.0';
 
 // Log version at startup for debugging (only in development)
 if (import.meta.env.DEV) {
@@ -26,8 +26,55 @@ if (import.meta.env.DEV) {
   console.log(`[App] Environment: ${import.meta.env.MODE}`);
 }
 
+// Lazy load with retry mechanism for chunk loading failures
+function lazyWithRetry<T extends ComponentType<any>>(
+  importFn: () => Promise<{ default: T }>,
+  retries = 3,
+  delay = 1000
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    for (let i = 0; i < retries; i++) {
+      try {
+        return await importFn();
+      } catch (error: any) {
+        const isChunkError = 
+          error?.message?.includes('Loading chunk') ||
+          error?.message?.includes('Failed to fetch dynamically') ||
+          error?.message?.includes('Loading module') ||
+          error?.message?.includes('Importing a module') ||
+          error?.name === 'ChunkLoadError';
+        
+        if (i === retries - 1 || !isChunkError) {
+          throw error;
+        }
+        
+        console.warn(`[LazyLoad] Retry ${i + 1}/${retries} for chunk loading...`);
+        
+        // Wait before retry with exponential backoff
+        await new Promise(r => setTimeout(r, delay * (i + 1)));
+        
+        // Clear caches to ensure fresh chunks
+        if ('caches' in window) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          } catch (e) {
+            // Silent fail
+          }
+        }
+      }
+    }
+    throw new Error('Failed to load after retries');
+  });
+}
+
 // Eagerly load only the main marketplace page (homepage)
 import Marketplace from "./pages/Marketplace";
+
+// Lazy load with retry for critical store pages
+const Store = lazyWithRetry(() => import("./pages/Store"));
+const ProductDetails = lazyWithRetry(() => import("./pages/ProductDetails"));
+const AboutStore = lazyWithRetry(() => import("./pages/AboutStore"));
 
 // Lazy load all other pages for better initial load performance
 const MarketplaceCity = lazy(() => import("./pages/MarketplaceCity"));
@@ -46,9 +93,6 @@ const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const About = lazy(() => import("./pages/About"));
 const HelpCenter = lazy(() => import("./pages/HelpCenter"));
-const Store = lazy(() => import("./pages/Store"));
-const AboutStore = lazy(() => import("./pages/AboutStore"));
-const ProductDetails = lazy(() => import("./pages/ProductDetails"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Lazy load admin layout and pages
@@ -85,7 +129,7 @@ const queryClient = new QueryClient({
       gcTime: 1000 * 60 * 30, // 30 min garbage collection
       refetchOnWindowFocus: false, // Evita refetch desnecessário
       refetchOnReconnect: 'always',
-      retry: 1, // Apenas 1 retry
+      retry: 2, // 2 retries for better reliability
     },
   },
 });
@@ -104,12 +148,28 @@ if (import.meta.env.DEV) {
   });
 }
 
+// Generic loading fallback
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center p-8">
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl">
       <LoadingCard />
       <LoadingCard />
       <LoadingCard />
+    </div>
+  </div>
+);
+
+// Store-specific loading fallback for better UX
+const StoreLoadingFallback = () => (
+  <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+    <div className="h-16 bg-white shadow-sm animate-pulse" />
+    <div className="container max-w-7xl mx-auto px-4 py-8">
+      <div className="aspect-[3/1] bg-slate-200 rounded-lg mb-8 animate-pulse" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+        ))}
+      </div>
     </div>
   </div>
 );
@@ -194,9 +254,9 @@ const App = () => (
                 />
                 
                 {/* Direct store links (for merchants to share) */}
-                <Route path="/store/:slug" element={<Suspense fallback={<LoadingFallback />}><Store /></Suspense>} />
-                <Route path="/store/:slug/product/:productId" element={<Suspense fallback={<LoadingFallback />}><ProductDetails /></Suspense>} />
-                <Route path="/store/:slug/about" element={<Suspense fallback={<LoadingFallback />}><AboutStore /></Suspense>} />
+                <Route path="/store/:slug" element={<Suspense fallback={<StoreLoadingFallback />}><Store /></Suspense>} />
+                <Route path="/store/:slug/product/:productId" element={<Suspense fallback={<StoreLoadingFallback />}><ProductDetails /></Suspense>} />
+                <Route path="/store/:slug/about" element={<Suspense fallback={<StoreLoadingFallback />}><AboutStore /></Suspense>} />
                 
                 {/* Admin routes */}
                 <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><AdminLayout /></Suspense></ProtectedRoute>}>
