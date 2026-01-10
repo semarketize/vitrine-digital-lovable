@@ -34,6 +34,7 @@ export const MobileStoreSearchDrawer = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
 
   // Load search history from localStorage
   useEffect(() => {
@@ -46,6 +47,31 @@ export const MobileStoreSearchDrawer = ({
       console.warn("Failed to load search history:", e);
     }
   }, []);
+
+  // Track visual viewport height for keyboard handling
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+
+    const updateHeight = () => {
+      if (window.visualViewport) {
+        setViewportHeight(window.visualViewport.height);
+      }
+    };
+
+    updateHeight();
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateHeight);
+      window.visualViewport.addEventListener('scroll', updateHeight);
+    }
+
+    return () => {
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', updateHeight);
+        window.visualViewport.removeEventListener('scroll', updateHeight);
+      }
+    };
+  }, [isOpen]);
 
   // Focus input when drawer opens
   useEffect(() => {
@@ -61,11 +87,22 @@ export const MobileStoreSearchDrawer = ({
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
+      document.body.style.position = "fixed";
+      document.body.style.width = "100%";
+      document.body.style.top = `-${window.scrollY}px`;
     } else {
+      const scrollY = document.body.style.top;
       document.body.style.overflow = "";
+      document.body.style.position = "";
+      document.body.style.width = "";
+      document.body.style.top = "";
+      window.scrollTo(0, parseInt(scrollY || "0") * -1);
     }
     return () => {
       document.body.style.overflow = "";
+      document.body.style.position = "";
+      document.body.style.width = "";
+      document.body.style.top = "";
     };
   }, [isOpen]);
 
@@ -193,7 +230,12 @@ export const MobileStoreSearchDrawer = ({
 
           {/* Drawer */}
           <motion.div
-            className="fixed top-0 left-0 right-0 z-[60] bg-background shadow-2xl rounded-b-2xl max-h-[85vh] flex flex-col"
+            className="fixed top-0 left-0 right-0 z-[60] bg-background shadow-2xl rounded-b-2xl flex flex-col"
+            style={{
+              maxHeight: viewportHeight 
+                ? `${Math.min(viewportHeight * 0.92, viewportHeight - 20)}px` 
+                : '85dvh',
+            }}
             initial={{ y: "-100%" }}
             animate={{ y: 0 }}
             exit={{ y: "-100%" }}
@@ -205,7 +247,7 @@ export const MobileStoreSearchDrawer = ({
             }}
           >
             {/* Search Header */}
-            <div className="flex items-center gap-3 p-4 border-b bg-background">
+            <div className="flex items-center gap-3 p-4 border-b bg-background flex-shrink-0">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <input
@@ -229,14 +271,17 @@ export const MobileStoreSearchDrawer = ({
                 variant="ghost"
                 size="icon"
                 onClick={onClose}
-                className="h-12 w-12 rounded-xl hover:bg-muted"
+                className="h-12 w-12 rounded-xl hover:bg-muted flex-shrink-0"
               >
                 <X className="h-5 w-5" />
               </Button>
             </div>
 
-            {/* Content Area */}
-            <div className="flex-1 overflow-y-auto overscroll-contain">
+            {/* Content Area - Scrollable */}
+            <div 
+              className="flex-1 overflow-y-auto overscroll-contain pb-6"
+              style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
+            >
               {/* Search Results */}
               {searchQuery.trim() && filteredProducts.length > 0 && (
                 <div className="p-2">
