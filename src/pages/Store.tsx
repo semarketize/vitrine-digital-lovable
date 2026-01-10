@@ -58,11 +58,20 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
       setSearchParams(newParams, { replace: true });
     }
   };
-  const { data: storeResult, isLoading: isLoadingStore, isFetching: isFetchingStore } = useQuery({
+  const { 
+    data: storeResult, 
+    isLoading: isLoadingStore, 
+    isFetching: isFetchingStore,
+    isError: isStoreError,
+    error: storeError,
+    isSuccess: isStoreSuccess,
+    refetch: refetchStore
+  } = useQuery({
     queryKey: ["store", "by-slug", slug],
     staleTime: 10 * 60 * 1000, // 10 minutes - store data changes infrequently
     gcTime: 15 * 60 * 1000,
-    retry: 2, // Retry on failure
+    retry: 3, // More retries for better reliability
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
     refetchOnMount: false, // Use cached data if available
     queryFn: async () => {
       // First, try to find store using the PUBLIC view (works for anonymous users)
@@ -338,16 +347,68 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   const hasFilters = searchQuery || selectedCategory || genderFilters.length > 0;
 
   // Show loading during initial load or refetch without cached data
-  if (isLoadingStore || (isFetchingStore && !store)) {
+  // CRITICAL: Only show loading if we're truly loading (no data yet)
+  if (isLoadingStore && !storeResult) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50/50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+        <div className="h-16 bg-white shadow-sm animate-pulse" />
+        <div className="container max-w-7xl mx-auto px-4 py-8">
+          <div className="aspect-[3/1] bg-slate-200 rounded-lg mb-8 animate-pulse" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
 
-  // Show "Store not found" message only when NOT loading and NOT fetching
-  if (!isLoadingStore && !isFetchingStore && !store) {
+  // Handle network/fetch errors with retry option
+  if (isStoreError && !store) {
+    const isNetworkError = 
+      storeError?.message?.includes('network') || 
+      storeError?.message?.includes('fetch') ||
+      storeError?.message?.includes('Failed to fetch') ||
+      storeError?.name === 'TypeError';
+    
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
+        <SEOHead
+          title={isNetworkError ? "Erro de conexão" : "Loja não encontrada"}
+          description={isNetworkError ? "Verifique sua conexão com a internet." : "A loja que você está procurando não existe."}
+        />
+        <Card className="max-w-md w-full">
+          <CardContent className="text-center py-12">
+            <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+              <StoreIcon className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h2 className="text-xl font-bold mb-2">
+              {isNetworkError ? "Erro de conexão" : "Loja não encontrada"}
+            </h2>
+            <p className="text-muted-foreground mb-4">
+              {isNetworkError 
+                ? "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+                : "A loja que você está procurando não existe ou foi removida."
+              }
+            </p>
+            {isNetworkError && (
+              <button
+                onClick={() => refetchStore()}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+              >
+                Tentar novamente
+              </button>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show "Store not found" message only when query completed successfully but no store found
+  // CRITICAL: Use isSuccess to ensure query completed, not just !isLoading
+  if (isStoreSuccess && !store && !storeResult?.redirect) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
         <SEOHead
@@ -365,6 +426,23 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
             </p>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+  
+  // Still loading or transitioning - show skeleton instead of premature "not found"
+  if (!store && (isFetchingStore || !isStoreSuccess)) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+        <div className="h-16 bg-white shadow-sm animate-pulse" />
+        <div className="container max-w-7xl mx-auto px-4 py-8">
+          <div className="aspect-[3/1] bg-slate-200 rounded-lg mb-8 animate-pulse" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

@@ -88,12 +88,29 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         // Cache ID único para forçar invalidação
-        cacheId: 'vitrine-digital-v2.0.8',
+        cacheId: 'vitrine-digital-v2.1.0',
         // Forçar limpeza de caches antigos e atualização imediata
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [
+          // HTML pages - always fetch from network first
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'html-pages',
+              networkTimeoutSeconds: 5,
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 5 // 5 minutes
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          // Supabase storage images
           {
             urlPattern: /^https:\/\/trcnjujwlvdizhtryyks\.supabase\.co\/storage\/.*/i,
             handler: 'CacheFirst',
@@ -108,11 +125,13 @@ export default defineConfig(({ mode }) => ({
               }
             }
           },
+          // Supabase API - network first for fresh data
           {
             urlPattern: /^https:\/\/trcnjujwlvdizhtryyks\.supabase\.co\/rest\/.*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-api',
+              networkTimeoutSeconds: 10,
               expiration: {
                 maxEntries: 50,
                 maxAgeSeconds: 60 * 5 // 5 minutes
@@ -122,6 +141,7 @@ export default defineConfig(({ mode }) => ({
               }
             }
           },
+          // ViaCEP API
           {
             urlPattern: /^https:\/\/viacep\.com\.br\/.*/i,
             handler: 'CacheFirst',
@@ -135,7 +155,8 @@ export default defineConfig(({ mode }) => ({
           }
         ],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/, /^\/supabase/]
+        // More conservative: don't use navigateFallback for JS/CSS chunks
+        navigateFallbackDenylist: [/^\/api/, /^\/supabase/, /\.js$/, /\.css$/, /\.json$/]
       },
       devOptions: {
         enabled: false

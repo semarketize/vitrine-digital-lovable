@@ -43,8 +43,9 @@ export const ProductCard = ({
     navigate(buildProductUrl(slug || '', product.id));
   };
 
-  // Prefetch product data on hover for instant navigation
+  // Prefetch product data AND module on hover for instant navigation
   const handleMouseEnter = () => {
+    // Prefetch product data
     queryClient.prefetchQuery({
       queryKey: ["product", product.id],
       queryFn: async () => {
@@ -56,6 +57,11 @@ export const ProductCard = ({
         return data;
       },
       staleTime: 5 * 60 * 1000,
+    });
+    
+    // Prefetch ProductDetails page module for instant navigation
+    import("@/pages/ProductDetails").catch(() => {
+      // Silent fail - module will load on navigate if prefetch fails
     });
   };
 

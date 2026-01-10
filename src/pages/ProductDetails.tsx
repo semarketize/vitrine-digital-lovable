@@ -51,11 +51,17 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
-  const { data: store, isLoading: isLoadingStore, isFetching: isFetchingStore } = useQuery({
+  const { 
+    data: store, 
+    isLoading: isLoadingStore, 
+    isFetching: isFetchingStore,
+    isSuccess: isStoreSuccess 
+  } = useQuery({
     queryKey: ["store", "by-slug", slug],
     staleTime: 10 * 60 * 1000, // 10 minutes
     gcTime: 15 * 60 * 1000,
-    retry: 2, // Retry on failure
+    retry: 3, // More retries for reliability
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
     refetchOnMount: false, // Use cached data if available
     queryFn: async () => {
       // Use stores_public view for anonymous access
@@ -115,11 +121,17 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     }
   }, [store?.id, setCurrentStore]);
 
-  const { data: product, isLoading: isLoadingProduct } = useQuery({
+  const { 
+    data: product, 
+    isLoading: isLoadingProduct,
+    isSuccess: isProductSuccess 
+  } = useQuery({
     queryKey: ["product", productId],
     enabled: !!productId,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000,
+    retry: 3, // More retries for reliability
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -356,11 +368,29 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   const discountPercent = finalOriginalPrice && finalOriginalPrice > finalPrice ? Math.round(((finalOriginalPrice - finalPrice) / finalOriginalPrice) * 100) : 0;
 
+  // CRITICAL: Only show loading when truly loading with no cached data
   const isLoading = (isLoadingStore && !store) || (isLoadingProduct && !product);
   
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" /></div>;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+        <div className="h-16 bg-white shadow-sm animate-pulse" />
+        <div className="container max-w-7xl mx-auto px-4 py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+            <div className="space-y-4">
+              <div className="h-8 bg-slate-200 rounded animate-pulse w-3/4" />
+              <div className="h-12 bg-slate-200 rounded animate-pulse w-1/2" />
+              <div className="h-24 bg-slate-200 rounded animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   
-  if (!product) {
+  // CRITICAL: Only show "not found" when query completed successfully but no product
+  if (!product && isProductSuccess) {
     return (
       <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
         <SEOHead title="Produto não encontrado" description="O produto que você está procurando não existe." />
@@ -374,6 +404,25 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
           </div>
         </div>
       </StoreLayout>
+    );
+  }
+  
+  // Still fetching - show skeleton to avoid premature "not found"
+  if (!product) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+        <div className="h-16 bg-white shadow-sm animate-pulse" />
+        <div className="container max-w-7xl mx-auto px-4 py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="aspect-square bg-slate-200 rounded-lg animate-pulse" />
+            <div className="space-y-4">
+              <div className="h-8 bg-slate-200 rounded animate-pulse w-3/4" />
+              <div className="h-12 bg-slate-200 rounded animate-pulse w-1/2" />
+              <div className="h-24 bg-slate-200 rounded animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
   
