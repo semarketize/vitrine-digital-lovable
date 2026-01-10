@@ -12,6 +12,7 @@ interface State {
   error: Error | null;
   errorInfo: ErrorInfo | null;
   isRecovering: boolean;
+  retryKey: number;
 }
 
 export class StoreRouteBoundary extends Component<Props, State> {
@@ -22,6 +23,7 @@ export class StoreRouteBoundary extends Component<Props, State> {
       error: null,
       errorInfo: null,
       isRecovering: false,
+      retryKey: 0,
     };
   }
 
@@ -98,11 +100,27 @@ export class StoreRouteBoundary extends Component<Props, State> {
   };
 
   handleGoHome = () => {
-    window.location.href = "/";
+    // Extrair slug da URL para voltar para a loja correta
+    const currentPath = window.location.pathname;
+    const storeMatch = currentPath.match(/\/store\/([^\/]+)/);
+    
+    if (storeMatch && storeMatch[1]) {
+      // Navegar para a página inicial da loja
+      window.location.href = `/store/${storeMatch[1]}`;
+    } else {
+      // Fallback para marketplace se não conseguir identificar a loja
+      window.location.href = "/";
+    }
   };
 
   handleRetry = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
+    // Incrementar key para forçar re-mount completo dos children (refetch de dados)
+    this.setState(prev => ({ 
+      hasError: false, 
+      error: null, 
+      errorInfo: null,
+      retryKey: prev.retryKey + 1 
+    }));
   };
 
   handleReload = () => {
@@ -154,7 +172,7 @@ export class StoreRouteBoundary extends Component<Props, State> {
 
               <Button variant="ghost" onClick={this.handleGoHome} className="w-full">
                 <Home className="h-4 w-4 mr-2" />
-                Ir para o início
+                Ir para a loja
               </Button>
             </div>
 
@@ -175,6 +193,7 @@ export class StoreRouteBoundary extends Component<Props, State> {
       );
     }
 
-    return this.props.children;
+    // Usar key para forçar re-mount quando retry (refaz todas as queries)
+    return <div key={this.state.retryKey}>{this.props.children}</div>;
   }
 }
