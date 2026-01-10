@@ -24,6 +24,29 @@ const isChunkLoadError = (error: Error): boolean => {
   );
 };
 
+// Helper to check if it's a store route
+const isStoreRoute = (): boolean => {
+  return typeof window !== 'undefined' && window.location.pathname.startsWith('/store/');
+};
+
+// Helper to check if error is recoverable (should auto-recover instead of showing error screen)
+const isRecoverableError = (error: Error): boolean => {
+  const message = error.message?.toLowerCase() || '';
+  return (
+    isChunkLoadError(error) ||
+    message.includes('suspense') ||
+    message.includes('loading') ||
+    message.includes('network') ||
+    message.includes('fetch') ||
+    message.includes('timeout') ||
+    message.includes('undefined') ||
+    message.includes('null') ||
+    message.includes('cannot read') ||
+    error.name === 'AbortError' ||
+    error.name === 'TypeError'
+  );
+};
+
 // Helper to clear all caches
 const clearAllCachesAndReload = async () => {
   try {
@@ -59,7 +82,12 @@ class GlobalErrorBoundary extends Component<Props, State> {
     this.state = { hasError: false, error: null, errorInfo: null, isRecovering: false };
   }
 
-  static getDerivedStateFromError(error: Error): Partial<State> {
+  static getDerivedStateFromError(error: Error): Partial<State> | null {
+    // For store routes, don't set hasError - let componentDidCatch handle recovery
+    if (isStoreRoute()) {
+      console.warn('[GlobalErrorBoundary] Store route error - deferring to componentDidCatch for recovery');
+      return null;
+    }
     return { hasError: true, error };
   }
 
@@ -71,6 +99,27 @@ class GlobalErrorBoundary extends Component<Props, State> {
         error.name === 'InvalidStateError') {
       console.warn('[ErrorBoundary] Service Worker error ignored:', error.message);
       this.setState({ hasError: false, error: null, errorInfo: null });
+      return;
+    }
+
+    // CRITICAL: For store routes, auto-recover silently instead of showing error screen
+    if (isStoreRoute()) {
+      console.warn('[GlobalErrorBoundary] Store route error detected - auto-recovering silently:', error.message);
+      
+      // If it's a recoverable error (most common case), just reload
+      if (isRecoverableError(error)) {
+        this.setState({ isRecovering: true, hasError: false });
+        setTimeout(() => {
+          window.location.reload();
+        }, 300);
+        return;
+      }
+      
+      // For other errors in store routes, also auto-recover but with cache clear
+      this.setState({ isRecovering: true, hasError: false });
+      setTimeout(() => {
+        clearAllCachesAndReload();
+      }, 500);
       return;
     }
 
