@@ -65,7 +65,7 @@ export function LazyImage({
         }
       },
       {
-        rootMargin: "100px",
+        rootMargin: "400px", // Aumentado para preload mais agressivo
         threshold: 0.01,
       }
     );

@@ -71,23 +71,41 @@ const FeaturedProducts = ({
           ref={scrollRef}
           className="flex gap-3 sm:gap-4 overflow-x-auto pt-2 scroll-smooth snap-x snap-mandatory -mx-4 px-4 scrollbar-hide"
         >
-          {products.map((product) => (
-            <div
-              key={product.id}
-              className="flex-none w-[70%] sm:w-[45%] md:w-[32%] lg:w-[24%] snap-start"
-            >
-              <div className="h-full">
-                <ProductCardErrorBoundary productId={product.id}>
-                  <ProductCard
-                    product={product}
-                    store={store}
-                    featured={true}
-                    onProductClick={onProductClick}
-                  />
-                </ProductCardErrorBoundary>
+          {products.map((product, index) => {
+            // Preload primeiras 4 imagens de produtos em destaque
+            const shouldPreload = index < 4;
+            const imageUrl = product.product_images?.[0]?.image_url;
+            
+            if (shouldPreload && imageUrl && typeof window !== 'undefined') {
+              // Preload image imediatamente para produtos visíveis
+              const link = document.querySelector(`link[href="${imageUrl}"]`);
+              if (!link) {
+                const preloadLink = document.createElement('link');
+                preloadLink.rel = 'preload';
+                preloadLink.as = 'image';
+                preloadLink.href = imageUrl;
+                document.head.appendChild(preloadLink);
+              }
+            }
+
+            return (
+              <div
+                key={product.id}
+                className="flex-none w-[70%] sm:w-[45%] md:w-[32%] lg:w-[24%] snap-start"
+              >
+                <div className="h-full">
+                  <ProductCardErrorBoundary productId={product.id}>
+                    <ProductCard
+                      product={product}
+                      store={store}
+                      featured={true}
+                      onProductClick={onProductClick}
+                    />
+                  </ProductCardErrorBoundary>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

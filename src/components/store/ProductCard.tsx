@@ -43,7 +43,7 @@ export const ProductCard = ({
     navigate(buildProductUrl(slug || '', product.id));
   };
 
-  // Prefetch product data AND module on hover for instant navigation
+  // Prefetch product data, module AND images on hover for instant navigation
   const handleMouseEnter = () => {
     // Prefetch product data
     queryClient.prefetchQuery({
@@ -62,6 +62,18 @@ export const ProductCard = ({
     // Prefetch ProductDetails page module for instant navigation
     import("@/pages/ProductDetails").catch(() => {
       // Silent fail - module will load on navigate if prefetch fails
+    });
+
+    // Preload imagens do produto para carregamento instantâneo
+    const images = product.product_images || [];
+    images.slice(0, 3).forEach((img: { image_url: string }) => {
+      if (img.image_url && !document.querySelector(`link[href="${img.image_url}"]`)) {
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'image';
+        link.href = img.image_url;
+        document.head.appendChild(link);
+      }
     });
   };
 

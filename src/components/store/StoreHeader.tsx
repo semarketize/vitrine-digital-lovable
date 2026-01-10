@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Menu, Search, ShoppingBag, BadgeCheck, Ticket } from "lucide-react";
 import { StoreSearchAutocomplete } from "./StoreSearchAutocomplete";
@@ -42,6 +43,22 @@ export const StoreHeader = ({
   onProductClick,
 }: StoreHeaderProps) => {
   const [isCartAnimating, setIsCartAnimating] = useState(false);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  // Handler para clique na logo - invalida cache e navega
+  const handleLogoClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const targetSlug = storeSlug || store?.slug;
+    
+    if (targetSlug) {
+      // Invalidar cache da loja para garantir dados frescos
+      queryClient.invalidateQueries({ queryKey: ["store", "by-slug", targetSlug] });
+      
+      // Navegar para a loja
+      navigate(`/store/${targetSlug}`);
+    }
+  };
 
   // Listener para evento de item adicionado ao carrinho
   useEffect(() => {
@@ -88,8 +105,9 @@ export const StoreHeader = ({
             </Button>
 
             {/* Store Logo and Name - Linked to store home */}
-            <Link 
-              to={storeSlug ? `/store/${storeSlug}` : store?.slug ? `/store/${store.slug}` : "#"}
+            <a 
+              href={storeSlug ? `/store/${storeSlug}` : store?.slug ? `/store/${store.slug}` : "#"}
+              onClick={handleLogoClick}
               className="flex items-center gap-2 sm:gap-4 min-w-0"
             >
               {/* Store Logo */}
@@ -127,7 +145,7 @@ export const StoreHeader = ({
                   </span>
                 </div>
               </div>
-            </Link>
+            </a>
           </div>
 
           {/* Right side - Search, Coupons and Cart */}
