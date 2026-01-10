@@ -28,44 +28,70 @@ if (import.meta.env.DEV) {
 }
 
 // Lazy load with retry mechanism for chunk loading failures
+// CRITICAL: Never propagate chunk errors to ErrorBoundary - always auto-recover
 function lazyWithRetry<T extends ComponentType<any>>(
   importFn: () => Promise<{ default: T }>,
   retries = 3,
   delay = 1000
 ): React.LazyExoticComponent<T> {
   return lazy(async () => {
+    let lastError: Error | null = null;
+    
     for (let i = 0; i < retries; i++) {
       try {
         return await importFn();
       } catch (error: any) {
+        lastError = error;
         const isChunkError = 
           error?.message?.includes('Loading chunk') ||
           error?.message?.includes('Failed to fetch dynamically') ||
           error?.message?.includes('Loading module') ||
           error?.message?.includes('Importing a module') ||
+          error?.message?.includes('dynamically imported module') ||
           error?.name === 'ChunkLoadError';
         
-        if (i === retries - 1 || !isChunkError) {
-          throw error;
+        // If not a chunk error, don't retry - but still don't propagate
+        if (!isChunkError) {
+          console.error('[LazyLoad] Non-chunk error, will reload page:', error);
+          break;
         }
         
-        console.warn(`[LazyLoad] Retry ${i + 1}/${retries} for chunk loading...`);
-        
-        // Wait before retry with exponential backoff
-        await new Promise(r => setTimeout(r, delay * (i + 1)));
-        
-        // Clear caches to ensure fresh chunks
-        if ('caches' in window) {
-          try {
-            const keys = await caches.keys();
-            await Promise.all(keys.map(k => caches.delete(k)));
-          } catch (e) {
-            // Silent fail
+        if (i < retries - 1) {
+          console.warn(`[LazyLoad] Retry ${i + 1}/${retries} for chunk loading...`);
+          
+          // Wait before retry with exponential backoff
+          await new Promise(r => setTimeout(r, delay * (i + 1)));
+          
+          // Clear caches to ensure fresh chunks
+          if ('caches' in window) {
+            try {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            } catch (e) {
+              // Silent fail
+            }
           }
         }
       }
     }
-    throw new Error('Failed to load after retries');
+    
+    // All retries failed - reload page instead of throwing error
+    // This prevents ErrorBoundary from showing error screen
+    console.error('[LazyLoad] All retries failed, forcing page reload...');
+    
+    // Clear all caches before reload
+    if ('caches' in window) {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      } catch (e) {}
+    }
+    
+    // Force reload with cache bypass
+    window.location.reload();
+    
+    // Return a promise that never resolves (page will reload)
+    return new Promise(() => {});
   });
 }
 
@@ -135,6 +161,11 @@ const queryClient = new QueryClient({
   },
 });
 
+// CRITICAL: Expose queryClient globally for ErrorBoundary recovery
+if (typeof window !== 'undefined') {
+  (window as any).__REACT_QUERY_CLIENT__ = queryClient;
+}
+
 // Global error listener for debugging (works in production too via localStorage)
 window.addEventListener('error', (event) => {
   // Save all unhandled errors to localStorage for debugging
@@ -192,13 +223,15 @@ const StoreLoadingFallback = () => (
   </div>
 );
 
-// Wrapper for all store routes - single ErrorBoundary for smooth navigation
+// Wrapper for all store routes - CRITICAL: Suspense OUTSIDE ErrorBoundary
+// This allows Suspense to handle lazy loading errors, while ErrorBoundary
+// only catches actual runtime errors in rendered components
 const StoreRoutesWrapper = () => (
-  <StoreRouteBoundary>
-    <Suspense fallback={<StoreLoadingFallback />}>
+  <Suspense fallback={<StoreLoadingFallback />}>
+    <StoreRouteBoundary>
       <Outlet />
-    </Suspense>
-  </StoreRouteBoundary>
+    </StoreRouteBoundary>
+  </Suspense>
 );
 
 // Version check component that clears cache if version changed
