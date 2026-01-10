@@ -486,27 +486,27 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   }
 
   return (
-    <PageTransition variant="slideUp" speed="normal">
-      <StoreLayout
-        store={store}
-        categories={categories?.tree || []}
-        selectedCategory={selectedCategory}
-        onSelectCategory={handleCategoryChange}
-        genderFilters={genderFilters}
-        onToggleGender={handleToggleGender}
-        hideHeader={hideStoreHeader}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        products={products || []}
-        onProductClick={setSelectedProduct}
-      >
-        <SEOHead
-          title={store?.name || "Loja"}
-          description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
-          image={store?.logo_url}
-          type="website"
-        />
+    <StoreLayout
+      store={store}
+      categories={categories?.tree || []}
+      selectedCategory={selectedCategory}
+      onSelectCategory={handleCategoryChange}
+      genderFilters={genderFilters}
+      onToggleGender={handleToggleGender}
+      hideHeader={hideStoreHeader}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      products={products || []}
+      onProductClick={setSelectedProduct}
+    >
+      <SEOHead
+        title={store?.name || "Loja"}
+        description={`Confira os produtos de ${store?.name || "nossa loja"}. Compre online com entrega rápida e segura.`}
+        image={store?.logo_url}
+        type="website"
+      />
 
+      <PageTransition variant="slideUp" speed="normal">
         {/* Banner em largura total */}
         {store?.id && (
           <motion.div 
@@ -587,14 +587,14 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
             </motion.div>
           )}
         </main>
+      </PageTransition>
 
-        <ProductDetailsDialog
-          product={selectedProduct}
-          open={!!selectedProduct}
-          onOpenChange={(open) => !open && setSelectedProduct(null)}
-        />
-      </StoreLayout>
-    </PageTransition>
+      <ProductDetailsDialog
+        product={selectedProduct}
+        open={!!selectedProduct}
+        onOpenChange={(open) => !open && setSelectedProduct(null)}
+      />
+    </StoreLayout>
   );
 };
 

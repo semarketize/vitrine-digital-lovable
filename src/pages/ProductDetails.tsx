@@ -470,7 +470,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
       <SEOHead title={`${product.name} - ${store?.name}`} description={product.description || ""} />
       
-      <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
+      <PageTransition variant="productDetail" speed="smooth">
+        <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
         <TrustSeals store={store} />
         
         {/* Breadcrumb Navigation */}
@@ -1048,7 +1049,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
             ratingCount={product.rating_count || 0}
           />
         )}
-      </main>
+        </main>
+      </PageTransition>
     </StoreLayout>
   );
 };

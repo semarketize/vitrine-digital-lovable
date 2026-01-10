@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
 import { lazy, Suspense, useEffect, ComponentType } from "react";
@@ -192,6 +192,15 @@ const StoreLoadingFallback = () => (
   </div>
 );
 
+// Wrapper for all store routes - single ErrorBoundary for smooth navigation
+const StoreRoutesWrapper = () => (
+  <StoreRouteBoundary>
+    <Suspense fallback={<StoreLoadingFallback />}>
+      <Outlet />
+    </Suspense>
+  </StoreRouteBoundary>
+);
+
 // Version check component that clears cache if version changed
 // Uses a background approach to avoid page redirects detected by Lighthouse
 const VersionCheck = () => {
@@ -271,22 +280,12 @@ const App = () => (
                   } 
                 />
                 
-                {/* Direct store links (for merchants to share) - wrapped with StoreRouteBoundary */}
-                <Route path="/store/:slug" element={
-                  <StoreRouteBoundary>
-                    <Suspense fallback={<StoreLoadingFallback />}><Store /></Suspense>
-                  </StoreRouteBoundary>
-                } />
-                <Route path="/store/:slug/product/:productId" element={
-                  <StoreRouteBoundary>
-                    <Suspense fallback={<StoreLoadingFallback />}><ProductDetails /></Suspense>
-                  </StoreRouteBoundary>
-                } />
-                <Route path="/store/:slug/about" element={
-                  <StoreRouteBoundary>
-                    <Suspense fallback={<StoreLoadingFallback />}><AboutStore /></Suspense>
-                  </StoreRouteBoundary>
-                } />
+                {/* Direct store links - Single StoreRouteBoundary for all store routes */}
+                <Route path="/store/:slug" element={<StoreRoutesWrapper />}>
+                  <Route index element={<Store />} />
+                  <Route path="product/:productId" element={<ProductDetails />} />
+                  <Route path="about" element={<AboutStore />} />
+                </Route>
                 
                 {/* Admin routes */}
                 <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><AdminLayout /></Suspense></ProtectedRoute>}>
