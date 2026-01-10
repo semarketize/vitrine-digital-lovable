@@ -60,6 +60,7 @@ export const ProductCard = ({
     });
     
     // Prefetch store data to ensure it's cached for navigation back
+    // CRITICAL: Return same format as Store.tsx for cache compatibility
     if (slug) {
       queryClient.prefetchQuery({
         queryKey: ["store", "by-slug", slug],
@@ -69,7 +70,7 @@ export const ProductCard = ({
             .select("*")
             .eq("slug", slug)
             .maybeSingle();
-          return data;
+          return { store: data, redirect: null };
         },
         staleTime: 10 * 60 * 1000,
       });
