@@ -43,7 +43,7 @@ export const ProductCard = ({
     navigate(buildProductUrl(slug || '', product.id));
   };
 
-  // Prefetch product data, module AND images on hover for instant navigation
+  // Prefetch product data, store data, module AND images on hover for instant navigation
   const handleMouseEnter = () => {
     // Prefetch product data
     queryClient.prefetchQuery({
@@ -58,6 +58,22 @@ export const ProductCard = ({
       },
       staleTime: 5 * 60 * 1000,
     });
+    
+    // Prefetch store data to ensure it's cached for navigation back
+    if (slug) {
+      queryClient.prefetchQuery({
+        queryKey: ["store", "by-slug", slug],
+        queryFn: async () => {
+          const { data } = await supabase
+            .from("stores_public")
+            .select("*")
+            .eq("slug", slug)
+            .maybeSingle();
+          return data;
+        },
+        staleTime: 10 * 60 * 1000,
+      });
+    }
     
     // Prefetch ProductDetails page module for instant navigation
     import("@/pages/ProductDetails").catch(() => {

@@ -377,7 +377,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   // CRITICAL: Only show loading when truly loading with no cached data
   const isLoading = (isLoadingStore && !store) || (isLoadingProduct && !product);
   
-  if (isLoading) {
+  // Show skeleton during ANY loading state
+  if (isLoading || isLoadingStore || isFetchingStore) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-accent/10">
         <div className="h-16 bg-card shadow-sm animate-pulse" />
@@ -400,11 +401,12 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   }
   
   // CRITICAL: Only show "not found" when query TRULY completed successfully but no product
-  // Must have dataUpdatedAt > 0 to ensure this isn't a stale/placeholder state
+  // Must have dataUpdatedAt > 0 AND isLoadingProduct false AND isFetchingProduct false
   const shouldShowProductNotFound = isProductSuccess && 
     productDataUpdatedAt > 0 && 
     !product && 
-    !isFetchingProduct;
+    !isFetchingProduct &&
+    !isLoadingProduct;
     
   if (shouldShowProductNotFound) {
     return (

@@ -416,12 +416,13 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
   }
 
   // Show "Store not found" message only when query TRULY completed successfully with no store
-  // CRITICAL: Must have dataUpdatedAt > 0 to ensure this isn't a stale/placeholder state
+  // CRITICAL: Must have dataUpdatedAt > 0 AND isLoadingStore false to ensure this isn't transitioning
   const shouldShowNotFound = isStoreSuccess && 
     dataUpdatedAt > 0 && 
     !store && 
     !storeResult?.redirect && 
-    !isFetchingStore;
+    !isFetchingStore &&
+    !isLoadingStore;
     
   if (shouldShowNotFound) {
     return (
