@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, Search, ShoppingBag, BadgeCheck, Ticket } from "lucide-react";
 import { StoreSearchAutocomplete } from "./StoreSearchAutocomplete";
@@ -43,19 +42,16 @@ export const StoreHeader = ({
   onProductClick,
 }: StoreHeaderProps) => {
   const [isCartAnimating, setIsCartAnimating] = useState(false);
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  // Handler para clique na logo - invalida cache e navega
+  // Handler para clique na logo - navega sem invalidar cache para transição suave
   const handleLogoClick = (e: React.MouseEvent) => {
     e.preventDefault();
     const targetSlug = storeSlug || store?.slug;
     
     if (targetSlug) {
-      // Invalidar cache da loja para garantir dados frescos
-      queryClient.invalidateQueries({ queryKey: ["store", "by-slug", targetSlug] });
-      
-      // Navegar para a loja
+      // Simply navigate - use cached data for instant, smooth navigation
+      // Do NOT invalidate cache - that causes "Store not found" flash
       navigate(`/store/${targetSlug}`);
     }
   };

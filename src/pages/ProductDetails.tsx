@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +63,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     retry: 3, // More retries for reliability
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
     refetchOnMount: false, // Use cached data if available
+    placeholderData: keepPreviousData, // Keep previous data during navigation
     queryFn: async () => {
       // Use stores_public view for anonymous access
       const { data, error } = await supabase
@@ -124,7 +125,9 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   const { 
     data: product, 
     isLoading: isLoadingProduct,
-    isSuccess: isProductSuccess 
+    isFetching: isFetchingProduct,
+    isSuccess: isProductSuccess,
+    dataUpdatedAt: productDataUpdatedAt
   } = useQuery({
     queryKey: ["product", productId],
     enabled: !!productId,
@@ -132,6 +135,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     gcTime: 10 * 60 * 1000,
     retry: 3, // More retries for reliability
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+    placeholderData: keepPreviousData, // Keep previous data during navigation
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -389,8 +393,14 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     );
   }
   
-  // CRITICAL: Only show "not found" when query completed successfully but no product
-  if (!product && isProductSuccess) {
+  // CRITICAL: Only show "not found" when query TRULY completed successfully but no product
+  // Must have dataUpdatedAt > 0 to ensure this isn't a stale/placeholder state
+  const shouldShowProductNotFound = isProductSuccess && 
+    productDataUpdatedAt > 0 && 
+    !product && 
+    !isFetchingProduct;
+    
+  if (shouldShowProductNotFound) {
     return (
       <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
         <SEOHead title="Produto não encontrado" description="O produto que você está procurando não existe." />
