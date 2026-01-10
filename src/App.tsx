@@ -15,6 +15,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { SuperAdminRoute } from "./components/SuperAdminRoute";
 import { InstallPrompt, OfflineIndicator, UpdatePrompt } from "@/components/pwa";
 import { clearAllCaches } from "@/lib/clearCache";
+import { StoreRouteBoundary } from "@/components/store/StoreRouteBoundary";
 
 // App version - increment this to force cache clear on all clients
 const APP_VERSION = '2.1.0';
@@ -134,9 +135,26 @@ const queryClient = new QueryClient({
   },
 });
 
-// Debug: Capturar erros não tratados (apenas em desenvolvimento)
-if (import.meta.env.DEV) {
-  window.addEventListener('error', (event) => {
+// Global error listener for debugging (works in production too via localStorage)
+window.addEventListener('error', (event) => {
+  // Save all unhandled errors to localStorage for debugging
+  try {
+    const errors = JSON.parse(localStorage.getItem('unhandled_errors') || '[]');
+    errors.unshift({
+      message: event.message,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+      timestamp: new Date().toISOString(),
+      url: window.location.href
+    });
+    // Keep only last 5 errors
+    localStorage.setItem('unhandled_errors', JSON.stringify(errors.slice(0, 5)));
+  } catch (e) {
+    // Ignore localStorage errors
+  }
+
+  if (import.meta.env.DEV) {
     if (event.message.includes('current_price') || event.message.includes('original_price')) {
       console.error('🔴 ERRO DE PREÇO DETECTADO:', {
         message: event.message,
@@ -145,8 +163,8 @@ if (import.meta.env.DEV) {
         colno: event.colno
       });
     }
-  });
-}
+  }
+});
 
 // Generic loading fallback
 const LoadingFallback = () => (
@@ -253,10 +271,22 @@ const App = () => (
                   } 
                 />
                 
-                {/* Direct store links (for merchants to share) */}
-                <Route path="/store/:slug" element={<Suspense fallback={<StoreLoadingFallback />}><Store /></Suspense>} />
-                <Route path="/store/:slug/product/:productId" element={<Suspense fallback={<StoreLoadingFallback />}><ProductDetails /></Suspense>} />
-                <Route path="/store/:slug/about" element={<Suspense fallback={<StoreLoadingFallback />}><AboutStore /></Suspense>} />
+                {/* Direct store links (for merchants to share) - wrapped with StoreRouteBoundary */}
+                <Route path="/store/:slug" element={
+                  <StoreRouteBoundary>
+                    <Suspense fallback={<StoreLoadingFallback />}><Store /></Suspense>
+                  </StoreRouteBoundary>
+                } />
+                <Route path="/store/:slug/product/:productId" element={
+                  <StoreRouteBoundary>
+                    <Suspense fallback={<StoreLoadingFallback />}><ProductDetails /></Suspense>
+                  </StoreRouteBoundary>
+                } />
+                <Route path="/store/:slug/about" element={
+                  <StoreRouteBoundary>
+                    <Suspense fallback={<StoreLoadingFallback />}><AboutStore /></Suspense>
+                  </StoreRouteBoundary>
+                } />
                 
                 {/* Admin routes */}
                 <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><AdminLayout /></Suspense></ProtectedRoute>}>

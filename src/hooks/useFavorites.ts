@@ -19,18 +19,27 @@ export function useFavorites() {
   const { data: favorites = [], isLoading } = useQuery({
     queryKey: ["favorites", userId],
     queryFn: async () => {
-      if (!userId) return [];
-      
-      const { data, error } = await supabase
-        .from("customer_favorites")
-        .select("*")
-        .eq("customer_id", userId);
-      
-      if (error) throw error;
-      return data as Favorite[];
+      try {
+        if (!userId) return [];
+        
+        const { data, error } = await supabase
+          .from("customer_favorites")
+          .select("*")
+          .eq("customer_id", userId);
+        
+        if (error) {
+          console.warn("[useFavorites] Error fetching favorites:", error.message);
+          return [];
+        }
+        return data as Favorite[];
+      } catch (err) {
+        console.warn("[useFavorites] Exception:", err);
+        return [];
+      }
     },
     enabled: isAuthenticated && !!userId,
     staleTime: 1000 * 60 * 5, // 5 minutes cache
+    retry: 2,
   });
 
   // O(1) lookup maps for instant checking
