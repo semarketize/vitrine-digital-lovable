@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -65,6 +65,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     isError: isStoreError,
     error: storeError,
     isSuccess: isStoreSuccess,
+    dataUpdatedAt,
     refetch: refetchStore
   } = useQuery({
     queryKey: ["store", "by-slug", slug],
@@ -73,6 +74,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     retry: 3, // More retries for better reliability
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
     refetchOnMount: false, // Use cached data if available
+    placeholderData: keepPreviousData, // Keep previous data during navigation for smooth transitions
     queryFn: async () => {
       // First, try to find store using the PUBLIC view (works for anonymous users)
       const { data, error } = await supabase
@@ -406,9 +408,15 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     );
   }
 
-  // Show "Store not found" message only when query completed successfully but no store found
-  // CRITICAL: Use isSuccess to ensure query completed, not just !isLoading
-  if (isStoreSuccess && !store && !storeResult?.redirect) {
+  // Show "Store not found" message only when query TRULY completed successfully with no store
+  // CRITICAL: Must have dataUpdatedAt > 0 to ensure this isn't a stale/placeholder state
+  const shouldShowNotFound = isStoreSuccess && 
+    dataUpdatedAt > 0 && 
+    !store && 
+    !storeResult?.redirect && 
+    !isFetchingStore;
+    
+  if (shouldShowNotFound) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50/50 p-4">
         <SEOHead
