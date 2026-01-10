@@ -32,6 +32,13 @@ export class StoreRouteBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // Check if it's a recoverable error - auto recover WITHOUT showing error screen
+    if (this.isChunkLoadError(error) || this.isSuspenseError(error)) {
+      console.warn("[StoreRouteBoundary] Recoverable error, auto-recovering:", error.message);
+      this.handleAutoRecover();
+      return;
+    }
+
     // Log error for debugging (preserved even in production for ErrorBoundary)
     console.error("[StoreRouteBoundary] Error caught:", {
       message: error.message,
@@ -56,11 +63,19 @@ export class StoreRouteBoundary extends Component<Props, State> {
     }
 
     this.setState({ errorInfo });
+  }
 
-    // Check if it's a chunk loading error - auto recover
-    if (this.isChunkLoadError(error)) {
-      this.handleAutoRecover();
-    }
+  isSuspenseError(error: Error): boolean {
+    const message = error.message?.toLowerCase() || "";
+    const name = error.name?.toLowerCase() || "";
+    return (
+      message.includes('suspense') ||
+      message.includes('suspended') ||
+      name.includes('suspense') ||
+      // React internal suspense errors
+      message.includes('a]') ||
+      message.includes('loading') && message.includes('component')
+    );
   }
 
   isChunkLoadError(error: Error): boolean {
@@ -100,17 +115,15 @@ export class StoreRouteBoundary extends Component<Props, State> {
   };
 
   handleGoHome = () => {
-    // Extrair slug da URL para voltar para a loja correta
-    const currentPath = window.location.pathname;
-    const storeMatch = currentPath.match(/\/store\/([^\/]+)/);
-    
-    if (storeMatch && storeMatch[1]) {
-      // Navegar para a página inicial da loja
-      window.location.href = `/store/${storeMatch[1]}`;
-    } else {
-      // Fallback para marketplace se não conseguir identificar a loja
-      window.location.href = "/";
-    }
+    // Simply reset error state and increment key to force re-render
+    // React Router will show the correct route without page reload
+    // This preserves cache and provides instant navigation
+    this.setState({ 
+      hasError: false, 
+      error: null, 
+      errorInfo: null, 
+      retryKey: this.state.retryKey + 1 
+    });
   };
 
   handleRetry = async () => {
@@ -124,8 +137,9 @@ export class StoreRouteBoundary extends Component<Props, State> {
     try {
       // Clear React Query cache for store-related queries
       const queryClient = (window as any).__REACT_QUERY_CLIENT__;
-      if (queryClient?.clear) {
-        queryClient.clear();
+      if (queryClient) {
+        // Invalidate all queries instead of clearing to trigger refetch
+        queryClient.invalidateQueries();
       }
     } catch (e) {
       // Silent fail - continue with retry
