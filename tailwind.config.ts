@@ -144,6 +144,10 @@ export default {
   					opacity: '1',
   					transform: 'translateY(0)'
   				}
+  			},
+  			shimmer: {
+  				'0%': { backgroundPosition: '-200% 0' },
+  				'100%': { backgroundPosition: '200% 0' }
   			}
   		},
 		animation: {
@@ -152,7 +156,8 @@ export default {
 			'collapsible-down': 'collapsible-down 0.2s ease-out',
 			'collapsible-up': 'collapsible-up 0.15s ease-out',
 			scroll: 'scroll 30s linear infinite',
-			'fade-in-up': 'fade-in-up 0.3s ease-out'
+			'fade-in-up': 'fade-in-up 0.3s ease-out',
+			shimmer: 'shimmer 1.5s ease-in-out infinite'
 		},
   		fontFamily: {
   			sans: [

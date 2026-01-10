@@ -1,5 +1,6 @@
 import { ProductCard } from "./ProductCard";
 import { ProductCardErrorBoundary } from "./ProductCardErrorBoundary";
+import { StaggeredList } from "@/components/shared/StaggeredList";
 
 interface ProductGridProps {
   products: any[];
@@ -20,16 +21,16 @@ const ProductGrid = ({
     <section>
       {showTitle && (
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <h2 className="text-lg sm:text-xl lg:text-3xl font-bold text-slate-900">
+          <h2 className="text-lg sm:text-xl lg:text-3xl font-bold text-foreground">
             Veja nossos outros Produtos
           </h2>
-          <p className="text-xs sm:text-sm lg:text-base text-slate-600 mt-1">
+          <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
             Explore toda nossa coleção
           </p>
         </div>
       )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+      <StaggeredList className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
         {products.map((product) => (
           <div key={product.id} className="h-full">
             <ProductCardErrorBoundary productId={product.id}>
@@ -41,7 +42,7 @@ const ProductGrid = ({
             </ProductCardErrorBoundary>
           </div>
         ))}
-      </div>
+      </StaggeredList>
     </section>
   );
 };
