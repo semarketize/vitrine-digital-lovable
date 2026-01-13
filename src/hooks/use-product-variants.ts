@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { getSkuForSelection, SkuSettings } from "@/lib/skuGenerator";
 
 interface AttributeType {
   name: string;
@@ -47,6 +48,7 @@ interface UseProductVariantsProps {
   attributeTypes: AttributeType[];
   variantSettings?: VariantSettingsType[] | null;
   basePrice?: number; // Base product price for absolute mode calculation
+  skuSettings?: SkuSettings | null; // SKU settings for automatic SKU generation
 }
 
 interface PriceCalculation {
@@ -64,6 +66,7 @@ export const useProductVariants = ({
   attributeTypes,
   variantSettings,
   basePrice = 0,
+  skuSettings,
 }: UseProductVariantsProps) => {
   // Support both single and multiple selection for regular variants
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string | string[]>>({});
@@ -330,6 +333,14 @@ export const useProductVariants = ({
     return null;
   }, [useNewModel, regularVariantSettings, selectedAttributes]);
 
+  // Get SKU for selected combination (new model only)
+  const selectedSku = useMemo(() => {
+    if (!useNewModel || !skuSettings?.enable_sku || !allAttributesSelected) {
+      return null;
+    }
+    return getSkuForSelection(selectedAttributes, skuSettings);
+  }, [useNewModel, skuSettings, selectedAttributes, allAttributesSelected]);
+
   // Find matching variant when attributes change (old model only)
   useEffect(() => {
     if (useNewModel) {
@@ -416,5 +427,6 @@ export const useProductVariants = ({
     // NEW returns
     priceCalculation,
     activeVariantImage,
+    selectedSku, // SKU for the selected combination
   };
 };
