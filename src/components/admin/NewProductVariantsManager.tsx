@@ -37,6 +37,7 @@ interface NewProductVariantsManagerProps {
   onEnabledChange: (enabled: boolean) => void;
   variantSettings: VariantTypeConfig[];
   onVariantSettingsChange: (settings: VariantTypeConfig[]) => void;
+  storeId?: string;
 }
 
 const PREDEFINED_TYPES = [
@@ -52,6 +53,7 @@ export const NewProductVariantsManager = ({
   onEnabledChange,
   variantSettings,
   onVariantSettingsChange,
+  storeId,
 }: NewProductVariantsManagerProps) => {
   const [showNewTypeDialog, setShowNewTypeDialog] = useState(false);
   const [newTypeName, setNewTypeName] = useState("");
@@ -211,6 +213,7 @@ export const NewProductVariantsManager = ({
                 config={config}
                 onChange={(updated) => handleUpdateType(config.id, updated)}
                 onRemove={() => handleRemoveType(config.id)}
+                storeId={storeId}
               />
             ))}
           </div>
@@ -261,6 +264,7 @@ export const NewProductVariantsManager = ({
                 onChange={(updated) => handleUpdateType(config.id, updated)}
                 onRemove={() => handleRemoveType(config.id)}
                 isAddon
+                storeId={storeId}
               />
             ))}
           </div>

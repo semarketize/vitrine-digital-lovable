@@ -975,6 +975,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                   onEnabledChange={setHasVariants}
                   variantSettings={variantSettings}
                   onVariantSettingsChange={setVariantSettings}
+                  storeId={storeId}
                 />
               </ScrollArea>
             </TabsContent>

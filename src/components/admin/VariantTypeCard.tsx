@@ -66,6 +66,7 @@ interface VariantTypeCardProps {
   onRemove: () => void;
   isAddon?: boolean;
   basePrice?: number; // For showing preview when using absolute price mode
+  storeId?: string; // Required for image upload RLS compliance
 }
 
 export const VariantTypeCard = ({
@@ -74,6 +75,7 @@ export const VariantTypeCard = ({
   onRemove,
   isAddon = false,
   basePrice = 0,
+  storeId,
 }: VariantTypeCardProps) => {
   const [newValue, setNewValue] = useState("");
   const [isExpanded, setIsExpanded] = useState(true);
@@ -244,12 +246,18 @@ export const VariantTypeCard = ({
   const handleImageUpload = async (value: string, file: File) => {
     if (!file) return;
     
+    if (!storeId) {
+      toast.error("ID da loja não disponível. Salve o produto primeiro.");
+      return;
+    }
+    
     setUploadingImage(value);
     
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `variant-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const filePath = `product-variants/${fileName}`;
+      // Use storeId as first folder to match RLS policy
+      const filePath = `${storeId}/variants/${fileName}`;
       
       const { error: uploadError } = await supabase.storage
         .from('product-images')
