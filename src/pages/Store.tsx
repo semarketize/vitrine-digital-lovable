@@ -26,7 +26,7 @@ import {
 } from "@/components/store/skeletons";
 
 // Products per page for pagination
-const PRODUCTS_PER_PAGE = 20;
+const PRODUCTS_PER_PAGE = 15;
 
 interface StoreProps {
   hideStoreHeader?: boolean;
