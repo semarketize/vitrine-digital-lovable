@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Share2, Minus, Plus, ShoppingCart, AlertCircle, Check } from "lucide-react";
+import { Share2, Minus, Plus, ShoppingCart, AlertCircle, Check, Tag } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useCart } from "@/contexts/CartContext";
@@ -22,6 +22,15 @@ interface VariantTypeConfig {
   track_stock?: boolean;
   stock_per_value?: Record<string, number | null>;
   low_stock_threshold?: number;
+  // NEW: Price mode
+  price_mode?: "adjustment" | "absolute";
+  // NEW: Promo
+  enable_promo?: boolean;
+  promo_type?: "percentage" | "fixed_value";
+  promo_per_value?: Record<string, number>;
+  // NEW: Images
+  enable_images?: boolean;
+  images_per_value?: Record<string, string>;
 }
 
 interface ProductDetailsDialogProps {
@@ -39,6 +48,9 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
   // New state for variant_settings - support both single and multiple selection
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string | string[]>>({});
   const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
+  
+  // State for variant image override
+  const [variantImageUrl, setVariantImageUrl] = useState<string | null>(null);
 
   // Parse variant_settings from product
   const variantSettings: VariantTypeConfig[] = useMemo(() => {
@@ -73,8 +85,36 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       setSelectedColor(product.colors?.[0] || null);
       setSelectedVariants({});
       setSelectedAddons({});
+      setVariantImageUrl(null);
     }
   }, [product?.id, minimumQty]);
+
+  // Update variant image when selection changes
+  useEffect(() => {
+    let newImageUrl: string | null = null;
+    
+    for (const variant of regularVariants) {
+      if (variant.enable_images && variant.images_per_value) {
+        const selected = selectedVariants[variant.name];
+        if (selected && !Array.isArray(selected) && variant.images_per_value[selected]) {
+          newImageUrl = variant.images_per_value[selected];
+          break;
+        }
+        // For multiple selection, return first selected image
+        if (Array.isArray(selected)) {
+          for (const value of selected) {
+            if (variant.images_per_value[value]) {
+              newImageUrl = variant.images_per_value[value];
+              break;
+            }
+          }
+          if (newImageUrl) break;
+        }
+      }
+    }
+    
+    setVariantImageUrl(newImageUrl);
+  }, [selectedVariants, regularVariants]);
 
   if (!product) return null;
 
@@ -103,39 +143,114 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
     : 0;
 
-  // Calculate total price with variant adjustments and addons
+  // Calculate price for a specific option (handles absolute mode)
+  const getOptionPrice = (variant: VariantTypeConfig, value: string) => {
+    const priceMode = variant.price_mode || "adjustment";
+    const valuePrice = variant.prices_per_value?.[value] || 0;
+    
+    if (priceMode === "absolute" && valuePrice > 0) {
+      return valuePrice; // Return absolute price
+    }
+    return currentPrice + valuePrice; // Return base + adjustment
+  };
+
+  // Calculate discounted price for a specific option
+  const getOptionDiscountedPrice = (variant: VariantTypeConfig, value: string) => {
+    if (!variant.enable_promo) return null;
+    const promoValue = variant.promo_per_value?.[value] || 0;
+    if (promoValue <= 0) return null;
+
+    const price = getOptionPrice(variant, value);
+    const promoType = variant.promo_type || "percentage";
+    
+    if (promoType === "percentage") {
+      return price * (1 - promoValue / 100);
+    }
+    return Math.max(0, price - promoValue);
+  };
+
+  // Check if option has active promo
+  const hasOptionPromo = (variant: VariantTypeConfig, value: string) => {
+    if (!variant.enable_promo) return false;
+    const promoValue = variant.promo_per_value?.[value] || 0;
+    return promoValue > 0;
+  };
+
+  // Calculate total price with variant adjustments, addons, and promos
   const calculateTotalPrice = () => {
     let total = currentPrice;
+    let totalPromoDiscount = 0;
+    let hasAbsolutePrice = false;
+    let absolutePrice = 0;
     
-    // Add prices from regular variants (support both single and multiple selection)
+    // Process regular variants
     regularVariants.forEach(variant => {
       const selected = selectedVariants[variant.name];
-      if (selected && variant.prices_per_value) {
-        if (Array.isArray(selected)) {
-          // Multiple selection: sum all selected values
-          selected.forEach(value => {
-            if (variant.prices_per_value[value]) {
-              total += variant.prices_per_value[value];
-            }
-          });
-        } else if (variant.prices_per_value[selected]) {
-          // Single selection
-          total += variant.prices_per_value[selected];
+      if (!selected) return;
+
+      const priceMode = variant.price_mode || "adjustment";
+      const selectedValues = Array.isArray(selected) ? selected : [selected];
+
+      selectedValues.forEach(value => {
+        const valuePrice = variant.prices_per_value?.[value] || 0;
+        
+        if (priceMode === "absolute" && valuePrice > 0) {
+          // Absolute mode
+          if (!hasAbsolutePrice) {
+            absolutePrice = valuePrice;
+            hasAbsolutePrice = true;
+          } else {
+            absolutePrice = Math.max(absolutePrice, valuePrice);
+          }
+        } else {
+          // Adjustment mode
+          total += valuePrice;
         }
-      }
-    });
-    
-    // Add prices from addons (multiple selection allowed)
-    addonVariants.forEach(addon => {
-      const selected = selectedAddons[addon.name] || [];
-      selected.forEach(value => {
-        if (addon.prices_per_value && addon.prices_per_value[value]) {
-          total += addon.prices_per_value[value];
+
+        // Apply promotional discount
+        if (variant.enable_promo && variant.promo_per_value?.[value]) {
+          const promoValue = variant.promo_per_value[value];
+          const promoType = variant.promo_type || "percentage";
+          const priceForDiscount = priceMode === "absolute" ? valuePrice : (currentPrice + valuePrice);
+          
+          if (promoType === "percentage") {
+            totalPromoDiscount += priceForDiscount * (promoValue / 100);
+          } else {
+            totalPromoDiscount += promoValue;
+          }
         }
       });
     });
     
-    return total;
+    // Process addons (always adjustment mode)
+    addonVariants.forEach(addon => {
+      const selected = selectedAddons[addon.name] || [];
+      selected.forEach(value => {
+        const valuePrice = addon.prices_per_value?.[value] || 0;
+        total += valuePrice;
+
+        // Apply promo for addons too
+        if (addon.enable_promo && addon.promo_per_value?.[value]) {
+          const promoValue = addon.promo_per_value[value];
+          const promoType = addon.promo_type || "percentage";
+          
+          if (promoType === "percentage") {
+            totalPromoDiscount += valuePrice * (promoValue / 100);
+          } else {
+            totalPromoDiscount += promoValue;
+          }
+        }
+      });
+    });
+
+    // Calculate final price
+    if (hasAbsolutePrice) {
+      // Use absolute price as base, add other adjustments
+      const adjustmentsOnly = total - currentPrice;
+      return absolutePrice + adjustmentsOnly - totalPromoDiscount;
+    }
+    
+    return total - totalPromoDiscount;
   };
 
   const finalPrice = calculateTotalPrice();
@@ -146,19 +261,18 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     .filter(v => v.is_required)
     .every(v => {
       const selected = selectedVariants[v.name];
-      // For multiple selection, at least one must be selected
       if (Array.isArray(selected)) {
         return selected.length > 0;
       }
       return !!selected;
     });
 
-  // Check if all required addons are selected (at least one option)
+  // Check if all required addons are selected
   const allRequiredAddonsSelected = addonVariants
     .filter(v => v.is_required)
     .every(v => (selectedAddons[v.name] || []).length > 0);
 
-  // Check stock availability (simplified - no variant-level stock for new model)
+  // Stock availability
   const availableStock = product.stock_quantity;
   const isOutOfStock = availableStock !== null && availableStock <= 0;
   const isLowStock = availableStock !== null && availableStock > 0 && availableStock <= (product.low_stock_threshold || 5);
@@ -175,21 +289,18 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     }));
   };
 
-  // Handle multiple selection for regular variants with allow_multiple = true
+  // Handle multiple selection
   const handleMultipleVariantChange = (variantName: string, value: string) => {
     setSelectedVariants(prev => {
       const current = prev[variantName];
       
       if (Array.isArray(current)) {
         if (current.includes(value)) {
-          // Remove if already selected
           return { ...prev, [variantName]: current.filter(v => v !== value) };
         }
-        // Add to selection
         return { ...prev, [variantName]: [...current, value] };
       }
       
-      // Initialize as array
       return { ...prev, [variantName]: [value] };
     });
   };
@@ -244,8 +355,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       return;
     }
 
-    // Build variant info for cart - use null ID for new model (no real variant in DB)
-    // Generate variant_name from selected values
+    // Build variant info for cart
     const variantNameParts = Object.entries(selectedVariants).map(([k, v]) => {
       if (Array.isArray(v)) {
         return `${k}: ${v.join(', ')}`;
@@ -254,10 +364,10 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     });
 
     const variantInfo = {
-      id: null, // NULL for new model - no real variant exists in database
+      id: null,
       attributes: selectedVariants,
       addons: selectedAddons,
-      price_adjustment: totalAddonPrice,
+      price_adjustment: finalPrice - currentPrice,
       variant_name: variantNameParts.join(' | '),
     };
 
@@ -275,6 +385,13 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
     return price > 0 ? `+R$ ${price.toFixed(2).replace('.', ',')}` : '';
   };
 
+  const formatAbsolutePrice = (price: number) => {
+    return `R$ ${price.toFixed(2).replace('.', ',')}`;
+  };
+
+  // Get the image to display (variant image takes priority)
+  const displayImage = variantImageUrl || product.product_images?.[0]?.image_url;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto border-2">
@@ -285,19 +402,48 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
         <div className="grid md:grid-cols-2 gap-6">
           <div className="space-y-4">
-            <div className="aspect-square rounded-lg overflow-hidden bg-muted">
-              {product.product_images?.[0] ? (
+            <div className="aspect-square rounded-lg overflow-hidden bg-muted relative">
+              {displayImage ? (
                 <img
-                  src={product.product_images[0].image_url}
+                  src={displayImage}
                   alt={product.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover transition-all duration-300"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                   Sem imagem
                 </div>
               )}
+              {variantImageUrl && (
+                <Badge className="absolute bottom-2 left-2 bg-purple-500 text-white text-xs">
+                  Imagem da variação
+                </Badge>
+              )}
             </div>
+            
+            {/* Thumbnail gallery */}
+            {product.product_images?.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {product.product_images.map((img: any, idx: number) => (
+                  <button
+                    key={img.id || idx}
+                    type="button"
+                    onClick={() => setVariantImageUrl(null)} // Reset to default
+                    className={`flex-shrink-0 w-16 h-16 rounded border-2 overflow-hidden transition-all ${
+                      !variantImageUrl && idx === 0
+                        ? 'border-primary scale-105'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                  >
+                    <img
+                      src={img.image_url}
+                      alt={`${product.name} - ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="space-y-6">
@@ -319,9 +465,12 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                   </div>
                 )}
               </div>
-              {totalAddonPrice > 0 && (
+              {totalAddonPrice !== 0 && (
                 <p className="text-sm text-muted-foreground mt-1">
-                  Preço base: R$ {currentPrice.toFixed(2).replace('.', ',')} + R$ {totalAddonPrice.toFixed(2).replace('.', ',')} em adicionais
+                  {totalAddonPrice > 0 
+                    ? `Preço base: R$ ${currentPrice.toFixed(2).replace('.', ',')} + R$ ${totalAddonPrice.toFixed(2).replace('.', ',')} em adicionais`
+                    : `Inclui desconto promocional`
+                  }
                 </p>
               )}
               {product.payment_conditions && (
@@ -338,13 +487,13 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               </div>
             )}
 
-            {/* Regular Variants (Single or Multiple Selection based on allow_multiple) */}
+            {/* Regular Variants */}
             {product.has_variants && regularVariants.length > 0 && (
               <div className="space-y-4">
                 {regularVariants.map((variant) => {
                   const allowMultiple = variant.allow_multiple;
+                  const priceMode = variant.price_mode || "adjustment";
                   
-                  // Helper to check if option is out of stock
                   const isOptionOutOfStock = (value: string) => {
                     if (!variant.track_stock) return false;
                     const stock = variant.stock_per_value?.[value];
@@ -363,7 +512,6 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                     return variant.stock_per_value?.[value] ?? null;
                   };
 
-                  // Check if value is selected (handle both single and multiple selection)
                   const isValueSelected = (value: string) => {
                     const selected = selectedVariants[variant.name];
                     if (Array.isArray(selected)) {
@@ -372,7 +520,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                     return selected === value;
                   };
 
-                  // Multiple selection mode - render as checkboxes
+                  // Multiple selection mode
                   if (allowMultiple) {
                     return (
                       <div key={variant.id || variant.name}>
@@ -391,6 +539,9 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                             const outOfStock = isOptionOutOfStock(value);
                             const lowStock = isOptionLowStock(value);
                             const stock = getOptionStock(value);
+                            const hasPromo = hasOptionPromo(variant, value);
+                            const discountedPrice = getOptionDiscountedPrice(variant, value);
+                            const hasImage = variant.enable_images && variant.images_per_value?.[value];
 
                             return (
                               <label
@@ -403,6 +554,13 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                                       : "border-slate-200 hover:border-blue-300 cursor-pointer"
                                 }`}
                               >
+                                {hasImage && (
+                                  <img 
+                                    src={variant.images_per_value![value]} 
+                                    alt={value}
+                                    className="w-8 h-8 rounded object-cover border"
+                                  />
+                                )}
                                 <Checkbox
                                   checked={isSelected}
                                   onCheckedChange={() => !outOfStock && handleMultipleVariantChange(variant.name, value)}
@@ -412,10 +570,36 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                                 <span className={`flex-1 font-medium text-sm ${outOfStock ? "line-through text-slate-400" : ""}`}>
                                   {value}
                                 </span>
-                                {priceAdjust > 0 && !outOfStock && (
-                                  <span className="text-xs text-green-600 font-semibold">
-                                    {formatPrice(priceAdjust)}
-                                  </span>
+                                {/* Price display */}
+                                {!outOfStock && (
+                                  <div className="flex flex-col items-end gap-0.5">
+                                    {hasPromo && discountedPrice !== null ? (
+                                      <>
+                                        <span className="text-xs text-slate-400 line-through">
+                                          {priceMode === "absolute" 
+                                            ? formatAbsolutePrice(priceAdjust)
+                                            : priceAdjust > 0 ? formatPrice(priceAdjust) : ''
+                                          }
+                                        </span>
+                                        <span className="text-xs text-red-600 font-semibold flex items-center gap-1">
+                                          <Tag className="h-3 w-3" />
+                                          {priceMode === "absolute"
+                                            ? formatAbsolutePrice(discountedPrice)
+                                            : `+R$ ${(discountedPrice - currentPrice).toFixed(2).replace('.', ',')}`
+                                          }
+                                        </span>
+                                      </>
+                                    ) : (
+                                      priceAdjust > 0 && (
+                                        <span className="text-xs text-green-600 font-semibold">
+                                          {priceMode === "absolute" 
+                                            ? formatAbsolutePrice(priceAdjust)
+                                            : formatPrice(priceAdjust)
+                                          }
+                                        </span>
+                                      )
+                                    )}
+                                  </div>
                                 )}
                                 {outOfStock && (
                                   <Badge variant="destructive" className="text-[9px] px-1 py-0">
@@ -427,6 +611,14 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                                     Últimas {stock}
                                   </Badge>
                                 )}
+                                {hasPromo && !outOfStock && (
+                                  <Badge variant="destructive" className="absolute -top-2 -right-2 text-[9px] px-1 py-0">
+                                    🔥 {variant.promo_type === "percentage" 
+                                      ? `-${variant.promo_per_value?.[value]}%`
+                                      : `-R$${variant.promo_per_value?.[value]}`
+                                    }
+                                  </Badge>
+                                )}
                               </label>
                             );
                           })}
@@ -435,7 +627,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                     );
                   }
 
-                  // Single selection mode - render as buttons (default behavior)
+                  // Single selection mode
                   return (
                     <div key={variant.id || variant.name}>
                       <h3 className="font-bold mb-3 text-slate-700 flex items-center gap-1">
@@ -450,6 +642,9 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                           const outOfStock = isOptionOutOfStock(value);
                           const lowStock = isOptionLowStock(value);
                           const stock = getOptionStock(value);
+                          const hasPromo = hasOptionPromo(variant, value);
+                          const discountedPrice = getOptionDiscountedPrice(variant, value);
+                          const hasImage = variant.enable_images && variant.images_per_value?.[value];
 
                           return (
                             <button
@@ -457,7 +652,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                               type="button"
                               onClick={() => !outOfStock && handleVariantChange(variant.name, value)}
                               disabled={outOfStock}
-                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 relative ${
+                              className={`px-4 py-2.5 rounded-lg border-2 font-semibold text-sm transition-all duration-200 relative flex items-center gap-2 ${
                                 outOfStock
                                   ? "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-60"
                                   : isSelected
@@ -465,13 +660,45 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                                     : "border-slate-200 hover:border-blue-300 hover:bg-slate-50"
                               }`}
                             >
+                              {hasImage && (
+                                <img 
+                                  src={variant.images_per_value![value]} 
+                                  alt={value}
+                                  className="w-6 h-6 rounded object-cover"
+                                />
+                              )}
                               <span className={outOfStock ? "line-through" : ""}>
                                 {value}
                               </span>
-                              {priceAdjust > 0 && !outOfStock && (
-                                <span className="ml-1 text-xs text-green-600 font-normal">
-                                  {formatPrice(priceAdjust)}
-                                </span>
+                              {/* Price display */}
+                              {!outOfStock && (
+                                <>
+                                  {hasPromo && discountedPrice !== null ? (
+                                    <span className="flex items-center gap-1">
+                                      <span className="text-xs text-slate-400 line-through">
+                                        {priceMode === "absolute" 
+                                          ? formatAbsolutePrice(priceAdjust)
+                                          : priceAdjust > 0 ? formatPrice(priceAdjust) : ''
+                                        }
+                                      </span>
+                                      <span className="text-xs text-red-600 font-normal">
+                                        {priceMode === "absolute"
+                                          ? formatAbsolutePrice(discountedPrice)
+                                          : `+R$ ${(discountedPrice - currentPrice).toFixed(2).replace('.', ',')}`
+                                        }
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    priceAdjust > 0 && (
+                                      <span className="ml-1 text-xs text-green-600 font-normal">
+                                        {priceMode === "absolute" 
+                                          ? formatAbsolutePrice(priceAdjust)
+                                          : formatPrice(priceAdjust)
+                                        }
+                                      </span>
+                                    )
+                                  )}
+                                </>
                               )}
                               {outOfStock && (
                                 <Badge variant="destructive" className="absolute -top-2 -right-2 text-[9px] px-1 py-0">
@@ -481,6 +708,14 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                               {lowStock && !outOfStock && stock !== null && (
                                 <Badge variant="secondary" className="absolute -top-2 -right-2 text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
                                   Últimas {stock}
+                                </Badge>
+                              )}
+                              {hasPromo && !outOfStock && (
+                                <Badge variant="destructive" className="absolute -top-2 left-1/2 -translate-x-1/2 text-[9px] px-1 py-0">
+                                  🔥 {variant.promo_type === "percentage" 
+                                    ? `-${variant.promo_per_value?.[value]}%`
+                                    : `-R$${variant.promo_per_value?.[value]}`
+                                  }
                                 </Badge>
                               )}
                             </button>
@@ -493,14 +728,13 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               </div>
             )}
 
-            {/* Addon Variants (Multiple Selection) */}
+            {/* Addon Variants */}
             {product.has_variants && addonVariants.length > 0 && (
               <div className="space-y-4 pt-4 border-t">
                 <h3 className="font-bold text-slate-700 flex items-center gap-2">
                   <span>🎁</span> Adicionais
                 </h3>
                 {addonVariants.map((addon) => {
-                  // Helper to check if option is out of stock
                   const isOptionOutOfStock = (value: string) => {
                     if (!addon.track_stock) return false;
                     const stock = addon.stock_per_value?.[value];
@@ -535,6 +769,8 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                           const outOfStock = isOptionOutOfStock(value);
                           const lowStock = isOptionLowStock(value);
                           const stock = getOptionStock(value);
+                          const hasPromo = hasOptionPromo(addon, value);
+                          const discountedPrice = getOptionDiscountedPrice(addon, value);
 
                           return (
                             <label
@@ -556,10 +792,25 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                               <span className={`flex-1 font-medium text-sm ${outOfStock ? "line-through text-slate-400" : ""}`}>
                                 {value}
                               </span>
-                              {priceAdjust > 0 && !outOfStock && (
-                                <span className="text-xs text-green-600 font-semibold">
-                                  {formatPrice(priceAdjust)}
-                                </span>
+                              {!outOfStock && (
+                                <div className="flex flex-col items-end gap-0.5">
+                                  {hasPromo && discountedPrice !== null ? (
+                                    <>
+                                      <span className="text-xs text-slate-400 line-through">
+                                        {formatPrice(priceAdjust)}
+                                      </span>
+                                      <span className="text-xs text-red-600 font-semibold">
+                                        +R$ {(discountedPrice - currentPrice).toFixed(2).replace('.', ',')}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    priceAdjust > 0 && (
+                                      <span className="text-xs text-green-600 font-semibold">
+                                        {formatPrice(priceAdjust)}
+                                      </span>
+                                    )
+                                  )}
+                                </div>
                               )}
                               {outOfStock && (
                                 <Badge variant="destructive" className="text-[9px] px-1 py-0">
@@ -569,6 +820,14 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
                               {lowStock && !outOfStock && stock !== null && (
                                 <Badge variant="secondary" className="text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
                                   Últimas {stock}
+                                </Badge>
+                              )}
+                              {hasPromo && !outOfStock && (
+                                <Badge variant="destructive" className="absolute -top-2 -right-2 text-[9px] px-1 py-0">
+                                  🔥 {addon.promo_type === "percentage" 
+                                    ? `-${addon.promo_per_value?.[value]}%`
+                                    : `-R$${addon.promo_per_value?.[value]}`
+                                  }
                                 </Badge>
                               )}
                             </label>
@@ -581,7 +840,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
               </div>
             )}
 
-            {/* Legacy colors support for products without variants */}
+            {/* Legacy colors support */}
             {!product.has_variants && product.colors && product.colors.length > 0 && (
               <div>
                 <h3 className="font-bold mb-3 text-slate-700">Cores Disponíveis</h3>
