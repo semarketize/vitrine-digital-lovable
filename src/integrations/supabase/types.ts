@@ -2225,6 +2225,7 @@ export type Database = {
           rating_count: number | null
           search_vector: unknown
           show_on_marketplace: boolean | null
+          sku_settings: Json | null
           stock_quantity: number | null
           store_id: string
           updated_at: string | null
@@ -2254,6 +2255,7 @@ export type Database = {
           rating_count?: number | null
           search_vector?: unknown
           show_on_marketplace?: boolean | null
+          sku_settings?: Json | null
           stock_quantity?: number | null
           store_id: string
           updated_at?: string | null
@@ -2283,6 +2285,7 @@ export type Database = {
           rating_count?: number | null
           search_vector?: unknown
           show_on_marketplace?: boolean | null
+          sku_settings?: Json | null
           stock_quantity?: number | null
           store_id?: string
           updated_at?: string | null
