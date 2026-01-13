@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,14 +14,27 @@ import {
   ChevronUp,
   Star,
   CircleDollarSign,
-  Package
+  Package,
+  Tag,
+  Image as ImageIcon,
+  Upload,
+  Percent
 } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export interface VariantTypeConfig {
   id: string;
@@ -36,6 +49,15 @@ export interface VariantTypeConfig {
   track_stock: boolean;
   stock_per_value: Record<string, number | null>;
   low_stock_threshold: number;
+  // NEW: Price mode - "adjustment" (adds to base) or "absolute" (replaces base)
+  price_mode?: "adjustment" | "absolute";
+  // NEW: Promotional discount per variation
+  enable_promo?: boolean;
+  promo_type?: "percentage" | "fixed_value";
+  promo_per_value?: Record<string, number>;
+  // NEW: Images per variation
+  enable_images?: boolean;
+  images_per_value?: Record<string, string>;
 }
 
 interface VariantTypeCardProps {
@@ -43,6 +65,7 @@ interface VariantTypeCardProps {
   onChange: (config: VariantTypeConfig) => void;
   onRemove: () => void;
   isAddon?: boolean;
+  basePrice?: number; // For showing preview when using absolute price mode
 }
 
 export const VariantTypeCard = ({
@@ -50,6 +73,7 @@ export const VariantTypeCard = ({
   onChange,
   onRemove,
   isAddon = false,
+  basePrice = 0,
 }: VariantTypeCardProps) => {
   const [newValue, setNewValue] = useState("");
   const [isExpanded, setIsExpanded] = useState(true);
@@ -57,6 +81,14 @@ export const VariantTypeCard = ({
     isAddon || Object.values(config.prices_per_value).some((p) => p !== 0)
   );
   const [showStock, setShowStock] = useState(config.track_stock ?? false);
+  const [showPromo, setShowPromo] = useState(config.enable_promo ?? false);
+  const [showImages, setShowImages] = useState(config.enable_images ?? false);
+  const [uploadingImage, setUploadingImage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [currentUploadValue, setCurrentUploadValue] = useState<string | null>(null);
+
+  // Price mode - default to "adjustment" for backward compatibility
+  const priceMode = config.price_mode ?? "adjustment";
 
   const handleAddValue = () => {
     if (!newValue.trim()) return;
@@ -73,6 +105,14 @@ export const VariantTypeCard = ({
         ...(config.stock_per_value || {}),
         [newValue.trim()]: null,
       },
+      promo_per_value: {
+        ...(config.promo_per_value || {}),
+        [newValue.trim()]: 0,
+      },
+      images_per_value: {
+        ...(config.images_per_value || {}),
+        [newValue.trim()]: "",
+      },
     });
     setNewValue("");
   };
@@ -84,11 +124,19 @@ export const VariantTypeCard = ({
     const newStock = { ...(config.stock_per_value || {}) };
     delete newStock[value];
 
+    const newPromo = { ...(config.promo_per_value || {}) };
+    delete newPromo[value];
+
+    const newImages = { ...(config.images_per_value || {}) };
+    delete newImages[value];
+
     onChange({
       ...config,
       values: config.values.filter((v) => v !== value),
       prices_per_value: newPrices,
       stock_per_value: newStock,
+      promo_per_value: newPromo,
+      images_per_value: newImages,
     });
   };
 
@@ -112,10 +160,34 @@ export const VariantTypeCard = ({
     });
   };
 
+  const handlePromoChange = (value: string, promoValue: number) => {
+    onChange({
+      ...config,
+      promo_per_value: {
+        ...(config.promo_per_value || {}),
+        [value]: promoValue,
+      },
+    });
+  };
+
   const handleToggle = (field: keyof VariantTypeConfig, value: boolean) => {
     onChange({
       ...config,
       [field]: value,
+    });
+  };
+
+  const handlePriceModeChange = (mode: "adjustment" | "absolute") => {
+    onChange({
+      ...config,
+      price_mode: mode,
+    });
+  };
+
+  const handlePromoTypeChange = (type: "percentage" | "fixed_value") => {
+    onChange({
+      ...config,
+      promo_type: type,
     });
   };
 
@@ -124,11 +196,39 @@ export const VariantTypeCard = ({
     onChange({
       ...config,
       track_stock: checked,
-      // Initialize stock values if enabling
       stock_per_value: checked 
         ? config.values.reduce((acc, v) => ({ 
             ...acc, 
             [v]: config.stock_per_value?.[v] ?? null 
+          }), {})
+        : {},
+    });
+  };
+
+  const handleEnablePromoToggle = (checked: boolean) => {
+    setShowPromo(checked);
+    onChange({
+      ...config,
+      enable_promo: checked,
+      promo_type: config.promo_type || "percentage",
+      promo_per_value: checked 
+        ? config.values.reduce((acc, v) => ({ 
+            ...acc, 
+            [v]: config.promo_per_value?.[v] ?? 0 
+          }), {})
+        : {},
+    });
+  };
+
+  const handleEnableImagesToggle = (checked: boolean) => {
+    setShowImages(checked);
+    onChange({
+      ...config,
+      enable_images: checked,
+      images_per_value: checked 
+        ? config.values.reduce((acc, v) => ({ 
+            ...acc, 
+            [v]: config.images_per_value?.[v] ?? "" 
           }), {})
         : {},
     });
@@ -139,6 +239,67 @@ export const VariantTypeCard = ({
       ...config,
       low_stock_threshold: threshold,
     });
+  };
+
+  const handleImageUpload = async (value: string, file: File) => {
+    if (!file) return;
+    
+    setUploadingImage(value);
+    
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `variant-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `product-variants/${fileName}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, file);
+      
+      if (uploadError) throw uploadError;
+      
+      const { data: { publicUrl } } = supabase.storage
+        .from('product-images')
+        .getPublicUrl(filePath);
+      
+      onChange({
+        ...config,
+        images_per_value: {
+          ...(config.images_per_value || {}),
+          [value]: publicUrl,
+        },
+      });
+      
+      toast.success("Imagem enviada com sucesso!");
+    } catch (error) {
+      console.error("Erro ao enviar imagem:", error);
+      toast.error("Erro ao enviar imagem");
+    } finally {
+      setUploadingImage(null);
+      setCurrentUploadValue(null);
+    }
+  };
+
+  const handleRemoveImage = (value: string) => {
+    onChange({
+      ...config,
+      images_per_value: {
+        ...(config.images_per_value || {}),
+        [value]: "",
+      },
+    });
+  };
+
+  const triggerFileInput = (value: string) => {
+    setCurrentUploadValue(value);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && currentUploadValue) {
+      handleImageUpload(currentUploadValue, file);
+    }
+    e.target.value = '';
   };
 
   const getIconColor = () => {
@@ -195,11 +356,49 @@ export const VariantTypeCard = ({
     return null;
   };
 
+  // Calculate preview price for absolute mode
+  const getPreviewPrice = (value: string) => {
+    const price = config.prices_per_value[value] || 0;
+    if (priceMode === "absolute") {
+      return price; // Show as final price
+    }
+    return basePrice + price; // Show base + adjustment
+  };
+
+  // Calculate discounted price
+  const getDiscountedPrice = (value: string) => {
+    if (!showPromo) return null;
+    const promoValue = config.promo_per_value?.[value] || 0;
+    if (promoValue <= 0) return null;
+
+    const price = priceMode === "absolute" 
+      ? (config.prices_per_value[value] || 0)
+      : basePrice + (config.prices_per_value[value] || 0);
+    
+    const promoType = config.promo_type || "percentage";
+    if (promoType === "percentage") {
+      return price * (1 - promoValue / 100);
+    }
+    return Math.max(0, price - promoValue);
+  };
+
+  // Count active promos
+  const activePromoCount = Object.values(config.promo_per_value || {}).filter(v => v > 0).length;
+
   return (
     <Card className={cn(
       "overflow-hidden transition-all duration-200",
       isAddon ? "border-amber-200 bg-amber-50/30 dark:bg-amber-950/10" : "border-slate-200"
     )}>
+      {/* Hidden file input for image uploads */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileSelect}
+      />
+
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
         {/* Header */}
         <div className="flex items-center gap-2 p-3 bg-muted/30">
@@ -230,6 +429,24 @@ export const VariantTypeCard = ({
                 <Badge variant="outline" className="text-[10px] h-5 gap-1 border-blue-300 text-blue-600">
                   <Package className="h-3 w-3" />
                   Estoque
+                </Badge>
+              )}
+              {showPrices && priceMode === "absolute" && (
+                <Badge variant="outline" className="text-[10px] h-5 gap-1 border-green-300 text-green-600">
+                  <CircleDollarSign className="h-3 w-3" />
+                  Preço Fixo
+                </Badge>
+              )}
+              {config.enable_promo && activePromoCount > 0 && (
+                <Badge variant="outline" className="text-[10px] h-5 gap-1 border-red-300 text-red-600">
+                  <Tag className="h-3 w-3" />
+                  {activePromoCount} promo
+                </Badge>
+              )}
+              {config.enable_images && (
+                <Badge variant="outline" className="text-[10px] h-5 gap-1 border-purple-300 text-purple-600">
+                  <ImageIcon className="h-3 w-3" />
+                  Imagens
                 </Badge>
               )}
             </div>
@@ -295,7 +512,7 @@ export const VariantTypeCard = ({
                 />
                 <Label htmlFor={`prices-${config.id}`} className="text-sm cursor-pointer flex items-center gap-1">
                   <CircleDollarSign className="h-3 w-3" />
-                  Ajuste de Preço
+                  Definir Preços
                 </Label>
               </div>
 
@@ -310,7 +527,92 @@ export const VariantTypeCard = ({
                   Controlar Estoque
                 </Label>
               </div>
+
+              <div className="flex items-center gap-2">
+                <Switch
+                  id={`promo-${config.id}`}
+                  checked={showPromo}
+                  onCheckedChange={handleEnablePromoToggle}
+                />
+                <Label htmlFor={`promo-${config.id}`} className="text-sm cursor-pointer flex items-center gap-1">
+                  <Tag className="h-3 w-3" />
+                  Promoção
+                </Label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Switch
+                  id={`images-${config.id}`}
+                  checked={showImages}
+                  onCheckedChange={handleEnableImagesToggle}
+                />
+                <Label htmlFor={`images-${config.id}`} className="text-sm cursor-pointer flex items-center gap-1">
+                  <ImageIcon className="h-3 w-3" />
+                  Imagens
+                </Label>
+              </div>
             </div>
+
+            {/* Price Mode Selector */}
+            {showPrices && !isAddon && (
+              <div className="flex items-center gap-3 p-3 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800">
+                <Label className="text-sm font-medium whitespace-nowrap">Modo de Preço:</Label>
+                <Select value={priceMode} onValueChange={(v) => handlePriceModeChange(v as "adjustment" | "absolute")}>
+                  <SelectTrigger className="w-48 h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="adjustment">
+                      <div className="flex items-center gap-2">
+                        <Plus className="h-3 w-3" />
+                        <span>Ajuste (+R$)</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="absolute">
+                      <div className="flex items-center gap-2">
+                        <CircleDollarSign className="h-3 w-3" />
+                        <span>Preço Fixo (R$)</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <span className="text-xs text-muted-foreground">
+                  {priceMode === "adjustment" 
+                    ? "Valor será somado ao preço base"
+                    : "Valor substitui o preço base quando selecionado"
+                  }
+                </span>
+              </div>
+            )}
+
+            {/* Promo Type Selector */}
+            {showPromo && (
+              <div className="flex items-center gap-3 p-3 bg-red-50 dark:bg-red-950/20 rounded-lg border border-red-200 dark:border-red-800">
+                <Label className="text-sm font-medium whitespace-nowrap">Tipo de Desconto:</Label>
+                <Select 
+                  value={config.promo_type || "percentage"} 
+                  onValueChange={(v) => handlePromoTypeChange(v as "percentage" | "fixed_value")}
+                >
+                  <SelectTrigger className="w-48 h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percentage">
+                      <div className="flex items-center gap-2">
+                        <Percent className="h-3 w-3" />
+                        <span>Percentual (%)</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="fixed_value">
+                      <div className="flex items-center gap-2">
+                        <CircleDollarSign className="h-3 w-3" />
+                        <span>Valor Fixo (R$)</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             {/* Low Stock Threshold */}
             {showStock && (
@@ -334,60 +636,143 @@ export const VariantTypeCard = ({
             <div className="space-y-2">
               <Label className="text-sm">Opções</Label>
               <div className="space-y-2">
-                {config.values.map((value) => (
-                  <div
-                    key={value}
-                    className="flex items-center gap-2 p-2 rounded-md border bg-background"
-                  >
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <span className="text-sm font-medium truncate">{value}</span>
-                      {showStock && getStockIndicator(value)}
-                    </div>
-                    
-                    {showPrices && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-xs text-muted-foreground">+R$</span>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={config.prices_per_value[value] || 0}
-                          onChange={(e) =>
-                            handlePriceChange(value, parseFloat(e.target.value) || 0)
-                          }
-                          className="h-7 w-20 text-xs"
-                        />
-                      </div>
-                    )}
-                    
-                    {showStock && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-xs text-muted-foreground">Qtd:</span>
-                        <Input
-                          type="number"
-                          min="0"
-                          value={config.stock_per_value?.[value] ?? ""}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            handleStockChange(value, val === "" ? null : parseInt(val) || 0);
-                          }}
-                          placeholder="—"
-                          className="h-7 w-16 text-xs"
-                        />
-                      </div>
-                    )}
-                    
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveValue(value)}
-                      className="h-6 w-6 p-0 hover:bg-destructive/20 shrink-0"
+                {config.values.map((value) => {
+                  const discountedPrice = getDiscountedPrice(value);
+                  const hasPromo = discountedPrice !== null && config.promo_per_value?.[value] && config.promo_per_value[value] > 0;
+                  const imageUrl = config.images_per_value?.[value];
+
+                  return (
+                    <div
+                      key={value}
+                      className="p-3 rounded-md border bg-background space-y-2"
                     >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
+                      {/* Main row */}
+                      <div className="flex items-center gap-2">
+                        {/* Image thumbnail */}
+                        {showImages && (
+                          <div className="relative shrink-0">
+                            {imageUrl ? (
+                              <div className="relative group">
+                                <img 
+                                  src={imageUrl} 
+                                  alt={value}
+                                  className="h-10 w-10 rounded object-cover border"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveImage(value)}
+                                  className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <X className="h-2.5 w-2.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-10 w-10 p-0"
+                                onClick={() => triggerFileInput(value)}
+                                disabled={uploadingImage === value}
+                              >
+                                {uploadingImage === value ? (
+                                  <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                  <Upload className="h-4 w-4" />
+                                )}
+                              </Button>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <span className="text-sm font-medium truncate">{value}</span>
+                          {showStock && getStockIndicator(value)}
+                          {hasPromo && (
+                            <Badge variant="destructive" className="text-[9px] h-5 gap-0.5">
+                              🔥 {config.promo_type === "percentage" 
+                                ? `-${config.promo_per_value?.[value]}%`
+                                : `-R$${config.promo_per_value?.[value]?.toFixed(2)}`
+                              }
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        {showPrices && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-xs text-muted-foreground">
+                              {priceMode === "adjustment" ? "+R$" : "R$"}
+                            </span>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={config.prices_per_value[value] || 0}
+                              onChange={(e) =>
+                                handlePriceChange(value, parseFloat(e.target.value) || 0)
+                              }
+                              className="h-7 w-20 text-xs"
+                            />
+                          </div>
+                        )}
+                        
+                        {showStock && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-xs text-muted-foreground">Qtd:</span>
+                            <Input
+                              type="number"
+                              min="0"
+                              value={config.stock_per_value?.[value] ?? ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                handleStockChange(value, val === "" ? null : parseInt(val) || 0);
+                              }}
+                              placeholder="—"
+                              className="h-7 w-16 text-xs"
+                            />
+                          </div>
+                        )}
+                        
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveValue(value)}
+                          className="h-6 w-6 p-0 hover:bg-destructive/20 shrink-0"
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+
+                      {/* Promo row */}
+                      {showPromo && (
+                        <div className="flex items-center gap-2 pl-2 border-l-2 border-red-200">
+                          <Tag className="h-3 w-3 text-red-500 shrink-0" />
+                          <span className="text-xs text-muted-foreground shrink-0">
+                            Desconto:
+                          </span>
+                          <Input
+                            type="number"
+                            step={config.promo_type === "percentage" ? "1" : "0.01"}
+                            min="0"
+                            max={config.promo_type === "percentage" ? "100" : undefined}
+                            value={config.promo_per_value?.[value] || 0}
+                            onChange={(e) => handlePromoChange(value, parseFloat(e.target.value) || 0)}
+                            className="h-6 w-16 text-xs"
+                          />
+                          <span className="text-xs text-muted-foreground">
+                            {config.promo_type === "percentage" ? "%" : "R$"}
+                          </span>
+                          {hasPromo && discountedPrice !== null && (
+                            <span className="text-xs text-green-600 font-medium ml-2">
+                              → R$ {discountedPrice.toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Add New Value */}

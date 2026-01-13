@@ -19,6 +19,15 @@ interface VariantSettingsType {
   track_stock?: boolean;
   stock_per_value?: Record<string, number | null>;
   low_stock_threshold?: number;
+  // NEW: Price mode - "adjustment" or "absolute"
+  price_mode?: "adjustment" | "absolute";
+  // NEW: Promotional discount per variation
+  enable_promo?: boolean;
+  promo_type?: "percentage" | "fixed_value";
+  promo_per_value?: Record<string, number>;
+  // NEW: Images per variation
+  enable_images?: boolean;
+  images_per_value?: Record<string, string>;
 }
 
 interface Variant {
@@ -37,6 +46,16 @@ interface UseProductVariantsProps {
   variants: Variant[] | undefined;
   attributeTypes: AttributeType[];
   variantSettings?: VariantSettingsType[] | null;
+  basePrice?: number; // Base product price for absolute mode calculation
+}
+
+interface PriceCalculation {
+  priceAdjustment: number;
+  promoDiscount: number;
+  promoPercentage: number | null;
+  hasPromo: boolean;
+  finalAdjustment: number;
+  absolutePrice: number | null; // The absolute price if using absolute mode
 }
 
 export const useProductVariants = ({ 
@@ -44,6 +63,7 @@ export const useProductVariants = ({
   variants, 
   attributeTypes,
   variantSettings,
+  basePrice = 0,
 }: UseProductVariantsProps) => {
   // Support both single and multiple selection for regular variants
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string | string[]>>({});
@@ -175,44 +195,140 @@ export const useProductVariants = ({
       .every((addon) => (selectedAddons[addon.name] || []).length > 0);
   }, [useNewModel, productHasVariants, addonSettings, selectedAddons]);
 
-  // Calculate total price adjustment (new model)
-  const totalPriceAdjustment = useMemo(() => {
+  // Calculate price with support for absolute mode and promotions
+  const priceCalculation: PriceCalculation = useMemo(() => {
     if (!useNewModel) {
-      return selectedVariant?.price_adjustment || 0;
+      return {
+        priceAdjustment: selectedVariant?.price_adjustment || 0,
+        promoDiscount: 0,
+        promoPercentage: null,
+        hasPromo: false,
+        finalAdjustment: selectedVariant?.price_adjustment || 0,
+        absolutePrice: null,
+      };
     }
 
-    let total = 0;
+    let priceAdjustment = 0;
+    let promoDiscount = 0;
+    let promoPercentage: number | null = null;
+    let hasPromo = false;
+    let absolutePrice: number | null = null;
+    let hasAbsoluteMode = false;
 
-    // Add prices from regular variants (support both single and multiple selection)
+    // Process regular variants
     regularVariantSettings.forEach(variant => {
       const selected = selectedAttributes[variant.name] || selectedAttributes[variant.name.toLowerCase()];
-      if (selected && variant.prices_per_value) {
-        if (Array.isArray(selected)) {
-          // Multiple selection: sum all selected values
-          selected.forEach(value => {
-            if (variant.prices_per_value[value]) {
-              total += variant.prices_per_value[value];
-            }
-          });
-        } else if (variant.prices_per_value[selected]) {
-          // Single selection
-          total += variant.prices_per_value[selected];
-        }
-      }
-    });
+      if (!selected) return;
 
-    // Add prices from addons
-    addonSettings.forEach(addon => {
-      const selected = selectedAddons[addon.name] || [];
-      selected.forEach(value => {
-        if (addon.prices_per_value && addon.prices_per_value[value]) {
-          total += addon.prices_per_value[value];
+      const priceMode = variant.price_mode || "adjustment";
+      const selectedValues = Array.isArray(selected) ? selected : [selected];
+
+      selectedValues.forEach(value => {
+        const valuePrice = variant.prices_per_value?.[value] || 0;
+        
+        if (priceMode === "absolute" && valuePrice > 0) {
+          // Absolute mode: the price IS the final price (not an adjustment)
+          // For multiple absolute values, use the highest (or sum? - using highest for now)
+          if (absolutePrice === null) {
+            absolutePrice = valuePrice;
+            hasAbsoluteMode = true;
+          } else {
+            absolutePrice = Math.max(absolutePrice, valuePrice);
+          }
+        } else {
+          // Adjustment mode: add to base price
+          priceAdjustment += valuePrice;
+        }
+
+        // Apply promotional discount if enabled
+        if (variant.enable_promo && variant.promo_per_value?.[value]) {
+          const promoValue = variant.promo_per_value[value];
+          const promoType = variant.promo_type || "percentage";
+          
+          // Calculate base for discount
+          const priceForDiscount = priceMode === "absolute" ? valuePrice : (basePrice + valuePrice);
+          
+          if (promoType === "percentage") {
+            const discount = priceForDiscount * (promoValue / 100);
+            promoDiscount += discount;
+            if (!promoPercentage) promoPercentage = promoValue;
+          } else {
+            promoDiscount += promoValue;
+          }
+          hasPromo = true;
         }
       });
     });
 
-    return total;
-  }, [useNewModel, regularVariantSettings, addonSettings, selectedAttributes, selectedAddons, selectedVariant]);
+    // Process addons (always adjustment mode)
+    addonSettings.forEach(addon => {
+      const selected = selectedAddons[addon.name] || [];
+      selected.forEach(value => {
+        const valuePrice = addon.prices_per_value?.[value] || 0;
+        priceAdjustment += valuePrice;
+
+        // Apply promo for addons too
+        if (addon.enable_promo && addon.promo_per_value?.[value]) {
+          const promoValue = addon.promo_per_value[value];
+          const promoType = addon.promo_type || "percentage";
+          
+          if (promoType === "percentage") {
+            promoDiscount += valuePrice * (promoValue / 100);
+          } else {
+            promoDiscount += promoValue;
+          }
+          hasPromo = true;
+        }
+      });
+    });
+
+    // Calculate final adjustment
+    // If using absolute mode: adjustment = absolutePrice - basePrice + other adjustments - promo
+    // If using adjustment mode: adjustment = priceAdjustment - promo
+    let finalAdjustment: number;
+    
+    if (hasAbsoluteMode && absolutePrice !== null) {
+      // Convert absolute price to adjustment relative to base
+      finalAdjustment = (absolutePrice - basePrice) + priceAdjustment - promoDiscount;
+    } else {
+      finalAdjustment = priceAdjustment - promoDiscount;
+    }
+
+    return {
+      priceAdjustment: hasAbsoluteMode && absolutePrice !== null ? (absolutePrice - basePrice) + priceAdjustment : priceAdjustment,
+      promoDiscount,
+      promoPercentage,
+      hasPromo,
+      finalAdjustment,
+      absolutePrice,
+    };
+  }, [useNewModel, regularVariantSettings, addonSettings, selectedAttributes, selectedAddons, selectedVariant, basePrice]);
+
+  // Legacy: total price adjustment (for backward compatibility)
+  const totalPriceAdjustment = priceCalculation.finalAdjustment;
+
+  // Get active variant image (for image per variation feature)
+  const activeVariantImage = useMemo(() => {
+    if (!useNewModel) return null;
+
+    for (const variant of regularVariantSettings) {
+      if (variant.enable_images && variant.images_per_value) {
+        const selected = selectedAttributes[variant.name] || selectedAttributes[variant.name.toLowerCase()];
+        if (selected && !Array.isArray(selected) && variant.images_per_value[selected]) {
+          return variant.images_per_value[selected];
+        }
+        // For multiple selection, return first selected image
+        if (Array.isArray(selected)) {
+          for (const value of selected) {
+            if (variant.images_per_value[value]) {
+              return variant.images_per_value[value];
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }, [useNewModel, regularVariantSettings, selectedAttributes]);
 
   // Find matching variant when attributes change (old model only)
   useEffect(() => {
@@ -297,5 +413,8 @@ export const useProductVariants = ({
     regularVariantSettings,
     addonSettings,
     totalPriceAdjustment,
+    // NEW returns
+    priceCalculation,
+    activeVariantImage,
   };
 };
