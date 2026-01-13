@@ -30,6 +30,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { SkuSettings } from "@/lib/skuGenerator";
 
 interface ProductDetailsProps {
   hideStoreHeader?: boolean;
@@ -145,7 +146,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, product_images(*), product_categories(*)")
+        .select("*, product_images(*), product_categories(*), sku_settings")
         .eq("id", productId)
         .maybeSingle();
       if (error) throw error;
@@ -248,12 +249,14 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     totalPriceAdjustment,
     priceCalculation,
     activeVariantImage,
+    selectedSku,
   } = useProductVariants({
     productHasVariants: product?.has_variants || false,
     variants,
     attributeTypes,
     variantSettings,
     basePrice: product?.current_price || 0,
+    skuSettings: product?.sku_settings as unknown as SkuSettings | null,
   });
 
   // Use effective types (auto-derived from variants if there's inconsistency)
@@ -356,12 +359,14 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
           addons: selectedAddons,
           price_adjustment: priceCalculation.priceAdjustment,
           variant_name: variantNameParts.join(' | '),
-          // NEW: Promo information
+          // Promo information
           promo_discount: priceCalculation.promoDiscount,
           promo_percentage: priceCalculation.promoPercentage,
           has_promo: priceCalculation.hasPromo,
           absolute_price: priceCalculation.absolutePrice,
           image_url: activeVariantImage,
+          // SKU for the selected combination
+          sku: selectedSku,
         };
       } else if (selectedVariant) {
         // Legacy model: use selected variant

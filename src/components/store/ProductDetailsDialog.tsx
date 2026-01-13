@@ -8,6 +8,7 @@ import { Share2, Minus, Plus, ShoppingCart, AlertCircle, Check, Tag } from "luci
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useCart } from "@/contexts/CartContext";
+import { getSkuForSelection, SkuSettings } from "@/lib/skuGenerator";
 
 interface VariantTypeConfig {
   id: string;
@@ -399,18 +400,26 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       });
     });
 
+    // Get SKU for selected combination
+    const skuSettings = product?.sku_settings as unknown as SkuSettings | null;
+    const selectedSku = skuSettings?.enable_sku 
+      ? getSkuForSelection(selectedVariants, skuSettings) 
+      : null;
+
     const variantInfo = {
       id: null,
       attributes: selectedVariants,
       addons: selectedAddons,
       price_adjustment: finalPrice - currentPrice + promoDiscount, // Add back promo to get raw adjustment
       variant_name: variantNameParts.join(' | '),
-      // NEW: Promo information
+      // Promo information
       promo_discount: promoDiscount,
       promo_percentage: promoPercentage,
       has_promo: hasPromo,
       absolute_price: absolutePrice,
       image_url: variantImageUrl,
+      // SKU for the selected combination
+      sku: selectedSku,
     };
 
     addToCart(
