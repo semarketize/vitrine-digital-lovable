@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useInfiniteQuery, keepPreviousData } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -392,6 +392,31 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     setDisplayedCount(prev => prev + PRODUCTS_PER_PAGE);
   }, []);
 
+  // Infinite scroll with IntersectionObserver
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  
+  useEffect(() => {
+    if (!hasMoreProducts) return;
+    
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          loadMoreProducts();
+        }
+      },
+      { 
+        rootMargin: '200px', // Load 200px before reaching the end
+        threshold: 0.1 
+      }
+    );
+    
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+    
+    return () => observer.disconnect();
+  }, [hasMoreProducts, loadMoreProducts]);
+
   const handleToggleGender = (gender: string) => {
     setGenderFilters((prev) =>
       prev.includes(gender)
@@ -615,22 +640,24 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
                   onProductClick={setSelectedProduct}
                 />
                 
-                {/* Load More Button */}
+                {/* Infinite Scroll Trigger */}
                 {hasMoreProducts && (
-                  <div className="flex justify-center mt-8">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={loadMoreProducts}
-                      className="min-w-[200px]"
-                    >
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin hidden" />
-                      Carregar mais produtos
-                      <span className="ml-2 text-muted-foreground text-sm">
-                        ({displayedCount}/{allRegularProducts.length})
-                      </span>
-                    </Button>
+                  <div 
+                    ref={loadMoreRef}
+                    className="flex justify-center items-center py-8 mt-4"
+                  >
+                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                    <span className="ml-2 text-sm text-muted-foreground">
+                      Carregando mais produtos...
+                    </span>
                   </div>
+                )}
+                
+                {/* End of list indicator */}
+                {!hasMoreProducts && allRegularProducts.length > PRODUCTS_PER_PAGE && (
+                  <p className="text-center text-sm text-muted-foreground py-6 mt-4">
+                    Você viu todos os {allRegularProducts.length} produtos
+                  </p>
                 )}
               </motion.div>
             </>
