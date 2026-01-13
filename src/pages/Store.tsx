@@ -1,14 +1,15 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, keepPreviousData } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Package, StoreIcon } from "lucide-react";
+import { Package, StoreIcon, Loader2 } from "lucide-react";
 import { StoreLayout } from "@/components/store/StoreLayout";
 import { BannerCarousel } from "@/components/store/BannerCarousel";
 import { PageTransition } from "@/components/shared/PageTransition";
+import { Button } from "@/components/ui/button";
 
 import TrustSeals from "@/components/store/TrustSeals";
 import FeaturedProducts from "@/components/store/FeaturedProducts";
@@ -23,6 +24,9 @@ import {
   FeaturedProductsSkeleton, 
   ProductGridSkeleton 
 } from "@/components/store/skeletons";
+
+// Products per page for pagination
+const PRODUCTS_PER_PAGE = 20;
 
 interface StoreProps {
   hideStoreHeader?: boolean;
@@ -244,7 +248,7 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     };
   }, [store?.id]);
 
-  // Fetch products
+  // Fetch products with optimized query (select only needed fields)
   const { data: products, isLoading: isLoadingProducts } = useQuery({
     queryKey: ["store-products", store?.id],
     enabled: !!store?.id && !store?.is_blocked,
@@ -253,7 +257,14 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, product_images(*), product_categories(*), product_category_relations(category_id)")
+        .select(`
+          id, name, current_price, original_price, 
+          discount_active, is_featured, stock_quantity,
+          has_free_shipping, rating_average, rating_count,
+          payment_conditions, colors, gender, category_id, description,
+          product_images(image_url, order_position),
+          product_category_relations(category_id)
+        `)
         .eq("store_id", store!.id)
         .eq("is_active", true)
         .not("current_price", "is", null)
@@ -363,7 +374,23 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
 
   // Separate featured and regular products
   const featuredProducts = filteredProducts.filter((p) => p.is_featured);
-  const regularProducts = filteredProducts.filter((p) => !p.is_featured);
+  const allRegularProducts = filteredProducts.filter((p) => !p.is_featured);
+  
+  // Pagination state for regular products
+  const [displayedCount, setDisplayedCount] = useState(PRODUCTS_PER_PAGE);
+  
+  // Reset pagination when filters change
+  useEffect(() => {
+    setDisplayedCount(PRODUCTS_PER_PAGE);
+  }, [searchQuery, selectedCategory, genderFilters]);
+  
+  // Paginated regular products
+  const regularProducts = allRegularProducts.slice(0, displayedCount);
+  const hasMoreProducts = displayedCount < allRegularProducts.length;
+  
+  const loadMoreProducts = useCallback(() => {
+    setDisplayedCount(prev => prev + PRODUCTS_PER_PAGE);
+  }, []);
 
   const handleToggleGender = (gender: string) => {
     setGenderFilters((prev) =>
@@ -587,6 +614,24 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
                   showTitle={featuredProducts.length > 0}
                   onProductClick={setSelectedProduct}
                 />
+                
+                {/* Load More Button */}
+                {hasMoreProducts && (
+                  <div className="flex justify-center mt-8">
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      onClick={loadMoreProducts}
+                      className="min-w-[200px]"
+                    >
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin hidden" />
+                      Carregar mais produtos
+                      <span className="ml-2 text-muted-foreground text-sm">
+                        ({displayedCount}/{allRegularProducts.length})
+                      </span>
+                    </Button>
+                  </div>
+                )}
               </motion.div>
             </>
           ) : (
