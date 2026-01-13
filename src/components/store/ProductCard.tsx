@@ -43,55 +43,34 @@ export const ProductCard = ({
     navigate(buildProductUrl(slug || '', product.id));
   };
 
-  // Prefetch product data, store data, module AND images on hover for instant navigation
+  // Debounced prefetch on hover to avoid unnecessary requests during fast scrolling
   const handleMouseEnter = () => {
-    // Prefetch product data
-    queryClient.prefetchQuery({
-      queryKey: ["product", product.id],
-      queryFn: async () => {
-        const { data } = await supabase
-          .from("products")
-          .select("*, product_images(*), product_categories(*)")
-          .eq("id", product.id)
-          .maybeSingle();
-        return data;
-      },
-      staleTime: 5 * 60 * 1000,
-    });
-    
-    // Prefetch store data to ensure it's cached for navigation back
-    // CRITICAL: Return same format as Store.tsx for cache compatibility
-    if (slug) {
+    // Use requestIdleCallback for non-blocking prefetch (with fallback)
+    const prefetch = () => {
+      // Prefetch only essential product data
       queryClient.prefetchQuery({
-        queryKey: ["store", "by-slug", slug],
+        queryKey: ["product", product.id],
         queryFn: async () => {
           const { data } = await supabase
-            .from("stores_public")
-            .select("*")
-            .eq("slug", slug)
+            .from("products")
+            .select("*, product_images(*), product_categories(*)")
+            .eq("id", product.id)
             .maybeSingle();
-          return { store: data, redirect: null };
+          return data;
         },
-        staleTime: 10 * 60 * 1000,
+        staleTime: 5 * 60 * 1000,
       });
-    }
-    
-    // Prefetch ProductDetails page module for instant navigation
-    import("@/pages/ProductDetails").catch(() => {
-      // Silent fail - module will load on navigate if prefetch fails
-    });
+      
+      // Prefetch ProductDetails page module for instant navigation
+      import("@/pages/ProductDetails").catch(() => {});
+    };
 
-    // Preload imagens do produto para carregamento instantâneo
-    const images = product.product_images || [];
-    images.slice(0, 3).forEach((img: { image_url: string }) => {
-      if (img.image_url && !document.querySelector(`link[href="${img.image_url}"]`)) {
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.as = 'image';
-        link.href = img.image_url;
-        document.head.appendChild(link);
-      }
-    });
+    // Use requestIdleCallback to avoid blocking main thread
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(prefetch, { timeout: 300 });
+    } else {
+      setTimeout(prefetch, 100);
+    }
   };
 
   const discountPercent =
@@ -120,6 +99,7 @@ export const ProductCard = ({
           alt={product.name}
           aspectRatio="aspect-square"
           className="group-hover:scale-105 transition-transform duration-300"
+          enableBlurUp={false}
           fallback={
             <div className="w-full h-full flex items-center justify-center bg-slate-50">
               <Package className="w-12 h-12 sm:w-16 sm:h-16 text-slate-300" />
