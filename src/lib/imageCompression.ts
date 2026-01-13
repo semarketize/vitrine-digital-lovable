@@ -45,6 +45,11 @@ const COMPRESSION_CONFIGS: Record<string, CompressionConfig> = {
     maxSizeMB: 0.3,
     initialQuality: 0.9,
   },
+  variant: { 
+    maxWidthOrHeight: 800,
+    maxSizeMB: 0.5,
+    initialQuality: 0.85,
+  },
 };
 
 export type ImageType = keyof typeof COMPRESSION_CONFIGS;

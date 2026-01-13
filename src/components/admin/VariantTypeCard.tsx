@@ -35,6 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { compressImage, formatFileSize } from "@/lib/imageCompression";
 
 export interface VariantTypeConfig {
   id: string;
@@ -254,14 +255,22 @@ export const VariantTypeCard = ({
     setUploadingImage(value);
     
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `variant-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      // Compress image before upload using variant config (800px, 0.5MB, WebP)
+      const compressionResult = await compressImage(file, 'variant');
+      const compressedFile = compressionResult.file;
+      
+      if (compressionResult.savings > 0) {
+        console.log(`[VariantImage] ${formatFileSize(compressionResult.originalSize)} → ${formatFileSize(compressionResult.compressedSize)} (${compressionResult.savings}% economia)`);
+      }
+      
+      // Use .webp extension since compressImage converts to WebP
+      const fileName = `variant-${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
       // Use storeId as first folder to match RLS policy
       const filePath = `${storeId}/variants/${fileName}`;
       
       const { error: uploadError } = await supabase.storage
         .from('product-images')
-        .upload(filePath, file);
+        .upload(filePath, compressedFile);
       
       if (uploadError) throw uploadError;
       
@@ -277,7 +286,12 @@ export const VariantTypeCard = ({
         },
       });
       
-      toast.success("Imagem enviada com sucesso!");
+      // Show compression savings in success toast
+      if (compressionResult.savings > 0) {
+        toast.success(`Imagem otimizada e enviada! (${compressionResult.savings}% menor)`);
+      } else {
+        toast.success("Imagem enviada com sucesso!");
+      }
     } catch (error) {
       console.error("Erro ao enviar imagem:", error);
       toast.error("Erro ao enviar imagem");
