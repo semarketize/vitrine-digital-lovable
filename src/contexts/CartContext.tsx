@@ -12,6 +12,11 @@ export interface CartVariant {
   attributes?: Record<string, string | string[]>;
   // New model support for addons
   addons?: Record<string, string[]>;
+  // Promo fields for new variant model
+  promo_discount?: number;        // Total promotional discount applied
+  promo_percentage?: number | null; // Percentage if percentage-based promo
+  has_promo?: boolean;            // Whether promo is active
+  absolute_price?: number | null; // Absolute price if using absolute mode
 }
 
 export interface CartItem {
@@ -374,7 +379,22 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         return sum;
       }
       
-      const price = item.product.current_price + (item.variant?.price_adjustment || 0);
+      let price: number;
+      
+      // If using absolute price mode, use it as base
+      if (item.variant?.absolute_price !== null && item.variant?.absolute_price !== undefined) {
+        // Absolute price already includes the base, just add other adjustments
+        const otherAdjustments = (item.variant?.price_adjustment || 0) - (item.variant.absolute_price - item.product.current_price);
+        price = item.variant.absolute_price + otherAdjustments;
+      } else {
+        price = item.product.current_price + (item.variant?.price_adjustment || 0);
+      }
+      
+      // Subtract promo discount if present
+      if (item.variant?.promo_discount && item.variant.promo_discount > 0) {
+        price -= item.variant.promo_discount;
+      }
+      
       return sum + price * item.quantity;
     }, 0),
     [cartItems]
