@@ -77,10 +77,20 @@ export const CartItemCard = ({
   // Get image - variant image takes priority
   const itemImage = item.variant?.image_url || item.product.product_images?.[0]?.image_url;
   
-  // Calculate price with variant adjustment
+  // Calculate price with variant adjustment and promo
   const basePrice = item.product.current_price;
   const priceAdjustment = item.variant?.price_adjustment || 0;
-  const displayPrice = basePrice + priceAdjustment;
+  const promoDiscount = item.variant?.promo_discount || 0;
+  
+  // Calculate display price considering absolute mode and promo
+  let displayPrice: number;
+  if (item.variant?.absolute_price !== null && item.variant?.absolute_price !== undefined) {
+    const otherAdjustments = priceAdjustment - (item.variant.absolute_price - basePrice);
+    displayPrice = item.variant.absolute_price + otherAdjustments - promoDiscount;
+  } else {
+    displayPrice = basePrice + priceAdjustment - promoDiscount;
+  }
+  
   const totalPrice = displayPrice * item.quantity;
   
   // Get variant display info
@@ -146,15 +156,31 @@ export const CartItemCard = ({
           </p>
         )}
         
-        {/* Price */}
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-bold text-primary">
-            R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-          </p>
-          {priceAdjustment > 0 && (
-            <span className="text-[10px] text-muted-foreground">
-              (+R$ {priceAdjustment.toLocaleString("pt-BR", { minimumFractionDigits: 2 })})
-            </span>
+        {/* Price with promo */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {item.variant?.has_promo && item.variant?.promo_discount && item.variant.promo_discount > 0 ? (
+            <>
+              <p className="text-sm font-bold text-primary">
+                R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              </p>
+              <span className="text-[10px] text-muted-foreground line-through">
+                R$ {(displayPrice + item.variant.promo_discount).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              </span>
+              <Badge variant="destructive" className="text-[9px] px-1 py-0">
+                🔥 {item.variant.promo_percentage ? `-${item.variant.promo_percentage}%` : `-R$${item.variant.promo_discount.toFixed(2)}`}
+              </Badge>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-bold text-primary">
+                R$ {displayPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+              </p>
+              {priceAdjustment > 0 && (
+                <span className="text-[10px] text-muted-foreground">
+                  (+R$ {priceAdjustment.toLocaleString("pt-BR", { minimumFractionDigits: 2 })})
+                </span>
+              )}
+            </>
           )}
         </div>
         

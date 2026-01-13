@@ -363,12 +363,54 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
       return `${k}: ${v}`;
     });
 
+    // Calculate promo info for cart
+    let promoDiscount = 0;
+    let promoPercentage: number | null = null;
+    let hasPromo = false;
+    let absolutePrice: number | null = null;
+
+    regularVariants.forEach(variant => {
+      const selected = selectedVariants[variant.name];
+      if (!selected) return;
+      
+      const selectedValues = Array.isArray(selected) ? selected : [selected];
+      const priceMode = variant.price_mode || "adjustment";
+      
+      selectedValues.forEach(value => {
+        const valuePrice = variant.prices_per_value?.[value] || 0;
+        
+        if (priceMode === "absolute" && valuePrice > 0) {
+          absolutePrice = absolutePrice === null ? valuePrice : Math.max(absolutePrice, valuePrice);
+        }
+        
+        if (variant.enable_promo && variant.promo_per_value?.[value]) {
+          const promoValue = variant.promo_per_value[value];
+          const promoType = variant.promo_type || "percentage";
+          const priceForDiscount = priceMode === "absolute" ? valuePrice : (currentPrice + valuePrice);
+          
+          if (promoType === "percentage") {
+            promoDiscount += priceForDiscount * (promoValue / 100);
+            if (!promoPercentage) promoPercentage = promoValue;
+          } else {
+            promoDiscount += promoValue;
+          }
+          hasPromo = true;
+        }
+      });
+    });
+
     const variantInfo = {
       id: null,
       attributes: selectedVariants,
       addons: selectedAddons,
-      price_adjustment: finalPrice - currentPrice,
+      price_adjustment: finalPrice - currentPrice + promoDiscount, // Add back promo to get raw adjustment
       variant_name: variantNameParts.join(' | '),
+      // NEW: Promo information
+      promo_discount: promoDiscount,
+      promo_percentage: promoPercentage,
+      has_promo: hasPromo,
+      absolute_price: absolutePrice,
+      image_url: variantImageUrl,
     };
 
     addToCart(

@@ -246,11 +246,14 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     regularVariantSettings,
     addonSettings,
     totalPriceAdjustment,
+    priceCalculation,
+    activeVariantImage,
   } = useProductVariants({
     productHasVariants: product?.has_variants || false,
     variants,
     attributeTypes,
     variantSettings,
+    basePrice: product?.current_price || 0,
   });
 
   // Use effective types (auto-derived from variants if there's inconsistency)
@@ -351,8 +354,14 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
           id: null, // NULL for new model - no real variant exists in database
           attributes: selectedAttributes,
           addons: selectedAddons,
-          price_adjustment: totalPriceAdjustment,
+          price_adjustment: priceCalculation.priceAdjustment,
           variant_name: variantNameParts.join(' | '),
+          // NEW: Promo information
+          promo_discount: priceCalculation.promoDiscount,
+          promo_percentage: priceCalculation.promoPercentage,
+          has_promo: priceCalculation.hasPromo,
+          absolute_price: priceCalculation.absolutePrice,
+          image_url: activeVariantImage,
         };
       } else if (selectedVariant) {
         // Legacy model: use selected variant
@@ -470,7 +479,8 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
   }
 
   const images = product.product_images || [];
-  const currentImage = images[selectedImageIndex]?.image_url || "";
+  // Use variant image if selected, otherwise use gallery image
+  const currentImage = activeVariantImage || images[selectedImageIndex]?.image_url || "";
 
   return (
     <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
@@ -535,7 +545,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                 <img
                   src={currentImage}
                   alt={product.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover transition-all duration-300"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground bg-slate-50">
@@ -549,9 +559,19 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                   {discountPercent}% OFF
                 </Badge>
               )}
+              {priceCalculation.hasPromo && priceCalculation.promoPercentage && (
+                <Badge className="absolute top-4 right-4 bg-red-500 text-white animate-pulse">
+                  🔥 -{priceCalculation.promoPercentage}% PROMO
+                </Badge>
+              )}
               {product.is_featured && (
                 <Badge className="absolute top-4 left-4 bg-amber-500 text-white">
                   ⭐ Destaque
+                </Badge>
+              )}
+              {activeVariantImage && (
+                <Badge className="absolute bottom-4 left-4 bg-purple-500 text-white text-xs">
+                  Imagem da variação
                 </Badge>
               )}
             </div>
@@ -745,6 +765,11 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                           const lowStock = isOptionLowStock(value);
                           const stock = getOptionStock(value);
                           
+                          // Check for promo on this option
+                          const hasPromo = variant.enable_promo && variant.promo_per_value?.[value] > 0;
+                          const promoValue = variant.promo_per_value?.[value] || 0;
+                          const promoType = variant.promo_type || "percentage";
+                          
                           return (
                             <button
                               key={value}
@@ -758,6 +783,12 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                                     : "border-border hover:border-primary/50 bg-background"
                               }`}
                             >
+                              {/* Promo badge */}
+                              {hasPromo && !outOfStock && (
+                                <Badge className="absolute -top-2 -right-2 bg-red-500 text-white text-[9px] px-1 py-0 animate-pulse">
+                                  🔥 {promoType === "percentage" ? `-${promoValue}%` : `-R$${promoValue}`}
+                                </Badge>
+                              )}
                               <span className={outOfStock ? "line-through" : ""}>
                                 {value}
                               </span>
@@ -771,7 +802,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
                                   Esgotado
                                 </Badge>
                               )}
-                              {lowStock && !outOfStock && stock !== null && (
+                              {lowStock && !outOfStock && stock !== null && !hasPromo && (
                                 <Badge variant="secondary" className="absolute -top-2 -right-2 text-[9px] px-1 py-0 bg-yellow-100 text-yellow-800">
                                   Últimas {stock}
                                 </Badge>
