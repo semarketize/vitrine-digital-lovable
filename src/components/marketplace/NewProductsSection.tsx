@@ -56,8 +56,8 @@ export function NewProductsSection({ cityName, citySlug, maxItems = 8 }: NewProd
       const visibleStoreIds = (storesData || [])
         .filter((s: any) => {
           const profile = s.marketplace_business_profiles;
-          // Must have a profile AND it must be published
-          return profile && profile.is_published === true;
+          // marketplace_business_profiles é um array (relacionamento não one-to-one)
+          return Array.isArray(profile) && profile.length > 0 && profile[0].is_published === true;
         })
         .map((s: any) => s.id);
 
