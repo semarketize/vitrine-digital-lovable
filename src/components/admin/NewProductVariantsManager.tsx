@@ -16,6 +16,8 @@ import {
   Sparkles
 } from "lucide-react";
 import { VariantTypeCard, VariantTypeConfig } from "./VariantTypeCard";
+import { SkuCombinationsManager } from "./SkuCombinationsManager";
+import { SkuSettings } from "@/lib/skuGenerator";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -38,6 +40,9 @@ interface NewProductVariantsManagerProps {
   variantSettings: VariantTypeConfig[];
   onVariantSettingsChange: (settings: VariantTypeConfig[]) => void;
   storeId?: string;
+  productId?: string;
+  skuSettings: SkuSettings;
+  onSkuSettingsChange: (settings: SkuSettings) => void;
 }
 
 const PREDEFINED_TYPES = [
@@ -54,6 +59,9 @@ export const NewProductVariantsManager = ({
   variantSettings,
   onVariantSettingsChange,
   storeId,
+  productId,
+  skuSettings,
+  onSkuSettingsChange,
 }: NewProductVariantsManagerProps) => {
   const [showNewTypeDialog, setShowNewTypeDialog] = useState(false);
   const [newTypeName, setNewTypeName] = useState("");
@@ -276,6 +284,16 @@ export const NewProductVariantsManager = ({
           </div>
         )}
       </Card>
+
+      {/* SKU Manager - Only show if there are regular variants */}
+      {regularVariants.length > 0 && (
+        <SkuCombinationsManager
+          variantSettings={variantSettings}
+          productId={productId}
+          skuSettings={skuSettings}
+          onSkuSettingsChange={onSkuSettingsChange}
+        />
+      )}
 
       {/* Info Box */}
       <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800">

@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { NewProductVariantsManager } from "./NewProductVariantsManager";
 import { VariantTypeConfig } from "./VariantTypeCard";
+import { SkuSettings } from "@/lib/skuGenerator";
 import { ProductCategorySelector } from "./ProductCategorySelector";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -40,6 +41,11 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [minimumQuantityEnabled, setMinimumQuantityEnabled] = useState(false);
   const [hasVariants, setHasVariants] = useState(false);
   const [variantSettings, setVariantSettings] = useState<VariantTypeConfig[]>([]);
+  const [skuSettings, setSkuSettings] = useState<SkuSettings>({
+    enable_sku: false,
+    sku_prefix: '',
+    skus_per_combination: {},
+  });
   const [selectedCategories, setSelectedCategories] = useState<{ id: string; isPrimary: boolean }[]>([]);
   const [showOnMarketplace, setShowOnMarketplace] = useState(true);
   const [hasFreeShipping, setHasFreeShipping] = useState(false);
@@ -97,6 +103,11 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
       setMinimumQuantityEnabled(false);
       setHasVariants(false);
       setVariantSettings([]);
+      setSkuSettings({
+        enable_sku: false,
+        sku_prefix: '',
+        skus_per_combination: {},
+      });
       setSelectedCategories([]);
       setShowOnMarketplace(true);
       setHasFreeShipping(false);
@@ -176,6 +187,16 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           low_stock_threshold: 5,
         }));
         setVariantSettings(converted);
+      }
+      
+      // Load SKU settings from variant_settings
+      const skuData = (product as any).sku_settings;
+      if (skuData && typeof skuData === 'object') {
+        setSkuSettings({
+          enable_sku: skuData.enable_sku || false,
+          sku_prefix: skuData.sku_prefix || '',
+          skus_per_combination: skuData.skus_per_combination || {},
+        });
       }
     }
   }, [product]);
@@ -442,6 +463,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
         has_variants: hasVariants,
         variant_settings: hasVariants ? variantSettings as any : [],
         variant_attribute_types: hasVariants ? variantSettings.map(v => ({ name: v.name, values: v.values })) as any : [], // Keep for backward compatibility
+        sku_settings: hasVariants && skuSettings.enable_sku ? skuSettings as any : null,
         show_on_marketplace: showOnMarketplace,
         has_free_shipping: hasFreeShipping,
       };
@@ -976,6 +998,9 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                   variantSettings={variantSettings}
                   onVariantSettingsChange={setVariantSettings}
                   storeId={storeId}
+                  productId={productId || undefined}
+                  skuSettings={skuSettings}
+                  onSkuSettingsChange={setSkuSettings}
                 />
               </ScrollArea>
             </TabsContent>
