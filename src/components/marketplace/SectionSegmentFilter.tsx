@@ -33,13 +33,14 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
 
   // Fetch marketplace categories
   const { data: categories = [] } = useQuery({
-    queryKey: ["marketplace-categories-filter"],
+    queryKey: ["marketplace-categories-filter", "v2"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("marketplace_categories")
         .select("id, name, label, icon, display_type, image_url, level, is_active")
         .eq("is_active", true)
         .eq("level", 0) // Only root categories
+        .neq("name", "all") // Exclude "Todos" as it's added manually
         .order("order_position", { ascending: true });
 
       if (error) throw error;
