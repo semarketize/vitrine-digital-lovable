@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { motion } from "framer-motion";
 import { useParams, Navigate, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -396,20 +397,45 @@ export default function MarketplaceCategory() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-16 bg-muted/30 rounded-xl">
-              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-6 mx-auto">
+            <motion.div 
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
+              className="text-center py-16 bg-muted/30 rounded-xl"
+            >
+              <motion.div 
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 15 }}
+                className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-6 mx-auto"
+              >
                 <StoreIcon className="h-10 w-10 text-primary/50" />
-              </div>
-              <h3 className="text-xl font-semibold text-foreground mb-2">
+              </motion.div>
+              <motion.h3 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="text-xl font-semibold text-foreground mb-2"
+              >
                 Nenhuma vitrine encontrada
-              </h3>
-              <p className="text-muted-foreground max-w-md mx-auto mb-6">
+              </motion.h3>
+              <motion.p 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="text-muted-foreground max-w-md mx-auto mb-6"
+              >
                 {selectedSubcategory 
                   ? `Ainda não temos vitrines cadastradas em "${selectedSubcategory.label}".`
                   : `Ainda não temos vitrines cadastradas em "${currentCategory?.label}" em ${city?.name}.`
                 }
-              </p>
-              <div className="flex flex-wrap gap-3 justify-center">
+              </motion.p>
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="flex flex-wrap gap-3 justify-center"
+              >
                 {selectedSubcategory && (
                   <Button
                     variant="outline"
@@ -433,8 +459,8 @@ export default function MarketplaceCategory() {
                 >
                   Cadastrar minha vitrine
                 </Button>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           )}
         </section>
       </main>
