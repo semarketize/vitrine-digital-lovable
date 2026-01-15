@@ -9,14 +9,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Store, ArrowLeft, Check, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2 } from "lucide-react";
+import { Store, ArrowLeft, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { PlanSelector } from "@/components/admin/PlanSelector";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { SEOHead } from "@/components/SEOHead";
 import { cn, generateCitySlug } from "@/lib/utils";
-import { getCityFromZipCode, formatZipCode, isValidZipCode } from "@/lib/shipping";
+import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -87,6 +87,22 @@ const signupSchema = z.object({
     .regex(/[0-9]/, "Senha deve conter ao menos um número"),
 });
 
+interface LoginErrors {
+  email?: string;
+  password?: string;
+}
+
+interface SignupErrors {
+  storeName?: string;
+  whatsapp?: string;
+  zipCode?: string;
+  state?: string;
+  city?: string;
+  businessSegment?: string;
+  email?: string;
+  password?: string;
+}
+
 export default function ParaEmpresas() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -98,11 +114,13 @@ export default function ParaEmpresas() {
   // Login states
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [loginErrors, setLoginErrors] = useState<LoginErrors>({});
 
   // Forgot password states
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [forgotEmailError, setForgotEmailError] = useState<string | undefined>();
 
   // Signup states
   const [signupEmail, setSignupEmail] = useState("");
@@ -122,6 +140,7 @@ export default function ParaEmpresas() {
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [signupErrors, setSignupErrors] = useState<SignupErrors>({});
 
   useEffect(() => {
     // Check if user is already logged in
@@ -169,9 +188,24 @@ export default function ParaEmpresas() {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Clear login error when user types
+  const clearLoginError = (field: keyof LoginErrors) => {
+    if (loginErrors[field]) {
+      setLoginErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+  };
+
+  // Clear signup error when user types
+  const clearSignupError = (field: keyof SignupErrors) => {
+    if (signupErrors[field]) {
+      setSignupErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setLoginErrors({});
 
     const result = loginSchema.safeParse({
       email: loginEmail,
@@ -179,7 +213,12 @@ export default function ParaEmpresas() {
     });
 
     if (!result.success) {
-      toast.error(result.error.issues[0].message);
+      const newErrors: LoginErrors = {};
+      result.error.issues.forEach((issue) => {
+        const field = issue.path[0] as keyof LoginErrors;
+        newErrors[field] = issue.message;
+      });
+      setLoginErrors(newErrors);
       setIsLoading(false);
       return;
     }
@@ -191,7 +230,10 @@ export default function ParaEmpresas() {
 
     if (error) {
       if (error.message.includes("Invalid login credentials")) {
-        toast.error("Email ou senha incorretos");
+        setLoginErrors({
+          email: "Email ou senha incorretos",
+          password: "Email ou senha incorretos"
+        });
       } else {
         toast.error("Erro ao fazer login: " + error.message);
       }
@@ -208,6 +250,7 @@ export default function ParaEmpresas() {
 
     if (!storeData) {
       await supabase.auth.signOut();
+      setLoginErrors({ email: "Esta conta não possui uma loja cadastrada" });
       toast.error("Esta conta não possui uma loja cadastrada.", {
         action: {
           label: "Área do Cliente",
@@ -223,14 +266,16 @@ export default function ParaEmpresas() {
   };
 
   const handleForgotPassword = async () => {
+    setForgotEmailError(undefined);
+    
     if (!forgotEmail) {
-      toast.error("Digite seu email");
+      setForgotEmailError("Digite seu email");
       return;
     }
 
     const emailValidation = z.string().email().safeParse(forgotEmail);
     if (!emailValidation.success) {
-      toast.error("Email inválido");
+      setForgotEmailError("Email inválido");
       return;
     }
 
@@ -241,6 +286,7 @@ export default function ParaEmpresas() {
     });
 
     if (error) {
+      setForgotEmailError("Erro ao enviar email de recuperação");
       toast.error("Erro ao enviar email de recuperação: " + error.message);
     } else {
       toast.success("Email de recuperação enviado! Verifique sua caixa de entrada.");
@@ -278,6 +324,9 @@ export default function ParaEmpresas() {
       setStreetValue(cityData.street || "");
       setNeighborhoodValue(cityData.neighborhood || "");
       setIsCepVerified(true);
+      clearSignupError("zipCode");
+      clearSignupError("city");
+      clearSignupError("state");
       
       // Check marketplace coverage
       const marketplaceCity = await checkMarketplaceCoverage(cityData.city);
@@ -291,6 +340,7 @@ export default function ParaEmpresas() {
         });
       }
     } else {
+      setSignupErrors(prev => ({ ...prev, zipCode: "CEP não encontrado" }));
       toast.error("CEP não encontrado. Verifique se digitou corretamente.");
       setIsCepVerified(false);
     }
@@ -302,6 +352,7 @@ export default function ParaEmpresas() {
     const formatted = formatZipCode(value);
     setZipCode(formatted);
     setIsCepVerified(false);
+    clearSignupError("zipCode");
     
     // Auto-lookup when CEP is complete
     if (value.replace(/\D/g, '').length === 8) {
@@ -311,6 +362,7 @@ export default function ParaEmpresas() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSignupErrors({});
     
     if (!acceptedTerms) {
       toast.error("Você precisa aceitar os Termos de Uso e Política de Privacidade");
@@ -337,7 +389,12 @@ export default function ParaEmpresas() {
     });
 
     if (!result.success) {
-      toast.error(result.error.issues[0].message);
+      const newErrors: SignupErrors = {};
+      result.error.issues.forEach((issue) => {
+        const field = issue.path[0] as keyof SignupErrors;
+        newErrors[field] = issue.message;
+      });
+      setSignupErrors(newErrors);
       setIsLoading(false);
       return;
     }
@@ -367,6 +424,7 @@ export default function ParaEmpresas() {
 
       if (authError) {
         if (authError.message.includes("already registered")) {
+          setSignupErrors({ email: "Este email já está cadastrado" });
           toast.error("Este email já está cadastrado. Faça login.");
         } else {
           toast.error("Erro ao criar conta: " + authError.message);
@@ -438,6 +496,17 @@ export default function ParaEmpresas() {
 
     toast.success("Loja criada com sucesso!");
     navigate("/admin");
+  };
+
+  // Error message component
+  const FieldError = ({ message }: { message?: string }) => {
+    if (!message) return null;
+    return (
+      <p className="text-sm text-destructive flex items-center gap-1.5 mt-1">
+        <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
+        {message}
+      </p>
+    );
   };
 
   return (
@@ -531,10 +600,17 @@ export default function ParaEmpresas() {
                       <Input
                         id="storeName"
                         value={storeName}
-                        onChange={(e) => setStoreName(e.target.value)}
+                        onChange={(e) => {
+                          setStoreName(e.target.value);
+                          clearSignupError("storeName");
+                        }}
                         placeholder="Minha Loja"
                         required
+                        className={cn(
+                          signupErrors.storeName && "border-destructive focus-visible:ring-destructive"
+                        )}
                       />
+                      <FieldError message={signupErrors.storeName} />
                     </div>
 
                     <div className="space-y-2">
@@ -542,10 +618,17 @@ export default function ParaEmpresas() {
                       <Input
                         id="whatsapp"
                         value={whatsapp}
-                        onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
+                        onChange={(e) => {
+                          setWhatsapp(e.target.value.replace(/\D/g, ""));
+                          clearSignupError("whatsapp");
+                        }}
                         placeholder="11999999999"
                         required
+                        className={cn(
+                          signupErrors.whatsapp && "border-destructive focus-visible:ring-destructive"
+                        )}
                       />
+                      <FieldError message={signupErrors.whatsapp} />
                     </div>
                   </div>
 
@@ -562,10 +645,16 @@ export default function ParaEmpresas() {
                       placeholder="00000-000"
                       maxLength={9}
                       required
+                      className={cn(
+                        signupErrors.zipCode && "border-destructive focus-visible:ring-destructive"
+                      )}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Digite o CEP para preencher automaticamente cidade e estado
-                    </p>
+                    <FieldError message={signupErrors.zipCode} />
+                    {!signupErrors.zipCode && (
+                      <p className="text-xs text-muted-foreground">
+                        Digite o CEP para preencher automaticamente cidade e estado
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
@@ -648,10 +737,14 @@ export default function ParaEmpresas() {
                     <Label>Segmento do Negócio *</Label>
                     <SegmentSelector
                       value={businessSegment}
-                      onChange={setBusinessSegment}
+                      onChange={(val) => {
+                        setBusinessSegment(val);
+                        clearSignupError("businessSegment");
+                      }}
                       required
                       showLabels={false}
                     />
+                    <FieldError message={signupErrors.businessSegment} />
                   </div>
 
                   <div className="space-y-2">
@@ -828,11 +921,18 @@ export default function ParaEmpresas() {
                           id="login-email"
                           type="email"
                           value={loginEmail}
-                          onChange={(e) => setLoginEmail(e.target.value)}
+                          onChange={(e) => {
+                            setLoginEmail(e.target.value);
+                            clearLoginError("email");
+                          }}
                           placeholder="seu@email.com"
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            loginErrors.email && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                         />
+                        <FieldError message={loginErrors.email} />
                       </div>
 
                       <div className="space-y-1.5">
@@ -841,11 +941,18 @@ export default function ParaEmpresas() {
                           id="login-password"
                           type="password"
                           value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
+                          onChange={(e) => {
+                            setLoginPassword(e.target.value);
+                            clearLoginError("password");
+                          }}
                           placeholder="••••••••"
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            loginErrors.password && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                         />
+                        <FieldError message={loginErrors.password} />
                       </div>
 
                       <div className="flex justify-end">
@@ -884,11 +991,18 @@ export default function ParaEmpresas() {
                         <Input
                           id="storeName"
                           value={storeName}
-                          onChange={(e) => setStoreName(e.target.value)}
+                          onChange={(e) => {
+                            setStoreName(e.target.value);
+                            clearSignupError("storeName");
+                          }}
                           placeholder="Minha Loja"
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            signupErrors.storeName && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                         />
+                        <FieldError message={signupErrors.storeName} />
                       </div>
 
                       <div className="space-y-1.5">
@@ -896,11 +1010,18 @@ export default function ParaEmpresas() {
                         <Input
                           id="whatsapp"
                           value={whatsapp}
-                          onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
+                          onChange={(e) => {
+                            setWhatsapp(e.target.value.replace(/\D/g, ""));
+                            clearSignupError("whatsapp");
+                          }}
                           placeholder="11999999999"
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            signupErrors.whatsapp && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                         />
+                        <FieldError message={signupErrors.whatsapp} />
                       </div>
 
                       <div className="space-y-1.5">
@@ -915,9 +1036,13 @@ export default function ParaEmpresas() {
                           onChange={(e) => handleZipCodeChange(e.target.value)}
                           placeholder="00000-000"
                           maxLength={9}
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            signupErrors.zipCode && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                         />
+                        <FieldError message={signupErrors.zipCode} />
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
@@ -996,10 +1121,14 @@ export default function ParaEmpresas() {
                         <Label>Segmento do Negócio *</Label>
                         <SegmentSelector
                           value={businessSegment}
-                          onChange={setBusinessSegment}
+                          onChange={(val) => {
+                            setBusinessSegment(val);
+                            clearSignupError("businessSegment");
+                          }}
                           required
                           showLabels={false}
                         />
+                        <FieldError message={signupErrors.businessSegment} />
                       </div>
 
                       <div className="space-y-1.5">
@@ -1025,11 +1154,18 @@ export default function ParaEmpresas() {
                           id="signup-email"
                           type="email"
                           value={signupEmail}
-                          onChange={(e) => setSignupEmail(e.target.value)}
+                          onChange={(e) => {
+                            setSignupEmail(e.target.value);
+                            clearSignupError("email");
+                          }}
                           placeholder="seu@email.com"
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            signupErrors.email && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                         />
+                        <FieldError message={signupErrors.email} />
                       </div>
 
                       <div className="space-y-1.5">
@@ -1038,12 +1174,19 @@ export default function ParaEmpresas() {
                           id="signup-password"
                           type="password"
                           value={signupPassword}
-                          onChange={(e) => setSignupPassword(e.target.value)}
+                          onChange={(e) => {
+                            setSignupPassword(e.target.value);
+                            clearSignupError("password");
+                          }}
                           placeholder="Mínimo 8 caracteres"
-                          className="h-10"
+                          className={cn(
+                            "h-10",
+                            signupErrors.password && "border-destructive focus-visible:ring-destructive"
+                          )}
                           required
                           minLength={8}
                         />
+                        <FieldError message={signupErrors.password} />
                       </div>
 
                       <div className="flex items-start space-x-3 pt-2">
@@ -1081,7 +1224,10 @@ export default function ParaEmpresas() {
         )}
 
         {/* Forgot Password Dialog */}
-        <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
+        <Dialog open={showForgotPassword} onOpenChange={(open) => {
+          setShowForgotPassword(open);
+          if (!open) setForgotEmailError(undefined);
+        }}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Recuperar Senha</DialogTitle>
@@ -1096,10 +1242,17 @@ export default function ParaEmpresas() {
                   id="forgot-email-merchant"
                   type="email"
                   value={forgotEmail}
-                  onChange={(e) => setForgotEmail(e.target.value)}
+                  onChange={(e) => {
+                    setForgotEmail(e.target.value);
+                    if (forgotEmailError) setForgotEmailError(undefined);
+                  }}
                   placeholder="seu@email.com"
-                  className="h-12"
+                  className={cn(
+                    "h-12",
+                    forgotEmailError && "border-destructive focus-visible:ring-destructive"
+                  )}
                 />
+                <FieldError message={forgotEmailError} />
               </div>
               <Button 
                 onClick={handleForgotPassword} 
