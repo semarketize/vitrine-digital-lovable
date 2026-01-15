@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useViewHistory } from "@/hooks/useViewHistory";
+import { useContentPreferences } from "@/hooks/useContentPreferences";
 import { useMemo } from "react";
 
 interface UseRecommendationsOptions {
@@ -29,6 +30,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
 
   const { productFavorites, storeFavorites } = useFavorites();
   const { recentProductIds, viewedCategories, viewedStores } = useViewHistory();
+  const { preferences: contentPreferences } = useContentPreferences();
 
   // Get category IDs from favorites
   const favoriteCategoryIds = useMemo(() => {
@@ -222,6 +224,7 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
             _score: calculateRelevanceScore(p, {
               viewedCategories: allCategories,
               favoriteStores: favoriteStoreIds as string[],
+              initialPreferences: contentPreferences.preferredCategories,
             }),
           }))
           .sort((a, b) => b._score - a._score)
@@ -256,9 +259,19 @@ function calculateRelevanceScore(
   preferences: {
     viewedCategories: string[];
     favoriteStores: string[];
+    initialPreferences?: string[];
   }
 ): number {
   let score = 0;
+
+  // +5 if category is in initial preferences (highest weight - user explicitly chose this)
+  if (
+    product.category_id &&
+    preferences.initialPreferences?.length &&
+    preferences.initialPreferences.includes(product.category_id)
+  ) {
+    score += 5;
+  }
 
   // +3 if same category as viewed
   if (product.category_id && preferences.viewedCategories.includes(product.category_id)) {
