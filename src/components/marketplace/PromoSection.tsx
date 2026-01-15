@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Tag } from "lucide-react";
+import { motion } from "framer-motion";
+import { ChevronRight, Tag, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MarketplaceProductCard } from "./MarketplaceProductCard";
 import { Button } from "@/components/ui/button";
@@ -201,13 +202,6 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
 
   if (products.length === 0) return null;
 
-  // Don't show section if no products after filtering
-  if (filteredProducts.length === 0 && selectedSegment !== "all") {
-    // Reset to all if filtered results are empty
-    setSelectedSegment("all");
-    return null;
-  }
-
   return (
     <section className="space-y-4">
       {/* Section Header */}
@@ -235,28 +229,83 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
         onSelectSegment={setSelectedSegment}
       />
 
+      {/* Empty state when filtered results are empty */}
+      {filteredProducts.length === 0 && selectedSegment !== "all" && (
+        <motion.div 
+          initial={{ opacity: 0, y: 20, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
+          className="flex flex-col items-center justify-center py-12 px-4 text-center bg-muted/30 rounded-2xl border border-dashed border-muted-foreground/20"
+        >
+          <motion.div 
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 15 }}
+            className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4"
+          >
+            <Tag className="h-8 w-8 text-muted-foreground/50" />
+          </motion.div>
+          
+          <motion.h3 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="text-lg font-semibold text-foreground mb-2"
+          >
+            Nenhuma oferta encontrada
+          </motion.h3>
+          
+          <motion.p 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="text-sm text-muted-foreground max-w-md mb-4"
+          >
+            Não há promoções ativas nesta categoria no momento. Explore outras opções!
+          </motion.p>
+          
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedSegment("all")}
+              className="gap-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Ver todas as ofertas
+            </Button>
+          </motion.div>
+        </motion.div>
+      )}
+
       {/* Products Grid - 5 columns on desktop */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-        {visibleProducts.map((product) => (
-          <MarketplaceProductCard
-            key={product.id}
-            productId={product.id}
-            productName={product.name}
-            productImage={product.image_url || undefined}
-            currentPrice={product.current_price}
-            originalPrice={product.original_price || undefined}
-            discountActive={product.discount_active || false}
-            storeName={product.store_name}
-            storeSlug={product.store_slug}
-            storeLogo={product.store_logo || undefined}
-            citySlug={citySlug}
-            categoryName={product.category_name || undefined}
-          />
-        ))}
-      </div>
+      {filteredProducts.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          {visibleProducts.map((product) => (
+            <MarketplaceProductCard
+              key={product.id}
+              productId={product.id}
+              productName={product.name}
+              productImage={product.image_url || undefined}
+              currentPrice={product.current_price}
+              originalPrice={product.original_price || undefined}
+              discountActive={product.discount_active || false}
+              storeName={product.store_name}
+              storeSlug={product.store_slug}
+              storeLogo={product.store_logo || undefined}
+              citySlug={citySlug}
+              categoryName={product.category_name || undefined}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Subtle "Ver mais" button when there are more products */}
-      {hasMoreProducts && (
+      {hasMoreProducts && filteredProducts.length > 0 && (
         <div className="flex justify-center pt-2">
           <button
             onClick={() => navigate(`/${citySlug}/promocoes`)}
