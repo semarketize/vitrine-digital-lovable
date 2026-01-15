@@ -1,8 +1,11 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 
-const STORAGE_KEY = "vitrine_content_preferences";
+const STORAGE_KEY_PREFIX = "vitrine_content_preferences";
+
+const getStorageKey = (userId?: string | null) =>
+  userId ? `${STORAGE_KEY_PREFIX}_${userId}` : `${STORAGE_KEY_PREFIX}_anonymous`;
 
 interface ContentPreferences {
   preferredCategories: string[];
@@ -20,84 +23,71 @@ export function useContentPreferences() {
   const { userId, isAuthenticated } = useUnifiedAuth();
   const [preferences, setPreferences] = useState<ContentPreferences>(defaultPreferences);
   const [isLoading, setIsLoading] = useState(true);
+  const previousUserIdRef = useRef<string | null | undefined>(undefined);
 
-  // Load preferences from localStorage on mount
+  // Reset preferences when userId changes (login/logout or account switch)
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as ContentPreferences;
-        setPreferences(parsed);
-      }
-    } catch (error) {
-      console.warn("[useContentPreferences] Error loading preferences:", error);
-    } finally {
-      setIsLoading(false);
+    if (previousUserIdRef.current !== undefined && previousUserIdRef.current !== userId) {
+      setPreferences(defaultPreferences);
+      setIsLoading(true);
     }
-  }, []);
+    previousUserIdRef.current = userId;
+  }, [userId]);
 
-  // Sync with database for authenticated users
+  // Load preferences - prioritize DB for authenticated users
   useEffect(() => {
-    if (!isAuthenticated || !userId) return;
+    const loadPreferences = async () => {
+      setIsLoading(true);
 
-    const syncWithDatabase = async () => {
-      try {
-        // Check if user has preferences in database
-        const { data, error } = await supabase
-          .from("customer_content_preferences")
-          .select("*")
-          .eq("customer_id", userId)
-          .maybeSingle();
-
-        if (error) {
-          console.warn("[useContentPreferences] Error fetching from DB:", error.message);
-          return;
-        }
-
-        if (data) {
-          // Database has preferences - use them
-          const dbPrefs: ContentPreferences = {
-            preferredCategories: (data as any).preferred_categories || [],
-            onboardingComplete: (data as any).onboarding_complete || false,
-            updatedAt: (data as any).updated_at || "",
-          };
-
-          // Compare timestamps and use most recent
-          const localUpdated = new Date(preferences.updatedAt || 0).getTime();
-          const dbUpdated = new Date(dbPrefs.updatedAt || 0).getTime();
-
-          if (dbUpdated > localUpdated) {
-            setPreferences(dbPrefs);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(dbPrefs));
-          } else if (localUpdated > dbUpdated && preferences.onboardingComplete) {
-            // Local is newer - update database
-            await supabase
-              .from("customer_content_preferences")
-              .update({
-                preferred_categories: preferences.preferredCategories,
-                onboarding_complete: preferences.onboardingComplete,
-                updated_at: preferences.updatedAt,
-              } as any)
-              .eq("customer_id", userId);
-          }
-        } else if (preferences.onboardingComplete) {
-          // No database record but has local preferences - create record
-          await supabase
+      // If authenticated, check database first
+      if (isAuthenticated && userId) {
+        try {
+          const { data, error } = await supabase
             .from("customer_content_preferences")
-            .insert({
-              customer_id: userId,
-              preferred_categories: preferences.preferredCategories,
-              onboarding_complete: preferences.onboardingComplete,
-              updated_at: preferences.updatedAt,
-            } as any);
+            .select("*")
+            .eq("customer_id", userId)
+            .maybeSingle();
+
+          if (error) {
+            console.warn("[useContentPreferences] DB load error:", error.message);
+          }
+
+          if (data) {
+            const dbPrefs: ContentPreferences = {
+              preferredCategories: (data as any).preferred_categories || [],
+              onboardingComplete: (data as any).onboarding_complete || false,
+              updatedAt: (data as any).updated_at || "",
+            };
+            setPreferences(dbPrefs);
+            localStorage.setItem(getStorageKey(userId), JSON.stringify(dbPrefs));
+            setIsLoading(false);
+            return;
+          }
+
+          // Authenticated user without preferences = show onboarding
+          setPreferences(defaultPreferences);
+          setIsLoading(false);
+          return;
+        } catch (error) {
+          console.warn("[useContentPreferences] DB load error:", error);
         }
-      } catch (err) {
-        console.warn("[useContentPreferences] Sync error:", err);
       }
+
+      // Fallback: localStorage for anonymous users
+      try {
+        const stored = localStorage.getItem(getStorageKey(userId));
+        if (stored) {
+          const parsed = JSON.parse(stored) as ContentPreferences;
+          setPreferences(parsed);
+        }
+      } catch (error) {
+        console.warn("[useContentPreferences] localStorage error:", error);
+      }
+      setIsLoading(false);
     };
 
-    syncWithDatabase();
-  }, [isAuthenticated, userId, preferences.updatedAt]);
+    loadPreferences();
+  }, [isAuthenticated, userId]);
 
   // Check if should show onboarding modal
   const shouldShowOnboarding = useMemo(() => {
@@ -113,8 +103,8 @@ export function useContentPreferences() {
         updatedAt: new Date().toISOString(),
       };
 
-      // Save to localStorage
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newPrefs));
+      // Save to localStorage with user-specific key
+      localStorage.setItem(getStorageKey(userId), JSON.stringify(newPrefs));
       setPreferences(newPrefs);
 
       // Save to database if authenticated
@@ -150,9 +140,9 @@ export function useContentPreferences() {
 
   // Reset preferences (for testing/debugging)
   const resetPreferences = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(getStorageKey(userId));
     setPreferences(defaultPreferences);
-  }, []);
+  }, [userId]);
 
   return {
     preferences,
