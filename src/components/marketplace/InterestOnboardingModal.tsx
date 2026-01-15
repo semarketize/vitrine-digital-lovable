@@ -132,28 +132,28 @@ export function InterestOnboardingModal({
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent 
-        className="sm:max-w-md max-h-[90vh] overflow-y-auto"
+        className="max-w-[360px] sm:max-w-[400px] max-h-[85vh] overflow-y-auto rounded-2xl"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        <DialogHeader className="text-center pb-2">
+        <DialogHeader className="text-center pb-1 pt-2">
           <motion.div
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.3 }}
           >
-            <DialogTitle className="text-xl font-bold flex items-center justify-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              Onde você quer economizar hoje?
+            <DialogTitle className="text-lg font-bold flex items-center justify-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Onde você quer economizar?
             </DialogTitle>
           </motion.div>
-          <DialogDescription className="text-center text-muted-foreground pt-1">
-            Selecione para personalizar a sua Vitrine Digital
+          <DialogDescription className="text-center text-muted-foreground text-sm pt-0.5">
+            Personalize a sua Vitrine Digital
           </DialogDescription>
         </DialogHeader>
 
-        <div className="py-4">
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+        <div className="py-2">
+          <div className="grid grid-cols-3 gap-2">
             <AnimatePresence mode="popLayout">
               {rootCategories.map((category, index) => {
                 const isSelected = selectedIds.includes(category.id);
@@ -164,18 +164,18 @@ export function InterestOnboardingModal({
                   <motion.button
                     key={category.id}
                     type="button"
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05, duration: 0.2 }}
-                    whileHover={{ scale: isDisabled ? 1 : 1.05 }}
-                    whileTap={{ scale: isDisabled ? 1 : 0.95 }}
+                    transition={{ delay: index * 0.03, duration: 0.15 }}
+                    whileHover={{ scale: isDisabled ? 1 : 1.03 }}
+                    whileTap={{ scale: isDisabled ? 1 : 0.97 }}
                     onClick={() => !isDisabled && toggleCategory(category.id)}
                     disabled={isDisabled}
                     className={cn(
-                      "relative flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all duration-200",
-                      "min-h-[80px] focus:outline-none focus:ring-2 focus:ring-primary/50",
+                      "relative flex flex-col items-center justify-center p-2.5 rounded-lg border-2 transition-all duration-200",
+                      "min-h-[70px] focus:outline-none focus:ring-2 focus:ring-primary/50",
                       isSelected
-                        ? "border-primary bg-primary/10 shadow-md"
+                        ? "border-primary bg-primary/10 shadow-sm"
                         : isDisabled
                         ? "border-muted/50 opacity-50 cursor-not-allowed"
                         : "border-muted hover:border-muted-foreground/30 hover:bg-muted/30"
@@ -188,16 +188,16 @@ export function InterestOnboardingModal({
                           initial={{ scale: 0 }}
                           animate={{ scale: 1 }}
                           exit={{ scale: 0 }}
-                          className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-primary flex items-center justify-center shadow-sm"
+                          className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary flex items-center justify-center shadow-sm"
                         >
-                          <Check className="h-3 w-3 text-primary-foreground" />
+                          <Check className="h-2.5 w-2.5 text-primary-foreground" />
                         </motion.div>
                       )}
                     </AnimatePresence>
 
                     {/* Category icon or image */}
                     {category.image_url ? (
-                      <div className="w-10 h-10 rounded-lg overflow-hidden mb-1.5">
+                      <div className="w-8 h-8 rounded-md overflow-hidden mb-1">
                         <img
                           src={category.image_url}
                           alt={category.label}
@@ -207,7 +207,7 @@ export function InterestOnboardingModal({
                     ) : (
                       <div
                         className={cn(
-                          "w-10 h-10 rounded-lg flex items-center justify-center mb-1.5 transition-colors",
+                          "w-8 h-8 rounded-md flex items-center justify-center mb-1 transition-colors",
                           isSelected ? "bg-primary/20" : "bg-muted"
                         )}
                         style={{
@@ -218,7 +218,7 @@ export function InterestOnboardingModal({
                       >
                         <IconComponent
                           className={cn(
-                            "h-5 w-5 transition-colors",
+                            "h-4 w-4 transition-colors",
                             isSelected ? "text-primary" : "text-muted-foreground"
                           )}
                           style={{
@@ -231,7 +231,7 @@ export function InterestOnboardingModal({
                     {/* Category label */}
                     <span
                       className={cn(
-                        "text-xs font-medium text-center line-clamp-2 transition-colors",
+                        "text-[11px] font-medium text-center line-clamp-2 leading-tight transition-colors",
                         isSelected ? "text-primary" : "text-foreground"
                       )}
                     >
@@ -247,7 +247,7 @@ export function InterestOnboardingModal({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-center mt-4 text-sm text-muted-foreground"
+            className="text-center mt-3 text-xs text-muted-foreground"
           >
             {selectedIds.length > 0 ? (
               <span className="text-primary font-medium">
@@ -259,12 +259,12 @@ export function InterestOnboardingModal({
           </motion.div>
         </div>
 
-        <DialogFooter className="flex flex-col gap-2 sm:flex-col">
+        <DialogFooter className="flex flex-col gap-1.5 sm:flex-col pt-2">
           <Button
             onClick={handleSubmit}
             disabled={selectedIds.length === 0 || isSubmitting}
-            className="w-full"
-            size="lg"
+            className="w-full text-sm"
+            size="default"
           >
             {isSubmitting ? (
               <motion.div
@@ -283,7 +283,7 @@ export function InterestOnboardingModal({
           <button
             type="button"
             onClick={handleSkip}
-            className="text-sm text-muted-foreground hover:text-foreground hover:underline transition-colors py-2"
+            className="text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors py-1.5"
           >
             Pular por enquanto
           </button>
