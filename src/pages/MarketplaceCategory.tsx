@@ -397,26 +397,43 @@ export default function MarketplaceCategory() {
             </div>
           ) : (
             <div className="text-center py-16 bg-muted/30 rounded-xl">
-              <StoreIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground font-medium">
-                Nenhuma loja encontrada
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
+              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-6 mx-auto">
+                <StoreIcon className="h-10 w-10 text-primary/50" />
+              </div>
+              <h3 className="text-xl font-semibold text-foreground mb-2">
+                Nenhuma vitrine encontrada
+              </h3>
+              <p className="text-muted-foreground max-w-md mx-auto mb-6">
                 {selectedSubcategory 
-                  ? `Não há lojas de "${selectedSubcategory}" nesta categoria`
-                  : `Não há lojas de "${currentCategory?.label}" em ${city?.name}`
+                  ? `Ainda não temos vitrines cadastradas em "${selectedSubcategory.label}".`
+                  : `Ainda não temos vitrines cadastradas em "${currentCategory?.label}" em ${city?.name}.`
                 }
               </p>
-              {selectedSubcategory && (
+              <div className="flex flex-wrap gap-3 justify-center">
+                {selectedSubcategory && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/${citySlug}/categoria/${categorySlug}`)}
+                  >
+                    Ver todas em {currentCategory?.label}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-4"
-                  onClick={() => navigate(`/${citySlug}/categoria/${categorySlug}`)}
+                  onClick={() => navigate(`/${citySlug}`)}
                 >
-                  Ver todas em {currentCategory?.label}
+                  Voltar para a cidade
                 </Button>
-              )}
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => navigate("/para-empresas")}
+                >
+                  Cadastrar minha vitrine
+                </Button>
+              </div>
             </div>
           )}
         </section>
