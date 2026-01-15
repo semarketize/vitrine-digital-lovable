@@ -92,7 +92,7 @@ export const CustomerLayout = ({ children }: CustomerLayoutProps) => {
         </div>
       </header>
 
-      <main className="container py-6 pb-24 md:pb-6">{children}</main>
+      <main className="container py-4 pb-24 md:py-6 md:pb-6">{children}</main>
       
       <BottomNavigation />
     </div>

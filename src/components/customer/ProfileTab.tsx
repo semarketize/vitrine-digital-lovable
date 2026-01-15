@@ -44,10 +44,10 @@ export const ProfileTab = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Personal Info Card */}
-      <Card className="p-6">
-        <h2 className="text-2xl font-bold mb-6">Meu Perfil</h2>
+      <Card className="p-4 sm:p-6">
+        <h2 className="text-lg font-semibold mb-4">Dados Pessoais</h2>
 
         <form onSubmit={handleSave} className="space-y-4">
           <div className="space-y-2">
