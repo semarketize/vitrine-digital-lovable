@@ -1,8 +1,8 @@
-import { memo, useRef, useState, useEffect, useMemo } from "react";
+import { memo, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import {
   DropdownMenu,
@@ -36,8 +36,6 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
   className,
 }: SectionSegmentFilterProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
 
   // Fetch marketplace categories (level 0 and 1)
   const { data: allCategories = [] } = useQuery({
@@ -72,29 +70,6 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
     return { rootCategories: root, subcategoriesMap: subsMap };
   }, [allCategories]);
 
-  const checkScroll = () => {
-    if (!scrollRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-    setCanScrollLeft(scrollLeft > 5);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 5);
-  };
-
-  useEffect(() => {
-    checkScroll();
-    window.addEventListener("resize", checkScroll);
-    return () => window.removeEventListener("resize", checkScroll);
-  }, [allCategories]);
-
-  const scroll = (direction: "left" | "right") => {
-    if (!scrollRef.current) return;
-    const scrollAmount = 200;
-    scrollRef.current.scrollBy({
-      left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
-    });
-    setTimeout(checkScroll, 300);
-  };
-
   const renderIcon = (category: MarketplaceCategory) => {
     if (category.display_type === "image" && category.image_url) {
       return (
@@ -124,21 +99,9 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
 
   return (
     <div className={cn("relative", className)}>
-      {/* Left scroll button */}
-      {canScrollLeft && (
-        <button
-          onClick={() => scroll("left")}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-7 w-7 flex items-center justify-center bg-background/95 backdrop-blur-sm border border-border rounded-full shadow-sm hover:bg-accent transition-colors"
-          aria-label="Scroll left"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-      )}
-
       {/* Scrollable container */}
       <div
         ref={scrollRef}
-        onScroll={checkScroll}
         className="flex gap-2 overflow-x-auto scrollbar-hide px-1 py-1"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
@@ -209,17 +172,6 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
           );
         })}
       </div>
-
-      {/* Right scroll button */}
-      {canScrollRight && (
-        <button
-          onClick={() => scroll("right")}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-7 w-7 flex items-center justify-center bg-background/95 backdrop-blur-sm border border-border rounded-full shadow-sm hover:bg-accent transition-colors"
-          aria-label="Scroll right"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      )}
     </div>
   );
 });
