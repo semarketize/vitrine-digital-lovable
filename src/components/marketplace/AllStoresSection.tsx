@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Store, ArrowLeft } from "lucide-react";
 import { SectionSegmentFilter } from "./SectionSegmentFilter";
 import { motion } from "framer-motion";
+import { useContentPreferences } from "@/hooks/useContentPreferences";
+import { mapCategoryIdsToSegments, isPreferredSegment } from "@/lib/categoryMapping";
 
 interface MarketplaceListing {
   id: string;
@@ -58,6 +60,13 @@ export const AllStoresSection = memo(function AllStoresSection({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [selectedSegment, setSelectedSegment] = useState("all");
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const { preferences } = useContentPreferences();
+
+  // Get preferred segments from user preferences
+  const preferredSegments = useMemo(
+    () => mapCategoryIdsToSegments(preferences.preferredCategories),
+    [preferences.preferredCategories]
+  );
 
   // Filter listings by selected segment
   const filteredListings = useMemo(() => {
@@ -65,12 +74,19 @@ export const AllStoresSection = memo(function AllStoresSection({
     return listings.filter((l) => l.business_segment === selectedSegment);
   }, [listings, selectedSegment]);
 
-  // Sort listings by popularity
+  // Sort listings: preferred segments first, then by popularity
   const sortedListings = useMemo(() => {
     return [...filteredListings].sort((a, b) => {
+      // Priority 1: preferred segment
+      const aPreferred = preferredSegments.includes(a.business_segment || '');
+      const bPreferred = preferredSegments.includes(b.business_segment || '');
+      if (aPreferred && !bPreferred) return -1;
+      if (!aPreferred && bPreferred) return 1;
+      
+      // Priority 2: popularity score
       return calculatePopularityScore(b) - calculatePopularityScore(a);
     });
-  }, [filteredListings]);
+  }, [filteredListings, preferredSegments]);
 
   // Reset visible count when segment changes
   useEffect(() => {
@@ -247,6 +263,7 @@ export const AllStoresSection = memo(function AllStoresSection({
             ratingCount={listing.store_rating_count}
             isNew={isNewListing(listing.created_at)}
             listingType={listing.listing_type}
+            isPreferred={isPreferredSegment(listing.business_segment, preferences.preferredCategories)}
           />
         ))}
       </div>

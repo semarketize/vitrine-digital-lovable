@@ -11,6 +11,8 @@ import { sortProductImages } from "@/lib/productUtils";
 import { SectionHeader } from "./shared/SectionHeader";
 import { QueryErrorState } from "./shared/QueryErrorState";
 import { SectionSegmentFilter } from "./SectionSegmentFilter";
+import { useContentPreferences } from "@/hooks/useContentPreferences";
+import { mapCategoryIdsToSegments, isPreferredSegment } from "@/lib/categoryMapping";
 
 interface PromoProduct {
   id: string;
@@ -61,6 +63,14 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
   const navigate = useNavigate();
   const columns = useGridColumns();
   const [selectedSegment, setSelectedSegment] = useState("all");
+  const { preferences } = useContentPreferences();
+
+  // Get preferred segments from user preferences
+  const preferredSegments = useMemo(
+    () => mapCategoryIdsToSegments(preferences.preferredCategories),
+    [preferences.preferredCategories]
+  );
+
   const { data: products = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["promo-products", cityName, maxItems],
     queryFn: async () => {
@@ -146,19 +156,30 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
     return products.filter((p) => p.store_segment === selectedSegment);
   }, [products, selectedSegment]);
 
+  // Sort products: preferred segments first
+  const sortedProducts = useMemo(() => {
+    return [...filteredProducts].sort((a, b) => {
+      const aPreferred = preferredSegments.includes(a.store_segment || '');
+      const bPreferred = preferredSegments.includes(b.store_segment || '');
+      if (aPreferred && !bPreferred) return -1;
+      if (!aPreferred && bPreferred) return 1;
+      return 0;
+    });
+  }, [filteredProducts, preferredSegments]);
+
   // Dynamic limit: 5 rows × current column count
   const initialVisibleItems = ROWS_TO_SHOW * columns;
 
   // Show only initial visible items (5 rows)
   const visibleProducts = useMemo(() => {
-    if (filteredProducts.length <= initialVisibleItems) {
-      return filteredProducts;
+    if (sortedProducts.length <= initialVisibleItems) {
+      return sortedProducts;
     }
-    return filteredProducts.slice(0, initialVisibleItems);
-  }, [filteredProducts, initialVisibleItems]);
+    return sortedProducts.slice(0, initialVisibleItems);
+  }, [sortedProducts, initialVisibleItems]);
 
-  const hasMoreProducts = filteredProducts.length > initialVisibleItems;
-  const remainingCount = filteredProducts.length - initialVisibleItems;
+  const hasMoreProducts = sortedProducts.length > initialVisibleItems;
+  const remainingCount = sortedProducts.length - initialVisibleItems;
 
   if (isLoading) {
     return (
@@ -230,7 +251,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
       />
 
       {/* Empty state when filtered results are empty */}
-      {filteredProducts.length === 0 && selectedSegment !== "all" && (
+      {sortedProducts.length === 0 && selectedSegment !== "all" && (
         <motion.div 
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -283,7 +304,7 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
       )}
 
       {/* Products Grid - 5 columns on desktop */}
-      {filteredProducts.length > 0 && (
+      {sortedProducts.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
           {visibleProducts.map((product) => (
             <MarketplaceProductCard
@@ -299,13 +320,14 @@ export function PromoSection({ cityName, citySlug, maxItems = 50 }: PromoSection
               storeLogo={product.store_logo || undefined}
               citySlug={citySlug}
               categoryName={product.category_name || undefined}
+              isPersonalized={isPreferredSegment(product.store_segment, preferences.preferredCategories)}
             />
           ))}
         </div>
       )}
 
       {/* Subtle "Ver mais" button when there are more products */}
-      {hasMoreProducts && filteredProducts.length > 0 && (
+      {hasMoreProducts && sortedProducts.length > 0 && (
         <div className="flex justify-center pt-2">
           <button
             onClick={() => navigate(`/${citySlug}/promocoes`)}
