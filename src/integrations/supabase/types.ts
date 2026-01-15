@@ -407,6 +407,33 @@ export type Database = {
           },
         ]
       }
+      customer_content_preferences: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          onboarding_complete: boolean | null
+          preferred_categories: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          onboarding_complete?: boolean | null
+          preferred_categories?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          onboarding_complete?: boolean | null
+          preferred_categories?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       customer_favorites: {
         Row: {
           created_at: string | null

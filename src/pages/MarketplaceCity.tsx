@@ -14,8 +14,10 @@ import { AllStoresSection } from "@/components/marketplace/AllStoresSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
+import { useContentPreferences } from "@/hooks/useContentPreferences";
 import { useEffect, useState } from "react";
 import { QueryErrorState } from "@/components/marketplace/shared/QueryErrorState";
+import { InterestOnboardingModal } from "@/components/marketplace/InterestOnboardingModal";
 
 // Lazy load sections less critical for initial render
 const CouponCarousel = lazy(() => import("@/components/marketplace/CouponCarousel").then(m => ({ default: m.CouponCarousel })));
@@ -57,7 +59,27 @@ function MarketplaceCityContent() {
   const navigate = useNavigate();
   const { updateSelectedCity } = useMarketplace();
   const { isAuthenticated } = useUnifiedAuth();
+  const { shouldShowOnboarding, savePreferences, skipOnboarding } = useContentPreferences();
   const [selectedSegment, setSelectedSegment] = useState("all");
+
+  // Fetch marketplace categories for onboarding modal
+  const { data: marketplaceCategories = [] } = useQuery({
+    queryKey: ["marketplace-categories-onboarding"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("marketplace_categories")
+        .select("id, name, label, icon, color, image_url")
+        .eq("is_active", true)
+        .is("parent_category_id", null)
+        .order("order_position", { ascending: true })
+        .limit(12);
+
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 1000 * 60 * 30,
+    enabled: shouldShowOnboarding,
+  });
 
   // Fetch city data with React Query
   const { 
@@ -281,6 +303,14 @@ function MarketplaceCityContent() {
       <Suspense fallback={null}>
         <GlobalPopup position="marketplace" />
       </Suspense>
+
+      {/* Interest Onboarding Modal */}
+      <InterestOnboardingModal
+        open={shouldShowOnboarding}
+        categories={marketplaceCategories}
+        onComplete={savePreferences}
+        onSkip={skipOnboarding}
+      />
     </div>
   );
 }
