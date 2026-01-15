@@ -6,6 +6,7 @@ import { FavoritesTab } from "@/components/customer/FavoritesTab";
 import { NotificationsTab } from "@/components/customer/NotificationsTab";
 import { AlertsTab } from "@/components/customer/AlertsTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useUnifiedAuth } from "@/hooks/useUnifiedAuth";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,8 +14,6 @@ import { AlertCircle, Plus, Store, Bell, BellRing } from "lucide-react";
 import { useState } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSmartNotifications } from "@/hooks/useSmartNotifications";
-import { useAvailabilityAlerts } from "@/hooks/useAvailabilityAlerts";
 
 const MyAccount = () => {
   const [searchParams] = useSearchParams();
@@ -84,11 +83,30 @@ const MyAccount = () => {
 
   return (
     <CustomerLayout>
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6">Minha Conta</h1>
+      <div className="max-w-4xl mx-auto px-4 sm:px-0">
+        <h1 className="text-2xl sm:text-3xl font-bold mb-4">Minha Conta</h1>
 
         <Tabs defaultValue={defaultTab} className="w-full">
-          <TabsList className="flex w-full overflow-x-auto md:grid md:grid-cols-5 gap-1">
+          {/* Mobile: Scrollable tabs */}
+          <ScrollArea className="w-full md:hidden">
+            <TabsList className="inline-flex h-10 w-max items-center gap-1 bg-muted p-1 rounded-lg">
+              <TabsTrigger value="profile" className="whitespace-nowrap px-3">Perfil</TabsTrigger>
+              <TabsTrigger value="orders" className="whitespace-nowrap px-3">Compras</TabsTrigger>
+              <TabsTrigger value="favorites" className="whitespace-nowrap px-3">Favoritos</TabsTrigger>
+              <TabsTrigger value="alerts" className="whitespace-nowrap px-3 gap-1">
+                <BellRing className="h-3.5 w-3.5" />
+                Alertas
+              </TabsTrigger>
+              <TabsTrigger value="notifications" className="whitespace-nowrap px-3 gap-1">
+                <Bell className="h-3.5 w-3.5" />
+                Notificações
+              </TabsTrigger>
+            </TabsList>
+            <ScrollBar orientation="horizontal" className="invisible" />
+          </ScrollArea>
+
+          {/* Desktop: Grid tabs */}
+          <TabsList className="hidden md:grid md:grid-cols-5 gap-1">
             <TabsTrigger value="profile">Perfil</TabsTrigger>
             <TabsTrigger value="orders">Compras</TabsTrigger>
             <TabsTrigger value="favorites">Favoritos</TabsTrigger>
@@ -102,23 +120,23 @@ const MyAccount = () => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="profile" className="mt-6">
+          <TabsContent value="profile" className="mt-4">
             <ProfileTab />
           </TabsContent>
 
-          <TabsContent value="orders" className="mt-6">
+          <TabsContent value="orders" className="mt-4">
             <OrdersTab />
           </TabsContent>
 
-          <TabsContent value="favorites" className="mt-6">
+          <TabsContent value="favorites" className="mt-4">
             <FavoritesTab />
           </TabsContent>
 
-          <TabsContent value="alerts" className="mt-6">
+          <TabsContent value="alerts" className="mt-4">
             <AlertsTab />
           </TabsContent>
 
-          <TabsContent value="notifications" className="mt-6">
+          <TabsContent value="notifications" className="mt-4">
             <NotificationsTab />
           </TabsContent>
         </Tabs>
