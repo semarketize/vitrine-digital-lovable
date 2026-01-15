@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConfettiCelebration } from "@/components/ui/confetti-celebration";
 import { Check, Sparkles } from "lucide-react";
 import {
   ShoppingBag,
@@ -93,6 +94,7 @@ export function InterestOnboardingModal({
 }: InterestOnboardingModalProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   // Filter only root categories for display
   const rootCategories = useMemo(() => {
@@ -115,6 +117,9 @@ export function InterestOnboardingModal({
     if (selectedIds.length === 0) return;
     setIsSubmitting(true);
     try {
+      setShowConfetti(true);
+      // Small delay to let confetti start before closing
+      await new Promise(resolve => setTimeout(resolve, 500));
       await onComplete(selectedIds);
     } finally {
       setIsSubmitting(false);
@@ -130,8 +135,10 @@ export function InterestOnboardingModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent 
+    <>
+      <ConfettiCelebration show={showConfetti} duration={2500} />
+      <Dialog open={open} onOpenChange={() => {}}>
+        <DialogContent
         className="max-w-[360px] sm:max-w-[400px] max-h-[85vh] overflow-y-auto rounded-2xl"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
@@ -287,8 +294,9 @@ export function InterestOnboardingModal({
           >
             Pular por enquanto
           </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
