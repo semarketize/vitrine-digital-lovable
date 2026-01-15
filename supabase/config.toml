@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.admin-user-operations]
 verify_jwt = false
+
+[functions.ai-smart-ranking]
+verify_jwt = false

@@ -193,7 +193,6 @@ export const PersonalizedSection = memo(function PersonalizedSection({
               storeLogo={product.store_logo || undefined}
               citySlug={citySlug}
               categoryName={product.category_name || undefined}
-              isPersonalized
             />
           </div>
         ))}
