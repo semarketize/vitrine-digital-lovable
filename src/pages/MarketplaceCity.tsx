@@ -60,7 +60,7 @@ interface City {
 function MarketplaceCityContent() {
   const { city: citySlug } = useParams<{ city: string }>();
   const navigate = useNavigate();
-  const { updateSelectedCity } = useMarketplace();
+  const { updateSelectedCity, hasUserSetLocation } = useMarketplace();
   const { isAuthenticated } = useUnifiedAuth();
   const { shouldShowOnboarding, savePreferences, skipOnboarding } = useContentPreferences();
   const [selectedSegment, setSelectedSegment] = useState("all");
@@ -318,9 +318,9 @@ function MarketplaceCityContent() {
         <GlobalPopup position="marketplace" />
       </Suspense>
 
-      {/* Interest Onboarding Modal */}
+      {/* Interest Onboarding Modal - only show after user actively sets location */}
       <InterestOnboardingModal
-        open={shouldShowOnboarding}
+        open={shouldShowOnboarding && hasUserSetLocation}
         categories={marketplaceCategories}
         onComplete={savePreferences}
         onSkip={skipOnboarding}
