@@ -39,7 +39,7 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
         .from("marketplace_categories")
         .select("id, name, label, icon, display_type, image_url, level, is_active")
         .eq("is_active", true)
-        .eq("level", 1) // Only root categories
+        .eq("level", 0) // Only root categories
         .order("order_position", { ascending: true });
 
       if (error) throw error;
