@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Loader2, Store, ArrowLeft } from "lucide-react";
 import { SectionSegmentFilter } from "./SectionSegmentFilter";
+import { motion } from "framer-motion";
 
 interface MarketplaceListing {
   id: string;
@@ -164,28 +165,54 @@ export const AllStoresSection = memo(function AllStoresSection({
           onSelectSegment={setSelectedSegment}
         />
 
-        {/* Friendly empty state */}
-        <div className="flex flex-col items-center justify-center py-12 px-4 text-center bg-muted/30 rounded-2xl border border-dashed border-muted-foreground/20">
-          <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+        {/* Friendly empty state with animation */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
+          className="flex flex-col items-center justify-center py-12 px-4 text-center bg-muted/30 rounded-2xl border border-dashed border-muted-foreground/20"
+        >
+          <motion.div 
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 15 }}
+            className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4"
+          >
             <Store className="h-8 w-8 text-muted-foreground/50" />
-          </div>
-          <h3 className="text-lg font-semibold text-foreground mb-2">
+          </motion.div>
+          <motion.h3 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="text-lg font-semibold text-foreground mb-2"
+          >
             Nenhuma vitrine encontrada
-          </h3>
-          <p className="text-sm text-muted-foreground max-w-md mb-4">
+          </motion.h3>
+          <motion.p 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="text-sm text-muted-foreground max-w-md mb-4"
+          >
             Ainda não temos vitrines cadastradas nesta categoria. 
             Que tal explorar outras opções?
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSelectedSegment("all")}
-            className="gap-2"
+          </motion.p>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
           >
-            <ArrowLeft className="h-4 w-4" />
-            Ver todas as vitrines
-          </Button>
-        </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedSegment("all")}
+              className="gap-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Ver todas as vitrines
+            </Button>
+          </motion.div>
+        </motion.div>
       </section>
     );
   }
