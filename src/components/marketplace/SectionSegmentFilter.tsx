@@ -1,9 +1,16 @@
-import { memo, useRef, useState, useEffect } from "react";
+import { memo, useRef, useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import * as LucideIcons from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface MarketplaceCategory {
   id: string;
@@ -14,6 +21,7 @@ interface MarketplaceCategory {
   image_url: string | null;
   level: number;
   is_active: boolean;
+  parent_category_id: string | null;
 }
 
 interface SectionSegmentFilterProps {
@@ -31,16 +39,16 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  // Fetch marketplace categories
-  const { data: categories = [] } = useQuery({
-    queryKey: ["marketplace-categories-filter", "v2"],
+  // Fetch marketplace categories (level 0 and 1)
+  const { data: allCategories = [] } = useQuery({
+    queryKey: ["marketplace-categories-filter", "v3"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("marketplace_categories")
-        .select("id, name, label, icon, display_type, image_url, level, is_active")
+        .select("id, name, label, icon, display_type, image_url, level, is_active, parent_category_id")
         .eq("is_active", true)
-        .eq("level", 0) // Only root categories
-        .neq("name", "all") // Exclude "Todos" as it's added manually
+        .in("level", [0, 1])
+        .neq("name", "all")
         .order("order_position", { ascending: true });
 
       if (error) throw error;
@@ -48,6 +56,21 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
     },
     staleTime: 1000 * 60 * 10,
   });
+
+  // Organize categories hierarchically
+  const { rootCategories, subcategoriesMap } = useMemo(() => {
+    const root = allCategories.filter(c => c.level === 0);
+    const subsMap = new Map<string, MarketplaceCategory[]>();
+
+    allCategories
+      .filter(c => c.level === 1 && c.parent_category_id)
+      .forEach(sub => {
+        const existing = subsMap.get(sub.parent_category_id!) || [];
+        subsMap.set(sub.parent_category_id!, [...existing, sub]);
+      });
+
+    return { rootCategories: root, subcategoriesMap: subsMap };
+  }, [allCategories]);
 
   const checkScroll = () => {
     if (!scrollRef.current) return;
@@ -60,7 +83,7 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
     checkScroll();
     window.addEventListener("resize", checkScroll);
     return () => window.removeEventListener("resize", checkScroll);
-  }, [categories]);
+  }, [allCategories]);
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -90,6 +113,15 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
     return null;
   };
 
+  const getButtonClasses = (isSelected: boolean) =>
+    cn(
+      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all",
+      "border",
+      isSelected
+        ? "bg-primary text-primary-foreground border-primary shadow-sm"
+        : "bg-background text-muted-foreground border-border hover:bg-accent hover:text-foreground"
+    );
+
   return (
     <div className={cn("relative", className)}>
       {/* Left scroll button */}
@@ -113,32 +145,63 @@ export const SectionSegmentFilter = memo(function SectionSegmentFilter({
         {/* "Todos" option */}
         <button
           onClick={() => onSelectSegment("all")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all",
-            "border",
-            selectedSegment === "all"
-              ? "bg-primary text-primary-foreground border-primary shadow-sm"
-              : "bg-background text-muted-foreground border-border hover:bg-accent hover:text-foreground"
-          )}
+          className={getButtonClasses(selectedSegment === "all")}
         >
           <span>Todos</span>
         </button>
 
         {/* Category options */}
-        {categories.map((category) => {
-          const isSelected = selectedSegment === category.name;
+        {rootCategories.map((category) => {
+          const subcategories = subcategoriesMap.get(category.id) || [];
+          const hasSubcategories = subcategories.length > 0;
+          const isSelected =
+            selectedSegment === category.name ||
+            subcategories.some((sub) => selectedSegment === sub.name);
+
+          if (hasSubcategories) {
+            return (
+              <DropdownMenu key={category.id}>
+                <DropdownMenuTrigger asChild>
+                  <button className={getButtonClasses(isSelected)}>
+                    {renderIcon(category)}
+                    <span>{category.label}</span>
+                    <ChevronDown className="h-3 w-3 ml-0.5 opacity-70" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[160px]">
+                  <DropdownMenuItem
+                    onClick={() => onSelectSegment(category.name)}
+                    className={cn(
+                      "cursor-pointer",
+                      selectedSegment === category.name && "bg-accent"
+                    )}
+                  >
+                    <span>Todos {category.label}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {subcategories.map((sub) => (
+                    <DropdownMenuItem
+                      key={sub.id}
+                      onClick={() => onSelectSegment(sub.name)}
+                      className={cn(
+                        "cursor-pointer",
+                        selectedSegment === sub.name && "bg-accent"
+                      )}
+                    >
+                      {renderIcon(sub)}
+                      <span className="ml-2">{sub.label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            );
+          }
 
           return (
             <button
               key={category.id}
               onClick={() => onSelectSegment(category.name)}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all",
-                "border",
-                isSelected
-                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                  : "bg-background text-muted-foreground border-border hover:bg-accent hover:text-foreground"
-              )}
+              className={getButtonClasses(isSelected)}
             >
               {renderIcon(category)}
               <span>{category.label}</span>
