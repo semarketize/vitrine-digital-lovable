@@ -29,6 +29,9 @@ const GlobalPopup = lazy(() => import("@/components/marketing/GlobalPopup").then
 const RecentlyViewed = lazy(() => import("@/components/store/RecentlyViewed").then(m => ({ default: m.RecentlyViewed })));
 const BasedOnFavorites = lazy(() => import("@/components/store/BasedOnFavorites").then(m => ({ default: m.BasedOnFavorites })));
 
+// Lazy load personalized section
+const PersonalizedSection = lazy(() => import("@/components/marketplace/PersonalizedSection").then(m => ({ default: m.PersonalizedSection })));
+
 interface MarketplaceListing {
   id: string;
   slug: string;
@@ -249,6 +252,17 @@ function MarketplaceCityContent() {
               cityName={city.name}
               citySlug={citySlug || ""}
               maxItems={6}
+            />
+          </Suspense>
+        )}
+
+        {/* Personalized Section - "Para Você" - based on onboarding preferences */}
+        {city && isAuthenticated && (
+          <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
+            <PersonalizedSection
+              cityName={city.name}
+              citySlug={citySlug || ""}
+              maxItems={12}
             />
           </Suspense>
         )}
