@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { FeaturedStoreCard } from "./FeaturedStoreCard";
 import { SectionHeader } from "./shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2, Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Store, ArrowLeft } from "lucide-react";
 import { SectionSegmentFilter } from "./SectionSegmentFilter";
 
 interface MarketplaceListing {
@@ -141,8 +142,52 @@ export const AllStoresSection = memo(function AllStoresSection({
   const displayedListings = sortedListings.slice(0, visibleCount);
   const hasMore = visibleCount < sortedListings.length;
 
+  // No listings in the city at all - don't show section
   if (listings.length === 0) {
     return null;
+  }
+
+  // Empty state when category filter returns no results
+  if (sortedListings.length === 0 && selectedSegment !== "all") {
+    return (
+      <section className="space-y-4">
+        <SectionHeader
+          icon={Store}
+          iconBgColor="from-primary/10 to-primary/5"
+          iconColor="text-primary"
+          title="Vitrines Famosas"
+          subtitle={`As mais populares em ${cityName}`}
+        />
+
+        <SectionSegmentFilter
+          selectedSegment={selectedSegment}
+          onSelectSegment={setSelectedSegment}
+        />
+
+        {/* Friendly empty state */}
+        <div className="flex flex-col items-center justify-center py-12 px-4 text-center bg-muted/30 rounded-2xl border border-dashed border-muted-foreground/20">
+          <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+            <Store className="h-8 w-8 text-muted-foreground/50" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground mb-2">
+            Nenhuma vitrine encontrada
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-md mb-4">
+            Ainda não temos vitrines cadastradas nesta categoria. 
+            Que tal explorar outras opções?
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedSegment("all")}
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Ver todas as vitrines
+          </Button>
+        </div>
+      </section>
+    );
   }
 
   return (
