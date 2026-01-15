@@ -11,20 +11,25 @@ interface MarketplaceContextType {
   userZipCode: string | null;
   setUserZipCode: (zipCode: string) => Promise<void>;
   isZipCodeLoading: boolean;
+  hasUserSetLocation: boolean; // Flag to track if user actively set location
 }
 
 const MarketplaceContext = createContext<MarketplaceContextType | undefined>(undefined);
 
 const STORAGE_KEY = "marketplace_selected_city";
+const LOCATION_SET_KEY = "marketplace_location_set";
 
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [selectedCity, setSelectedCityState] = useState<string | null>(null);
   const [selectedCitySlug, setSelectedCitySlug] = useState<string | null>(null);
+  const [hasUserSetLocation, setHasUserSetLocation] = useState<boolean>(false);
   const navigate = useNavigate();
   const { zipCode: userZipCode, setZipCode: setUserZipCode, isLoading: isZipCodeLoading } = useUserZipCode();
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
+    const locationSet = localStorage.getItem(LOCATION_SET_KEY);
+    
     if (stored) {
       try {
         const { city, slug } = JSON.parse(stored);
@@ -35,27 +40,37 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(STORAGE_KEY);
       }
     }
+    
+    // Restore the location set flag
+    if (locationSet === "true") {
+      setHasUserSetLocation(true);
+    }
   }, []);
 
-  // Updates city state AND navigates to city page
+  // Updates city state AND navigates to city page (user actively selecting)
   const setSelectedCity = (city: string, slug: string) => {
     setSelectedCityState(city);
     setSelectedCitySlug(slug);
+    setHasUserSetLocation(true);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ city, slug }));
+    localStorage.setItem(LOCATION_SET_KEY, "true");
     navigate(`/${slug}`);
   };
 
-  // Updates city state WITHOUT navigating (for use in subpages like category)
+  // Updates city state WITHOUT navigating (for URL-based access)
   const updateSelectedCity = (city: string, slug: string) => {
     setSelectedCityState(city);
     setSelectedCitySlug(slug);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ city, slug }));
+    // Note: Does NOT set hasUserSetLocation - this is for passive URL access
   };
 
   const clearSelectedCity = () => {
     setSelectedCityState(null);
     setSelectedCitySlug(null);
+    setHasUserSetLocation(false);
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LOCATION_SET_KEY);
     navigate("/");
   };
 
@@ -70,6 +85,7 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
         userZipCode,
         setUserZipCode,
         isZipCodeLoading,
+        hasUserSetLocation,
       }}
     >
       {children}
