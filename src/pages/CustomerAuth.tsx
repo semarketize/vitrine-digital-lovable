@@ -10,7 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { z } from "zod";
-import { ShoppingBag, Heart, Package, Star } from "lucide-react";
+import { ShoppingBag, Heart, Package, Star, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -24,6 +25,13 @@ const signupSchema = z.object({
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
 });
 
+interface FieldErrors {
+  email?: string;
+  password?: string;
+  name?: string;
+  phone?: string;
+}
+
 const CustomerAuth = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -32,6 +40,7 @@ const CustomerAuth = () => {
   // Login state
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [loginErrors, setLoginErrors] = useState<FieldErrors>({});
   
   // Signup state
   const [signupName, setSignupName] = useState(searchParams.get("name") || "");
@@ -39,6 +48,7 @@ const CustomerAuth = () => {
   const [signupPhone, setSignupPhone] = useState(searchParams.get("phone") || "");
   const [signupPassword, setSignupPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [signupErrors, setSignupErrors] = useState<FieldErrors>({});
   
   // Tab state - respect URL param
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "login");
@@ -47,6 +57,7 @@ const CustomerAuth = () => {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [forgotEmailError, setForgotEmailError] = useState<string | undefined>();
 
   // Get redirect URL - prioritize: redirect param > selected city > home
   const getRedirectUrl = () => {
@@ -67,9 +78,23 @@ const CustomerAuth = () => {
     return "/";
   };
 
+  // Clear field error when user types
+  const clearLoginError = (field: keyof FieldErrors) => {
+    if (loginErrors[field]) {
+      setLoginErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+  };
+
+  const clearSignupError = (field: keyof FieldErrors) => {
+    if (signupErrors[field]) {
+      setSignupErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setLoginErrors({});
 
     try {
       loginSchema.parse({ email: loginEmail, password: loginPassword });
@@ -79,7 +104,17 @@ const CustomerAuth = () => {
         password: loginPassword,
       });
 
-      if (error) throw error;
+      if (error) {
+        if (error.message.includes("Invalid login credentials")) {
+          setLoginErrors({
+            email: "Email ou senha incorretos",
+            password: "Email ou senha incorretos"
+          });
+          setIsLoading(false);
+          return;
+        }
+        throw error;
+      }
 
       // Verificar se é um cliente
       const { data: customerData } = await supabase
@@ -99,6 +134,7 @@ const CustomerAuth = () => {
         await supabase.auth.signOut();
         
         if (storeData) {
+          setLoginErrors({ email: "Conta de lojista detectada" });
           toast.error("Você é um lojista. Use a área de lojistas para entrar.", {
             action: {
               label: "Ir para área de lojistas",
@@ -106,6 +142,7 @@ const CustomerAuth = () => {
             }
           });
         } else {
+          setLoginErrors({ email: "Esta conta não possui cadastro" });
           toast.error("Esta conta não possui cadastro. Por favor, cadastre-se.");
         }
         setIsLoading(false);
@@ -116,7 +153,12 @@ const CustomerAuth = () => {
       navigate(getRedirectUrl());
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
+        const newErrors: FieldErrors = {};
+        error.errors.forEach((err) => {
+          const field = err.path[0] as keyof FieldErrors;
+          newErrors[field] = err.message;
+        });
+        setLoginErrors(newErrors);
       } else {
         toast.error("Erro ao fazer login: " + error.message);
       }
@@ -126,14 +168,16 @@ const CustomerAuth = () => {
   };
 
   const handleForgotPassword = async () => {
+    setForgotEmailError(undefined);
+    
     if (!forgotEmail) {
-      toast.error("Digite seu email");
+      setForgotEmailError("Digite seu email");
       return;
     }
 
     const emailValidation = z.string().email().safeParse(forgotEmail);
     if (!emailValidation.success) {
-      toast.error("Email inválido");
+      setForgotEmailError("Email inválido");
       return;
     }
 
@@ -144,6 +188,7 @@ const CustomerAuth = () => {
     });
 
     if (error) {
+      setForgotEmailError("Erro ao enviar email de recuperação");
       toast.error("Erro ao enviar email de recuperação: " + error.message);
     } else {
       toast.success("Email de recuperação enviado! Verifique sua caixa de entrada.");
@@ -156,6 +201,7 @@ const CustomerAuth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSignupErrors({});
     
     if (!acceptedTerms) {
       toast.error("Você precisa aceitar os Termos de Uso e Política de Privacidade");
@@ -183,6 +229,7 @@ const CustomerAuth = () => {
 
       if (error) {
         if (error.message.includes("already registered")) {
+          setSignupErrors({ email: "Este email já está cadastrado" });
           toast.error("Este email já está cadastrado. Faça login ou use outra conta.");
         } else {
           throw error;
@@ -218,13 +265,29 @@ const CustomerAuth = () => {
       navigate(getRedirectUrl());
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
+        const newErrors: FieldErrors = {};
+        error.errors.forEach((err) => {
+          const field = err.path[0] as keyof FieldErrors;
+          newErrors[field] = err.message;
+        });
+        setSignupErrors(newErrors);
       } else {
         toast.error("Erro ao criar conta: " + error.message);
       }
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Error message component
+  const FieldError = ({ message }: { message?: string }) => {
+    if (!message) return null;
+    return (
+      <p className="text-sm text-destructive flex items-center gap-1.5 mt-1.5">
+        <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
+        {message}
+      </p>
+    );
   };
 
   return (
@@ -265,11 +328,18 @@ const CustomerAuth = () => {
                     id="login-email"
                     type="email"
                     value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
+                    onChange={(e) => {
+                      setLoginEmail(e.target.value);
+                      clearLoginError("email");
+                    }}
                     placeholder="seu@email.com"
                     required
-                    className="h-12"
+                    className={cn(
+                      "h-12",
+                      loginErrors.email && "border-destructive focus-visible:ring-destructive"
+                    )}
                   />
+                  <FieldError message={loginErrors.email} />
                 </div>
 
                 <div className="space-y-2">
@@ -278,11 +348,18 @@ const CustomerAuth = () => {
                     id="login-password"
                     type="password"
                     value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      clearLoginError("password");
+                    }}
                     placeholder="••••••••"
                     required
-                    className="h-12"
+                    className={cn(
+                      "h-12",
+                      loginErrors.password && "border-destructive focus-visible:ring-destructive"
+                    )}
                   />
+                  <FieldError message={loginErrors.password} />
                   <div className="flex justify-end">
                     <button
                       type="button"
@@ -326,11 +403,18 @@ const CustomerAuth = () => {
                     id="signup-name"
                     type="text"
                     value={signupName}
-                    onChange={(e) => setSignupName(e.target.value)}
+                    onChange={(e) => {
+                      setSignupName(e.target.value);
+                      clearSignupError("name");
+                    }}
                     placeholder="João Silva"
                     required
-                    className="h-12"
+                    className={cn(
+                      "h-12",
+                      signupErrors.name && "border-destructive focus-visible:ring-destructive"
+                    )}
                   />
+                  <FieldError message={signupErrors.name} />
                 </div>
 
                 <div className="space-y-2">
@@ -339,11 +423,18 @@ const CustomerAuth = () => {
                     id="signup-email"
                     type="email"
                     value={signupEmail}
-                    onChange={(e) => setSignupEmail(e.target.value)}
+                    onChange={(e) => {
+                      setSignupEmail(e.target.value);
+                      clearSignupError("email");
+                    }}
                     placeholder="seu@email.com"
                     required
-                    className="h-12"
+                    className={cn(
+                      "h-12",
+                      signupErrors.email && "border-destructive focus-visible:ring-destructive"
+                    )}
                   />
+                  <FieldError message={signupErrors.email} />
                 </div>
 
                 <div className="space-y-2">
@@ -352,11 +443,18 @@ const CustomerAuth = () => {
                     id="signup-phone"
                     type="tel"
                     value={signupPhone}
-                    onChange={(e) => setSignupPhone(e.target.value)}
+                    onChange={(e) => {
+                      setSignupPhone(e.target.value);
+                      clearSignupError("phone");
+                    }}
                     placeholder="(11) 99999-9999"
                     required
-                    className="h-12"
+                    className={cn(
+                      "h-12",
+                      signupErrors.phone && "border-destructive focus-visible:ring-destructive"
+                    )}
                   />
+                  <FieldError message={signupErrors.phone} />
                 </div>
 
                 <div className="space-y-2">
@@ -365,11 +463,18 @@ const CustomerAuth = () => {
                     id="signup-password"
                     type="password"
                     value={signupPassword}
-                    onChange={(e) => setSignupPassword(e.target.value)}
+                    onChange={(e) => {
+                      setSignupPassword(e.target.value);
+                      clearSignupError("password");
+                    }}
                     placeholder="••••••••"
                     required
-                    className="h-12"
+                    className={cn(
+                      "h-12",
+                      signupErrors.password && "border-destructive focus-visible:ring-destructive"
+                    )}
                   />
+                  <FieldError message={signupErrors.password} />
                 </div>
 
                 <div className="flex items-start space-x-3 pt-2">
@@ -503,7 +608,10 @@ const CustomerAuth = () => {
       </div>
 
       {/* Forgot Password Dialog */}
-      <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
+      <Dialog open={showForgotPassword} onOpenChange={(open) => {
+        setShowForgotPassword(open);
+        if (!open) setForgotEmailError(undefined);
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Recuperar Senha</DialogTitle>
@@ -518,10 +626,17 @@ const CustomerAuth = () => {
                 id="forgot-email"
                 type="email"
                 value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
+                onChange={(e) => {
+                  setForgotEmail(e.target.value);
+                  if (forgotEmailError) setForgotEmailError(undefined);
+                }}
                 placeholder="seu@email.com"
-                className="h-12"
+                className={cn(
+                  "h-12",
+                  forgotEmailError && "border-destructive focus-visible:ring-destructive"
+                )}
               />
+              <FieldError message={forgotEmailError} />
             </div>
             <Button 
               onClick={handleForgotPassword} 

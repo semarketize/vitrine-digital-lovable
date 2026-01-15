@@ -8,6 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
 import { Lock, CheckCircle2, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface FieldErrors {
+  password?: string;
+  confirmPassword?: string;
+}
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -16,6 +22,7 @@ const ResetPassword = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -54,16 +61,24 @@ const ResetPassword = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Clear field error when user types
+  const clearError = (field: keyof FieldErrors) => {
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrors({});
 
     if (password.length < 6) {
-      toast.error("A senha deve ter no mínimo 6 caracteres");
+      setErrors({ password: "A senha deve ter no mínimo 6 caracteres" });
       return;
     }
 
     if (password !== confirmPassword) {
-      toast.error("As senhas não coincidem");
+      setErrors({ confirmPassword: "As senhas não coincidem" });
       return;
     }
 
@@ -72,6 +87,7 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
+      setErrors({ password: "Erro ao redefinir senha" });
       toast.error("Erro ao redefinir senha: " + error.message);
       setIsLoading(false);
       return;
@@ -86,6 +102,17 @@ const ResetPassword = () => {
     setTimeout(() => {
       navigate("/cliente/auth");
     }, 2000);
+  };
+
+  // Error message component
+  const FieldError = ({ message }: { message?: string }) => {
+    if (!message) return null;
+    return (
+      <p className="text-sm text-destructive flex items-center gap-1.5 mt-1.5">
+        <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
+        {message}
+      </p>
+    );
   };
 
   return (
@@ -150,12 +177,19 @@ const ResetPassword = () => {
                   id="password"
                   type="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearError("password");
+                  }}
                   placeholder="••••••••"
                   required
                   minLength={6}
-                  className="h-12"
+                  className={cn(
+                    "h-12",
+                    errors.password && "border-destructive focus-visible:ring-destructive"
+                  )}
                 />
+                <FieldError message={errors.password} />
               </div>
 
               <div className="space-y-2">
@@ -164,12 +198,19 @@ const ResetPassword = () => {
                   id="confirmPassword"
                   type="password"
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    clearError("confirmPassword");
+                  }}
                   placeholder="••••••••"
                   required
                   minLength={6}
-                  className="h-12"
+                  className={cn(
+                    "h-12",
+                    errors.confirmPassword && "border-destructive focus-visible:ring-destructive"
+                  )}
                 />
+                <FieldError message={errors.confirmPassword} />
               </div>
 
               <Button 
