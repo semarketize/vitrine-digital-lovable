@@ -19,7 +19,6 @@ interface FeaturedStoreCardProps {
   ratingCount?: number | null;
   isNew?: boolean;
   listingType?: 'store' | 'business';
-  isPreferred?: boolean;
 }
 
 export const FeaturedStoreCard = memo(function FeaturedStoreCard({
@@ -35,7 +34,6 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
   ratingCount,
   isNew,
   listingType = 'store',
-  isPreferred,
 }: FeaturedStoreCardProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
@@ -105,19 +103,10 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
         </div>
 
         {/* New badge - top left */}
-        {isNew && !isPreferred && (
+        {isNew && (
           <div className="absolute top-3 left-3 z-10">
             <Badge className="bg-emerald-500 text-white text-xs shadow-lg rounded-lg px-2.5 py-1 border-0">
               Novidade
-            </Badge>
-          </div>
-        )}
-
-        {/* Preferred badge - top left */}
-        {isPreferred && (
-          <div className="absolute top-3 left-3 z-10">
-            <Badge className="bg-amber-500 text-white text-xs shadow-lg rounded-lg px-2 py-1 border-0 flex items-center gap-1">
-              <span>✨</span> Para você
             </Badge>
           </div>
         )}

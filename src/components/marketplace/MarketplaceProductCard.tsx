@@ -20,7 +20,6 @@ interface MarketplaceProductCardProps {
   citySlug: string;
   categoryName?: string;
   isNew?: boolean;
-  isPersonalized?: boolean;
 }
 
 export const MarketplaceProductCard = memo(function MarketplaceProductCard({
@@ -36,7 +35,6 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
   citySlug,
   categoryName,
   isNew,
-  isPersonalized,
 }: MarketplaceProductCardProps) {
   const navigate = useNavigate();
   const { requireAuth } = useMarketplaceAuth();
@@ -96,19 +94,10 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
         )}
 
         {/* New Badge */}
-        {isNew && !hasDiscount && !isPersonalized && (
+        {isNew && !hasDiscount && (
           <div className="absolute top-2.5 left-2.5">
             <Badge className="bg-blue-500 text-white font-bold px-2.5 py-1 text-xs shadow-lg rounded-lg">
               Novo
-            </Badge>
-          </div>
-        )}
-
-        {/* Personalized Badge */}
-        {isPersonalized && !hasDiscount && (
-          <div className="absolute top-2.5 left-2.5">
-            <Badge className="bg-amber-500 text-white font-bold px-2 py-1 text-[10px] shadow-lg rounded-lg flex items-center gap-1">
-              <span className="text-xs">✨</span> Para você
             </Badge>
           </div>
         )}
