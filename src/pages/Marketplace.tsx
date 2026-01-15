@@ -218,9 +218,9 @@ export default function Marketplace() {
 
         {/* Location Selection Modal-like Card */}
         <main className="flex-1 flex items-center justify-center p-4 pb-24 md:pb-4">
-          <div className="w-full max-w-lg bg-background rounded-2xl shadow-xl border p-8 space-y-6">
-            {/* Illustration */}
-            <div className="flex justify-center">
+          <div className="w-full max-w-lg bg-background rounded-2xl shadow-xl border p-5 sm:p-6 space-y-4">
+            {/* Illustration - hidden on mobile */}
+            <div className="hidden sm:flex justify-center">
               <div className="relative">
                 <div className="absolute -left-8 top-2 text-primary/30">
                   <MapPin className="h-5 w-5" />
@@ -232,46 +232,47 @@ export default function Marketplace() {
                   <MapPin className="h-3 w-3" />
                 </div>
                 
-                <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center">
-                  <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center">
-                    <MapPin className="h-8 w-8 text-primary" />
+                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
+                  <div className="w-14 h-14 bg-primary/20 rounded-full flex items-center justify-center">
+                    <MapPin className="h-7 w-7 text-primary" />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Title */}
+            {/* Title with inline icon on mobile */}
             <div className="text-center">
-              <h1 className="text-xl font-semibold text-foreground">
-                Onde você quer receber seu pedido?
+              <h1 className="text-lg sm:text-xl font-semibold text-foreground flex items-center justify-center gap-2">
+                <MapPin className="h-5 w-5 text-primary sm:hidden" />
+                Selecione a sua cidade
               </h1>
             </div>
 
             {/* Search Input */}
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
                 <Input
                   type="text"
                   placeholder="Buscar cidade..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-12 h-12 text-base rounded-xl border-border/60 focus:border-primary"
+                  className="pl-10 sm:pl-12 h-10 sm:h-12 text-sm sm:text-base rounded-xl border-border/60 focus:border-primary"
                 />
               </div>
 
               {/* Cities List */}
               {searchTerm && filteredCities.length > 0 && (
-                <div className="max-h-48 overflow-y-auto rounded-xl border bg-background divide-y">
+                <div className="max-h-40 overflow-y-auto rounded-xl border bg-background divide-y">
                   {filteredCities.map((city) => (
                     <button
                       key={city.id}
                       onClick={() => handleCitySelect(city)}
-                      className="w-full px-4 py-3 text-left hover:bg-muted/50 transition-colors flex items-center justify-between group"
+                      className="w-full px-3 py-2.5 text-left hover:bg-muted/50 transition-colors flex items-center justify-between group"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <span className="font-medium">{city.name}</span>
+                        <span className="font-medium text-sm">{city.name}</span>
                       </div>
                     </button>
                   ))}
@@ -279,7 +280,7 @@ export default function Marketplace() {
               )}
 
               {searchTerm && filteredCities.length === 0 && !isLoading && (
-                <div className="text-center py-4 text-muted-foreground text-sm">
+                <div className="text-center py-3 text-muted-foreground text-sm">
                   Nenhuma cidade encontrada
                 </div>
               )}
@@ -295,117 +296,112 @@ export default function Marketplace() {
               </div>
             </div>
 
-            {/* Use Location Button */}
-            <button 
-              onClick={handleUseLocation}
-              disabled={isLocating}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors border border-transparent hover:border-border/60 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                {isLocating ? (
-                  <Loader2 className="h-5 w-5 text-primary animate-spin" />
-                ) : (
-                  <Navigation className="h-5 w-5 text-muted-foreground" />
-                )}
-              </div>
-              <div className="text-center">
-                <span className="text-muted-foreground block">
-                  {isLocating ? "Buscando localização..." : "Usar minha localização"}
-                </span>
-                {detectedAddress && !isLocating && (
-                  <span className="text-xs text-primary flex items-center justify-center gap-1 mt-0.5">
-                    <CheckCircle className="h-3 w-3" />
-                    {detectedAddress.street && `${detectedAddress.street}, `}
-                    {detectedAddress.neighborhood || detectedAddress.city}
-                  </span>
-                )}
-              </div>
-            </button>
-
-            {/* CEP Search */}
-            {!showCepInput ? (
+            {/* Location/CEP Buttons - side by side on mobile */}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-2">
+              {/* Use Location Button */}
               <button 
-                onClick={() => setShowCepInput(true)}
-                className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 transition-colors border border-transparent hover:border-border/60"
+                onClick={handleUseLocation}
+                disabled={isLocating}
+                className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-3 py-3 px-3 sm:px-4 rounded-xl hover:bg-muted/50 transition-colors border border-border/40 hover:border-border/60 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                  <MapPin className="h-5 w-5 text-muted-foreground" />
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
+                  {isLocating ? (
+                    <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary animate-spin" />
+                  ) : (
+                    <Navigation className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+                  )}
                 </div>
-                <div className="text-center">
-                  <span className="text-muted-foreground block">Buscar pelo CEP</span>
-                  {userZipCode && (
-                    <span className="text-xs text-primary flex items-center justify-center gap-1 mt-0.5">
+                <div className="text-center sm:text-left">
+                  <span className="text-xs sm:text-sm text-muted-foreground block">
+                    {isLocating ? "Buscando..." : "Localização"}
+                  </span>
+                  {detectedAddress && !isLocating && (
+                    <span className="hidden sm:flex text-xs text-primary items-center gap-1 mt-0.5">
                       <CheckCircle className="h-3 w-3" />
-                      CEP salvo: {formatZipCode(userZipCode)}
+                      {detectedAddress.street && `${detectedAddress.street}, `}
+                      {detectedAddress.neighborhood || detectedAddress.city}
                     </span>
                   )}
                 </div>
               </button>
-            ) : (
-              <div className="space-y-2">
-                <div className="relative">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    placeholder="00000-000"
-                    value={cepValue}
-                    onChange={(e) => handleCepChange(e.target.value)}
-                    maxLength={9}
-                    className="pl-12 h-12 text-base rounded-xl border-border/60 focus:border-primary"
-                    autoFocus
-                  />
-                  {isSearchingCep && (
-                    <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primary animate-spin" />
-                  )}
-                </div>
-                
-                {/* Show full address from CEP */}
-                {cepAddressData && (
-                  <div className="bg-muted/50 rounded-lg p-3 text-sm">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                      <div>
-                        {cepAddressData.street && (
-                          <p className="font-medium">{cepAddressData.street}</p>
-                        )}
-                        <p className="text-muted-foreground">
-                          {cepAddressData.neighborhood && `${cepAddressData.neighborhood} - `}
-                          {cepAddressData.city}/{cepAddressData.state}
-                        </p>
+
+              {/* CEP Search Button/Input */}
+              {!showCepInput ? (
+                <button 
+                  onClick={() => setShowCepInput(true)}
+                  className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-3 py-3 px-3 sm:px-4 rounded-xl hover:bg-muted/50 transition-colors border border-border/40 hover:border-border/60"
+                >
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
+                    <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+                  </div>
+                  <div className="text-center sm:text-left">
+                    <span className="text-xs sm:text-sm text-muted-foreground block">Buscar CEP</span>
+                    {userZipCode && (
+                      <span className="hidden sm:flex text-xs text-primary items-center gap-1 mt-0.5">
+                        <CheckCircle className="h-3 w-3" />
+                        {formatZipCode(userZipCode)}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ) : (
+                <div className="col-span-2 space-y-2">
+                  <div className="relative">
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="00000-000"
+                      value={cepValue}
+                      onChange={(e) => handleCepChange(e.target.value)}
+                      maxLength={9}
+                      className="pl-10 sm:pl-12 h-10 sm:h-12 text-sm sm:text-base rounded-xl border-border/60 focus:border-primary"
+                      autoFocus
+                    />
+                    {isSearchingCep && (
+                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-primary animate-spin" />
+                    )}
+                  </div>
+                  
+                  {/* Show full address from CEP */}
+                  {cepAddressData && (
+                    <div className="bg-muted/50 rounded-lg p-2.5 text-sm">
+                      <div className="flex items-start gap-2">
+                        <CheckCircle className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                        <div>
+                          {cepAddressData.street && (
+                            <p className="font-medium text-xs sm:text-sm">{cepAddressData.street}</p>
+                          )}
+                          <p className="text-muted-foreground text-xs">
+                            {cepAddressData.neighborhood && `${cepAddressData.neighborhood} - `}
+                            {cepAddressData.city}/{cepAddressData.state}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-                
-                <button 
-                  onClick={() => {
-                    setShowCepInput(false);
-                    setCepValue(userZipCode ? formatZipCode(userZipCode) : "");
-                    setCepAddressData(null);
-                  }}
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Cancelar
-                </button>
-              </div>
-            )}
+                  )}
+                  
+                  <button 
+                    onClick={() => {
+                      setShowCepInput(false);
+                      setCepValue(userZipCode ? formatZipCode(userZipCode) : "");
+                      setCepAddressData(null);
+                    }}
+                    className="text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              )}
+            </div>
 
-            {/* Divider */}
-            <div className="border-t border-border/60" />
-
-            {/* Login CTA */}
-            <div className="text-center space-y-2">
-              <p className="text-sm text-muted-foreground">
-                Já tem um endereço salvo?
-              </p>
-              <p className="text-xs text-muted-foreground/80">
-                Entre na sua conta para selecionar seu endereço.
-              </p>
+            {/* Login CTA - compact single line */}
+            <div className="text-center text-xs sm:text-sm text-muted-foreground pt-1 border-t border-border/40">
+              <span>Já tem conta? </span>
               <Link 
                 to="/cliente/auth" 
-                className="inline-block text-primary font-medium hover:underline"
+                className="text-primary font-medium hover:underline"
               >
-                Entrar ou cadastrar
+                Entrar
               </Link>
             </div>
           </div>
