@@ -239,7 +239,7 @@ export function CouponDetailsSheet({
                 <div>
                   <p className="font-medium">Compras Online</p>
                   <p className="text-sm text-muted-foreground">
-                    Use no checkout da vitrine digital
+                    Aplique ao finalizar a sua compra na Vitrine Digital da loja
                   </p>
                 </div>
               </>
@@ -292,7 +292,7 @@ export function CouponDetailsSheet({
                 {[
                   { step: 1, icon: Copy, text: "Copie o código acima" },
                   { step: 2, icon: ShoppingCart, text: "Adicione produtos ao carrinho" },
-                  { step: 3, icon: CreditCard, text: "Cole o código no checkout" },
+                  { step: 3, icon: CreditCard, text: "Cole o código ao finalizar sua compra" },
                 ].map(({ step, icon: Icon, text }) => (
                   <div key={step} className="flex items-center gap-3">
                     <div
