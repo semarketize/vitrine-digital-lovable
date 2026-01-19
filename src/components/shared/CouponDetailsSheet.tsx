@@ -81,9 +81,9 @@ export function CouponDetailsSheet({
       if (!coupon.usage_type || coupon.usage_type === 'online') {
         toastDescription = `Cole o código ${coupon.code} no checkout`;
       } else if (coupon.usage_type === 'in_store') {
-        toastDescription = `Apresente o código ${coupon.code} no estabelecimento`;
+        toastDescription = `Apresente ao finalizar sua compra na loja física`;
       } else {
-        toastDescription = `Use ${coupon.code} no checkout ou apresente no estabelecimento`;
+        toastDescription = `Cole ao finalizar sua compra online ou apresente na loja física`;
       }
       
       toast.success("Código copiado!", { description: toastDescription });
@@ -252,7 +252,7 @@ export function CouponDetailsSheet({
                 <div>
                   <p className="font-medium">Uso Presencial</p>
                   <p className="text-sm text-muted-foreground">
-                    Apresente no estabelecimento
+                    Apresente o código diretamente na loja física
                     {store?.neighborhood && ` • ${store.neighborhood}`}
                     {store?.city && `, ${store.city}`}
                   </p>
@@ -270,7 +270,7 @@ export function CouponDetailsSheet({
                 <div>
                   <p className="font-medium">Online e Presencial</p>
                   <p className="text-sm text-muted-foreground">
-                    Use no checkout ou apresente no estabelecimento
+                    Aplique na Vitrine Digital da loja ou apresente diretamente na loja física
                   </p>
                 </div>
               </>
@@ -311,8 +311,8 @@ export function CouponDetailsSheet({
               <>
                 {[
                   { step: 1, icon: Copy, text: "Copie o código acima" },
-                  { step: 2, icon: Store, text: "Vá até o estabelecimento" },
-                  { step: 3, icon: Ticket, text: "Apresente o código no caixa" },
+                  { step: 2, icon: Store, text: "Visite a loja física" },
+                  { step: 3, icon: Ticket, text: "Apresente o código ao finalizar sua compra" },
                 ].map(({ step, icon: Icon, text }) => (
                   <div key={step} className="flex items-center gap-3">
                     <div
@@ -331,8 +331,8 @@ export function CouponDetailsSheet({
               <>
                 {[
                   { step: 1, icon: Copy, text: "Copie o código acima" },
-                  { step: 2, icon: ShoppingCart, text: "Use no checkout da loja online" },
-                  { step: 3, icon: Store, text: "Ou apresente no estabelecimento" },
+                  { step: 2, icon: ShoppingCart, text: "Cole o código ao finalizar sua compra online" },
+                  { step: 3, icon: Store, text: "Ou apresente o código diretamente na loja física" },
                 ].map(({ step, icon: Icon, text }) => (
                   <div key={step} className="flex items-center gap-3">
                     <div
