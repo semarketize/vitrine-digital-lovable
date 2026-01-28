@@ -78,6 +78,10 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
         // Also validate product data
         const filtered = (data || []).filter((p: any) => {
           if (!p || !p.id || typeof p.current_price !== "number") return false;
+          // Se estamos dentro de uma loja específica (storeId fornecido), 
+          // NÃO verificar marketplace profile - mostrar produtos da loja mesmo sem perfil publicado
+          if (storeId) return true;
+          // Para o marketplace geral, exigir perfil publicado
           const profile = p.stores?.marketplace_business_profiles;
           return profile && profile.is_published === true;
         });
@@ -150,6 +154,10 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
         // Filter and validate
         const filtered = (data || []).filter((p: any) => {
           if (!p || !p.id || typeof p.current_price !== "number") return false;
+          // Se estamos dentro de uma loja específica (storeId fornecido), 
+          // NÃO verificar marketplace profile - mostrar produtos da loja mesmo sem perfil publicado
+          if (storeId) return true;
+          // Para o marketplace geral, exigir perfil publicado
           const profile = p.stores?.marketplace_business_profiles;
           return profile && profile.is_published === true;
         }).slice(0, limit);
@@ -218,8 +226,13 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
         const filtered = (data || [])
           .filter((p: any) => {
             if (!p || !p.id || typeof p.current_price !== "number") return false;
+            if (excludeSet.has(p.id)) return false;
+            // Se estamos dentro de uma loja específica (storeId fornecido), 
+            // NÃO verificar marketplace profile - mostrar produtos da loja mesmo sem perfil publicado
+            if (storeId) return true;
+            // Para o marketplace geral, exigir perfil publicado
             const profile = p.stores?.marketplace_business_profiles;
-            return !excludeSet.has(p.id) && profile && profile.is_published === true;
+            return profile && profile.is_published === true;
           })
           .map((p) => ({
             ...p,
