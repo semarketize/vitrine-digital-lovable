@@ -1,98 +1,70 @@
 
+## Correção: Seleção de Método de Pagamento
 
-## Plano: Novos Ícones de Pagamento com Ordem Personalizada
+### Problema Identificado
 
-### Mudanças
+O `useEffect` no `PaymentMethodSelector` está sendo executado repetidamente porque suas dependências (`enabledMethods`, `config`, `onMethodChange`) são recriadas a cada render:
 
-1. **Copiar imagens para `src/assets/`**:
-   - `money.webp` → Dinheiro
-   - `boleto.webp` → Boleto
-   - `pix.webp` → PIX
-   - `cartao.webp` → Cartão (crédito e débito)
+1. **`onMethodChange`**: A função `handlePaymentMethodChange` no `CartSidebar` não está memorizada com `useCallback`
+2. **`enabledMethods` e `config`**: São recalculados a cada render do componente
 
-2. **Atualizar `src/lib/paymentMethods.ts`**:
-   - Definir ordem fixa: `money`, `boleto`, `pix`, `credit`, `debit`
-   - Exportar uma constante `PAYMENT_METHOD_ORDER` para garantir ordenação consistente
+Isso causa comportamento inesperado onde o método parece "travado".
 
-3. **Atualizar `src/components/store/PaymentMethodSelector.tsx`**:
-   - Importar as imagens como assets
-   - Substituir emojis por `<img>` com tamanho discreto (16x16 ou 20x20 pixels)
-   - Usar a ordem definida ao renderizar os métodos
-   - Aplicar opacidade sutil para ficar discreto
+---
+
+### Solução
+
+**Arquivo:** `src/components/store/CartSidebar.tsx`
+
+Memorizar a função `handlePaymentMethodChange` com `useCallback`:
+
+```tsx
+// Antes
+const handlePaymentMethodChange = (method: PaymentMethodType, discount: number) => {
+  setSelectedPaymentMethod(method);
+  setPaymentDiscount(discount);
+};
+
+// Depois
+const handlePaymentMethodChange = useCallback((method: PaymentMethodType, discount: number) => {
+  setSelectedPaymentMethod(method);
+  setPaymentDiscount(discount);
+}, []);
+```
+
+**Arquivo:** `src/components/store/PaymentMethodSelector.tsx`
+
+Usar `useMemo` para evitar recálculos desnecessários e ajustar o `useEffect`:
+
+```tsx
+// Memorizar config e enabledMethods
+const config = useMemo(() => parsePaymentMethods(paymentConfig), [paymentConfig]);
+const enabledMethods = useMemo(() => getEnabledMethods(config), [config]);
+
+// useEffect com dependências estáveis
+useEffect(() => {
+  if (!selectedMethod && enabledMethods.length > 0) {
+    const firstMethod = enabledMethods[0];
+    const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
+    onMethodChange(firstMethod, discount);
+  }
+  // Apenas rodar quando selectedMethod mudar para null ou enabledMethods mudar
+}, [enabledMethods.length, selectedMethod === null]);
+```
+
+---
 
 ### Arquivos a Modificar
 
 | Arquivo | Modificação |
 |---------|-------------|
-| `src/assets/` | Adicionar 4 imagens de ícones |
-| `src/lib/paymentMethods.ts` | Adicionar ordem dos métodos |
-| `src/components/store/PaymentMethodSelector.tsx` | Usar imagens e ordenar |
+| `src/components/store/CartSidebar.tsx` | Adicionar `useCallback` em `handlePaymentMethodChange` |
+| `src/components/store/PaymentMethodSelector.tsx` | Adicionar `useMemo` e ajustar dependências do `useEffect` |
 
-### Detalhes Técnicos
+---
 
-**Nova constante de ordem em `paymentMethods.ts`:**
-```typescript
-export const PAYMENT_METHOD_ORDER: PaymentMethodType[] = [
-  'money',   // Dinheiro
-  'boleto',  // Boleto
-  'pix',     // PIX
-  'credit',  // Cartão de Crédito
-  'debit',   // Cartão de Débito
-];
-```
+### Resumo Técnico
 
-**Atualizar `getEnabledMethods` para respeitar ordem:**
-```typescript
-export function getEnabledMethods(config: PaymentMethods): PaymentMethodType[] {
-  return PAYMENT_METHOD_ORDER.filter(method => config[method]?.enabled);
-}
-```
-
-**Ícones discretos no selector:**
-```tsx
-// Importar imagens
-import moneyIcon from "@/assets/money.webp";
-import boletoIcon from "@/assets/boleto.webp";
-import pixIcon from "@/assets/pix.webp";
-import cartaoIcon from "@/assets/cartao.webp";
-
-const PAYMENT_ICON_IMAGES: Record<PaymentMethodType, string> = {
-  money: moneyIcon,
-  boleto: boletoIcon,
-  pix: pixIcon,
-  credit: cartaoIcon,
-  debit: cartaoIcon, // Mesmo ícone para crédito e débito
-};
-
-// Renderização discreta
-<img 
-  src={PAYMENT_ICON_IMAGES[method]} 
-  alt="" 
-  className="w-5 h-5 opacity-80"
-/>
-```
-
-### Resultado Visual
-
-```
-┌─────────────────────────────────────────────┐
-│ Forma de Pagamento                          │
-│                                             │
-│ ○ [🪙] Dinheiro                             │ ← Ícone pequeno e sutil
-│                                             │
-│ ○ [📃] Boleto Bancário                      │
-│                                             │
-│ ◉ [⬥] PIX - 5% OFF                         │ ← Destacado se selecionado
-│     Você economiza R$ 5,00                  │
-│                                             │
-│ ○ [💳] Cartão de Crédito                    │
-│     Em até 6x de R$ 16,67                   │
-└─────────────────────────────────────────────┘
-```
-
-### Ordem de Implementação
-
-1. Copiar as 4 imagens para `src/assets/`
-2. Atualizar `paymentMethods.ts` com a ordem
-3. Atualizar `PaymentMethodSelector.tsx` com imagens discretas
-
+- **Causa raiz**: Dependências instáveis no `useEffect` causando re-execuções
+- **Solução**: Estabilizar referências com `useCallback` e `useMemo`
+- **Resultado**: Usuário poderá trocar de método de pagamento livremente
