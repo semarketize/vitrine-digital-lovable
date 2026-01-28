@@ -47,7 +47,15 @@ export const StaggeredList = ({
   maxStagger = MAX_STAGGER_ITEMS 
 }: StaggeredListProps) => {
   // Filter valid children to prevent errors with null/undefined
-  const validChildren = React.Children.toArray(children).filter(Boolean);
+  let validChildren: React.ReactNode[] = [];
+  
+  try {
+    const childArray = React.Children.toArray(children);
+    validChildren = Array.isArray(childArray) ? childArray.filter(Boolean) : [];
+  } catch (error) {
+    console.warn('[StaggeredList] Error processing children:', error);
+    return null;
+  }
   
   if (validChildren.length === 0) {
     return null;
