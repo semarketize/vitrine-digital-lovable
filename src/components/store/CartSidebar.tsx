@@ -986,8 +986,6 @@ export const CartSidebar = ({
               />
             )}
 
-            <Separator />
-
             <div className="space-y-3 border-t-2 border-slate-200 pt-4">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-600">Subtotal</span>
