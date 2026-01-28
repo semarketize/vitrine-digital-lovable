@@ -22,6 +22,8 @@ import { CartItem } from "@/contexts/CartContext";
 import { CartItemCard, formatVariantAttributes, formatVariantAddons } from "./CartItemCard";
 import { FreeShippingProgress } from "./FreeShippingProgress";
 import { OrderBumpCarousel } from "./OrderBumpCarousel";
+import { PaymentMethodSelector } from "./PaymentMethodSelector";
+import { PaymentMethodType, calculatePaymentDiscount, parsePaymentMethods } from "@/lib/paymentMethods";
 
 interface CartSidebarProps {
   open: boolean;
@@ -77,6 +79,10 @@ export const CartSidebar = ({
   const [couponCode, setCouponCode] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState(0);
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | undefined>();
+  
+  // Payment method state
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethodType | null>(null);
+  const [paymentDiscount, setPaymentDiscount] = useState(0);
   
   // Customer form state
   const [customerName, setCustomerName] = useState("");
@@ -320,7 +326,7 @@ export const CartSidebar = ({
     queryFn: async () => {
       const { data } = await supabase
         .from('stores')
-        .select('minimum_order_enabled, minimum_order_value, is_blocked, free_shipping_threshold')
+        .select('minimum_order_enabled, minimum_order_value, is_blocked, free_shipping_threshold, payment_methods')
         .eq('id', storeId!)
         .maybeSingle();
       return data;
@@ -400,7 +406,15 @@ export const CartSidebar = ({
       ? shippingResult.fee 
       : null;
   
-  const total = subtotal + (shippingFee || 0) - appliedDiscount;
+  // Total discount = coupon + payment method discount
+  const totalDiscount = appliedDiscount + paymentDiscount;
+  const total = subtotal + (shippingFee || 0) - totalDiscount;
+
+  // Handle payment method change
+  const handlePaymentMethodChange = (method: PaymentMethodType, discount: number) => {
+    setSelectedPaymentMethod(method);
+    setPaymentDiscount(discount);
+  };
 
   const checkoutSchema = z.object({
     customer_name: z.string()
@@ -616,11 +630,13 @@ export const CartSidebar = ({
         p_delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
         p_subtotal: subtotal,
         p_shipping_fee: shippingFee || 0,
-        p_discount_amount: appliedDiscount,
+        p_discount_amount: totalDiscount,
         p_coupon_code: appliedCouponCode || null,
         p_total_amount: total,
         p_items: itemsPayload,
-        p_session_id: stockSessionId
+        p_session_id: stockSessionId,
+        p_payment_method: selectedPaymentMethod,
+        p_payment_discount: paymentDiscount
       });
 
       if (error) throw error;
@@ -647,12 +663,14 @@ export const CartSidebar = ({
         delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
         subtotal,
         shipping_fee: shippingFee,
-        discount_amount: appliedDiscount,
+        discount_amount: totalDiscount,
         coupon_code: appliedCouponCode || null,
         total_amount: total,
         items: itemsPayload,
         order_number: data[0].order_number,
-        order_id: data[0].order_id
+        order_id: data[0].order_id,
+        payment_method: selectedPaymentMethod,
+        payment_discount: paymentDiscount
       };
 
       onCheckout(checkoutData);
@@ -958,6 +976,16 @@ export const CartSidebar = ({
               </div>
             )}
 
+            {/* Payment Method Selector */}
+            {(store as any)?.payment_methods && (
+              <PaymentMethodSelector
+                paymentConfig={(store as any).payment_methods}
+                subtotal={subtotal}
+                selectedMethod={selectedPaymentMethod}
+                onMethodChange={handlePaymentMethodChange}
+              />
+            )}
+
             <Separator />
 
             <div className="space-y-3 border-t-2 border-slate-200 pt-4">
@@ -985,8 +1013,14 @@ export const CartSidebar = ({
               )}
               {appliedDiscount > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Desconto</span>
+                  <span className="text-slate-600">Desconto (cupom)</span>
                   <span className="font-semibold text-red-500">- R$ {appliedDiscount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+              )}
+              {paymentDiscount > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Desconto ({selectedPaymentMethod?.toUpperCase()})</span>
+                  <span className="font-semibold text-green-600">- R$ {paymentDiscount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               )}
               <div className="flex justify-between text-lg pt-2 border-t-2 border-slate-200">

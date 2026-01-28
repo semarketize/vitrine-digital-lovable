@@ -43,6 +43,8 @@ export const OrderSuccessModal = ({
     discount_amount: orderData.discount_amount || 0,
     total_amount: orderData.total_amount,
     order_items: orderItemsForWhatsApp,
+    payment_method: orderData.payment_method,
+    payment_discount: orderData.payment_discount,
   }, store?.name || "Loja");
 
   // Validate store WhatsApp before generating URL
