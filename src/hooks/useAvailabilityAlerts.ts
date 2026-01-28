@@ -39,11 +39,12 @@ export function useAvailabilityAlerts() {
     staleTime: 1000 * 60 * 5,
   });
 
-  // O(1) lookup map
+  // O(1) lookup map with defensive check
   const alertsMap = useMemo(() => {
     const map = new Map<string, AvailabilityAlert>();
-    alerts.forEach(alert => {
-      if (alert.is_active) {
+    const safeAlerts = Array.isArray(alerts) ? alerts : [];
+    safeAlerts.forEach(alert => {
+      if (alert?.is_active) {
         map.set(`${alert.product_id}-${alert.alert_type}`, alert);
       }
     });
@@ -185,15 +186,15 @@ export function useAvailabilityAlerts() {
     toggleAlertMutation.mutate({ productId, alertType, targetPrice });
   }, [toggleAlertMutation]);
 
-  const activeAlerts = useMemo(() => 
-    alerts.filter(a => a.is_active), 
-    [alerts]
-  );
+  const activeAlerts = useMemo(() => {
+    const safeAlerts = Array.isArray(alerts) ? alerts : [];
+    return safeAlerts.filter(a => a?.is_active);
+  }, [alerts]);
 
-  const notifiedAlerts = useMemo(() => 
-    alerts.filter(a => !a.is_active && a.notified_at), 
-    [alerts]
-  );
+  const notifiedAlerts = useMemo(() => {
+    const safeAlerts = Array.isArray(alerts) ? alerts : [];
+    return safeAlerts.filter(a => !a?.is_active && a?.notified_at);
+  }, [alerts]);
 
   return {
     alerts,

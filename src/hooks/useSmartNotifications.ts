@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUnifiedAuth } from "./useUnifiedAuth";
 
@@ -40,8 +41,11 @@ export function useSmartNotifications() {
     staleTime: 30000,
   });
 
-  // Get unread notifications
-  const unreadNotifications = notifications.filter(n => !n.is_read);
+  // Get unread notifications with defensive check
+  const unreadNotifications = useMemo(() => {
+    const safeNotifications = Array.isArray(notifications) ? notifications : [];
+    return safeNotifications.filter(n => !n.is_read);
+  }, [notifications]);
   const unreadCount = unreadNotifications.length;
 
   // Mark single notification as read
