@@ -10,13 +10,26 @@ import {
   PaymentMethods,
   PaymentMethodType,
   PAYMENT_METHOD_LABELS,
-  PAYMENT_METHOD_ICONS,
   parsePaymentMethods,
   getEnabledMethods,
   calculatePaymentDiscount,
   calculateInstallments,
   formatCurrencyBR,
 } from "@/lib/paymentMethods";
+
+// Ícones de pagamento como imagens
+import moneyIcon from "@/assets/money.webp";
+import boletoIcon from "@/assets/boleto.webp";
+import pixIcon from "@/assets/pix.webp";
+import cartaoIcon from "@/assets/cartao.webp";
+
+const PAYMENT_ICON_IMAGES: Record<PaymentMethodType, string> = {
+  money: moneyIcon,
+  boleto: boletoIcon,
+  pix: pixIcon,
+  credit: cartaoIcon,
+  debit: cartaoIcon,
+};
 
 interface PaymentMethodSelectorProps {
   paymentConfig: unknown;
@@ -63,7 +76,7 @@ export const PaymentMethodSelector = ({
       <div className="space-y-2">
         <Label className="text-sm font-medium">Forma de Pagamento</Label>
         <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50">
-          <span className="text-xl">{PAYMENT_METHOD_ICONS[method]}</span>
+          <img src={PAYMENT_ICON_IMAGES[method]} alt="" className="w-5 h-5 opacity-80" />
           <span className="font-medium">{PAYMENT_METHOD_LABELS[method]}</span>
           {hasDiscount && (
             <Badge className="bg-green-100 text-green-700 text-[10px] ml-auto">
@@ -117,7 +130,7 @@ export const PaymentMethodSelector = ({
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-lg">{PAYMENT_METHOD_ICONS[method]}</span>
+                    <img src={PAYMENT_ICON_IMAGES[method]} alt="" className="w-5 h-5 opacity-80" />
                     <Label
                       htmlFor={`payment-${method}`}
                       className="font-medium cursor-pointer"

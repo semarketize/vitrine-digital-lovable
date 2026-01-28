@@ -24,6 +24,15 @@ export interface PaymentMethods {
   money?: PaymentMethodConfig;
 }
 
+// Ordem fixa dos métodos de pagamento para exibição
+export const PAYMENT_METHOD_ORDER: PaymentMethodType[] = [
+  'money',   // Dinheiro
+  'boleto',  // Boleto
+  'pix',     // PIX
+  'credit',  // Cartão de Crédito
+  'debit',   // Cartão de Débito
+];
+
 // Default payment methods configuration
 export const DEFAULT_PAYMENT_METHODS: PaymentMethods = {
   pix: { enabled: true },
@@ -82,11 +91,10 @@ export function isValidPaymentMethod(method: string): method is PaymentMethodTyp
 }
 
 /**
- * Get list of enabled payment methods from config
+ * Get list of enabled payment methods from config (respects display order)
  */
 export function getEnabledMethods(config: PaymentMethods): PaymentMethodType[] {
-  return (Object.keys(config) as PaymentMethodType[])
-    .filter(method => config[method]?.enabled);
+  return PAYMENT_METHOD_ORDER.filter(method => config[method]?.enabled);
 }
 
 /**
