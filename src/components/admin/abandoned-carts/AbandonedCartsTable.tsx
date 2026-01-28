@@ -231,12 +231,16 @@ export const AbandonedCartsTable = ({ carts, storeWhatsapp, onRefetch }: Abandon
   const parseCartItems = (items: unknown): CartItem[] => {
     if (!Array.isArray(items)) return [];
     return items.map((item: any) => ({
-      id: item.id || "",
-      name: item.name || "Produto",
+      id: item.product_id || item.id || "",
+      name: item.product_name || item.name || "Produto",
       quantity: item.quantity || 1,
-      price: item.price || 0,
-      variant: item.variant,
-      image: item.image,
+      price: item.unit_price || item.price || 0,
+      variant: item.variant_id || item.variant_name || item.variant_attributes ? {
+        name: item.variant_name,
+        sku: item.variant_sku,
+        attributes: item.variant_attributes,
+      } : item.variant,
+      image: item.image_url || item.image,
     }));
   };
 
