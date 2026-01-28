@@ -138,9 +138,11 @@ export const CartSidebar = ({
       product_name: item.product.name,
       variant_id: item.variant?.id || null,
       variant_name: item.variant?.variant_name || null,
+      variant_sku: item.variant?.sku || null,
+      variant_attributes: item.variant?.attributes || null,
       quantity: item.quantity,
       unit_price: item.product.current_price + (item.variant?.price_adjustment || 0),
-      image_url: item.product.image_url || null,
+      image_url: item.variant?.image_url || item.product.product_images?.[0]?.image_url || null,
     }));
 
     // Create a hash of the data to avoid unnecessary updates
