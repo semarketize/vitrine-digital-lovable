@@ -90,11 +90,13 @@ export function useSubscription(userId?: string) {
   });
 
   // Fetch resource counts across ALL user's stores
+  const safeUserStores = Array.isArray(userStores) ? userStores : [];
+  
   const { data: resourceCounts, isLoading: isLoadingCounts } = useQuery({
-    queryKey: ["user-resource-counts", userId, userStores?.map(s => s.id)],
-    enabled: !!userId && !!userStores && userStores.length > 0,
+    queryKey: ["user-resource-counts", userId, safeUserStores.map(s => s.id)],
+    enabled: !!userId && safeUserStores.length > 0,
     queryFn: async () => {
-      const storeIds = userStores!.map(s => s.id);
+      const storeIds = safeUserStores.map(s => s.id);
 
       const [productsRes, couponsRes, categoriesRes, bannersRes] = await Promise.all([
         supabase.from("products").select("id", { count: "exact", head: true }).in("store_id", storeIds),

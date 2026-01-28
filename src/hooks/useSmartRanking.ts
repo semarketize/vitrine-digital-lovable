@@ -69,7 +69,9 @@ export function useSmartRanking<T extends Product>(
           userContext: {
             viewHistory: recentProductIds.slice(0, 10),
             preferredCategories: preferences?.preferredCategories || [],
-            favoriteProducts: productFavorites.map(f => f.product_id).filter(Boolean),
+            favoriteProducts: (Array.isArray(productFavorites) ? productFavorites : [])
+              .map(f => f.product_id)
+              .filter(Boolean),
             cityName,
           },
         },
