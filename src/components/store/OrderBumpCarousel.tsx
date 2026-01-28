@@ -16,8 +16,10 @@ export function OrderBumpCarousel({ storeId, items, onAddToCart }: OrderBumpCaro
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  const cartProductIds = items.map(item => item.product.id);
-  const cartCategoryIds = [...new Set(items.map(item => item.product.category_id).filter(Boolean))];
+  // Defensive check for items array
+  const safeItems = Array.isArray(items) ? items : [];
+  const cartProductIds = safeItems.map(item => item.product?.id).filter(Boolean);
+  const cartCategoryIds = [...new Set(safeItems.map(item => item.product?.category_id).filter(Boolean))];
 
   const { data: suggestions, isLoading } = useOrderBumpProducts({
     storeId,

@@ -58,9 +58,11 @@ export function StoreSearchAutocomplete({
   const suggestions = useMemo(() => {
     if (!value || value.length < 2) return [];
     
+    // Defensive check for products array
+    const safeProducts = Array.isArray(products) ? products : [];
     const query = value.toLowerCase();
-    return products
-      .filter(p => p.name.toLowerCase().includes(query))
+    return safeProducts
+      .filter(p => p?.name?.toLowerCase().includes(query))
       .slice(0, 6);
   }, [products, value]);
 

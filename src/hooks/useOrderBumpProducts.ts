@@ -25,7 +25,9 @@ export function useOrderBumpProducts({
   cartProductIds,
   cartCategoryIds,
 }: UseOrderBumpProductsProps) {
-  const validCategoryIds = cartCategoryIds.filter(Boolean) as string[];
+  // Defensive check for cartCategoryIds array
+  const safeCategories = Array.isArray(cartCategoryIds) ? cartCategoryIds : [];
+  const validCategoryIds = safeCategories.filter(Boolean) as string[];
 
   return useQuery({
     queryKey: ["order-bump-products", storeId, cartProductIds, validCategoryIds],
