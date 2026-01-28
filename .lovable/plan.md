@@ -1,122 +1,172 @@
 
 
-## Plano: Correção Abrangente do Erro ".map is not a function"
+## Plano: Correção Completa do Erro ".map is not a function" na Loja SocialAds
 
-### Diagnóstico Atualizado
+### Diagnóstico Final
 
-O erro persiste porque existem **múltiplos pontos vulneráveis** onde `.map()`, `.filter()` ou `.slice()` são chamados sem verificação de tipo. As correções anteriores não cobriram todos os locais.
+Após análise detalhada do código, identifiquei que o erro `m.map is not a function` persiste porque **ainda existem muitos pontos vulneráveis** onde `.map()`, `.filter()` ou `.forEach()` são chamados em dados externos sem verificação de tipo `Array.isArray()`.
 
-**Arquivos identificados com problemas:**
+O problema acontece especificamente na loja SocialAds devido a uma combinação de:
+1. Dados retornando em formato inesperado (objeto ao invés de array)
+2. Condições de corrida durante carregamento inicial  
+3. Código minificado em produção (Terser) que não tem verificação de tipo adequada
+
+---
+
+### Arquivos a Modificar
 
 | Arquivo | Linha(s) | Problema |
 |---------|----------|----------|
-| `src/hooks/useFavorites.ts` | 165-172 | `favorites.filter()` sem verificar se é array |
-| `src/hooks/useRecommendations.ts` | 37, 41 | `productFavorites.map()` e `storeFavorites.map()` sem verificação |
-| `src/hooks/useViewHistory.ts` | 106 | `viewHistory.map()` sem verificação |
-| `src/components/store/FeaturedProducts.tsx` | 74 | `products.map()` sem verificação |
-| `src/components/store/ProductGrid.tsx` | 34 | `products.map()` sem verificação |
-| `src/components/store/RecommendedProducts.tsx` | 47 | `recommendedProducts.filter()` sem verificação |
-| `src/components/store/BasedOnFavorites.tsx` | 60 | `basedOnFavorites.slice().map()` sem verificação |
+| `src/components/store/OrderBumpCarousel.tsx` | 19-20 | `items.map()` sem verificação |
+| `src/components/store/StoreSearchAutocomplete.tsx` | 62 | `products.filter()` sem verificação |
+| `src/hooks/useSmartNotifications.ts` | 44 | `notifications.filter()` sem verificação |
+| `src/hooks/useAvailabilityAlerts.ts` | 45, 188-194 | `alerts.forEach()` e `.filter()` sem verificação |
+| `src/hooks/useOrderBumpProducts.ts` | 28 | `cartCategoryIds.filter()` sem verificação |
+| `src/components/store/ProductCard.tsx` | Múltiplas | Verificações adicionais de segurança |
 
 ---
 
-### Solução 1: useFavorites.ts (Linhas 165-172)
+### Solução 1: OrderBumpCarousel.tsx (Linhas 19-20)
 
-Adicionar verificação `Array.isArray()` antes dos `.filter()`:
+**Problema**: `items.map()` chamado diretamente sem verificar se `items` é um array válido.
 
 ```typescript
-const productFavorites = useMemo(() => {
-  const safeFavorites = Array.isArray(favorites) ? favorites : [];
-  return safeFavorites.filter(f => f?.product_id !== null);
-}, [favorites]);
+// ANTES (linha 19-20)
+const cartProductIds = items.map(item => item.product.id);
+const cartCategoryIds = [...new Set(items.map(item => item.product.category_id).filter(Boolean))];
 
-const storeFavorites = useMemo(() => {
-  const safeFavorites = Array.isArray(favorites) ? favorites : [];
-  return safeFavorites.filter(f => f?.store_id !== null);
-}, [favorites]);
+// DEPOIS
+const safeItems = Array.isArray(items) ? items : [];
+const cartProductIds = safeItems.map(item => item.product?.id).filter(Boolean);
+const cartCategoryIds = [...new Set(safeItems.map(item => item.product?.category_id).filter(Boolean))];
 ```
 
 ---
 
-### Solução 2: useRecommendations.ts (Linhas 36-42)
+### Solução 2: StoreSearchAutocomplete.tsx (Linha 58-65)
 
-Proteger as operações `.map()`:
+**Problema**: `products.filter()` chamado sem verificar se `products` é um array.
 
 ```typescript
-const favoriteCategoryIds = useMemo(() => {
-  const safeArray = Array.isArray(productFavorites) ? productFavorites : [];
-  return safeArray.map((f) => f.product_id).filter(Boolean);
-}, [productFavorites]);
+// ANTES
+const suggestions = useMemo(() => {
+  if (!value || value.length < 2) return [];
+  
+  const query = value.toLowerCase();
+  return products
+    .filter(p => p.name.toLowerCase().includes(query))
+    .slice(0, 6);
+}, [products, value]);
 
-const favoriteStoreIds = useMemo(() => {
-  const safeArray = Array.isArray(storeFavorites) ? storeFavorites : [];
-  return safeArray.map((f) => f.store_id).filter(Boolean);
-}, [storeFavorites]);
+// DEPOIS
+const suggestions = useMemo(() => {
+  if (!value || value.length < 2) return [];
+  
+  // Verificação defensiva
+  const safeProducts = Array.isArray(products) ? products : [];
+  const query = value.toLowerCase();
+  return safeProducts
+    .filter(p => p?.name?.toLowerCase().includes(query))
+    .slice(0, 6);
+}, [products, value]);
 ```
 
 ---
 
-### Solução 3: useViewHistory.ts (Linha 106)
+### Solução 3: useSmartNotifications.ts (Linhas 43-45)
 
-Adicionar verificação:
+**Problema**: `notifications.filter()` chamado diretamente.
 
 ```typescript
-const recentProductIds = useMemo(() => {
-  const safeHistory = Array.isArray(viewHistory) ? viewHistory : [];
-  return safeHistory.map((item) => item.productId);
-}, [viewHistory]);
+// ANTES
+const unreadNotifications = notifications.filter(n => !n.is_read);
+
+// DEPOIS
+const unreadNotifications = useMemo(() => {
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+  return safeNotifications.filter(n => !n.is_read);
+}, [notifications]);
 ```
 
 ---
 
-### Solução 4: FeaturedProducts.tsx (Linha 32 e 74)
+### Solução 4: useAvailabilityAlerts.ts (Linhas 43-50, 188-194)
 
-Adicionar verificação antes do `.map()`:
-
-```typescript
-// Linha 32 - já existe, mas adicionar verificação extra
-if (!Array.isArray(products) || products.length === 0) return null;
-
-// Linha 74 permanece igual pois a verificação acima protege
-{products.map((product, index) => {
-```
-
----
-
-### Solução 5: ProductGrid.tsx (Linhas 18 e 34)
-
-Melhorar verificação:
+**Problema**: `alerts.forEach()` e `alerts.filter()` chamados sem verificação.
 
 ```typescript
-// Linha 18
-if (!Array.isArray(products) || products.length === 0) return null;
-```
+// ANTES (linha 43-50)
+const alertsMap = useMemo(() => {
+  const map = new Map<string, AvailabilityAlert>();
+  alerts.forEach(alert => {
+    if (alert.is_active) {
+      map.set(`${alert.product_id}-${alert.alert_type}`, alert);
+    }
+  });
+  return map;
+}, [alerts]);
 
----
+// DEPOIS
+const alertsMap = useMemo(() => {
+  const map = new Map<string, AvailabilityAlert>();
+  const safeAlerts = Array.isArray(alerts) ? alerts : [];
+  safeAlerts.forEach(alert => {
+    if (alert?.is_active) {
+      map.set(`${alert.product_id}-${alert.alert_type}`, alert);
+    }
+  });
+  return map;
+}, [alerts]);
 
-### Solução 6: RecommendedProducts.tsx (Linha 47)
-
-Adicionar verificação:
-
-```typescript
-const safeProducts = Array.isArray(recommendedProducts) ? recommendedProducts : [];
-const validProducts = safeProducts.filter(
-  (p) => p && p.id && typeof p.name === "string"
+// ANTES (linhas 188-194)
+const activeAlerts = useMemo(() => 
+  alerts.filter(a => a.is_active), 
+  [alerts]
 );
+
+const notifiedAlerts = useMemo(() => 
+  alerts.filter(a => !a.is_active && a.notified_at), 
+  [alerts]
+);
+
+// DEPOIS
+const activeAlerts = useMemo(() => {
+  const safeAlerts = Array.isArray(alerts) ? alerts : [];
+  return safeAlerts.filter(a => a?.is_active);
+}, [alerts]);
+
+const notifiedAlerts = useMemo(() => {
+  const safeAlerts = Array.isArray(alerts) ? alerts : [];
+  return safeAlerts.filter(a => !a?.is_active && a?.notified_at);
+}, [alerts]);
 ```
 
 ---
 
-### Solução 7: BasedOnFavorites.tsx (Linha 46 e 60)
+### Solução 5: useOrderBumpProducts.ts (Linha 28)
 
-Adicionar verificação:
+**Problema**: `cartCategoryIds.filter()` chamado sem verificar se é array.
 
 ```typescript
-// Verificação antes de usar slice().map()
-const safeProducts = Array.isArray(basedOnFavorites) ? basedOnFavorites : [];
+// ANTES
+const validCategoryIds = cartCategoryIds.filter(Boolean) as string[];
 
-// E no render:
-{safeProducts.slice(0, limit).map((product) => {
+// DEPOIS
+const safeCategories = Array.isArray(cartCategoryIds) ? cartCategoryIds : [];
+const validCategoryIds = safeCategories.filter(Boolean) as string[];
+```
+
+---
+
+### Solução 6: ProductCard.tsx - Verificações Adicionais
+
+Adicionar verificação de optional chaining para `product.product_images`:
+
+```typescript
+// ANTES (linha 78)
+const itemImage = item.variant?.image_url || item.product.product_images?.[0]?.image_url;
+
+// Garantir que product_images é tratado com segurança em todos os locais
 ```
 
 ---
@@ -125,13 +175,27 @@ const safeProducts = Array.isArray(basedOnFavorites) ? basedOnFavorites : [];
 
 | Arquivo | Tipo de Correção |
 |---------|------------------|
-| `useFavorites.ts` | `Array.isArray()` antes de `.filter()` |
-| `useRecommendations.ts` | `Array.isArray()` antes de `.map()` |
-| `useViewHistory.ts` | `Array.isArray()` antes de `.map()` |
-| `FeaturedProducts.tsx` | `Array.isArray()` na verificação inicial |
-| `ProductGrid.tsx` | `Array.isArray()` na verificação inicial |
-| `RecommendedProducts.tsx` | `Array.isArray()` antes de `.filter()` |
-| `BasedOnFavorites.tsx` | `Array.isArray()` antes de `.slice().map()` |
+| `OrderBumpCarousel.tsx` | `Array.isArray()` antes de `.map()` |
+| `StoreSearchAutocomplete.tsx` | `Array.isArray()` antes de `.filter()` |
+| `useSmartNotifications.ts` | `Array.isArray()` antes de `.filter()` |
+| `useAvailabilityAlerts.ts` | `Array.isArray()` antes de `.forEach()` e `.filter()` |
+| `useOrderBumpProducts.ts` | `Array.isArray()` antes de `.filter()` |
+
+---
+
+### Detalhes Técnicos
+
+A causa raiz deste problema é que em JavaScript/TypeScript, objetos também podem ter propriedade `length` e até mesmo métodos numéricos, mas não são iteráveis com `.map()`, `.filter()`, etc. Quando o React Query retorna dados em estado de erro ou durante transições, ele pode retornar valores que não são arrays verdadeiros.
+
+A solução padrão defensiva é:
+
+```typescript
+const safeArray = Array.isArray(data) ? data : [];
+```
+
+Isso garante que:
+1. Se `data` for um array válido, ele é usado diretamente
+2. Se `data` for `null`, `undefined`, objeto, string ou qualquer outro tipo, um array vazio é retornado
 
 ---
 
@@ -139,18 +203,8 @@ const safeProducts = Array.isArray(basedOnFavorites) ? basedOnFavorites : [];
 
 Após implementação:
 1. Publicar o projeto novamente
-2. Limpar cache do navegador (Ctrl+Shift+R)
-3. Acessar `/store/socialads`
+2. Limpar cache do navegador (Ctrl+Shift+R ou Cmd+Shift+R)
+3. Acessar a loja SocialAds em `/store/socialads`
 4. Verificar console do navegador para novos erros
-
----
-
-### Causa Raiz Identificada
-
-O erro `m.map is not a function` ocorre quando:
-1. Dados retornam em formato inesperado do Supabase (objeto em vez de array)
-2. Condições de corrida durante carregamento inicial
-3. Código minificado não tem verificação de tipo adequada
-
-A solução é adicionar verificações **defensivas** em todos os pontos onde operações de array são realizadas em dados externos.
+5. Testar navegação entre produtos e seções da loja
 
