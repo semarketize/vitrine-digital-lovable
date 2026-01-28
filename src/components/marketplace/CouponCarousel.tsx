@@ -284,12 +284,12 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
               </div>
               
               {/* Coupon Code + Copy Button */}
-              <div className="flex items-center justify-between">
-                <p className="font-mono font-bold text-lg text-primary tracking-wider">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono font-bold text-base text-primary tracking-wide truncate flex-1 min-w-0">
                   {coupon.code}
                 </p>
                 <div 
-                  className="relative cursor-pointer p-1 -m-1" 
+                  className="relative flex-shrink-0 cursor-pointer p-1 -m-1" 
                   onClick={(e) => copyCode(e, coupon)}
                 >
                   {copiedId === coupon.id ? (
