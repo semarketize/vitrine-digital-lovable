@@ -1,70 +1,105 @@
 
 
-## Plano: Exibir Variações dos Produtos nos Pedidos Lançados Internamente
+## Plano: Exibir Detalhes Completos dos Produtos nos Carrinhos Abandonados
 
 ### Problema Identificado
-Quando um pedido é criado pelo painel administrativo (lançamento interno), as variações selecionadas dos produtos não aparecem na listagem de pedidos porque:
 
-1. **Banco de dados**: A função `create_order` ignora o `variant_name` enviado pelo frontend e tenta buscar da tabela `product_variants`. Para produtos com o modelo novo de variações (`variant_settings`), não existe registro nessa tabela, então o campo fica `NULL`.
+Na imagem compartilhada, o modal "Detalhes do Carrinho" mostra apenas "Produto" genérico com preço R$ 0,00, em vez dos dados reais do produto. Isso ocorre porque:
 
-2. **Interface**: O `OrderDetailsDialog` (detalhes do pedido no admin) não exibe o campo `variant_name`, mesmo quando ele está disponível.
+1. **Salvamento**: Os dados são salvos com nomes diferentes (`product_name`, `unit_price`) do que o parser espera (`name`, `price`)
+2. **Imagem**: O código tenta usar `item.product.image_url` que não existe (deveria usar `product_images[0].image_url`)
+3. **Variações**: Os atributos da variante (`attributes`) não são salvos junto com o carrinho
 
 ---
 
 ### Arquivos a Modificar
 
-| Arquivo | Tipo | Alteração |
-|---------|------|-----------|
-| **Migration SQL** | Banco | Atualizar função `create_order` para usar `variant_name` do payload |
-| `src/components/admin/OrderDetailsDialog.tsx` | Frontend | Exibir `variant_name` nos itens do pedido |
+| Arquivo | Alteração |
+|---------|-----------|
+| `src/components/store/CartSidebar.tsx` | Salvar imagem e attributes corretamente |
+| `src/components/admin/abandoned-carts/AbandonedCartsTable.tsx` | Corrigir parseCartItems para mapear os campos corretos |
 
 ---
 
-### Mudança 1: Atualizar Função `create_order` no Banco
+### Mudança 1: Corrigir `saveAbandonedCart` no CartSidebar.tsx
 
-A função atual na linha 341 usa:
-```sql
-v.variant_name,  -- Busca da tabela product_variants
-```
-
-Será alterada para usar o valor do payload com fallback:
-```sql
-COALESCE(item->>'variant_name', v.variant_name),  -- Prioriza o payload, fallback para product_variants
-```
-
-**Lógica:**
-- Se o frontend enviar `variant_name` no payload, usa esse valor
-- Caso contrário, tenta buscar da tabela `product_variants` (modelo antigo)
-- Isso garante compatibilidade com ambos os modelos de variações
-
----
-
-### Mudança 2: Exibir Variações no `OrderDetailsDialog`
-
-**Antes (linha 143-146):**
+**Linhas 136-144 - Antes:**
 ```tsx
-<div key={item.id} className="flex justify-between text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
-  <span>{item.quantity}x {item.product_name}</span>
-  <span className="font-medium">R$ {item.total_price.toLocaleString(...)}</span>
-</div>
+const cartItems = items.map(item => ({
+  product_id: item.product.id,
+  product_name: item.product.name,
+  variant_id: item.variant?.id || null,
+  variant_name: item.variant?.variant_name || null,
+  quantity: item.quantity,
+  unit_price: item.product.current_price + (item.variant?.price_adjustment || 0),
+  image_url: item.product.image_url || null,  // ❌ Não existe
+}));
 ```
 
 **Depois:**
 ```tsx
-<div key={item.id} className="flex justify-between text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
-  <div className="flex-1 min-w-0">
-    <span>{item.quantity}x {item.product_name}</span>
-    {item.variant_name && (
-      <div className="text-xs text-muted-foreground mt-0.5">
-        {item.variant_name}
-      </div>
-    )}
-  </div>
-  <span className="font-medium flex-shrink-0 ml-2">
-    R$ {item.total_price.toLocaleString(...)}
-  </span>
-</div>
+const cartItems = items.map(item => ({
+  product_id: item.product.id,
+  product_name: item.product.name,
+  variant_id: item.variant?.id || null,
+  variant_name: item.variant?.variant_name || null,
+  variant_sku: item.variant?.sku || null,
+  variant_attributes: item.variant?.attributes || null,
+  quantity: item.quantity,
+  unit_price: item.product.current_price + (item.variant?.price_adjustment || 0),
+  image_url: item.variant?.image_url || item.product.product_images?.[0]?.image_url || null,
+}));
 ```
+
+**Alterações:**
+- Adiciona `variant_sku` para mostrar o SKU da variação
+- Adiciona `variant_attributes` para salvar os atributos selecionados
+- Corrige `image_url` para buscar da variante ou de `product_images[0]`
+
+---
+
+### Mudança 2: Corrigir `parseCartItems` no AbandonedCartsTable.tsx
+
+**Linhas 231-241 - Antes:**
+```tsx
+const parseCartItems = (items: unknown): CartItem[] => {
+  if (!Array.isArray(items)) return [];
+  return items.map((item: any) => ({
+    id: item.id || "",
+    name: item.name || "Produto",          // ❌ Campo errado
+    quantity: item.quantity || 1,
+    price: item.price || 0,                 // ❌ Campo errado
+    variant: item.variant,                   // ❌ Espera objeto, mas está flat
+    image: item.image,                       // ❌ Campo errado
+  }));
+};
+```
+
+**Depois:**
+```tsx
+const parseCartItems = (items: unknown): CartItem[] => {
+  if (!Array.isArray(items)) return [];
+  return items.map((item: any) => ({
+    id: item.product_id || item.id || "",
+    name: item.product_name || item.name || "Produto",
+    quantity: item.quantity || 1,
+    price: item.unit_price || item.price || 0,
+    variant: item.variant_id || item.variant_name || item.variant_attributes ? {
+      id: item.variant_id,
+      name: item.variant_name,
+      sku: item.variant_sku,
+      attributes: item.variant_attributes,
+    } : item.variant,
+    image: item.image_url || item.image,
+  }));
+};
+```
+
+**Alterações:**
+- Mapeia `product_name` → `name` (com fallback)
+- Mapeia `unit_price` → `price` (com fallback)
+- Mapeia `image_url` → `image` (com fallback)
+- Reconstrói o objeto `variant` a partir dos campos flat salvos
 
 ---
 
@@ -73,63 +108,57 @@ COALESCE(item->>'variant_name', v.variant_name),  -- Prioriza o payload, fallbac
 **Antes:**
 ```
 ┌─────────────────────────────────────────────────┐
-│ 📦 Itens do Pedido                              │
+│ 📦 Itens do Carrinho (1)                        │
 ├─────────────────────────────────────────────────┤
-│ 2x Camiseta Básica                    R$ 79,80  │
-│ 1x Caderno Personalizado              R$ 45,00  │
+│ Produto                                         │
+│ Qtd: 1                              R$ 0,00     │
 └─────────────────────────────────────────────────┘
 ```
 
 **Depois:**
 ```
 ┌─────────────────────────────────────────────────┐
-│ 📦 Itens do Pedido                              │
+│ 📦 Itens do Carrinho (1)                        │
 ├─────────────────────────────────────────────────┤
-│ 2x Camiseta Básica                    R$ 79,80  │
-│   tamanho: M | cor: Azul                        │
-│ 1x Caderno Personalizado              R$ 45,00  │
-│   tema: Unicórnio | capa: Rosa                  │
+│ [📷] Produto de Teste 2                         │
+│      Preto                                      │
+│      tamanho: M • cor: Preto                    │
+│      SKU: ABC123                                │
+│      Qtd: 1                         R$ 45,00    │
 └─────────────────────────────────────────────────┘
 ```
 
 ---
 
-### Detalhes Técnicos
+### Resumo das Correções
 
-#### Migration SQL
-```sql
--- Atualizar função create_order para usar variant_name do payload
-CREATE OR REPLACE FUNCTION public.create_order(...)
-  -- Na parte de INSERT INTO order_items:
-  COALESCE(item->>'variant_name', v.variant_name),  -- Prioriza payload
-```
-
-#### Frontend - OrderDetailsDialog
-```tsx
-// Linha 142-147 - Exibir variant_name abaixo do nome do produto
-{item.variant_name && (
-  <div className="text-xs text-muted-foreground mt-0.5">
-    {item.variant_name}
-  </div>
-)}
-```
+| Componente | Campo | Antes | Depois |
+|------------|-------|-------|--------|
+| CartSidebar | imagem | `item.product.image_url` | `item.variant?.image_url \|\| item.product.product_images?.[0]?.image_url` |
+| CartSidebar | variant_sku | ❌ não salvava | `item.variant?.sku` |
+| CartSidebar | variant_attributes | ❌ não salvava | `item.variant?.attributes` |
+| AbandonedCartsTable | name | `item.name` | `item.product_name \|\| item.name` |
+| AbandonedCartsTable | price | `item.price` | `item.unit_price \|\| item.price` |
+| AbandonedCartsTable | image | `item.image` | `item.image_url \|\| item.image` |
+| AbandonedCartsTable | variant | `item.variant` | Reconstruído de campos flat |
 
 ---
 
 ### Impacto
 
-| Componente | Impacto |
-|------------|---------|
-| Pedidos lançados internamente | ✅ Variações salvas corretamente |
-| Pedidos via checkout | ✅ Continua funcionando (já passa variant_name) |
-| OrderDetailsDialog (admin) | ✅ Exibe variações |
-| OrdersTab (área do cliente) | ✅ Já exibe (sem alteração necessária) |
-| Histórico de pedidos | ⚠️ Pedidos antigos continuarão sem variações (dados não existem) |
+| Cenário | Impacto |
+|---------|---------|
+| Novos carrinhos abandonados | ✅ Dados completos salvos e exibidos |
+| Carrinhos abandonados existentes | ⚠️ Continuarão com dados parciais (não temos como migrar) |
+| Mensagens WhatsApp de recuperação | ✅ Já usam `product_name` corretamente |
+| Performance | ✅ Sem impacto (mesmo volume de dados) |
 
 ---
 
-### Ordem de Implementação
-
-1. **Migration SQL** - Atualizar a função `create_order` para salvar o `variant_name` do payload
-2. **OrderDetailsDialog** - Adicionar exibição do `variant_name` nos itens
+### Benefícios
+- Comerciante vê o nome real do produto no carrinho abandonado
+- Comerciante vê a variação selecionada (tamanho, cor, etc.)
+- Comerciante vê a imagem do produto para identificação visual
+- Comerciante vê o preço correto de cada item
+- Facilita muito a recuperação de vendas perdidas
 
