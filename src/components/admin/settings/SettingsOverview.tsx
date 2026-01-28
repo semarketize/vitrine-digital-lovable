@@ -8,7 +8,8 @@ import {
   AlertCircle,
   ChevronRight,
   Sparkles,
-  Lock
+  Lock,
+  CreditCard
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,11 +17,13 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { hasExplicitPaymentConfig, parsePaymentMethods, getEnabledMethods } from "@/lib/paymentMethods";
 
 interface SettingsStatus {
   basic: { complete: boolean; summary: string };
   location: { complete: boolean; summary: string };
   delivery: { complete: boolean; summary: string };
+  payments: { complete: boolean; summary: string };
   appearance: { complete: boolean; summary: string };
   marketing: { complete: boolean; summary: string };
 }
@@ -185,6 +188,11 @@ export const SettingsOverview = ({
     );
   }
   // Calculate status for each section
+  const hasPayments = hasExplicitPaymentConfig(store?.payment_methods);
+  const enabledPaymentMethods = hasPayments 
+    ? getEnabledMethods(parsePaymentMethods(store?.payment_methods)) 
+    : [];
+    
   const status: SettingsStatus = {
     basic: {
       complete: !!(store?.name && store?.slug),
@@ -203,6 +211,12 @@ export const SettingsOverview = ({
         : store?.pickup_enabled 
           ? "Apenas retirada na loja"
           : "Configure opções de entrega",
+    },
+    payments: {
+      complete: hasPayments,
+      summary: hasPayments
+        ? `${enabledPaymentMethods.length} método(s) configurado(s)`
+        : "Configure as formas de pagamento aceitas",
     },
     appearance: {
       complete: !!(store?.logo_url || store?.primary_color),
@@ -255,6 +269,12 @@ export const SettingsOverview = ({
       title: "Entrega", 
       description: "Zonas de frete, cidades e retirada",
       icon: Truck 
+    },
+    { 
+      id: "payments", 
+      title: "Formas de Pagamento", 
+      description: "PIX, cartão, boleto e descontos",
+      icon: CreditCard 
     },
     { 
       id: "appearance", 

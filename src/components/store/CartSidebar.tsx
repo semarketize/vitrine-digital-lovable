@@ -23,7 +23,7 @@ import { CartItemCard, formatVariantAttributes, formatVariantAddons } from "./Ca
 import { FreeShippingProgress } from "./FreeShippingProgress";
 import { OrderBumpCarousel } from "./OrderBumpCarousel";
 import { PaymentMethodSelector } from "./PaymentMethodSelector";
-import { PaymentMethodType, calculatePaymentDiscount, parsePaymentMethods } from "@/lib/paymentMethods";
+import { PaymentMethodType, calculatePaymentDiscount, parsePaymentMethods, hasExplicitPaymentConfig } from "@/lib/paymentMethods";
 
 interface CartSidebarProps {
   open: boolean;
@@ -976,8 +976,8 @@ export const CartSidebar = ({
               </div>
             )}
 
-            {/* Payment Method Selector */}
-            {(store as any)?.payment_methods && (
+            {/* Payment Method Selector - Only show if store has explicit payment configuration */}
+            {hasExplicitPaymentConfig((store as any)?.payment_methods) && (
               <PaymentMethodSelector
                 paymentConfig={(store as any).payment_methods}
                 subtotal={subtotal}

@@ -19,8 +19,10 @@ import { AnimatedCheckmark, AnimatedSuccessBadge, PulsingDot } from "@/component
 import { CelebrationModal } from "@/components/ui/confetti-celebration";
 import { AdminBannerCarousel } from "@/components/admin/AdminBannerCarousel";
 import { DeliveryConfigAlert } from "@/components/admin/DeliveryConfigAlert";
+import { PaymentConfigAlert } from "@/components/admin/PaymentConfigAlert";
 import { useNotificationSound } from "@/hooks/useNotificationSound";
 import { useSubscription } from "@/hooks/useSubscription";
+import { hasExplicitPaymentConfig } from "@/lib/paymentMethods";
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -571,8 +573,9 @@ const Dashboard = () => {
       ) : (
         /* ========== REGULAR DASHBOARD WITH DATA ========== */
         <>
-          {/* Delivery Config Alert */}
+          {/* Configuration Alerts */}
           <DeliveryConfigAlert hasDeliveryConfig={setupStatus?.hasDeliveryConfig ?? true} />
+          <PaymentConfigAlert hasPaymentConfig={hasExplicitPaymentConfig(store?.payment_methods)} />
           
           {/* Metrics Grid */}
           <div className="grid gap-4 md:grid-cols-4">
