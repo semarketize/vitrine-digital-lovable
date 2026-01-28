@@ -47,9 +47,12 @@ export function useFavorites() {
     const productMap = new Map<string, Favorite>();
     const storeMap = new Map<string, Favorite>();
     
-    favorites.forEach(fav => {
-      if (fav.product_id) productMap.set(fav.product_id, fav);
-      if (fav.store_id) storeMap.set(fav.store_id, fav);
+    // Garantir que favorites é um array válido
+    const safeFavorites = Array.isArray(favorites) ? favorites : [];
+    
+    safeFavorites.forEach(fav => {
+      if (fav?.product_id) productMap.set(fav.product_id, fav);
+      if (fav?.store_id) storeMap.set(fav.store_id, fav);
     });
     
     return { productFavoritesMap: productMap, storeFavoritesMap: storeMap };

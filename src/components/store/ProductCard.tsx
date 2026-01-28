@@ -175,7 +175,7 @@ export const ProductCard = ({
         )}
 
         {/* Available colors */}
-        {product.colors && product.colors.length > 0 && (
+        {Array.isArray(product.colors) && product.colors.length > 0 && (
           <div className="flex items-center gap-1.5">
             {product.colors.slice(0, 4).map((color: string, index: number) => (
               <div

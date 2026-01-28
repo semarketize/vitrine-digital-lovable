@@ -13,7 +13,7 @@ interface ProductImage {
  * Images with lower order_position appear first
  */
 export function sortProductImages<T extends ProductImage>(images: T[]): T[] {
-  if (!images || images.length === 0) return [];
+  if (!images || !Array.isArray(images) || images.length === 0) return [];
   return [...images].sort((a, b) => (a.order_position ?? 0) - (b.order_position ?? 0));
 }
 
