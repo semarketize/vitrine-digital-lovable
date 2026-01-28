@@ -141,8 +141,15 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
             <div className="space-y-2">
               {order.order_items.map((item: any) => (
                 <div key={item.id} className="flex justify-between text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                  <span>{item.quantity}x {item.product_name}</span>
-                  <span className="font-medium">R$ {item.total_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <div className="flex-1 min-w-0">
+                    <span>{item.quantity}x {item.product_name}</span>
+                    {item.variant_name && (
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        {item.variant_name}
+                      </div>
+                    )}
+                  </div>
+                  <span className="font-medium flex-shrink-0 ml-2">R$ {item.total_price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               ))}
             </div>
