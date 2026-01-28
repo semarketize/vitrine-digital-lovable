@@ -1,143 +1,135 @@
 
-## Plano: Corrigir Overflow de Texto nos Cards de Cupom
+
+## Plano: Exibir Variações dos Produtos nos Pedidos Lançados Internamente
 
 ### Problema Identificado
-Na imagem compartilhada, é possível ver que:
-1. O nome da loja "Dea Personalizados.f..." está sendo truncado (OK, funciona)
-2. O código do cupom "PAGAMENTOPIX10" está muito longo e pode ultrapassar a margem do card
-3. Os elementos estão ficando muito colados, sem espaçamento adequado
+Quando um pedido é criado pelo painel administrativo (lançamento interno), as variações selecionadas dos produtos não aparecem na listagem de pedidos porque:
+
+1. **Banco de dados**: A função `create_order` ignora o `variant_name` enviado pelo frontend e tenta buscar da tabela `product_variants`. Para produtos com o modelo novo de variações (`variant_settings`), não existe registro nessa tabela, então o campo fica `NULL`.
+
+2. **Interface**: O `OrderDetailsDialog` (detalhes do pedido no admin) não exibe o campo `variant_name`, mesmo quando ele está disponível.
+
+---
 
 ### Arquivos a Modificar
 
-| Arquivo | Problema |
-|---------|----------|
-| `src/components/marketplace/CouponCarousel.tsx` | Código do cupom sem limite de largura |
-| `src/components/marketplace/business/MarketplaceBusinessCoupons.tsx` | Código do cupom sem limite de largura |
-| `src/pages/MarketplaceCoupons.tsx` | Código do cupom sem limite de largura |
+| Arquivo | Tipo | Alteração |
+|---------|------|-----------|
+| **Migration SQL** | Banco | Atualizar função `create_order` para usar `variant_name` do payload |
+| `src/components/admin/OrderDetailsDialog.tsx` | Frontend | Exibir `variant_name` nos itens do pedido |
 
 ---
 
-### Mudanças Propostas
+### Mudança 1: Atualizar Função `create_order` no Banco
 
-#### 1. CouponCarousel.tsx (Linhas 286-304)
+A função atual na linha 341 usa:
+```sql
+v.variant_name,  -- Busca da tabela product_variants
+```
 
-**Antes:**
+Será alterada para usar o valor do payload com fallback:
+```sql
+COALESCE(item->>'variant_name', v.variant_name),  -- Prioriza o payload, fallback para product_variants
+```
+
+**Lógica:**
+- Se o frontend enviar `variant_name` no payload, usa esse valor
+- Caso contrário, tenta buscar da tabela `product_variants` (modelo antigo)
+- Isso garante compatibilidade com ambos os modelos de variações
+
+---
+
+### Mudança 2: Exibir Variações no `OrderDetailsDialog`
+
+**Antes (linha 143-146):**
 ```tsx
-<div className="flex items-center justify-between">
-  <p className="font-mono font-bold text-lg text-primary tracking-wider">
-    {coupon.code}
-  </p>
-  <div ...>
+<div key={item.id} className="flex justify-between text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
+  <span>{item.quantity}x {item.product_name}</span>
+  <span className="font-medium">R$ {item.total_price.toLocaleString(...)}</span>
+</div>
 ```
 
 **Depois:**
 ```tsx
-<div className="flex items-center justify-between gap-2">
-  <p className="font-mono font-bold text-base text-primary tracking-wide truncate flex-1 min-w-0">
-    {coupon.code}
-  </p>
-  <div className="flex-shrink-0" ...>
-```
-
-Mudancas:
-- Adiciona `gap-2` para espaçamento entre código e botão de copiar
-- Reduz tamanho da fonte de `text-lg` para `text-base`
-- Reduz tracking de `tracking-wider` para `tracking-wide`
-- Adiciona `truncate flex-1 min-w-0` para limitar largura do código
-- Adiciona `flex-shrink-0` no botão de copiar para não encolher
-
----
-
-#### 2. MarketplaceBusinessCoupons.tsx (Linhas 202-222)
-
-**Antes:**
-```tsx
-<div className="flex items-center justify-between">
-  <p 
-    className="font-mono font-bold text-lg tracking-wider"
-    style={{ color: primaryColor }}
-  >
-    {coupon.code}
-  </p>
-  <div className="relative" onClick={(e) => copyCode(e, coupon)}>
-```
-
-**Depois:**
-```tsx
-<div className="flex items-center justify-between gap-2">
-  <p 
-    className="font-mono font-bold text-base tracking-wide truncate flex-1 min-w-0"
-    style={{ color: primaryColor }}
-  >
-    {coupon.code}
-  </p>
-  <div className="relative flex-shrink-0" onClick={(e) => copyCode(e, coupon)}>
-```
-
----
-
-#### 3. MarketplaceCoupons.tsx (Linhas 457-462)
-
-**Antes:**
-```tsx
-<div className="flex items-center gap-2 mt-4">
-  <div className="flex-1 bg-white dark:bg-background border-2 border-dashed border-primary/30 dark:border-primary/50 rounded-lg px-3 py-2">
-    <span className="font-mono font-bold text-primary">
-      {coupon.code}
-    </span>
+<div key={item.id} className="flex justify-between text-sm p-2 rounded-lg hover:bg-muted/50 transition-colors">
+  <div className="flex-1 min-w-0">
+    <span>{item.quantity}x {item.product_name}</span>
+    {item.variant_name && (
+      <div className="text-xs text-muted-foreground mt-0.5">
+        {item.variant_name}
+      </div>
+    )}
   </div>
+  <span className="font-medium flex-shrink-0 ml-2">
+    R$ {item.total_price.toLocaleString(...)}
+  </span>
+</div>
 ```
-
-**Depois:**
-```tsx
-<div className="flex items-center gap-2 mt-4">
-  <div className="flex-1 min-w-0 bg-white dark:bg-background border-2 border-dashed border-primary/30 dark:border-primary/50 rounded-lg px-3 py-2 overflow-hidden">
-    <span className="font-mono font-bold text-primary block truncate">
-      {coupon.code}
-    </span>
-  </div>
-```
-
-Mudancas:
-- Adiciona `min-w-0 overflow-hidden` no container
-- Adiciona `block truncate` no span do código
 
 ---
-
-### Resumo das Correções
-
-| Componente | Correção | Impacto |
-|------------|----------|---------|
-| CouponCarousel | `truncate`, fonte menor, gap | Código longo será truncado com "..." |
-| MarketplaceBusinessCoupons | `truncate`, fonte menor, gap | Código longo será truncado com "..." |
-| MarketplaceCoupons | `truncate`, overflow-hidden | Código longo será truncado com "..." |
 
 ### Resultado Visual Esperado
 
 **Antes:**
 ```
-┌──────────────────────────┐
-│  10% OFF                 │
-│  Online                  │
-│  [logo] Dea Personaliz..│
-│  PAGAMENTOPIX10 📋      │  ← Código ultrapassa margem
-└──────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│ 📦 Itens do Pedido                              │
+├─────────────────────────────────────────────────┤
+│ 2x Camiseta Básica                    R$ 79,80  │
+│ 1x Caderno Personalizado              R$ 45,00  │
+└─────────────────────────────────────────────────┘
 ```
 
 **Depois:**
 ```
-┌──────────────────────────┐
-│  10% OFF                 │
-│  Online                  │
-│  [logo] Dea Personaliz..│
-│  PAGAMENTO... 📋        │  ← Código truncado corretamente
-└──────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│ 📦 Itens do Pedido                              │
+├─────────────────────────────────────────────────┤
+│ 2x Camiseta Básica                    R$ 79,80  │
+│   tamanho: M | cor: Azul                        │
+│ 1x Caderno Personalizado              R$ 45,00  │
+│   tema: Unicórnio | capa: Rosa                  │
+└─────────────────────────────────────────────────┘
 ```
 
 ---
 
-### Beneficios
-- Evita quebra de layout em códigos de cupom longos
-- Mantém espaçamento adequado entre elementos
-- Experiência visual mais limpa e consistente
-- Funciona em todos os tamanhos de tela
+### Detalhes Técnicos
+
+#### Migration SQL
+```sql
+-- Atualizar função create_order para usar variant_name do payload
+CREATE OR REPLACE FUNCTION public.create_order(...)
+  -- Na parte de INSERT INTO order_items:
+  COALESCE(item->>'variant_name', v.variant_name),  -- Prioriza payload
+```
+
+#### Frontend - OrderDetailsDialog
+```tsx
+// Linha 142-147 - Exibir variant_name abaixo do nome do produto
+{item.variant_name && (
+  <div className="text-xs text-muted-foreground mt-0.5">
+    {item.variant_name}
+  </div>
+)}
+```
+
+---
+
+### Impacto
+
+| Componente | Impacto |
+|------------|---------|
+| Pedidos lançados internamente | ✅ Variações salvas corretamente |
+| Pedidos via checkout | ✅ Continua funcionando (já passa variant_name) |
+| OrderDetailsDialog (admin) | ✅ Exibe variações |
+| OrdersTab (área do cliente) | ✅ Já exibe (sem alteração necessária) |
+| Histórico de pedidos | ⚠️ Pedidos antigos continuarão sem variações (dados não existem) |
+
+---
+
+### Ordem de Implementação
+
+1. **Migration SQL** - Atualizar a função `create_order` para salvar o `variant_name` do payload
+2. **OrderDetailsDialog** - Adicionar exibição do `variant_name` nos itens
+
