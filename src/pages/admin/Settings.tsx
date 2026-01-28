@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone } from "lucide-react";
+import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone, CreditCard } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,7 @@ import { PushNotificationManager } from "@/components/pwa/PushNotificationManage
 import { BusinessHoursEditor } from "@/components/admin/BusinessHoursEditor";
 import { Json } from "@/integrations/supabase/types";
 import { useFeatureAccess } from "@/components/admin/FeatureGate";
+import { PaymentMethodsEditor } from "@/components/admin/PaymentMethodsEditor";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -1059,6 +1060,10 @@ const Settings = () => {
                   <Bell className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Push
                 </TabsTrigger>
+                <TabsTrigger value="payments" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Pagamentos
+                </TabsTrigger>
                 <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Logs
@@ -1832,6 +1837,20 @@ const Settings = () => {
           <div className="space-y-6">
             <PushNotificationManager storeId={store?.id} />
           </div>
+        </TabsContent>
+
+        <TabsContent value="payments">
+          {store?.id && (
+            <Card>
+              <CardContent className="pt-6">
+                <PaymentMethodsEditor
+                  storeId={store.id}
+                  initialConfig={store.payment_methods}
+                  onSave={() => refetchStore()}
+                />
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="logs">

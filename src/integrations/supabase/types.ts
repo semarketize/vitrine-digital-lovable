@@ -1837,6 +1837,8 @@ export type Database = {
           id: string
           internal_notes: string | null
           order_number: string
+          payment_discount: number | null
+          payment_method: string | null
           shipping_fee: number | null
           status: Database["public"]["Enums"]["order_status"] | null
           store_id: string
@@ -1859,6 +1861,8 @@ export type Database = {
           id?: string
           internal_notes?: string | null
           order_number: string
+          payment_discount?: number | null
+          payment_method?: string | null
           shipping_fee?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
           store_id: string
@@ -1881,6 +1885,8 @@ export type Database = {
           id?: string
           internal_notes?: string | null
           order_number?: string
+          payment_discount?: number | null
+          payment_method?: string | null
           shipping_fee?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
           store_id?: string
@@ -3704,29 +3710,55 @@ export type Database = {
         Args: { p_session_id: string; p_store_id: string }
         Returns: boolean
       }
-      create_order: {
-        Args: {
-          p_coupon_code: string
-          p_customer_document: string
-          p_customer_name: string
-          p_customer_phone: string
-          p_customer_type: Database["public"]["Enums"]["customer_type"]
-          p_delivery_address: string
-          p_delivery_option: Database["public"]["Enums"]["delivery_option"]
-          p_delivery_zip_code: string
-          p_discount_amount: number
-          p_items: Json
-          p_session_id?: string
-          p_shipping_fee: number
-          p_store_id: string
-          p_subtotal: number
-          p_total_amount: number
-        }
-        Returns: {
-          order_id: string
-          order_number: string
-        }[]
-      }
+      create_order:
+        | {
+            Args: {
+              p_coupon_code: string
+              p_customer_document: string
+              p_customer_name: string
+              p_customer_phone: string
+              p_customer_type: Database["public"]["Enums"]["customer_type"]
+              p_delivery_address: string
+              p_delivery_option: Database["public"]["Enums"]["delivery_option"]
+              p_delivery_zip_code: string
+              p_discount_amount: number
+              p_items: Json
+              p_session_id?: string
+              p_shipping_fee: number
+              p_store_id: string
+              p_subtotal: number
+              p_total_amount: number
+            }
+            Returns: {
+              order_id: string
+              order_number: string
+            }[]
+          }
+        | {
+            Args: {
+              p_coupon_code: string
+              p_customer_document: string
+              p_customer_name: string
+              p_customer_phone: string
+              p_customer_type: Database["public"]["Enums"]["customer_type"]
+              p_delivery_address: string
+              p_delivery_option: Database["public"]["Enums"]["delivery_option"]
+              p_delivery_zip_code: string
+              p_discount_amount: number
+              p_items: Json
+              p_payment_discount?: number
+              p_payment_method?: string
+              p_session_id?: string
+              p_shipping_fee: number
+              p_store_id: string
+              p_subtotal: number
+              p_total_amount: number
+            }
+            Returns: {
+              order_id: string
+              order_number: string
+            }[]
+          }
       expire_old_abandoned_carts: {
         Args: { days_threshold?: number }
         Returns: number

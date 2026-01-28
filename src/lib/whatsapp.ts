@@ -36,6 +36,22 @@ export interface OrderForWhatsApp {
   discount_amount: number;
   total_amount: number;
   order_items: OrderItemForWhatsApp[];
+  payment_method?: string;
+  payment_discount?: number;
+}
+
+// Payment method labels for WhatsApp message
+const PAYMENT_LABELS: Record<string, string> = {
+  pix: 'PIX',
+  credit: 'Cartão de Crédito',
+  debit: 'Cartão de Débito',
+  boleto: 'Boleto Bancário',
+  money: 'Dinheiro',
+};
+
+function formatPaymentMethodLabel(method: string | undefined): string {
+  if (!method) return 'Não informado';
+  return PAYMENT_LABELS[method] || method;
 }
 
 export function formatOrderMessage(order: OrderForWhatsApp, storeName: string): string {
@@ -65,6 +81,21 @@ export function formatOrderMessage(order: OrderForWhatsApp, storeName: string): 
     ? 'A combinar'
     : `R$ ${formatCurrency(order.shipping_fee)}`;
 
+  // Payment method and discount info
+  const paymentMethodText = order.payment_method
+    ? `💳 *Forma de Pagamento:* ${formatPaymentMethodLabel(order.payment_method)}\n`
+    : '';
+  
+  const paymentDiscountText = order.payment_discount && order.payment_discount > 0
+    ? `Desconto (${formatPaymentMethodLabel(order.payment_method)}): -R$ ${formatCurrency(order.payment_discount)}\n`
+    : '';
+
+  // Calculate coupon discount separately from payment discount
+  const couponDiscount = order.discount_amount - (order.payment_discount || 0);
+  const couponDiscountText = couponDiscount > 0
+    ? `Desconto (cupom): -R$ ${formatCurrency(couponDiscount)}\n`
+    : '';
+
   return `
 🛍️ *Novo Pedido - ${storeName}*
 
@@ -78,9 +109,9 @@ ${items}
 💵 *Valores:*
 Subtotal: R$ ${formatCurrency(order.subtotal)}
 Frete: ${shippingText}
-${order.discount_amount > 0 ? `Desconto: -R$ ${formatCurrency(order.discount_amount)}\n` : ''}*Total: R$ ${formatCurrency(order.total_amount)}*
+${couponDiscountText}${paymentDiscountText}*Total: R$ ${formatCurrency(order.total_amount)}*
 
-${deliveryInfo}✅ *Aguardando confirmação!*
+${paymentMethodText}${deliveryInfo}✅ *Aguardando confirmação!*
 
 _Obrigado pela preferência!_
   `.trim();
