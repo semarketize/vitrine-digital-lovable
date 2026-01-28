@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -44,15 +44,24 @@ export const PaymentMethodSelector = ({
   selectedMethod,
   onMethodChange,
 }: PaymentMethodSelectorProps) => {
-  const config = parsePaymentMethods(paymentConfig);
-  const enabledMethods = getEnabledMethods(config);
+  // Memoize config and enabledMethods to prevent unnecessary recalculations
+  const config = useMemo(() => parsePaymentMethods(paymentConfig), [paymentConfig]);
+  const enabledMethods = useMemo(() => getEnabledMethods(config), [config]);
+  
+  // Track if we've already auto-selected to prevent re-runs
+  const hasAutoSelected = useRef(false);
 
-  // Auto-select first method if none selected
+  // Auto-select first method ONLY if none selected and we haven't auto-selected yet
   useEffect(() => {
-    if (!selectedMethod && enabledMethods.length > 0) {
+    if (!selectedMethod && enabledMethods.length > 0 && !hasAutoSelected.current) {
+      hasAutoSelected.current = true;
       const firstMethod = enabledMethods[0];
       const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
       onMethodChange(firstMethod, discount);
+    }
+    // Reset the flag if selectedMethod becomes null (cart cleared, etc.)
+    if (selectedMethod === null) {
+      hasAutoSelected.current = false;
     }
   }, [enabledMethods, selectedMethod, subtotal, config, onMethodChange]);
 

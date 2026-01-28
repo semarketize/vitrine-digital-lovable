@@ -410,11 +410,11 @@ export const CartSidebar = ({
   const totalDiscount = appliedDiscount + paymentDiscount;
   const total = subtotal + (shippingFee || 0) - totalDiscount;
 
-  // Handle payment method change
-  const handlePaymentMethodChange = (method: PaymentMethodType, discount: number) => {
+  // Handle payment method change - memoized to prevent unnecessary re-renders
+  const handlePaymentMethodChange = useCallback((method: PaymentMethodType, discount: number) => {
     setSelectedPaymentMethod(method);
     setPaymentDiscount(discount);
-  };
+  }, []);
 
   const checkoutSchema = z.object({
     customer_name: z.string()
