@@ -106,10 +106,11 @@ export const MobileStoreSearchDrawer = ({
     };
   }, [isOpen]);
 
-  // Filter products based on search query
+  // Filter products based on search query - with defensive Array check
+  const safeProducts = Array.isArray(products) ? products : [];
   const filteredProducts = searchQuery.trim()
-    ? products.filter((product) =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase())
+    ? safeProducts.filter((product) =>
+        product?.name?.toLowerCase().includes(searchQuery.toLowerCase())
       ).slice(0, 8)
     : [];
 
