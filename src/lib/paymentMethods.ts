@@ -202,3 +202,21 @@ export function getBestDiscountMethod(
 export function toLegacyFormat(config: PaymentMethods): string[] {
   return getEnabledMethods(config);
 }
+
+/**
+ * Check if the store has explicitly configured payment methods
+ * Returns false if payment_methods is null/undefined (never configured)
+ */
+export function hasExplicitPaymentConfig(raw: unknown): boolean {
+  // If null/undefined, never configured
+  if (!raw) return false;
+  
+  // If empty array, not configured (legacy format)
+  if (Array.isArray(raw) && raw.length === 0) return false;
+  
+  // If empty object, not configured
+  if (typeof raw === 'object' && Object.keys(raw as object).length === 0) return false;
+  
+  // Any other value means explicit configuration
+  return true;
+}
