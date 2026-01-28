@@ -15,7 +15,7 @@ const ProductGrid = ({
   showTitle = false,
   onProductClick,
 }: ProductGridProps) => {
-  if (!products || products.length === 0) return null;
+  if (!Array.isArray(products) || products.length === 0) return null;
 
   return (
     <section>

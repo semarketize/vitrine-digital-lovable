@@ -29,7 +29,7 @@ const FeaturedProducts = ({
     }
   };
 
-  if (!products || products.length === 0) return null;
+  if (!Array.isArray(products) || products.length === 0) return null;
 
   return (
     <section className="mb-8 sm:mb-12">

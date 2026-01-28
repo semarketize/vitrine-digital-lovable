@@ -43,7 +43,10 @@ export function BasedOnFavorites({
     );
   }
 
-  if (!hasBasedOnFavorites || basedOnFavorites.length === 0) return null;
+  // Defensive array check
+  const safeProducts = Array.isArray(basedOnFavorites) ? basedOnFavorites : [];
+  
+  if (!hasBasedOnFavorites || safeProducts.length === 0) return null;
 
   return (
     <section className={`mt-8 border-t border-border pt-6 ${className}`}>
@@ -57,7 +60,7 @@ export function BasedOnFavorites({
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
-        {basedOnFavorites.slice(0, limit).map((product) => {
+        {safeProducts.slice(0, limit).map((product) => {
           const sortedImages = sortProductImages(product.product_images || []);
           const mainImage = sortedImages[0]?.image_url;
           const store = product.stores as { name: string; slug: string } | null;
