@@ -34,11 +34,13 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
 
   // Get category IDs from favorites
   const favoriteCategoryIds = useMemo(() => {
-    return productFavorites.map((f) => f.product_id).filter(Boolean);
+    const safeArray = Array.isArray(productFavorites) ? productFavorites : [];
+    return safeArray.map((f) => f.product_id).filter(Boolean);
   }, [productFavorites]);
 
   const favoriteStoreIds = useMemo(() => {
-    return storeFavorites.map((f) => f.store_id).filter(Boolean);
+    const safeArray = Array.isArray(storeFavorites) ? storeFavorites : [];
+    return safeArray.map((f) => f.store_id).filter(Boolean);
   }, [storeFavorites]);
 
   // Fetch recently viewed products with full details

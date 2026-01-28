@@ -162,15 +162,15 @@ export function useFavorites() {
     toggleFavoriteMutation.mutate({ productId, storeId });
   }, [toggleFavoriteMutation]);
 
-  const productFavorites = useMemo(() => 
-    favorites.filter(f => f.product_id !== null), 
-    [favorites]
-  );
+  const productFavorites = useMemo(() => {
+    const safeFavorites = Array.isArray(favorites) ? favorites : [];
+    return safeFavorites.filter(f => f?.product_id !== null);
+  }, [favorites]);
   
-  const storeFavorites = useMemo(() => 
-    favorites.filter(f => f.store_id !== null), 
-    [favorites]
-  );
+  const storeFavorites = useMemo(() => {
+    const safeFavorites = Array.isArray(favorites) ? favorites : [];
+    return safeFavorites.filter(f => f?.store_id !== null);
+  }, [favorites]);
 
   return {
     favorites,

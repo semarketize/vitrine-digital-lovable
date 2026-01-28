@@ -43,8 +43,9 @@ export function RecommendedProducts({
     );
   }
 
-  // Filter out invalid products
-  const validProducts = recommendedProducts.filter(
+  // Filter out invalid products with defensive array check
+  const safeProducts = Array.isArray(recommendedProducts) ? recommendedProducts : [];
+  const validProducts = safeProducts.filter(
     (p) => p && p.id && typeof p.name === "string"
   );
 

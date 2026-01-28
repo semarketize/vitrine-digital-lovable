@@ -103,14 +103,16 @@ export function useViewHistory() {
 
   // Get product IDs only
   const recentProductIds = useMemo(() => {
-    return viewHistory.map((item) => item.productId);
+    const safeHistory = Array.isArray(viewHistory) ? viewHistory : [];
+    return safeHistory.map((item) => item.productId);
   }, [viewHistory]);
 
   // Get unique categories from view history
   const viewedCategories = useMemo(() => {
+    const safeHistory = Array.isArray(viewHistory) ? viewHistory : [];
     const categories = new Set<string>();
-    viewHistory.forEach((item) => {
-      if (item.categoryId) {
+    safeHistory.forEach((item) => {
+      if (item?.categoryId) {
         categories.add(item.categoryId);
       }
     });
@@ -119,9 +121,10 @@ export function useViewHistory() {
 
   // Get unique stores from view history
   const viewedStores = useMemo(() => {
+    const safeHistory = Array.isArray(viewHistory) ? viewHistory : [];
     const stores = new Set<string>();
-    viewHistory.forEach((item) => {
-      if (item.storeId) {
+    safeHistory.forEach((item) => {
+      if (item?.storeId) {
         stores.add(item.storeId);
       }
     });
