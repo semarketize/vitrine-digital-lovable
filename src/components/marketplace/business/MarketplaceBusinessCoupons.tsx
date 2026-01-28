@@ -199,14 +199,14 @@ export function MarketplaceBusinessCoupons({
                 )}
               </div>
               
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <p 
-                  className="font-mono font-bold text-lg tracking-wider"
+                  className="font-mono font-bold text-base tracking-wide truncate flex-1 min-w-0"
                   style={{ color: primaryColor }}
                 >
                   {coupon.code}
                 </p>
-                <div className="relative" onClick={(e) => copyCode(e, coupon)}>
+                <div className="relative flex-shrink-0" onClick={(e) => copyCode(e, coupon)}>
                   {copiedId === coupon.id ? (
                     <>
                       <AnimatedCheckmark size="sm" />

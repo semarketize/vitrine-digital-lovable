@@ -455,8 +455,8 @@ export default function MarketplaceCoupons() {
 
                     {/* Code and Copy Button */}
                     <div className="flex items-center gap-2 mt-4">
-                      <div className="flex-1 bg-white dark:bg-background border-2 border-dashed border-primary/30 dark:border-primary/50 rounded-lg px-3 py-2">
-                        <span className="font-mono font-bold text-primary">
+                      <div className="flex-1 min-w-0 bg-white dark:bg-background border-2 border-dashed border-primary/30 dark:border-primary/50 rounded-lg px-3 py-2 overflow-hidden">
+                        <span className="font-mono font-bold text-primary block truncate">
                           {coupon.code}
                         </span>
                       </div>
