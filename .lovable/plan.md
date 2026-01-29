@@ -1,98 +1,102 @@
 
 
-## Plano de Investigação e Correção do Timeout para Novos Usuários
-
-### Resumo do Problema
-
-Novos usuários estão experienciando `ERR_CONNECTION_TIMED_OUT` ou páginas em branco ao acessar o site pela primeira vez. O comportamento é **intermitente** - algumas rotas carregam normalmente, outras ficam travadas.
-
-### Diagnóstico Realizado
-
-| Verificação | Resultado |
-|-------------|-----------|
-| Homepage (`/`) | Carrega corretamente |
-| Loja `/store/deapersonalizados` | Carrega corretamente (168 linhas HTML renderizado) |
-| Loja `/store/socialads` | Travou (HTML retornado com `#root` vazio) |
-| Vercel Authentication | Desativado pelo usuário |
-| PWA Headers | Adicionados ao vercel.json |
-| Chunk optimization | Implementado com manualChunks |
+## Correção do Botão do Carrinho Cortado em Nomes de Loja Grandes
 
 ### Problema Identificado
 
-O HTML retornado tem o `#root` **vazio**, indicando que o JavaScript **não executou** ou **travou durante a inicialização**. Isso pode ser causado por:
+No header da loja, quando o nome é muito grande (ex: "Dea Personalizados.fsa"), o botão do carrinho fica cortado/escondido fora da tela no mobile. Isso acontece porque:
 
-1. **Cold Start da Vercel** - Primeira requisição após período de inatividade demora mais
-2. **Bundle JavaScript grande** - ~1-2MB para carregar antes de renderizar
-3. **Timeout do fetch-website** - A ferramenta captura antes do JS terminar
-4. **Service Worker interferindo** - PWA pode estar interceptando requisições
+1. O lado esquerdo do header (logo + nome) tem `flex-shrink-0` que impede de encolher
+2. O lado direito (botões de busca, cupons e carrinho) também tem `flex-shrink-0`
+3. Não há limite máximo de largura (`max-width`) no container do nome da loja
+4. O `truncate` no nome não funciona porque o container pai não permite encolhimento
 
 ### Solução Proposta
 
-#### Etapa 1: Aumentar o timeout do fallback no index.html
+Modificar o layout do header para garantir que:
+- O lado direito (carrinho, busca, cupons) **SEMPRE** fique visível
+- O nome da loja seja truncado corretamente quando necessário
+- A UX permaneça refinada e profissional
 
-O timeout atual de 15 segundos pode não ser suficiente para conexões lentas em cold starts.
+### Modificações no `StoreHeader.tsx`
 
-```html
-<!-- Fallback: 20 segundos em vez de 15 -->
-setTimeout(function() { ... }, 20000);
+| Alteração | Antes | Depois |
+|-----------|-------|--------|
+| Container esquerdo | `flex-shrink-0 min-w-0` | `min-w-0 flex-1` (permite encolher e ocupar espaço restante) |
+| Container do nome | `min-w-0 flex-1` | `min-w-0` com `max-w-[120px] sm:max-w-[200px] md:max-w-none` |
+| Link logo + nome | `min-w-0` | `min-w-0 overflow-hidden` |
+| Título h1 | `truncate` | `truncate max-w-full` |
+| Badge "Verificada" | Sem alteração | Pode ser ocultada no mobile extremo se necessário |
+
+### Lógica da Solução
+
+```
+Mobile pequeno (< 360px):
+┌─────────────────────────────────────────┐
+│ ☰  🖼️  Nome trun...  🔍  🎟️  🛒        │
+└─────────────────────────────────────────┘
+
+Mobile normal (360-640px):
+┌─────────────────────────────────────────┐
+│ ☰  🖼️  Nome da Loja T...  🔍  🎟️  🛒  │
+│        ✓ Verificada                     │
+└─────────────────────────────────────────┘
+
+Tablet/Desktop (> 640px):
+┌─────────────────────────────────────────────────┐
+│ ☰  🖼️  Nome Completo da Loja    [Buscar...]  🎟️  🛒 Carrinho │
+│        ✓ Verificada                                           │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-#### Etapa 2: Desabilitar completamente o PWA para rotas de loja
+### Código das Modificações
 
-Adicionar configuração no `vite.config.ts` para excluir rotas `/store/*` do caching do Service Worker:
+**Linha 92** - Container esquerdo:
+```tsx
+// De:
+<div className="flex items-center gap-2 sm:gap-4 flex-shrink-0 min-w-0">
 
-```typescript
-workbox: {
-  navigateFallbackDenylist: [
-    /^\/api/,
-    /^\/supabase/,
-    /^\/store\/.*/,  // NOVO: Excluir páginas de loja
-    /\.js$/,
-    /\.css$/,
-    /\.json$/
-  ],
-}
+// Para:
+<div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
 ```
 
-#### Etapa 3: Adicionar preload hints críticos
+**Linha 107** - Link do logo/nome:
+```tsx
+// De:
+<a className="flex items-center gap-2 sm:gap-4 min-w-0">
 
-No `index.html`, adicionar preload para os chunks mais importantes:
-
-```html
-<link rel="modulepreload" href="/src/main.tsx">
+// Para:
+<a className="flex items-center gap-2 sm:gap-4 min-w-0 overflow-hidden">
 ```
 
-#### Etapa 4: Verificar deploy no Vercel
+**Linha 133** - Container do nome:
+```tsx
+// De:
+<div className="flex flex-col justify-center min-w-0 flex-1">
 
-Após as alterações, é necessário:
-1. **Publicar** no Lovable
-2. **Trigger novo deploy** na Vercel (ou aguardar sync)
-3. **Testar em aba anônima** no domínio de produção
+// Para:
+<div className="flex flex-col justify-center min-w-0 max-w-[120px] xs:max-w-[150px] sm:max-w-[200px] md:max-w-none">
+```
 
-### Arquivos a Modificar
+**Linha 134** - Título h1:
+```tsx
+// De:
+<h1 className="text-base sm:text-lg lg:text-xl font-bold leading-tight truncate text-slate-900">
 
-| Arquivo | Modificação |
-|---------|-------------|
-| `index.html` | Aumentar timeout do fallback de 15s para 20s |
-| `vite.config.ts` | Excluir `/store/*` do navigateFallbackDenylist |
+// Para (sem mudança necessária, o truncate funcionará com o max-width no pai)
+```
 
 ### Resultado Esperado
 
-1. Páginas de loja não serão interceptadas pelo Service Worker
-2. Usuários terão mais tempo para carregar antes de ver mensagem de erro
-3. Carregamento mais rápido com preload hints
+1. ✅ O botão do carrinho **SEMPRE** ficará visível, independente do tamanho do nome
+2. ✅ Nomes longos serão truncados com "..." de forma elegante
+3. ✅ O layout se adapta progressivamente do mobile ao desktop
+4. ✅ A experiência permanece profissional e refinada
+5. ✅ O badge "Verificada" continua visível em telas maiores
 
-### Considerações Importantes
+### Arquivo Modificado
 
-**Se o problema persistir após estas mudanças:**
-
-O timeout pode ser causado por fatores externos como:
-- Latência de rede do usuário
-- Cold start do edge function da Vercel
-- Rate limiting ou throttling do ISP
-
-Nesse caso, considerar:
-- Implementar SSR (Server-Side Rendering) com framework como Next.js
-- Usar CDN adicional para assets estáticos
-- Implementar streaming/progressive hydration
+| Arquivo | Modificação |
+|---------|-------------|
+| `src/components/store/StoreHeader.tsx` | Ajustar classes CSS para layout flexível responsivo |
 
