@@ -80,14 +80,15 @@ export const useProductVariants = ({
 
   // Parse variant settings for new model
   const parsedVariantSettings: VariantSettingsType[] = useMemo(() => {
-    if (useNewModel && variantSettings) {
+    if (useNewModel && Array.isArray(variantSettings) && variantSettings.length > 0) {
       return variantSettings;
     }
-    // Convert old attributeTypes to new format
-    return attributeTypes.map(attr => ({
-      id: attr.name,
-      name: attr.name,
-      values: attr.values || [],
+    // DEFENSIVE: Ensure attributeTypes is always an array before mapping
+    const safeAttributeTypes = Array.isArray(attributeTypes) ? attributeTypes : [];
+    return safeAttributeTypes.map(attr => ({
+      id: attr?.name || '',
+      name: attr?.name || '',
+      values: Array.isArray(attr?.values) ? attr.values : [],
       is_required: true,
       allow_multiple: false,
       is_addon: false,

@@ -226,7 +226,11 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
     },
   });
 
-  const attributeTypes = (product?.variant_attribute_types || []) as Array<{name: string, values: string[]}>;
+  const attributeTypes = (
+    Array.isArray(product?.variant_attribute_types) 
+      ? product.variant_attribute_types 
+      : []
+  ) as Array<{name: string, values: string[]}>;
   const variantSettings = product?.variant_settings as any[] | null;
   const minimumQty = product?.minimum_order_quantity || 1;
   const [quantity, setQuantity] = useState(minimumQty);
