@@ -1,79 +1,75 @@
 
 
-## Plano: Correção Definitiva - Verificações Defensivas Globais
+## Plano: Correção Definitiva do Erro de Payment Methods no StoreFooter
 
-### Problema Identificado
+### Causa Raiz Identificada
 
-Após investigação detalhada, encontrei que:
-1. O relacionamento `marketplace_business_profiles` é tratado inconsistentemente (às vezes como array, às vezes como objeto)
-2. Em `useSmartRanking.ts` linha 103, há um `.map()` sem verificação `Array.isArray()`
-3. Em `MarketplacePromotions.tsx` linha 97, o perfil é tratado como objeto quando deveria ser array
+O erro `TypeError: p.map is not a function` ocorre no **`StoreFooter.tsx`** linha 314 quando:
 
-### Arquivos a Modificar
+1. O lojista configura métodos de pagamento no painel administrativo
+2. O sistema salva no formato de **objeto** (novo formato): `{ pix: { enabled: true }, credit: { enabled: true } }`
+3. O `StoreFooter.tsx` tenta usar `store.payment_methods || ['pix', 'money']`
+4. Como objetos são truthy em JavaScript, o fallback `['pix', 'money']` **não é aplicado**
+5. A variável `paymentMethods` se torna um objeto, não um array
+6. Chamar `.map()` em um objeto causa o erro fatal
+
+### Arquivo a Modificar
 
 | Arquivo | Linha | Problema |
 |---------|-------|----------|
-| `src/hooks/useSmartRanking.ts` | 99, 103 | Adicionar `Array.isArray(products)` |
-| `src/pages/MarketplacePromotions.tsx` | 95-98 | Corrigir tratamento de `marketplace_business_profiles` |
-| `src/hooks/useRecommendations.ts` | 85-86, 161-162, 234-235 | Corrigir tratamento de `marketplace_business_profiles` como array |
+| `src/components/store/StoreFooter.tsx` | 109 e 314 | `.map()` chamado em objeto em vez de array |
 
-### Solução 1: useSmartRanking.ts
+### Solução
 
-Adicionar verificação defensiva nas linhas 99-103:
+Usar as funções já existentes `parsePaymentMethods()` e `getEnabledMethods()` de `src/lib/paymentMethods.ts` que convertem corretamente ambos os formatos (array legado e objeto novo) para um array de métodos habilitados.
 
+**Código antes (linha 109)**:
 ```typescript
-// ANTES
-const rankedProducts = useMemo(() => {
-  if (!products || products.length === 0) return products;
-  if (!rankedIds || rankedIds.length === 0) return products;
-  const productMap = new Map(products.map(p => [p.id, p]));
-
-// DEPOIS
-const rankedProducts = useMemo(() => {
-  if (!products || !Array.isArray(products) || products.length === 0) return products;
-  if (!rankedIds || rankedIds.length === 0) return products;
-  const productMap = new Map(products.map(p => [p.id, p]));
+// Payment methods
+const paymentMethods = store.payment_methods || ['pix', 'money'];
 ```
 
-### Solução 2: MarketplacePromotions.tsx (linhas 95-98)
-
-Corrigir para tratar como array:
-
+**Código depois**:
 ```typescript
-// ANTES
-const profile = s.marketplace_business_profiles;
-return profile && profile.is_published === true;
+import { parsePaymentMethods, getEnabledMethods } from "@/lib/paymentMethods";
 
-// DEPOIS
-const profile = s.marketplace_business_profiles;
-return Array.isArray(profile) && profile.length > 0 && profile[0].is_published === true;
+// Payment methods - usar funções que lidam com ambos os formatos (array e objeto)
+const paymentMethods = getEnabledMethods(parsePaymentMethods(store.payment_methods));
 ```
 
-### Solução 3: useRecommendations.ts (múltiplas linhas)
+### Por que isso funciona?
 
-Corrigir o tratamento de `marketplace_business_profiles` para ser consistente como array em todas as ocorrências (linhas 85-86, 161-162, 234-235):
+1. **`parsePaymentMethods()`**: Converte qualquer formato (array, objeto, null) para o formato `PaymentMethods` padronizado
+2. **`getEnabledMethods()`**: Retorna um array de strings `PaymentMethodType[]` com apenas os métodos habilitados, na ordem correta
 
-```typescript
-// ANTES
-const profile = p.stores?.marketplace_business_profiles;
-return profile && profile.is_published === true;
+### Detalhes da Implementação
 
-// DEPOIS
-const profile = p.stores?.marketplace_business_profiles;
-const profileArray = Array.isArray(profile) ? profile : (profile ? [profile] : []);
-return profileArray.length > 0 && profileArray[0]?.is_published === true;
-```
+1. Adicionar import no topo do arquivo:
+   ```typescript
+   import { parsePaymentMethods, getEnabledMethods } from "@/lib/paymentMethods";
+   ```
 
-### Resumo
+2. Alterar linha 109:
+   ```typescript
+   const paymentMethods = getEnabledMethods(parsePaymentMethods(store.payment_methods));
+   ```
 
-As modificações são verificações defensivas que:
-- Garantem que arrays são validados antes de `.map()`
-- Tratam o relacionamento `marketplace_business_profiles` de forma consistente
-- Não afetam o comportamento para dados válidos
+3. A tipagem da interface `StoreFooterProps` também precisa ser atualizada para aceitar o novo formato:
+   ```typescript
+   payment_methods?: string[] | Record<string, any> | null;
+   ```
 
 ### Passos Pós-Implementação
 
 1. Publicar o projeto no Lovable
-2. Fazer novo deploy no Vercel
-3. Limpar cache do navegador e testar `/store/socialads`
+2. Fazer novo deploy no Vercel para sincronizar com o domínio customizado
+3. Limpar cache do navegador
+4. Testar `/store/socialads` e `/store/testando`
+
+### Garantia de Não Afetar Outras Lojas
+
+Esta correção é **100% retrocompatível**:
+- Lojas com formato antigo (array `["pix", "money"]`) continuam funcionando
+- Lojas com novo formato (objeto `{ pix: { enabled: true } }`) passam a funcionar corretamente
+- Lojas sem configuração recebem o default `['pix', 'money']`
 
