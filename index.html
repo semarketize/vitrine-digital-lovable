@@ -135,5 +135,41 @@
   <body>
     <div id="root"><div class="initial-loader"></div></div>
     <script type="module" src="/src/main.tsx"></script>
+    
+    <!-- Fallback timeout - mostra mensagem se app não carregar em 15s -->
+    <script>
+      (function() {
+        var timeoutId = setTimeout(function() {
+          var root = document.getElementById('root');
+          // Verifica se ainda está no loader inicial (app não montou)
+          if (root && root.querySelector('.initial-loader')) {
+            root.innerHTML = '\
+              <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;text-align:center;">\
+                <div style="background:white;padding:2rem;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1);max-width:400px;">\
+                  <h2 style="color:#1e293b;margin:0 0 1rem;">Página demorando para carregar</h2>\
+                  <p style="color:#64748b;margin:0 0 1.5rem;line-height:1.5;">Isso pode acontecer na primeira visita. Tente recarregar a página.</p>\
+                  <button onclick="localStorage.clear();sessionStorage.clear();location.reload(true)" style="background:#2C4C6A;color:white;border:none;padding:12px 24px;border-radius:8px;font-size:16px;cursor:pointer;font-weight:500;">Recarregar página</button>\
+                  <p style="color:#94a3b8;font-size:12px;margin:1rem 0 0;">Se o problema persistir, verifique sua conexão.</p>\
+                </div>\
+              </div>\
+            ';
+          }
+        }, 15000);
+        
+        // Cancela o timeout se o app montar com sucesso
+        var observer = new MutationObserver(function(mutations) {
+          var root = document.getElementById('root');
+          if (root && !root.querySelector('.initial-loader')) {
+            clearTimeout(timeoutId);
+            observer.disconnect();
+          }
+        });
+        
+        var root = document.getElementById('root');
+        if (root) {
+          observer.observe(root, { childList: true, subtree: true });
+        }
+      })();
+    </script>
   </body>
 </html>
