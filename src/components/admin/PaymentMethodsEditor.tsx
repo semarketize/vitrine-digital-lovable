@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronDown, Percent, DollarSign, CreditCard, Loader2, Check, Sparkles } from "lucide-react";
+import { ChevronDown, Percent, DollarSign, CreditCard, Loader2, Check, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   PaymentMethods,
@@ -94,7 +94,7 @@ const MethodCard = ({ method, config, onChange }: MethodCardProps) => {
                 {label}
                 {hasDiscount && enabled && (
                   <Badge variant="secondary" className="bg-green-100 text-green-700 text-[10px]">
-                    <Sparkles className="w-3 h-3 mr-0.5" />
+                    <Tag className="w-3 h-3 mr-0.5" />
                     {config?.discount_type === 'percentage' 
                       ? `${config.discount_value}% OFF`
                       : `R$ ${config?.discount_value} OFF`
