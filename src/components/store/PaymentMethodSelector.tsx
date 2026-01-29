@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -47,23 +47,6 @@ export const PaymentMethodSelector = ({
   // Memoize config and enabledMethods to prevent unnecessary recalculations
   const config = useMemo(() => parsePaymentMethods(paymentConfig), [paymentConfig]);
   const enabledMethods = useMemo(() => getEnabledMethods(config), [config]);
-  
-  // Track if we've already auto-selected to prevent re-runs
-  const hasAutoSelected = useRef(false);
-
-  // Auto-select first method ONLY if none selected and we haven't auto-selected yet
-  useEffect(() => {
-    if (!selectedMethod && enabledMethods.length > 0 && !hasAutoSelected.current) {
-      hasAutoSelected.current = true;
-      const firstMethod = enabledMethods[0];
-      const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
-      onMethodChange(firstMethod, discount);
-    }
-    // Reset the flag if selectedMethod becomes null (cart cleared, etc.)
-    if (selectedMethod === null) {
-      hasAutoSelected.current = false;
-    }
-  }, [enabledMethods, selectedMethod, subtotal, config, onMethodChange]);
 
   const handleSelect = (method: PaymentMethodType) => {
     const discount = calculatePaymentDiscount(subtotal, method, config);
@@ -120,21 +103,29 @@ export const PaymentMethodSelector = ({
           const maxInstallments = installments.length > 0 ? installments[installments.length - 1] : null;
 
           return (
-            <label
+            <div
               key={method}
-              htmlFor={`payment-${method}`}
+              role="button"
+              tabIndex={0}
               className={cn(
                 "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
                 isSelected
                   ? "border-primary bg-primary/5 shadow-sm"
                   : "border-border hover:border-primary/50 hover:bg-muted/30"
               )}
+              onClick={() => handleSelect(method)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSelect(method);
+                }
+              }}
             >
               <div className="flex items-start gap-3 p-3">
                 <RadioGroupItem
                   value={method}
                   id={`payment-${method}`}
-                  className="mt-1"
+                  className="mt-1 pointer-events-none"
                 />
                 
                 <div className="flex-1 min-w-0">
@@ -182,7 +173,7 @@ export const PaymentMethodSelector = ({
                   )}
                 </div>
               </div>
-            </label>
+            </div>
           );
         })}
       </RadioGroup>
