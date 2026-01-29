@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+// RadioGroup removido - usando inputs nativos para garantir seleção livre
 import { cn } from "@/lib/utils";
 import { Tag, CreditCard, Info } from "lucide-react";
 import {
@@ -88,11 +88,7 @@ export const PaymentMethodSelector = ({
     <div className="space-y-3">
       <Label className="text-sm font-medium">Forma de Pagamento</Label>
       
-      <RadioGroup
-        value={selectedMethod ?? undefined}
-        onValueChange={(v) => handleSelect(v as PaymentMethodType)}
-        className="space-y-2"
-      >
+      <div className="space-y-2">
         {enabledMethods.map((method) => {
           const methodConfig = config[method];
           const discount = calculatePaymentDiscount(subtotal, method, config);
@@ -122,10 +118,14 @@ export const PaymentMethodSelector = ({
               }}
             >
               <div className="flex items-start gap-3 p-3">
-                <RadioGroupItem
+                <input
+                  type="radio"
+                  name="payment-method"
                   value={method}
                   id={`payment-${method}`}
-                  className="mt-1 pointer-events-none"
+                  checked={isSelected}
+                  onChange={() => handleSelect(method)}
+                  className="mt-1 h-4 w-4 border-primary focus:ring-primary cursor-pointer accent-primary"
                 />
                 
                 <div className="flex-1 min-w-0">
@@ -176,7 +176,7 @@ export const PaymentMethodSelector = ({
             </div>
           );
         })}
-      </RadioGroup>
+      </div>
     </div>
   );
 };
