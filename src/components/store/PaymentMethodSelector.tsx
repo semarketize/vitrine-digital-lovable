@@ -99,23 +99,15 @@ export const PaymentMethodSelector = ({
           const maxInstallments = installments.length > 0 ? installments[installments.length - 1] : null;
 
           return (
-            <div
+            <label
               key={method}
-              role="button"
-              tabIndex={0}
+              htmlFor={`payment-${method}`}
               className={cn(
                 "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
                 isSelected
                   ? "border-primary bg-primary/5 shadow-sm"
                   : "border-border hover:border-primary/50 hover:bg-muted/30"
               )}
-              onClick={() => handleSelect(method)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleSelect(method);
-                }
-              }}
             >
               <div className="flex items-start gap-3 p-3">
                 <input
@@ -173,7 +165,7 @@ export const PaymentMethodSelector = ({
                   )}
                 </div>
               </div>
-            </div>
+            </label>
           );
         })}
       </div>
