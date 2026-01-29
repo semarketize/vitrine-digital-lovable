@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { formatBusinessHours } from "@/lib/businessHours";
 import { normalizeUrl } from "@/lib/urlUtils";
+import { parsePaymentMethods, getEnabledMethods } from "@/lib/paymentMethods";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -40,7 +41,7 @@ interface StoreFooterProps {
     cnpj?: string | null;
     city?: string | null;
     state?: string | null;
-    payment_methods?: string[] | null;
+    payment_methods?: string[] | Record<string, unknown> | null;
     youtube_url?: string | null;
   };
   socialLinks?: {
@@ -105,8 +106,8 @@ export const StoreFooter = ({ store, socialLinks, hasCoupons, onCouponsClick }: 
   // Format business hours for display
   const formattedHours = store.business_hours ? formatBusinessHours(store.business_hours) : null;
 
-  // Payment methods
-  const paymentMethods = store.payment_methods || ['pix', 'money'];
+  // Payment methods - usar funções que lidam com ambos os formatos (array e objeto)
+  const paymentMethods = getEnabledMethods(parsePaymentMethods(store.payment_methods));
 
   return (
     <footer 
