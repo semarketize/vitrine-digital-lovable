@@ -1,198 +1,117 @@
 
 
-## Plano: Correção do Seletor de Métodos de Pagamento - Permitir Seleção Livre
+## Plano: Ajustes Finos no Seletor de Métodos de Pagamento
 
-### Problema Identificado
+### Problemas Identificados
 
-O usuário consegue selecionar apenas métodos que estão abaixo na lista, mas não consegue voltar para métodos anteriores. Após análise detalhada do código, identifiquei duas causas:
+1. **Seleção ainda não funciona livremente** - Mesmo após as correções anteriores, o usuário ainda não consegue mudar para opções acima depois de configurar descontos
+2. **Ícone de desconto inadequado** - O `Sparkles` (✨) não transmite a ideia de "desconto" - deve ser algo como uma etiqueta
+3. **Campo de observação opcional** - O campo de "Observações" no painel admin não é necessário (mas é secundário)
 
-#### Causa 1: useEffect com dependências problemáticas
+### Análise da Causa Raiz - Problema de Seleção
 
-O `useEffect` nas linhas 55-66 tem `subtotal` e `config` como dependências:
+Após investigar novamente o código, identifiquei que o problema persiste porque:
 
-```typescript
-useEffect(() => {
-  if (!selectedMethod && enabledMethods.length > 0 && !hasAutoSelected.current) {
-    hasAutoSelected.current = true;
-    const firstMethod = enabledMethods[0];
-    const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
-    onMethodChange(firstMethod, discount);
-  }
-  // Reset the flag if selectedMethod becomes null (cart cleared, etc.)
-  if (selectedMethod === null) {
-    hasAutoSelected.current = false;
-  }
-}, [enabledMethods, selectedMethod, subtotal, config, onMethodChange]);
-```
-
-**Problema:** Quando o usuário muda o método de pagamento, o `paymentDiscount` muda, o que pode afetar cálculos no componente pai e causar re-renderizações que disparam o `useEffect` novamente.
-
-#### Causa 2: Propagação de eventos do label
-
-Quando o usuário clica no `<label>`, o clique propaga para o `RadioGroupItem` associado. Porém, com o Radix UI, há uma **race condition** onde o evento do label pode interferir com a gestão interna do estado do RadioGroup.
+1. O `RadioGroup` do Radix UI tem um comportamento especial onde ele gerencia seu próprio estado interno
+2. Quando usamos `value={selectedMethod || ''}`, se `selectedMethod` for `null`, passamos uma string vazia `''`
+3. O `RadioGroup` tenta encontrar um item com valor `''` e não encontra, causando comportamento inconsistente
+4. A combinação de `onClick` no container + `RadioGroup.onValueChange` pode criar conflitos de estado
 
 ### Arquivos a Modificar
 
 | Arquivo | Modificação |
 |---------|-------------|
-| `src/components/store/PaymentMethodSelector.tsx` | Refatorar para seleção livre |
+| `src/components/store/PaymentMethodSelector.tsx` | Corrigir seleção livre + trocar ícone |
+| `src/components/admin/PaymentMethodsEditor.tsx` | Trocar ícone de desconto |
 
-### Solução Proposta
+### Solução Técnica
 
-**1. Remover auto-seleção e deixar sem nenhum método selecionado por padrão**
+#### 1. Corrigir o problema de seleção
 
-O usuário pediu explicitamente:
-> "E de repente, não vim com nenhum método de pagamento selecionado por padrão, pode vim pro usuário vazio"
+**Problema**: O `RadioGroup` com `value=""` quando nenhum método está selecionado causa comportamento inconsistente.
 
-**2. Simplificar a estrutura removendo o `<label>` wrapper**
+**Solução**: Usar `value={selectedMethod ?? undefined}` em vez de `value={selectedMethod || ''}`. Quando `undefined`, o Radix UI trata como componente não-controlado até a primeira seleção.
 
-Usar `div` com `onClick` novamente, mas de forma correta que não conflite com o RadioGroup.
-
-**3. Usar `defaultValue` ao invés de `value` controlado (não recomendado para React)**
-
-Ou manter controlado mas garantir que a propagação de eventos esteja correta.
-
-### Implementação Detalhada
-
-#### Mudança 1: Remover o useEffect de auto-seleção (linhas 54-66)
-
-```typescript
-// REMOVER ESTE BLOCO COMPLETAMENTE:
-// Track if we've already auto-selected to prevent re-runs
-const hasAutoSelected = useRef(false);
-
-// Auto-select first method ONLY if none selected and we haven't auto-selected yet
-useEffect(() => {
-  if (!selectedMethod && enabledMethods.length > 0 && !hasAutoSelected.current) {
-    hasAutoSelected.current = true;
-    const firstMethod = enabledMethods[0];
-    const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
-    onMethodChange(firstMethod, discount);
-  }
-  // Reset the flag if selectedMethod becomes null (cart cleared, etc.)
-  if (selectedMethod === null) {
-    hasAutoSelected.current = false;
-  }
-}, [enabledMethods, selectedMethod, subtotal, config, onMethodChange]);
-```
-
-**Resultado:** Nenhum método virá pré-selecionado. O usuário escolhe livremente.
-
-#### Mudança 2: Simplificar o rendering (linhas 122-185)
-
-Trocar o `<label>` por `<div>` e adicionar `onClick` de volta, mas usando `stopPropagation` para evitar conflitos:
-
+Linha 91-94 - De:
 ```tsx
-return (
-  <div
-    key={method}
-    className={cn(
-      "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
-      isSelected
-        ? "border-primary bg-primary/5 shadow-sm"
-        : "border-border hover:border-primary/50 hover:bg-muted/30"
-    )}
-    onClick={(e) => {
-      e.stopPropagation();
-      handleSelect(method);
-    }}
-  >
-    <div className="flex items-start gap-3 p-3">
-      <RadioGroupItem
-        value={method}
-        id={`payment-${method}`}
-        className="mt-1 pointer-events-none"
-      />
-      ...
-    </div>
-  </div>
-);
-```
-
-**Mudança chave:** Adicionar `pointer-events-none` no `RadioGroupItem` para que ele sirva apenas como indicador visual, e o `onClick` do container controle a seleção.
-
-#### Mudança 3: Remover import não utilizado
-
-Remover `useEffect` e `useRef` do import se não forem mais necessários.
-
-### Código Final Proposto
-
-Linhas 1-10 (imports):
-```typescript
-import { useMemo } from "react";  // Removido useState, useEffect, useRef
-```
-
-Linhas 47-71:
-```typescript
-export const PaymentMethodSelector = ({
-  paymentConfig,
-  subtotal,
-  selectedMethod,
-  onMethodChange,
-}: PaymentMethodSelectorProps) => {
-  // Memoize config and enabledMethods to prevent unnecessary recalculations
-  const config = useMemo(() => parsePaymentMethods(paymentConfig), [paymentConfig]);
-  const enabledMethods = useMemo(() => getEnabledMethods(config), [config]);
-
-  // SEM useEffect de auto-seleção - usuário escolhe livremente
-
-  const handleSelect = (method: PaymentMethodType) => {
-    const discount = calculatePaymentDiscount(subtotal, method, config);
-    onMethodChange(method, discount);
-  };
-
-  if (enabledMethods.length === 0) {
-    return null;
-  }
-```
-
-Linhas 122-140 (container do método):
-```tsx
-<div
-  key={method}
-  role="button"
-  tabIndex={0}
-  className={cn(
-    "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
-    isSelected
-      ? "border-primary bg-primary/5 shadow-sm"
-      : "border-border hover:border-primary/50 hover:bg-muted/30"
-  )}
-  onClick={() => handleSelect(method)}
-  onKeyDown={(e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      handleSelect(method);
-    }
-  }}
+<RadioGroup
+  value={selectedMethod || ''}
+  onValueChange={(v) => handleSelect(v as PaymentMethodType)}
+  className="space-y-2"
 >
-  <div className="flex items-start gap-3 p-3">
-    <RadioGroupItem
-      value={method}
-      id={`payment-${method}`}
-      className="mt-1 pointer-events-none"
-    />
 ```
 
-E fechar com `</div>` ao invés de `</label>` na linha 185.
+Para:
+```tsx
+<RadioGroup
+  value={selectedMethod ?? undefined}
+  onValueChange={(v) => handleSelect(v as PaymentMethodType)}
+  className="space-y-2"
+>
+```
+
+#### 2. Trocar o ícone Sparkles por Tag (etiqueta de desconto)
+
+O Lucide React tem ícones mais apropriados para desconto:
+- `Tag` - Uma etiqueta simples
+- `TicketPercent` - Um ticket com símbolo de porcentagem (ideal!)
+
+**PaymentMethodSelector.tsx** - Linha 8:
+```tsx
+// De:
+import { Sparkles, CreditCard, Info } from "lucide-react";
+// Para:
+import { Tag, CreditCard, Info } from "lucide-react";
+```
+
+E nas linhas 75, 140 - trocar `<Sparkles` por `<Tag`:
+```tsx
+<Tag className="w-3 h-3 mr-0.5" />
+```
+
+**PaymentMethodsEditor.tsx** - Linha 14:
+```tsx
+// De:
+import { ChevronDown, Percent, DollarSign, CreditCard, Loader2, Check, Sparkles } from "lucide-react";
+// Para:
+import { ChevronDown, Percent, DollarSign, CreditCard, Loader2, Check, Tag } from "lucide-react";
+```
+
+E na linha 97 - trocar `<Sparkles` por `<Tag`:
+```tsx
+<Tag className="w-3 h-3 mr-0.5" />
+```
+
+### Resumo das Alterações
+
+| Arquivo | Linha | Mudança |
+|---------|-------|---------|
+| `PaymentMethodSelector.tsx` | 8 | Import: `Sparkles` → `Tag` |
+| `PaymentMethodSelector.tsx` | 75 | Ícone único método: `Sparkles` → `Tag` |
+| `PaymentMethodSelector.tsx` | 92 | `value={selectedMethod \|\| ''}` → `value={selectedMethod ?? undefined}` |
+| `PaymentMethodSelector.tsx` | 140 | Ícone lista: `Sparkles` → `Tag` |
+| `PaymentMethodsEditor.tsx` | 14 | Import: `Sparkles` → `Tag` |
+| `PaymentMethodsEditor.tsx` | 97 | Ícone badge: `Sparkles` → `Tag` |
+
+### Sobre o Campo de Observações
+
+O campo "Observações (opcional)" no painel admin (linhas 224-237 do `PaymentMethodsEditor.tsx`) serve para o lojista adicionar informações como:
+- Chave PIX para o cliente copiar
+- Instruções especiais para boleto
+- Condições de parcelamento
+
+**Recomendação**: Manter o campo, pois pode ser útil para alguns lojistas. Se preferir remover, basta comentar as linhas 224-237.
 
 ### Resultado Esperado
 
-1. O usuário abre o checkout e nenhum método de pagamento vem pré-selecionado
-2. O usuário pode clicar em qualquer método para selecioná-lo
-3. O usuário pode mudar para qualquer outro método, para cima ou para baixo, sem restrições
-4. O visual (borda, fundo) atualiza corretamente ao mudar a seleção
-5. O desconto é recalculado corretamente para cada método
-
-### Impacto
-
-- **Zero quebra de funcionalidade** - apenas melhora a UX
-- **Mantém acessibilidade** - adicionado `role="button"`, `tabIndex`, e handler de teclado
-- **Resolve definitivamente** - removendo a auto-seleção e usando gerenciamento de clique controlado
+1. O usuário pode selecionar qualquer método de pagamento livremente
+2. O usuário pode mudar de Pix para Dinheiro, de Cartão para Pix, etc.
+3. O ícone de desconto será uma etiqueta (Tag) que transmite melhor a ideia de "desconto/promoção"
+4. Visual consistente entre o checkout (store) e o painel admin
 
 ### Passos Pós-Implementação
 
 1. Publicar o projeto no Lovable
 2. Fazer novo deploy no Vercel
-3. Testar no checkout: selecionar Pix → mudar para Dinheiro → mudar para Cartão → voltar para Pix
+3. Testar o checkout: selecionar diferentes métodos de pagamento em qualquer ordem
 
