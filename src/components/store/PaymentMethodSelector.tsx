@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { Sparkles, CreditCard, Info } from "lucide-react";
+import { Tag, CreditCard, Info } from "lucide-react";
 import {
   PaymentMethods,
   PaymentMethodType,
@@ -71,8 +71,8 @@ export const PaymentMethodSelector = ({
           <img src={PAYMENT_ICON_IMAGES[method]} alt="" className="w-5 h-5 opacity-80" />
           <span className="font-medium">{PAYMENT_METHOD_LABELS[method]}</span>
           {hasDiscount && (
-            <Badge className="bg-green-100 text-green-700 text-[10px] ml-auto">
-              <Sparkles className="w-3 h-3 mr-0.5" />
+                  <Badge className="bg-green-100 text-green-700 text-[10px] ml-auto">
+                    <Tag className="w-3 h-3 mr-0.5" />
               {methodConfig?.discount_type === 'percentage'
                 ? `${methodConfig.discount_value}% OFF`
                 : `R$ ${formatCurrencyBR(discount)} OFF`
@@ -89,7 +89,7 @@ export const PaymentMethodSelector = ({
       <Label className="text-sm font-medium">Forma de Pagamento</Label>
       
       <RadioGroup
-        value={selectedMethod || ''}
+        value={selectedMethod ?? undefined}
         onValueChange={(v) => handleSelect(v as PaymentMethodType)}
         className="space-y-2"
       >
@@ -137,7 +137,7 @@ export const PaymentMethodSelector = ({
                     
                     {hasDiscount && (
                       <Badge className="bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400 text-[10px] shrink-0">
-                        <Sparkles className="w-3 h-3 mr-0.5" />
+                        <Tag className="w-3 h-3 mr-0.5" />
                         {methodConfig?.discount_type === 'percentage'
                           ? `${methodConfig.discount_value}% OFF`
                           : `R$ ${formatCurrencyBR(methodConfig?.discount_value || 0)} OFF`
