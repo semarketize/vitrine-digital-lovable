@@ -155,8 +155,8 @@ export default defineConfig(({ mode }) => ({
           }
         ],
         navigateFallback: '/index.html',
-        // More conservative: don't use navigateFallback for JS/CSS chunks
-        navigateFallbackDenylist: [/^\/api/, /^\/supabase/, /\.js$/, /\.css$/, /\.json$/]
+        // More conservative: don't use navigateFallback for JS/CSS chunks or store pages
+        navigateFallbackDenylist: [/^\/api/, /^\/supabase/, /^\/store\/.*/, /\.js$/, /\.css$/, /\.json$/]
       },
       devOptions: {
         enabled: false

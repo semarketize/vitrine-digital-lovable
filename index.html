@@ -111,6 +111,9 @@
     })();
   </script>
   
+  <!-- Preload critical module -->
+  <link rel="modulepreload" href="/src/main.tsx">
+  
   <!-- Critical CSS for immediate FCP -->
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
@@ -154,7 +157,7 @@
               </div>\
             ';
           }
-        }, 15000);
+        }, 20000);
         
         // Cancela o timeout se o app montar com sucesso
         var observer = new MutationObserver(function(mutations) {
