@@ -89,7 +89,7 @@ export const StoreHeader = ({
       <div className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
         <div className="flex items-center justify-between gap-2 sm:gap-4 h-16 sm:h-18 lg:h-20">
           {/* Left side - Menu, Logo, Store Name */}
-          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
             {/* Hamburger menu - always visible */}
             <Button
               variant="ghost"
@@ -104,7 +104,7 @@ export const StoreHeader = ({
             <a 
               href={storeSlug ? `/store/${storeSlug}` : store?.slug ? `/store/${store.slug}` : "#"}
               onClick={handleLogoClick}
-              className="flex items-center gap-2 sm:gap-4 min-w-0"
+              className="flex items-center gap-2 sm:gap-4 min-w-0 overflow-hidden"
             >
               {/* Store Logo */}
               <div className="relative flex-shrink-0">
@@ -130,7 +130,7 @@ export const StoreHeader = ({
               </div>
 
               {/* Store Name and Badge */}
-              <div className="flex flex-col justify-center min-w-0 flex-1">
+              <div className="flex flex-col justify-center min-w-0 max-w-[120px] sm:max-w-[200px] md:max-w-none">
                 <h1 className="text-base sm:text-lg lg:text-xl font-bold leading-tight truncate text-slate-900">
                   {store?.name || "Loja"}
                 </h1>
