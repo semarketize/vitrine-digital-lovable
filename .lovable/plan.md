@@ -1,103 +1,198 @@
 
 
-## Plano: Correção do Seletor de Métodos de Pagamento - Permitir Mudar Seleção
+## Plano: Correção do Seletor de Métodos de Pagamento - Permitir Seleção Livre
 
 ### Problema Identificado
 
-O usuário não consegue mudar a seleção do método de pagamento depois de escolher uma opção. Após análise do código, identifiquei que:
+O usuário consegue selecionar apenas métodos que estão abaixo na lista, mas não consegue voltar para métodos anteriores. Após análise detalhada do código, identifiquei duas causas:
 
-1. O `RadioGroup` do Radix UI tem um comportamento específico onde ele controla o estado internamente
-2. Há um conflito entre:
-   - O `onClick` no container div (linha 131) que chama `handleSelect` 
-   - O `onValueChange` do `RadioGroup` (linha 110) que também deveria atualizar
-   - O `Label` com `htmlFor` que conecta ao `RadioGroupItem`
+#### Causa 1: useEffect com dependências problemáticas
 
-3. O `RadioGroup` precisa que o valor seja **string vazia ou o valor correto** - quando `selectedMethod` é `null`, está passando `''`, que pode não corresponder a nenhum item
+O `useEffect` nas linhas 55-66 tem `subtotal` e `config` como dependências:
 
-### Causa Raiz
+```typescript
+useEffect(() => {
+  if (!selectedMethod && enabledMethods.length > 0 && !hasAutoSelected.current) {
+    hasAutoSelected.current = true;
+    const firstMethod = enabledMethods[0];
+    const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
+    onMethodChange(firstMethod, discount);
+  }
+  // Reset the flag if selectedMethod becomes null (cart cleared, etc.)
+  if (selectedMethod === null) {
+    hasAutoSelected.current = false;
+  }
+}, [enabledMethods, selectedMethod, subtotal, config, onMethodChange]);
+```
 
-O Radix UI RadioGroup espera que a atualização venha através do seu próprio `onValueChange`, mas o `onClick` no div externo está tentando atualizar o estado diretamente. Isso pode causar inconsistências entre o estado visual (controlado pelo Radix) e o estado do React.
+**Problema:** Quando o usuário muda o método de pagamento, o `paymentDiscount` muda, o que pode afetar cálculos no componente pai e causar re-renderizações que disparam o `useEffect` novamente.
 
-### Arquivo a Modificar
+#### Causa 2: Propagação de eventos do label
 
-| Arquivo | Problema |
-|---------|----------|
-| `src/components/store/PaymentMethodSelector.tsx` | Conflito entre `onClick` e `onValueChange` |
+Quando o usuário clica no `<label>`, o clique propaga para o `RadioGroupItem` associado. Porém, com o Radix UI, há uma **race condition** onde o evento do label pode interferir com a gestão interna do estado do RadioGroup.
 
-### Solução
+### Arquivos a Modificar
 
-Remover o `onClick` do container div e deixar apenas o `RadioGroup` controlar a seleção. O clique deve funcionar através do `Label` com `htmlFor` que já conecta ao `RadioGroupItem`.
+| Arquivo | Modificação |
+|---------|-------------|
+| `src/components/store/PaymentMethodSelector.tsx` | Refatorar para seleção livre |
 
-**Código antes (linhas 122-132)**:
+### Solução Proposta
+
+**1. Remover auto-seleção e deixar sem nenhum método selecionado por padrão**
+
+O usuário pediu explicitamente:
+> "E de repente, não vim com nenhum método de pagamento selecionado por padrão, pode vim pro usuário vazio"
+
+**2. Simplificar a estrutura removendo o `<label>` wrapper**
+
+Usar `div` com `onClick` novamente, mas de forma correta que não conflite com o RadioGroup.
+
+**3. Usar `defaultValue` ao invés de `value` controlado (não recomendado para React)**
+
+Ou manter controlado mas garantir que a propagação de eventos esteja correta.
+
+### Implementação Detalhada
+
+#### Mudança 1: Remover o useEffect de auto-seleção (linhas 54-66)
+
+```typescript
+// REMOVER ESTE BLOCO COMPLETAMENTE:
+// Track if we've already auto-selected to prevent re-runs
+const hasAutoSelected = useRef(false);
+
+// Auto-select first method ONLY if none selected and we haven't auto-selected yet
+useEffect(() => {
+  if (!selectedMethod && enabledMethods.length > 0 && !hasAutoSelected.current) {
+    hasAutoSelected.current = true;
+    const firstMethod = enabledMethods[0];
+    const discount = calculatePaymentDiscount(subtotal, firstMethod, config);
+    onMethodChange(firstMethod, discount);
+  }
+  // Reset the flag if selectedMethod becomes null (cart cleared, etc.)
+  if (selectedMethod === null) {
+    hasAutoSelected.current = false;
+  }
+}, [enabledMethods, selectedMethod, subtotal, config, onMethodChange]);
+```
+
+**Resultado:** Nenhum método virá pré-selecionado. O usuário escolhe livremente.
+
+#### Mudança 2: Simplificar o rendering (linhas 122-185)
+
+Trocar o `<label>` por `<div>` e adicionar `onClick` de volta, mas usando `stopPropagation` para evitar conflitos:
+
 ```tsx
 return (
   <div
     key={method}
-    className={cn(
-      "relative rounded-lg border-2 transition-all duration-200 cursor-pointer",
-      isSelected
-        ? "border-primary bg-primary/5 shadow-sm"
-        : "border-border hover:border-primary/50 hover:bg-muted/30"
-    )}
-    onClick={() => handleSelect(method)}
-  >
-```
-
-**Código depois**:
-```tsx
-return (
-  <label
-    key={method}
-    htmlFor={`payment-${method}`}
     className={cn(
       "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
       isSelected
         ? "border-primary bg-primary/5 shadow-sm"
         : "border-border hover:border-primary/50 hover:bg-muted/30"
     )}
+    onClick={(e) => {
+      e.stopPropagation();
+      handleSelect(method);
+    }}
   >
+    <div className="flex items-start gap-3 p-3">
+      <RadioGroupItem
+        value={method}
+        id={`payment-${method}`}
+        className="mt-1 pointer-events-none"
+      />
+      ...
+    </div>
+  </div>
+);
 ```
 
-E também remover o `Label` interno (linha 143-148) e substituir por um `span` para evitar labels aninhados:
+**Mudança chave:** Adicionar `pointer-events-none` no `RadioGroupItem` para que ele sirva apenas como indicador visual, e o `onClick` do container controle a seleção.
 
-**Antes**:
+#### Mudança 3: Remover import não utilizado
+
+Remover `useEffect` e `useRef` do import se não forem mais necessários.
+
+### Código Final Proposto
+
+Linhas 1-10 (imports):
+```typescript
+import { useMemo } from "react";  // Removido useState, useEffect, useRef
+```
+
+Linhas 47-71:
+```typescript
+export const PaymentMethodSelector = ({
+  paymentConfig,
+  subtotal,
+  selectedMethod,
+  onMethodChange,
+}: PaymentMethodSelectorProps) => {
+  // Memoize config and enabledMethods to prevent unnecessary recalculations
+  const config = useMemo(() => parsePaymentMethods(paymentConfig), [paymentConfig]);
+  const enabledMethods = useMemo(() => getEnabledMethods(config), [config]);
+
+  // SEM useEffect de auto-seleção - usuário escolhe livremente
+
+  const handleSelect = (method: PaymentMethodType) => {
+    const discount = calculatePaymentDiscount(subtotal, method, config);
+    onMethodChange(method, discount);
+  };
+
+  if (enabledMethods.length === 0) {
+    return null;
+  }
+```
+
+Linhas 122-140 (container do método):
 ```tsx
-<Label
-  htmlFor={`payment-${method}`}
-  className="font-medium cursor-pointer"
+<div
+  key={method}
+  role="button"
+  tabIndex={0}
+  className={cn(
+    "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
+    isSelected
+      ? "border-primary bg-primary/5 shadow-sm"
+      : "border-border hover:border-primary/50 hover:bg-muted/30"
+  )}
+  onClick={() => handleSelect(method)}
+  onKeyDown={(e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleSelect(method);
+    }
+  }}
 >
-  {PAYMENT_METHOD_LABELS[method]}
-</Label>
+  <div className="flex items-start gap-3 p-3">
+    <RadioGroupItem
+      value={method}
+      id={`payment-${method}`}
+      className="mt-1 pointer-events-none"
+    />
 ```
 
-**Depois**:
-```tsx
-<span className="font-medium cursor-pointer">
-  {PAYMENT_METHOD_LABELS[method]}
-</span>
-```
+E fechar com `</div>` ao invés de `</label>` na linha 185.
 
-### Por que isso funciona?
+### Resultado Esperado
 
-1. **Usar `<label>` como container**: Transforma todo o card clicável em um label que naturalmente ativa o `RadioGroupItem` associado
-2. **Remover `onClick` manual**: Deixa o Radix UI controlar completamente a seleção
-3. **Substituir `Label` interno por `span`**: Evita labels aninhados (inválido em HTML) que causam comportamento imprevisível
-4. **Mantém a semântica**: O `RadioGroup.onValueChange` continua funcionando normalmente
-
-### Detalhes Técnicos
-
-A mudança é mínima mas resolve o problema de forma definitiva:
-
-1. Linha 123: Mudar `<div` para `<label`
-2. Linha 124: Adicionar `htmlFor={`payment-${method}`}`
-3. Linha 130: Adicionar `block` na className
-4. Linha 131: Remover `onClick={() => handleSelect(method)}`
-5. Linha 132: Mudar `>` para fechar normalmente
-6. Linha 143-148: Substituir `<Label>` por `<span>`
-7. Linha 188: Mudar `</div>` para `</label>`
+1. O usuário abre o checkout e nenhum método de pagamento vem pré-selecionado
+2. O usuário pode clicar em qualquer método para selecioná-lo
+3. O usuário pode mudar para qualquer outro método, para cima ou para baixo, sem restrições
+4. O visual (borda, fundo) atualiza corretamente ao mudar a seleção
+5. O desconto é recalculado corretamente para cada método
 
 ### Impacto
 
-- **Zero impacto** em outras funcionalidades
-- Melhora a acessibilidade (label como container é semanticamente correto)
-- Resolve definitivamente o problema de não conseguir mudar a seleção
+- **Zero quebra de funcionalidade** - apenas melhora a UX
+- **Mantém acessibilidade** - adicionado `role="button"`, `tabIndex`, e handler de teclado
+- **Resolve definitivamente** - removendo a auto-seleção e usando gerenciamento de clique controlado
+
+### Passos Pós-Implementação
+
+1. Publicar o projeto no Lovable
+2. Fazer novo deploy no Vercel
+3. Testar no checkout: selecionar Pix → mudar para Dinheiro → mudar para Cartão → voltar para Pix
+
