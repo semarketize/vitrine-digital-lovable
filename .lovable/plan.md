@@ -1,89 +1,134 @@
 
-## Plano: Diagnóstico e Correção do Erro na Loja SocialAds
 
-### Diagnóstico Final
+## Plano: Correção Definitiva do Erro ".map is not a function" na Loja SocialAds
 
-Após investigação detalhada, identifiquei dois problemas:
+### Causa Raiz Identificada
 
----
+Após investigação detalhada, identifiquei que o erro `TypeError: p.map is not a function` ocorre em **`src/hooks/use-product-variants.ts`** na linha 87, onde `attributeTypes.map()` é chamado sem verificação `Array.isArray()`.
 
-### Problema 1: Domínio Customizado Desatualizado (Vercel)
+O fluxo do problema:
+1. `ProductDetails.tsx` (linha 229) passa `product?.variant_attribute_types || []` como `attributeTypes`
+2. Se `variant_attribute_types` é um **objeto JSON** (não um array), o `|| []` **não é acionado** porque objetos são truthy
+3. O hook `use-product-variants.ts` chama `attributeTypes.map()` diretamente na linha 87
+4. Como é um objeto e não um array, `map` não existe, causando o TypeError
 
-O projeto tem configuração Vercel (`vercel.json`) que indica que o domínio customizado `minhavitrinedigital.com.br` está hospedado no **Vercel** separadamente do Lovable.
-
-| URL | Hospedagem | Status |
-|-----|------------|--------|
-| `vitrine-digital-lovable.lovable.app` | Lovable | **Atualizado** com correções |
-| `minhavitrinedigital.com.br` | **Vercel** | **Desatualizado** - versão antiga |
-
-**Solução**: O deploy no Vercel precisa ser atualizado manualmente. As correções feitas aqui no Lovable **não são automaticamente refletidas** no domínio customizado hospedado no Vercel.
+Este é um problema de **dados de borda** onde o Supabase pode retornar JSON em formato de objeto em vez de array para campos JSONB vazios ou com valores default incorretos.
 
 ---
 
-### Problema 2: Verificações Defensivas Adicionais Necessárias
+### Arquivos a Modificar
 
-Mesmo após as correções anteriores, ainda existem locais que precisam de verificação `Array.isArray()`:
-
-| Arquivo | Linha | Problema |
-|---------|-------|----------|
-| `useSmartRanking.ts` | 72 | `productFavorites.map()` sem verificação |
-| `useSubscription.ts` | 94, 97 | `userStores?.map()` pode falhar se undefined |
+| Arquivo | Linha | Modificação |
+|---------|-------|-------------|
+| `src/hooks/use-product-variants.ts` | 87 | Adicionar `Array.isArray()` antes de `.map()` |
+| `src/pages/ProductDetails.tsx` | 229 | Forçar array com `Array.isArray()` |
 
 ---
 
-### Solução Proposta
+### Solução 1: use-product-variants.ts (Linha 82-97)
 
-**Passo 1**: Adicionar verificações defensivas adicionais em `useSmartRanking.ts`
+Adicionar verificação defensiva para garantir que `attributeTypes` seja sempre um array válido:
 
-Alterar linha 72:
 ```typescript
-// ANTES
-favoriteProducts: productFavorites.map(f => f.product_id).filter(Boolean),
+// ANTES (linha 82-97)
+const parsedVariantSettings: VariantSettingsType[] = useMemo(() => {
+  if (useNewModel && variantSettings) {
+    return variantSettings;
+  }
+  // Convert old attributeTypes to new format
+  return attributeTypes.map(attr => ({
+    id: attr.name,
+    name: attr.name,
+    values: attr.values || [],
+    is_required: true,
+    allow_multiple: false,
+    is_addon: false,
+    price_type: "fixed" as const,
+    prices_per_value: {},
+  }));
+}, [useNewModel, variantSettings, attributeTypes]);
 
 // DEPOIS
-favoriteProducts: (Array.isArray(productFavorites) ? productFavorites : [])
-  .map(f => f.product_id)
-  .filter(Boolean),
+const parsedVariantSettings: VariantSettingsType[] = useMemo(() => {
+  if (useNewModel && Array.isArray(variantSettings) && variantSettings.length > 0) {
+    return variantSettings;
+  }
+  // DEFENSIVO: Garantir que attributeTypes seja um array antes de mapear
+  const safeAttributeTypes = Array.isArray(attributeTypes) ? attributeTypes : [];
+  return safeAttributeTypes.map(attr => ({
+    id: attr?.name || '',
+    name: attr?.name || '',
+    values: Array.isArray(attr?.values) ? attr.values : [],
+    is_required: true,
+    allow_multiple: false,
+    is_addon: false,
+    price_type: "fixed" as const,
+    prices_per_value: {},
+  }));
+}, [useNewModel, variantSettings, attributeTypes]);
 ```
 
-**Passo 2**: Adicionar verificação em `useSubscription.ts`
+---
 
-Alterar linhas 94 e 97:
+### Solução 2: ProductDetails.tsx (Linha 229)
+
+Forçar array explicitamente antes de passar para o hook:
+
 ```typescript
-// Linha 94: queryKey já usa optional chaining, mas precisamos garantir
-queryKey: ["user-resource-counts", userId, (userStores || []).map(s => s.id)],
+// ANTES (linha 229)
+const attributeTypes = (product?.variant_attribute_types || []) as Array<{name: string, values: string[]}>;
 
-// Linha 97: Adicionar verificação
-const safeStores = Array.isArray(userStores) ? userStores : [];
-const storeIds = safeStores.map(s => s.id);
+// DEPOIS
+const attributeTypes = (
+  Array.isArray(product?.variant_attribute_types) 
+    ? product.variant_attribute_types 
+    : []
+) as Array<{name: string, values: string[]}>;
 ```
 
 ---
 
-### Passos para Resolver
+### Verificações Adicionais no Hook
 
-1. **Aplicar correções defensivas** nos arquivos mencionados acima
-2. **Publicar no Lovable** (atualiza `vitrine-digital-lovable.lovable.app`)
-3. **Atualizar o Vercel** - Para que `minhavitrinedigital.com.br` receba as correções, você precisa:
-   - Acessar o dashboard do Vercel
-   - Fazer um novo deploy (trigger a build)
-   - Ou, se o Vercel está conectado ao GitHub, fazer push das alterações para o repositório
+Também será necessário adicionar verificação na linha 77 para `variantSettings`:
 
----
+```typescript
+// ANTES (linha 77-79)
+const useNewModel = useMemo(() => {
+  return variantSettings && Array.isArray(variantSettings) && variantSettings.length > 0;
+}, [variantSettings]);
 
-### Verificação de Funcionamento no Preview
-
-Testei a loja SocialAds no preview do Lovable e **não encontrei erros**. Isso confirma que:
-- O código atual no Lovable está funcionando
-- O problema está apenas no deploy Vercel desatualizado
+// Já está correto - apenas confirmar que a verificação está funcionando
+```
 
 ---
 
-### Detalhes Técnicos
+### Por que isso afeta apenas a SocialAds?
 
-A loja SocialAds Members tem:
-- **3 produtos ativos** com preços válidos
-- **Perfil de marketplace publicado** (`is_published: true`)
-- **Dados corretos** no banco de dados
+Mesmo que os dados na tabela pareçam corretos (arrays vazios `[]`), o problema pode ocorrer quando:
 
-O erro `m.map is not a function` ocorre na versão antiga do código que ainda está no Vercel, onde as verificações `Array.isArray()` não foram implementadas.
+1. **React Query retorna dados em estado transitório** durante a primeira renderização
+2. **Parsing de JSON falha** e retorna `{}` em vez de `[]`
+3. **Cache desatualizado** que tinha formato de objeto
+
+A verificação defensiva `Array.isArray()` previne todos esses cenários.
+
+---
+
+### Resumo das Mudanças
+
+| Arquivo | Tipo de Correção | Risco |
+|---------|------------------|-------|
+| `use-product-variants.ts` | Adicionar `Array.isArray()` em linhas 78 e 87 | **Mínimo** - apenas verificação defensiva |
+| `ProductDetails.tsx` | Forçar array na linha 229 | **Mínimo** - mesmo comportamento para arrays válidos |
+
+---
+
+### Verificação Pós-Implementação
+
+1. Publicar o projeto no Lovable
+2. Fazer novo deploy no Vercel (se aplicável)
+3. Acessar `/store/socialads` em ambos os links
+4. Verificar console do navegador para novos erros
+5. Navegar pelos produtos para confirmar que tudo funciona
+
