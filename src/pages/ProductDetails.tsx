@@ -958,7 +958,7 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
             )}
 
             {/* Cores (Legacy - para produtos sem variantes) */}
-            {!product.has_variants && product.colors && product.colors.length > 0 && (
+            {!product.has_variants && Array.isArray(product.colors) && product.colors.length > 0 && (
               <div className="border-t border-border pt-4">
                 <h3 className="font-bold mb-3">Cores Disponíveis</h3>
                 <div className="flex gap-2 flex-wrap">

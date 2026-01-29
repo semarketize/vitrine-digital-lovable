@@ -892,7 +892,7 @@ export const ProductDetailsDialog = ({ product, open, onOpenChange }: ProductDet
             )}
 
             {/* Legacy colors support */}
-            {!product.has_variants && product.colors && product.colors.length > 0 && (
+            {!product.has_variants && Array.isArray(product.colors) && product.colors.length > 0 && (
               <div>
                 <h3 className="font-bold mb-3 text-slate-700">Cores Disponíveis</h3>
                 <div className="flex gap-2 flex-wrap">

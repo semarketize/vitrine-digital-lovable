@@ -75,8 +75,8 @@ export const OrderProductVariantSelector = ({
     if (useNewModel && product.variant_settings) {
       return product.variant_settings;
     }
-    // Convert old model
-    if (product.variant_attribute_types) {
+    // Convert old model - DEFENSIVO: verificar Array.isArray()
+    if (product.variant_attribute_types && Array.isArray(product.variant_attribute_types)) {
       return product.variant_attribute_types.map(attr => ({
         id: attr.name,
         name: attr.name,
