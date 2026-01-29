@@ -120,15 +120,15 @@ export const PaymentMethodSelector = ({
           const maxInstallments = installments.length > 0 ? installments[installments.length - 1] : null;
 
           return (
-            <div
+            <label
               key={method}
+              htmlFor={`payment-${method}`}
               className={cn(
-                "relative rounded-lg border-2 transition-all duration-200 cursor-pointer",
+                "relative rounded-lg border-2 transition-all duration-200 cursor-pointer block",
                 isSelected
                   ? "border-primary bg-primary/5 shadow-sm"
                   : "border-border hover:border-primary/50 hover:bg-muted/30"
               )}
-              onClick={() => handleSelect(method)}
             >
               <div className="flex items-start gap-3 p-3">
                 <RadioGroupItem
@@ -140,12 +140,9 @@ export const PaymentMethodSelector = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <img src={PAYMENT_ICON_IMAGES[method]} alt="" className="w-5 h-5 opacity-80" />
-                    <Label
-                      htmlFor={`payment-${method}`}
-                      className="font-medium cursor-pointer"
-                    >
+                    <span className="font-medium cursor-pointer">
                       {PAYMENT_METHOD_LABELS[method]}
-                    </Label>
+                    </span>
                     
                     {hasDiscount && (
                       <Badge className="bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400 text-[10px] shrink-0">
@@ -185,7 +182,7 @@ export const PaymentMethodSelector = ({
                   )}
                 </div>
               </div>
-            </div>
+            </label>
           );
         })}
       </RadioGroup>
