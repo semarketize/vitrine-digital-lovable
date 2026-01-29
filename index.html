@@ -49,53 +49,65 @@
   <!-- Cache Buster Script - Runs BEFORE React to force SW update -->
   <script>
     (function() {
-      var REQUIRED_VERSION = '2.0.7';
+      var REQUIRED_VERSION = '2.0.8';
       var savedVersion = localStorage.getItem('html_cache_version');
       
-      if (savedVersion !== REQUIRED_VERSION) {
-        console.log('[HTML] Nova versão detectada! Limpando cache obsoleto...');
-        
-        var cleanupPromises = [];
-        
-        // Remove all Service Workers
-        if ('serviceWorker' in navigator) {
-          cleanupPromises.push(
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-              return Promise.all(registrations.map(function(registration) {
-                console.log('[HTML] Removendo SW:', registration.scope);
-                return registration.unregister();
-              }));
-            }).catch(function(e) {
-              console.warn('[HTML] Erro ao remover SW:', e);
-            })
-          );
-        }
-        
-        // Delete all caches
-        if ('caches' in window) {
-          cleanupPromises.push(
-            caches.keys().then(function(names) {
-              return Promise.all(names.map(function(name) {
-                console.log('[HTML] Deletando cache:', name);
-                return caches.delete(name);
-              }));
-            }).catch(function(e) {
-              console.warn('[HTML] Erro ao limpar caches:', e);
-            })
-          );
-        }
-        
-        // Wait for all cleanup to complete before reloading
-        Promise.all(cleanupPromises).then(function() {
-          console.log('[HTML] Limpeza concluída. Salvando versão e recarregando...');
-          localStorage.setItem('html_cache_version', REQUIRED_VERSION);
-          location.reload(true);
-        }).catch(function() {
-          // Even if cleanup fails, save version and reload
-          localStorage.setItem('html_cache_version', REQUIRED_VERSION);
-          location.reload(true);
-        });
+      // PRIMEIRO ACESSO: apenas salva a versão, NÃO faz reload
+      // Isso evita timeout/loop para novos usuários
+      if (!savedVersion) {
+        console.log('[HTML] Primeiro acesso detectado. Salvando versão inicial.');
+        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
+        return; // Sai imediatamente, deixa o app carregar normalmente
       }
+      
+      // Versão já existia e é a mesma - nada a fazer
+      if (savedVersion === REQUIRED_VERSION) {
+        return;
+      }
+      
+      // Versão mudou - precisa limpar cache
+      console.log('[HTML] Nova versão detectada! Limpando cache obsoleto...');
+      
+      var cleanupPromises = [];
+      
+      // Remove all Service Workers
+      if ('serviceWorker' in navigator) {
+        cleanupPromises.push(
+          navigator.serviceWorker.getRegistrations().then(function(registrations) {
+            return Promise.all(registrations.map(function(registration) {
+              console.log('[HTML] Removendo SW:', registration.scope);
+              return registration.unregister();
+            }));
+          }).catch(function(e) {
+            console.warn('[HTML] Erro ao remover SW:', e);
+          })
+        );
+      }
+      
+      // Delete all caches
+      if ('caches' in window) {
+        cleanupPromises.push(
+          caches.keys().then(function(names) {
+            return Promise.all(names.map(function(name) {
+              console.log('[HTML] Deletando cache:', name);
+              return caches.delete(name);
+            }));
+          }).catch(function(e) {
+            console.warn('[HTML] Erro ao limpar caches:', e);
+          })
+        );
+      }
+      
+      // Wait for all cleanup to complete before reloading
+      Promise.all(cleanupPromises).then(function() {
+        console.log('[HTML] Limpeza concluída. Salvando versão e recarregando...');
+        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
+        location.reload(true);
+      }).catch(function() {
+        // Even if cleanup fails, save version and reload
+        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
+        location.reload(true);
+      });
     })();
   </script>
   
