@@ -43,8 +43,8 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(), 
     cspPlugin(),
     VitePWA({
-      registerType: 'prompt', // Mudado para 'prompt' - não força atualização automática
-      injectRegister: 'script', // Mudado para 'script' - melhor controle do registro
+      registerType: 'prompt', // Não força atualização automática
+      injectRegister: false, // DESABILITADO: evita que SW intercepte requisições na primeira visita
       includeAssets: ['favicon.png', 'favicon.ico', 'robots.txt'],
       manifest: {
         name: 'Vitrine Digital',
