@@ -1,120 +1,167 @@
 
-## Diagnóstico Completo: Vitrine não carrega para novos usuários (ERR_CONNECTION_TIMED_OUT)
+## Investigação Avançada: Timeout para Novos Usuários no Vercel
 
-### Situação Atual
+### Resumo do Problema
 
-As alterações que fizemos no cache-buster (`index.html`) e nos headers (`vercel.json`) **ainda não foram publicadas** no Lovable e, consequentemente, não chegaram ao Vercel. O deploy automático só ocorre após a publicação no Lovable.
+O problema de `ERR_CONNECTION_TIMED_OUT` para novos usuários no domínio Vercel (minhavitrinedigital.com.br) **não está diretamente relacionado aos métodos de pagamento**, mas as diversas correções e tentativas feitas podem ter introduzido efeitos colaterais. 
 
-Porém, mesmo depois de publicar, o problema pode persistir porque identificamos **múltiplas causas potenciais**.
+O código de métodos de pagamento está correto e não causa problemas de inicialização. O problema está em **camadas de infraestrutura e scripts de inicialização**.
 
-### Causas Identificadas
+---
+
+### Análise das Possíveis Causas Restantes
 
 | Causa | Probabilidade | Explicação |
 |-------|---------------|-------------|
-| Cache-buster agressivo (já corrigido) | Alta | Script fazia reload() imediato para novos usuários |
-| Falta de headers de cache no index.html (já corrigido) | Alta | CDN do Vercel podia servir versão antiga/corrompida |
-| Service Worker do PWA | Média | O SW pode interceptar requisições antes do app carregar |
-| Cold Start do Vercel | Média | Plano gratuito pode ter latência alta na primeira requisição |
-| DNS/ISP do usuário | Baixa | Alguns ISPs podem ter problemas específicos com Vercel |
-| Problemas de rede intermitentes do Vercel | Baixa | Documentado em fóruns como problema aleatório |
+| **PWA Service Worker** | Alta | O `vite-plugin-pwa` registra um SW que pode interceptar requisições antes do app carregar |
+| **Supabase Client Initialization** | Média | A inicialização do cliente Supabase pode bloquear se houver problema de rede |
+| **Cold Start + Large Bundle** | Média | Combinação de cold start do Vercel + bundle pesado |
+| **Conflito Cache Buster + SW** | Média | Scripts concorrentes manipulando cache |
 
-### O que já foi corrigido (aguardando publicação)
+---
 
-**1. index.html - Cache Buster Seguro**
-O script agora detecta primeiro acesso e NÃO faz reload:
-```javascript
-if (!savedVersion) {
-  localStorage.setItem('html_cache_version', REQUIRED_VERSION);
-  return; // Sai sem reload
-}
+### Próximas Etapas de Investigação
+
+#### 1. Verificar Deploy no Vercel
+
+Antes de fazer mais alterações, precisamos confirmar que as alterações feitas já estão no Vercel:
+
+**Ações do usuário:**
+- Publicar o projeto no Lovable (se ainda não fez)
+- Acessar o dashboard do Vercel e verificar:
+  - Data/hora do último deploy
+  - Se houve erros no build
+  - Logs de acesso para ver se há padrão de erro
+
+#### 2. Testar em Ambiente Controlado
+
+**Testes a realizar:**
+1. **Teste A**: Acessar `vitrine-digital-lovable.lovable.app/store/[slug]` em aba anônima
+2. **Teste B**: Acessar `minhavitrinedigital.com.br/store/[slug]` em aba anônima
+3. **Comparar**: Se A funciona e B não, o problema é específico do Vercel/domínio
+
+#### 3. Possíveis Correções Adicionais
+
+Se o problema persistir após publicação, as seguintes correções podem ser necessárias:
+
+---
+
+### Correção A: Desabilitar PWA Temporariamente
+
+O Service Worker pode estar interceptando requisições e causando timeout. Podemos desabilitá-lo temporariamente para testar:
+
+**Arquivo**: `vite.config.ts`
+```typescript
+// Desabilitar PWA temporariamente para debug
+VitePWA({
+  registerType: 'prompt',
+  injectRegister: false, // <-- Desabilita o registro automático do SW
+  // ... resto da config
+})
 ```
 
-**2. vercel.json - Headers de Cache**
-Adicionados headers para evitar cache do CDN no index.html:
-```json
-{
-  "source": "/",
-  "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
-}
-```
+---
 
-### Correções Adicionais Recomendadas
+### Correção B: Adicionar Timeout para Supabase
 
-Mesmo com as correções acima, sugiro implementar mais duas otimizações para garantir que o problema seja resolvido definitivamente:
+A inicialização do Supabase pode estar travando. Podemos adicionar um timeout:
 
-**1. Desabilitar Service Worker para primeira visita**
-
-O PWA registra um Service Worker automaticamente (`vite-plugin-pwa`), que pode interceptar requisições e causar problemas para novos usuários. Sugiro configurar o PWA para ser menos agressivo:
-
-| Arquivo | Modificação |
-|---------|-------------|
-| `vite.config.ts` | Mudar `injectRegister` de `'script-defer'` para `'inline'` ou `'script'` para melhor controle |
-
-**2. Adicionar fallback de timeout no loader inicial**
-
-Modificar o CSS inicial no `index.html` para mostrar uma mensagem de retry após alguns segundos caso a aplicação não carregue:
-
-| Arquivo | Modificação |
-|---------|-------------|
-| `index.html` | Adicionar script de fallback com botão de retry |
-
-### Plano de Ação Imediato
-
-**Etapa 1: Publicar as alterações já feitas**
-1. Clicar em "Publish" no Lovable
-2. Aguardar o deploy automático no Vercel (geralmente 1-2 minutos)
-
-**Etapa 2: Testar com novo usuário**
-1. Abrir aba anônima (limpa) em outro dispositivo/rede
-2. Acessar `minhavitrinedigital.com.br/store/[slug]`
-3. Verificar se carrega
-
-**Etapa 3: Se ainda não funcionar, implementar correções adicionais**
-Modificar o PWA e adicionar fallback de timeout.
-
-### Correção Adicional de Fallback (se necessário)
-
-Se após publicar as correções atuais o problema persistir, implementaremos um script de fallback no `index.html` que:
-
-1. Mostra uma mensagem amigável após 10 segundos de loading
-2. Oferece um botão de "Tentar novamente" que limpa cache e recarrega
-3. Informa ao usuário que pode haver um problema temporário
-
-```html
-<script>
-  // Fallback timeout - mostra mensagem após 10s
-  setTimeout(function() {
-    var root = document.getElementById('root');
-    if (root && root.children.length <= 1) {
-      root.innerHTML = `
-        <div style="text-align:center;padding:2rem;">
-          <h2>Carregando...</h2>
-          <p>Se a página não carregar, tente:</p>
-          <button onclick="location.reload(true)">Recarregar</button>
-        </div>
-      `;
+**Arquivo**: `src/App.tsx` (ou criar um wrapper)
+```typescript
+// Adicionar timeout para inicialização
+useEffect(() => {
+  const timeout = setTimeout(() => {
+    if (!window.__SUPABASE_READY__) {
+      console.error('[App] Supabase initialization timeout');
+      // Forçar reload
+      window.location.reload();
     }
   }, 10000);
-</script>
+  
+  supabase.auth.getSession().then(() => {
+    window.__SUPABASE_READY__ = true;
+    clearTimeout(timeout);
+  });
+  
+  return () => clearTimeout(timeout);
+}, []);
 ```
 
-### Seção Técnica: Por que isso acontece especificamente no Vercel?
+---
 
-O Vercel usa uma CDN Edge global que pode:
-1. **Cachear o index.html** por tempo indeterminado se não houver headers explícitos
-2. **Servir de diferentes regiões** com tempos de propagação variáveis
-3. **Ter cold starts** no plano gratuito (serverless functions)
+### Correção C: Simplificar Lazy Loading
 
-No caso do Vitrine Digital, o problema é amplificado porque:
-- O PWA registra um Service Worker que pode interferir
-- O cache-buster fazia reload() para novos usuários, criando um loop potencial
-- Sem headers de cache no index.html, versões antigas podiam ser servidas
+O `lazyWithRetry` pode estar causando problemas. Podemos simplificar:
 
-### Próximos Passos
+**Arquivo**: `src/App.tsx`
+- Carregar `Store.tsx` eagerly (não lazy) para rotas de loja
+- Remover a lógica de retry que faz reload
 
-1. **Publique as alterações** no Lovable (botão azul "Publish" no canto superior direito)
-2. **Aguarde 2-3 minutos** para o deploy no Vercel completar
-3. **Teste em aba anônima** de um dispositivo que nunca acessou antes
-4. **Relate se funcionou** para decidirmos se precisamos das correções adicionais
+---
 
-Se após a publicação o problema persistir, implementarei as correções de PWA e fallback de timeout.
+### Correção D: Verificar Headers de DNS/CDN no Vercel
+
+**Arquivo**: `vercel.json`
+
+Adicionar headers para evitar problemas de CORS/CDN:
+```json
+{
+  "source": "/(.*)",
+  "headers": [
+    {
+      "key": "X-DNS-Prefetch-Control",
+      "value": "on"
+    }
+  ]
+}
+```
+
+---
+
+### Plano de Ação Recomendado
+
+| Etapa | Ação | Responsável |
+|-------|------|-------------|
+| 1 | Verificar se as alterações foram publicadas | Usuário |
+| 2 | Fazer novo deploy no Vercel (se automático, verificar logs) | Usuário |
+| 3 | Testar em aba anônima no Lovable (.lovable.app) | Usuário |
+| 4 | Testar em aba anônima no Vercel (minhavitrinedigital.com.br) | Usuário |
+| 5 | Reportar resultados | Usuário |
+| 6 | Se problema persistir: Implementar Correção A (desabilitar PWA) | Eu |
+| 7 | Se ainda persistir: Implementar Correções B, C, D | Eu |
+
+---
+
+### Diagnóstico de Erros Salvos
+
+O código atual salva erros não tratados no `localStorage`. Você pode verificar se há erros:
+
+1. Abra o console do navegador (F12)
+2. Execute: `JSON.parse(localStorage.getItem('unhandled_errors'))`
+3. Isso mostrará os últimos 5 erros não tratados
+
+---
+
+### Seção Técnica: Por que o problema pode ter surgido após os métodos de pagamento?
+
+As alterações nos métodos de pagamento **não causam diretamente** o problema de timeout. Porém, o processo de debugging e correção pode ter:
+
+1. **Aumentado o tamanho do bundle** com imports adicionais (imagens .webp)
+2. **Introduzido mais Service Worker updates** que forçam reload
+3. **Criado conflitos de cache** entre versões do app
+
+O código de métodos de pagamento em si é **seguro e não bloqueia a inicialização**:
+- `parsePaymentMethods()` é síncrono e rápido
+- `PaymentMethodSelector` só renderiza após o carrinho abrir
+- `StoreFooter` só renderiza após a página carregar
+
+---
+
+### Conclusão
+
+O problema mais provável é uma **combinação de fatores**:
+1. PWA Service Worker agressivo
+2. Cache buster causando reload para novos usuários (já corrigido, aguardando deploy)
+3. Cold start do Vercel em plano gratuito
+
+**Próximo passo imediato**: Confirmar que as alterações foram publicadas e testar novamente. Se o problema persistir, implementaremos a Correção A (desabilitar PWA temporariamente).
