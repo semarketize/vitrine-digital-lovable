@@ -93,8 +93,9 @@ export default function MarketplacePromotions() {
     const visibleStoreIds = (storesData || [])
       .filter((s: any) => {
         const profile = s.marketplace_business_profiles;
-        // Must have a profile AND it must be published
-        return profile && profile.is_published === true;
+        // Handle profile as array (Supabase returns array for to-many relationships)
+        const profileArray = Array.isArray(profile) ? profile : (profile ? [profile] : []);
+        return profileArray.length > 0 && profileArray[0]?.is_published === true;
       })
       .map((s: any) => s.id);
 

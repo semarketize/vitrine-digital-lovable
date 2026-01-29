@@ -96,7 +96,7 @@ export function useSmartRanking<T extends Product>(
 
   // Reorder products based on AI ranking
   const rankedProducts = useMemo(() => {
-    if (!products || products.length === 0) return products;
+    if (!products || !Array.isArray(products) || products.length === 0) return products;
     if (!rankedIds || rankedIds.length === 0) return products;
 
     // Create a map for O(1) lookup

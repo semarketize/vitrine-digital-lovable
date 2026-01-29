@@ -83,7 +83,8 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           if (storeId) return true;
           // Para o marketplace geral, exigir perfil publicado
           const profile = p.stores?.marketplace_business_profiles;
-          return profile && profile.is_published === true;
+          const profileArray = Array.isArray(profile) ? profile : (profile ? [profile] : []);
+          return profileArray.length > 0 && profileArray[0]?.is_published === true;
         });
 
         // Sort by view order (most recent first)
@@ -159,7 +160,8 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
           if (storeId) return true;
           // Para o marketplace geral, exigir perfil publicado
           const profile = p.stores?.marketplace_business_profiles;
-          return profile && profile.is_published === true;
+          const profileArray = Array.isArray(profile) ? profile : (profile ? [profile] : []);
+          return profileArray.length > 0 && profileArray[0]?.is_published === true;
         }).slice(0, limit);
 
         return filtered as RecommendedProduct[];
@@ -232,7 +234,8 @@ export function useRecommendations(options: UseRecommendationsOptions = {}) {
             if (storeId) return true;
             // Para o marketplace geral, exigir perfil publicado
             const profile = p.stores?.marketplace_business_profiles;
-            return profile && profile.is_published === true;
+            const profileArray = Array.isArray(profile) ? profile : (profile ? [profile] : []);
+            return profileArray.length > 0 && profileArray[0]?.is_published === true;
           })
           .map((p) => ({
             ...p,
