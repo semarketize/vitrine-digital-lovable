@@ -381,7 +381,7 @@ Faz upload e validação de imagens para o Supabase Storage.
 ```
 
 **Validações:**
-- Buckets permitidos: `product-images`, `store-logos`, `store-banners`, `marketplace-banners`, `category-images`, `highlight-images`
+- Buckets permitidos: `product-images`, `store-logos`, `store-banners`, `marketing-assets`
 - Extensões: `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`
 - Tamanho máximo: 10MB
 - Nome máximo: 255 caracteres
@@ -452,18 +452,19 @@ Envia emails relacionados a pedidos.
 |------|--------|-----------|
 | `/` | Index | Landing page |
 | `/marketplace` | Marketplace | Página principal do marketplace |
-| `/marketplace/:citySlug` | MarketplaceCity | Lojas por cidade |
-| `/marketplace/categoria/:slug` | MarketplaceCategory | Lojas por categoria |
-| `/marketplace/loja/:slug` | MarketplaceBusiness | Perfil da loja no marketplace |
-| `/marketplace/cupons` | MarketplaceCoupons | Todos os cupons |
-| `/marketplace/promocoes` | MarketplacePromotions | Produtos em promoção |
-| `/marketplace/produto/:id` | MarketplaceProduct | Detalhes do produto |
+| `/:city` | MarketplaceCity | Lojas por cidade |
+| `/:city/categoria/:categorySlug` | MarketplaceCategory | Lojas por categoria |
+| `/:city/negocio/:slug` | MarketplaceBusiness | Perfil do negócio no marketplace |
+| `/:city/:slug` | MarketplaceBusiness | Perfil do negócio (rota alternativa) |
+| `/cupons` | MarketplaceCoupons | Todos os cupons |
+| `/promocoes` | MarketplacePromotions | Produtos em promoção |
+| `/busca` | MarketplaceSearch | Resultados de busca |
 | `/store/:slug` | Store | Vitrine da loja |
-| `/store/:slug/produto/:id` | ProductDetails | Detalhes do produto na loja |
+| `/store/:slug/product/:productId` | ProductDetails | Detalhes do produto na loja |
 | `/store/:slug/sobre` | AboutStore | Sobre a loja |
 | `/para-empresas` | ParaEmpresas | Página institucional |
 | `/para-lojistas` | ForMerchants | Página para lojistas |
-| `/auth` | CustomerAuth | Login/Cadastro de clientes |
+| `/cliente/auth` | CustomerAuth | Login/Cadastro de clientes |
 
 ### Protegidas (Cliente)
 
