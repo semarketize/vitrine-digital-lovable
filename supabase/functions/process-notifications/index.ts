@@ -134,7 +134,7 @@ serve(async (req) => {
             type: "coupon_expiring",
             title: `Cupom expirando! 🏃`,
             message: `O cupom ${coupon.code} (${discountText}) de ${storeName} expira em breve!`,
-            link_url: `/loja/${storeSlug}`,
+            link_url: `/store/${storeSlug}`,
             metadata: {
               coupon_id: coupon.id,
               store_id: coupon.store_id,

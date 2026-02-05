@@ -24,6 +24,31 @@ serve(async (req) => {
   try {
     const { productIds, userContext }: RankingRequest = await req.json();
 
+    // Security: Validate JWT to prevent unauthorized AI credit consumption
+    const authHeader = req.headers.get("authorization");
+    if (!authHeader) {
+      // Return original order for unauthenticated requests (no AI processing)
+      return new Response(
+        JSON.stringify({ rankedProductIds: productIds || [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    const token = authHeader.replace("Bearer ", "");
+    const { data: userData, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !userData?.user) {
+      // Return original order for invalid tokens (no AI processing)
+      return new Response(
+        JSON.stringify({ rankedProductIds: productIds || [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Validate input
     if (!productIds || productIds.length === 0) {
       return new Response(
@@ -54,10 +79,7 @@ serve(async (req) => {
       );
     }
 
-    // Create Supabase client to fetch product details
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    // Reuse supabase client from auth check for product queries
 
     // Fetch product details for ranking
     const { data: products, error: productsError } = await supabase
