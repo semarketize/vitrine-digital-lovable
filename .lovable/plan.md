@@ -1,208 +1,61 @@
 
-# Plano de Correção: Inconsistências e Vulnerabilidades
 
-## Resumo Executivo
+# Cupom Privado: Visibilidade na Vitrine Store
 
-Análise do repositório revelou **5 problemas principais** que requerem correção. A maioria são inconsistências de documentação e configuração, com uma vulnerabilidade de segurança média na edge function de ranking.
+## Problema Atual
 
----
+Quando o lojista cria um cupom, ele pode escolher se aparece no **Marketplace** (toggle "Exibir no Marketplace" ja existe). Porém, **na vitrine da loja** (`/store/:slug`), todos os cupons ativos aparecem sem nenhum filtro de visibilidade. Isso impede que o lojista crie cupons privados para clientes específicos.
 
-## 1. README vs Rotas Reais - Documentação Desatualizada
+## Solução
 
-### Problema Confirmado
-| README.md | App.tsx Real |
-|-----------|--------------|
-| `/auth` | `/cliente/auth` |
-| `/marketplace/loja/:slug` | `/:city/negocio/:slug` ou `/:city/:slug` |
-| `/marketplace/categoria/:slug` | `/:city/categoria/:categorySlug` |
-| `/marketplace/:citySlug` | `/:city` |
-| `/store/:slug/produto/:id` | `/store/:slug/product/:productId` |
+Adicionar um novo campo `show_on_store` na tabela `discount_coupons` e um novo toggle no formulário de criação/edição de cupons. A vitrine da loja passará a filtrar apenas cupons com `show_on_store = true`.
 
-### Causa
-Documentação não foi atualizada quando as rotas foram refatoradas para arquitetura baseada em cidade.
+## O que muda para o lojista
 
-### Arquivos a Alterar
-- `README.md` - Linhas 447-467
+- No formulário de cupom, aparecerão **dois toggles** de visibilidade:
+  - **Exibir na Vitrine da Loja** - controla se aparece na página da loja (`/store/:slug`)
+  - **Exibir no Marketplace** - controla se aparece no marketplace (já existe)
+- Ambos vêm **ativados por padrão** para manter compatibilidade
+- Para criar um cupom privado, o lojista desativa ambos os toggles
+- O cupom privado continua funcionando normalmente quando o cliente digita o código no carrinho
 
-### Impacto/Risco
-- **Impacto**: Baixo (apenas documentação)
-- **Risco**: Baixo
-- **Esforço**: 15 min
+## Alterações Necessárias
 
-### Correção Proposta
-Atualizar a seção "Rotas da Aplicação" do README.md para refletir as rotas atuais.
+### 1. Migration: Novo campo no banco de dados
 
----
+Adicionar coluna `show_on_store` (boolean, default `true`) na tabela `discount_coupons`.
 
-## 2. Links de Notificação Incorretos (process-notifications)
+### 2. Formulário de Cupom (CouponDialog.tsx)
 
-### Problema Confirmado
-```typescript
-// Linha 137 - process-notifications/index.ts
-link_url: `/loja/${storeSlug}`,
-```
+- Adicionar estado `showOnStore` (default: `true`)
+- Carregar valor existente ao editar cupom
+- Incluir no objeto `couponData` ao salvar
+- Adicionar novo toggle "Exibir na Vitrine da Loja" na seção de visibilidade, ao lado do toggle de marketplace já existente
 
-A rota `/loja/:slug` **não existe** no App.tsx. As rotas corretas são:
-- `/store/:slug` - Vitrine direta da loja
-- `/:city/negocio/:slug` - Perfil no marketplace
+### 3. Vitrine da Loja - StoreCouponsModal.tsx
 
-### Causa
-Edge function criada antes da refatoração de rotas.
+- Adicionar filtro `.eq("show_on_store", true)` na query que busca cupons
 
-### Arquivos a Alterar
-- `supabase/functions/process-notifications/index.ts` - Linha 137
+### 4. Página do Negócio no Marketplace - MarketplaceBusinessCoupons.tsx
 
-### Impacto/Risco
-- **Impacto**: Alto (notificações levam a página 404)
-- **Risco**: Médio (afeta experiência do usuário)
-- **Esforço**: 10 min
+- Na query de `discount_coupons` (via `storeId`), adicionar filtro `.eq("show_on_marketplace", true)` (atualmente não filtra)
 
-### Correção Proposta
-```typescript
-// Usar /store/:slug como rota universal que sempre funciona
-link_url: `/store/${storeSlug}`,
-```
+### 5. Listagem Admin - Coupons.tsx
 
-### Teste Recomendado
-Chamar a edge function e verificar que a URL gerada resolve corretamente.
+- Exibir badge indicando visibilidade na vitrine (similar ao badge de marketplace que já existe)
 
----
+## Detalhes Tecnicos
 
-## 3. Buckets Desatualizados (compress-image vs README)
+| Item | Arquivo | Alteracao |
+|------|---------|-----------|
+| Migration | SQL | `ALTER TABLE discount_coupons ADD COLUMN show_on_store boolean DEFAULT true` |
+| Formulario | `src/components/admin/CouponDialog.tsx` | Novo toggle + estado + salvar campo |
+| Vitrine Store | `src/components/store/StoreCouponsModal.tsx` | `.eq("show_on_store", true)` na query |
+| Marketplace | `src/components/marketplace/business/MarketplaceBusinessCoupons.tsx` | `.eq("show_on_marketplace", true)` na query de store coupons |
+| Listagem Admin | `src/pages/admin/Coupons.tsx` | Badge visual de visibilidade na vitrine |
 
-### Problema Confirmado
-| README.md (linha 384) | Edge Function (linha 10) |
-|-----------------------|--------------------------|
-| `product-images` ✓ | `product-images` ✓ |
-| `store-logos` ✓ | `store-logos` ✓ |
-| `store-banners` ✓ | `store-banners` ✓ |
-| `marketplace-banners` ✗ | (não existe) |
-| `category-images` ✗ | (não existe) |
-| `highlight-images` ✗ | (não existe) |
-| (não documentado) | `marketing-assets` ✓ |
+### Impacto
+- **Risco**: Baixo (campo novo com default `true` nao quebra cupons existentes)
+- **Esforco**: 20-30 minutos
+- **Requer migration**: Sim (1 coluna nova)
 
-### Causa
-README documenta buckets que nunca foram implementados ou foram removidos.
-
-### Arquivos a Alterar
-- `README.md` - Linhas 382-385
-
-### Impacto/Risco
-- **Impacto**: Baixo (documentação incorreta)
-- **Risco**: Baixo
-- **Esforço**: 5 min
-
-### Correção Proposta
-Atualizar README para listar buckets corretos: `product-images`, `store-logos`, `store-banners`, `marketing-assets`
-
----
-
-## 4. Validação Base64 - NÃO É UM PROBLEMA
-
-### Análise
-Após revisar o código, descobri que:
-
-1. **A edge function `compress-image` NÃO é usada pelo frontend**
-2. O frontend usa `supabase.storage.from().upload()` diretamente com arquivos `File`
-3. A compressão é feita localmente via `browser-image-compression`
-4. Não há envio de Data URLs `data:image/...;base64,...`
-
-### Conclusão
-**Não há bug aqui.** A edge function existe mas não é chamada pelo frontend atual. Se for usada no futuro, a validação base64 está correta pois exige dados puros, não Data URLs.
-
-### Recomendação
-Considerar remover a edge function `compress-image` se não for utilizada, ou documentar seu uso pretendido.
-
----
-
-## 5. Falta de Autenticação em ai-smart-ranking (VULNERABILIDADE)
-
-### Problema Confirmado
-```toml
-# supabase/config.toml linha 18-19
-[functions.ai-smart-ranking]
-verify_jwt = false
-```
-
-A função está exposta publicamente sem nenhuma validação de JWT no código. Qualquer pessoa pode:
-1. Fazer requisições ilimitadas
-2. Consumir créditos da API Lovable AI
-3. Potencial ataque de negação de serviço
-
-### Análise de Risco
-A função é de **leitura apenas** (apenas ordena IDs de produtos) e não modifica dados. Mas consome recursos de IA pagos.
-
-### Arquivos a Alterar
-- `supabase/functions/ai-smart-ranking/index.ts`
-
-### Impacto/Risco
-- **Impacto**: Médio (consumo de créditos, possível DoS)
-- **Risco**: Médio
-- **Esforço**: 20 min
-
-### Correção Proposta
-Adicionar validação de JWT seguindo o padrão de `compress-image`:
-
-```typescript
-// Após linha 22, adicionar:
-const authHeader = req.headers.get("authorization");
-if (!authHeader) {
-  return new Response(
-    JSON.stringify({ rankedProductIds: productIds }),
-    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-  );
-}
-
-const supabase = createClient(supabaseUrl, supabaseKey);
-const token = authHeader.replace("Bearer ", "");
-const { data, error } = await supabase.auth.getClaims(token);
-
-if (error || !data?.claims) {
-  // Retornar ordem original para usuários não autenticados
-  return new Response(
-    JSON.stringify({ rankedProductIds: productIds }),
-    { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-  );
-}
-```
-
-### Teste Recomendado
-Chamar a função sem token e verificar que retorna ordem original sem consumir IA.
-
----
-
-## Resumo de Ações
-
-| # | Item | Prioridade | Esforço | Requer Migration |
-|---|------|------------|---------|------------------|
-| 1 | README rotas | Baixa | 15 min | Não |
-| 2 | process-notifications link_url | **Alta** | 10 min | Não |
-| 3 | README buckets | Baixa | 5 min | Não |
-| 4 | Validação base64 | N/A | - | N/A (não é bug) |
-| 5 | ai-smart-ranking auth | **Média** | 20 min | Não |
-
-### Ordem de Implementação Recomendada
-1. **process-notifications** (afeta usuários ativamente)
-2. **ai-smart-ranking** (segurança)
-3. **README** (documentação)
-
----
-
-## Seção Técnica
-
-### Arquivos Modificados
-
-```text
-supabase/functions/process-notifications/index.ts
-├── Linha 137: `/loja/${storeSlug}` → `/store/${storeSlug}`
-
-supabase/functions/ai-smart-ranking/index.ts  
-├── Linhas 19-25: Adicionar validação JWT com fallback gracioso
-
-README.md
-├── Linhas 447-467: Atualizar tabela de rotas públicas
-├── Linhas 382-385: Corrigir lista de buckets
-```
-
-### Impacto em Schema/Migrations
-Nenhuma alteração de schema necessária. Todas as correções são em código e documentação.
