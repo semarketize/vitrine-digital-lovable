@@ -1,0 +1,1 @@
+ALTER TABLE public.discount_coupons ADD COLUMN show_on_store boolean DEFAULT true;

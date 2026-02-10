@@ -33,6 +33,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
   const [validUntil, setValidUntil] = useState<Date | undefined>(undefined);
   const [discountType, setDiscountType] = useState<"fixed" | "percentage">("percentage");
   const [showOnMarketplace, setShowOnMarketplace] = useState(true);
+  const [showOnStore, setShowOnStore] = useState(true);
   const [usageType, setUsageType] = useState<"online" | "in_store" | "both">("online");
 
   const { data: coupon } = useQuery({
@@ -63,6 +64,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       }
       setDiscountType(coupon.discount_type || "percentage");
       setShowOnMarketplace((coupon as any).show_on_marketplace !== false);
+      setShowOnStore((coupon as any).show_on_store !== false);
       setUsageType((coupon as any).usage_type || "online");
     }
   }, [coupon]);
@@ -129,6 +131,7 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
       usage_limit_per_customer: usageLimitPerCustomer ? parseInt(usageLimitPerCustomer) : null,
       description: description || null,
       show_on_marketplace: showOnMarketplace,
+      show_on_store: showOnStore,
       usage_type: usageType,
     };
 
@@ -436,8 +439,35 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
             </div>
           </div>
 
-          {/* Marketplace Visibility */}
+          {/* Visibility */}
           <div className="space-y-4 pt-4 border-t">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600">
+                <Globe className="h-4 w-4" />
+              </div>
+              <h3 className="font-semibold text-sm">Visibilidade do Cupom</h3>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="show-on-store">Exibir na Vitrine da Loja</Label>
+                  <Badge variant="outline" className="text-xs">
+                    <Store className="w-3 h-3 mr-1" />
+                    Loja
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Mostrar este cupom na sua vitrine (/store)
+                </p>
+              </div>
+              <Switch
+                id="show-on-store"
+                checked={showOnStore}
+                onCheckedChange={setShowOnStore}
+              />
+            </div>
+
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
@@ -457,6 +487,12 @@ export const CouponDialog = ({ open, onOpenChange, couponId, storeId, onSuccess 
                 onCheckedChange={setShowOnMarketplace}
               />
             </div>
+
+            {!showOnStore && !showOnMarketplace && (
+              <p className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-md">
+                ⚠️ Cupom privado — não será exibido publicamente. O cliente precisará digitar o código manualmente.
+              </p>
+            )}
           </div>
 
             <div className="flex justify-end gap-2 pt-4">
