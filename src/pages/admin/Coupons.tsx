@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SEOHead } from "@/components/SEOHead";
-import { Plus, Info, Ticket, Globe } from "lucide-react";
+import { Plus, Info, Ticket, Globe, Store, EyeOff } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -172,10 +172,22 @@ const Coupons = () => {
                           </Tooltip>
                         </TooltipProvider>
                       )}
+                      {coupon.is_active && (coupon as any).show_on_store !== false && (
+                        <Badge variant="outline" className="bg-green-50 border-green-200 text-green-700 text-xs">
+                          <Store className="w-3 h-3 mr-1" />
+                          Loja
+                        </Badge>
+                      )}
                       {coupon.is_active && coupon.show_on_marketplace && (
                         <Badge variant="outline" className="bg-blue-50 border-blue-200 text-blue-700 text-xs">
                           <Globe className="w-3 h-3 mr-1" />
                           Marketplace
+                        </Badge>
+                      )}
+                      {coupon.is_active && !(coupon as any).show_on_store && !coupon.show_on_marketplace && (
+                        <Badge variant="outline" className="bg-amber-50 border-amber-200 text-amber-700 text-xs">
+                          <EyeOff className="w-3 h-3 mr-1" />
+                          Privado
                         </Badge>
                       )}
                     </div>

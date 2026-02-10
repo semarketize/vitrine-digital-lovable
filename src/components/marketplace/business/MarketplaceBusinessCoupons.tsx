@@ -62,6 +62,7 @@ export function MarketplaceBusinessCoupons({
           .select("id, code, discount_type, discount_value, description, min_purchase_amount, max_discount_amount, valid_from, valid_until, usage_limit, usage_count, usage_type")
           .eq("store_id", storeId)
           .eq("is_active", true)
+          .eq("show_on_marketplace", true)
           .or("valid_until.is.null,valid_until.gte.now()");
 
         if (error) throw error;
