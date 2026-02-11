@@ -1,61 +1,42 @@
 
 
-# Cupom Privado: Visibilidade na Vitrine Store
+## Ajuste do Indicador de Cupons para Cupons Privados
 
-## Problema Atual
+### Problema
 
-Quando o lojista cria um cupom, ele pode escolher se aparece no **Marketplace** (toggle "Exibir no Marketplace" ja existe). Porém, **na vitrine da loja** (`/store/:slug`), todos os cupons ativos aparecem sem nenhum filtro de visibilidade. Isso impede que o lojista crie cupons privados para clientes específicos.
+O indicador de cupons no header da loja (o ícone com badge "1") conta **todos** os cupons ativos, incluindo os privados. Quando a loja tem apenas cupons privados, o indicador mostra que existem cupons, mas ao clicar, aparece "Nenhum cupom disponível" -- uma experiência inconsistente.
 
-## Solução
+### Causa
 
-Adicionar um novo campo `show_on_store` na tabela `discount_coupons` e um novo toggle no formulário de criação/edição de cupons. A vitrine da loja passará a filtrar apenas cupons com `show_on_store = true`.
+No arquivo `src/components/store/StoreLayout.tsx` (linha 145-150), a query que conta os cupons para o badge **não filtra** por `show_on_store = true`.
 
-## O que muda para o lojista
+### Correção
 
-- No formulário de cupom, aparecerão **dois toggles** de visibilidade:
-  - **Exibir na Vitrine da Loja** - controla se aparece na página da loja (`/store/:slug`)
-  - **Exibir no Marketplace** - controla se aparece no marketplace (já existe)
-- Ambos vêm **ativados por padrão** para manter compatibilidade
-- Para criar um cupom privado, o lojista desativa ambos os toggles
-- O cupom privado continua funcionando normalmente quando o cliente digita o código no carrinho
+Uma única alteração em **1 arquivo**:
 
-## Alterações Necessárias
+| Arquivo | Alteração |
+|---------|-----------|
+| `src/components/store/StoreLayout.tsx` | Adicionar `.eq("show_on_store", true)` na query de contagem de cupons (linha 150) |
 
-### 1. Migration: Novo campo no banco de dados
+A query passará de:
+```
+.eq("is_active", true)
+.or("valid_until.is.null,valid_until.gte.now()")
+```
 
-Adicionar coluna `show_on_store` (boolean, default `true`) na tabela `discount_coupons`.
+Para:
+```
+.eq("is_active", true)
+.eq("show_on_store", true)
+.or("valid_until.is.null,valid_until.gte.now()")
+```
 
-### 2. Formulário de Cupom (CouponDialog.tsx)
+### Resultado
 
-- Adicionar estado `showOnStore` (default: `true`)
-- Carregar valor existente ao editar cupom
-- Incluir no objeto `couponData` ao salvar
-- Adicionar novo toggle "Exibir na Vitrine da Loja" na seção de visibilidade, ao lado do toggle de marketplace já existente
+- Lojas com apenas cupons privados: indicador **não aparece**
+- Lojas com cupons públicos + privados: indicador mostra apenas a contagem dos públicos
+- Cupons privados continuam funcionando normalmente no checkout quando o código é digitado manualmente
 
-### 3. Vitrine da Loja - StoreCouponsModal.tsx
-
-- Adicionar filtro `.eq("show_on_store", true)` na query que busca cupons
-
-### 4. Página do Negócio no Marketplace - MarketplaceBusinessCoupons.tsx
-
-- Na query de `discount_coupons` (via `storeId`), adicionar filtro `.eq("show_on_marketplace", true)` (atualmente não filtra)
-
-### 5. Listagem Admin - Coupons.tsx
-
-- Exibir badge indicando visibilidade na vitrine (similar ao badge de marketplace que já existe)
-
-## Detalhes Tecnicos
-
-| Item | Arquivo | Alteracao |
-|------|---------|-----------|
-| Migration | SQL | `ALTER TABLE discount_coupons ADD COLUMN show_on_store boolean DEFAULT true` |
-| Formulario | `src/components/admin/CouponDialog.tsx` | Novo toggle + estado + salvar campo |
-| Vitrine Store | `src/components/store/StoreCouponsModal.tsx` | `.eq("show_on_store", true)` na query |
-| Marketplace | `src/components/marketplace/business/MarketplaceBusinessCoupons.tsx` | `.eq("show_on_marketplace", true)` na query de store coupons |
-| Listagem Admin | `src/pages/admin/Coupons.tsx` | Badge visual de visibilidade na vitrine |
-
-### Impacto
-- **Risco**: Baixo (campo novo com default `true` nao quebra cupons existentes)
-- **Esforco**: 20-30 minutos
-- **Requer migration**: Sim (1 coluna nova)
+### Risco
+Baixo -- é apenas adicionar um filtro extra na contagem.
 
