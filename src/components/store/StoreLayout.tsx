@@ -147,6 +147,7 @@ export const StoreLayout = ({
         .select("*", { count: "exact", head: true })
         .eq("store_id", store!.id)
         .eq("is_active", true)
+        .eq("show_on_store", true)
         .or("valid_until.is.null,valid_until.gte.now()");
       return count || 0;
     },
