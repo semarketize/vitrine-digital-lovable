@@ -653,12 +653,6 @@ const Store = ({ hideStoreHeader = false }: StoreProps) => {
                   </div>
                 )}
                 
-                {/* End of list indicator */}
-                {!hasMoreProducts && allRegularProducts.length > PRODUCTS_PER_PAGE && (
-                  <p className="text-center text-sm text-muted-foreground py-6 mt-4">
-                    Você viu todos os {allRegularProducts.length} produtos
-                  </p>
-                )}
               </motion.div>
             </>
           ) : (
