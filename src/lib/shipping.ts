@@ -58,62 +58,77 @@ export function isValidZipCode(zipCode: string): boolean {
   return cleaned.length === 8;
 }
 
+export interface CepLookupResult {
+  data: CityData | null;
+  error?: 'invalid_format' | 'not_found' | 'network_error';
+}
+
+async function fetchCep(cleaned: string): Promise<Response> {
+  return fetchWithTimeout(
+    `https://viacep.com.br/ws/${cleaned}/json/`,
+    {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    },
+    10000
+  );
+}
+
 export async function getCityFromZipCode(zipCode: string): Promise<CityData | null> {
+  const result = await getCityFromZipCodeDetailed(zipCode);
+  return result.data;
+}
+
+export async function getCityFromZipCodeDetailed(zipCode: string): Promise<CepLookupResult> {
+  const cleaned = zipCode.replace(/\D/g, '');
+
+  if (!/^\d{8}$/.test(cleaned)) {
+    return { data: null, error: 'invalid_format' };
+  }
+
+  let response: Response;
   try {
-    const cleaned = zipCode.replace(/\D/g, '');
-    
-    // Validate CEP format before making request
-    if (!/^\d{8}$/.test(cleaned)) {
-      return null;
+    response = await fetchCep(cleaned);
+  } catch (error) {
+    // Retry once after 500ms on network/timeout errors
+    console.warn('[CEP Lookup] Primeira tentativa falhou, tentando novamente...');
+    await new Promise(r => setTimeout(r, 500));
+    try {
+      response = await fetchCep(cleaned);
+    } catch {
+      console.error('[CEP Lookup] Retry também falhou');
+      return { data: null, error: 'network_error' };
     }
-    
-    // Add timeout and explicit headers
-    const response = await fetchWithTimeout(
-      `https://viacep.com.br/ws/${cleaned}/json/`,
-      {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        cache: 'no-store',
-      },
-      10000 // 10 second timeout
-    );
-    
-    if (!response.ok) {
-      console.error('[CEP Lookup] Erro na resposta:', response.status);
-      return null;
-    }
-    
-    const rawData = await response.json();
-    
-    // Check for error response
-    if (rawData.erro) {
-      return null;
-    }
-    
-    // Validate response structure with zod
-    const parseResult = viaCepResponseSchema.safeParse(rawData);
-    if (!parseResult.success) {
-      console.warn('[CEP Lookup] Resposta inválida:', parseResult.error);
-      return null;
-    }
-    
-    const data = parseResult.data;
-    
-    return {
+  }
+
+  if (!response.ok) {
+    console.error('[CEP Lookup] Erro na resposta:', response.status);
+    return { data: null, error: 'network_error' };
+  }
+
+  const rawData = await response.json();
+
+  if (rawData.erro) {
+    return { data: null, error: 'not_found' };
+  }
+
+  const parseResult = viaCepResponseSchema.safeParse(rawData);
+  if (!parseResult.success) {
+    console.warn('[CEP Lookup] Resposta inválida:', parseResult.error);
+    return { data: null, error: 'network_error' };
+  }
+
+  const data = parseResult.data;
+
+  return {
+    data: {
       city: sanitizeApiString(data.localidade),
       state: sanitizeApiString(data.uf),
       neighborhood: sanitizeApiString(data.bairro),
       street: sanitizeApiString(data.logradouro),
       complement: sanitizeApiString(data.complemento),
-    };
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      console.error('[CEP Lookup] Timeout na requisição');
-    } else {
-      console.error('[CEP Lookup] Erro:', error);
-    }
-    return null;
-  }
+    },
+  };
 }
 
 async function calculateByCity(storeId: string, city: string): Promise<number | null> {
