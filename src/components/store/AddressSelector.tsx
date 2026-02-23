@@ -19,7 +19,7 @@ import { AddressCard } from "@/components/customer/AddressCard";
 import { AddressForm } from "@/components/customer/AddressForm";
 import { useCustomerAddresses, CustomerAddress, AddressFormData } from "@/hooks/useCustomerAddresses";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
-import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
+import { getCityFromZipCodeDetailed, formatZipCode } from "@/lib/shipping";
 import { toast } from "sonner";
 
 interface AddressDetails {
@@ -75,18 +75,22 @@ export const AddressSelector = ({
 
     setIsSearchingCep(true);
     try {
-      const cityData = await getCityFromZipCode(digitsOnly);
-      if (!cityData) {
-        toast.error("CEP não encontrado");
+      const result = await getCityFromZipCodeDetailed(digitsOnly);
+      if (!result.data) {
+        if (result.error === 'network_error') {
+          toast.error("Erro de conexão. Tente novamente.");
+        } else {
+          toast.error("CEP não encontrado. Verifique se digitou corretamente.");
+        }
         return;
       }
 
       onAddressSelect({
         zip_code: digitsOnly,
-        street: cityData.street || "",
-        neighborhood: cityData.neighborhood || "",
-        city: cityData.city || "",
-        state: cityData.state || "",
+        street: result.data.street || "",
+        neighborhood: result.data.neighborhood || "",
+        city: result.data.city || "",
+        state: result.data.state || "",
         number: "",
         complement: "",
       });
@@ -95,7 +99,7 @@ export const AddressSelector = ({
       setIsExpanded(false);
       setManualZipCode("");
     } catch {
-      toast.error("Erro ao buscar CEP");
+      toast.error("Erro ao buscar CEP. Tente novamente.");
     } finally {
       setIsSearchingCep(false);
     }
