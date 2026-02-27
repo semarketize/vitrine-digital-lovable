@@ -92,7 +92,7 @@ export const CouponCopiedDialog = memo(function CouponCopiedDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md w-[90%] rounded-xl">
         <DialogHeader className="items-center text-center">
           <div className="relative mb-2">
             <AnimatedCheckmark size="lg" />
