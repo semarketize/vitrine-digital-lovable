@@ -1,39 +1,33 @@
 
 
-## Fix: Popup de cupom copiado nao aparece
+## Adicionar analytics de conversão no CouponCopiedDialog
 
-### Problema
-A funcao `copyCode` no `CouponCarousel.tsx` chama `navigator.clipboard.writeText()` de forma sincrona. Se essa chamada falhar (por ex., sem permissao de clipboard, contexto inseguro, ou erro de Promise nao tratado), as linhas seguintes (`setCopiedId`, `setCopiedCoupon`) podem nao executar, impedindo o dialog de abrir.
+### Contexto
+O dialog de cupom copiado já existe mas não rastreia quando o usuário clica em "WhatsApp" ou "Ir para a Vitrine". Vamos usar o sistema de analytics existente (`trackMarketplaceEvent`) para registrar esses cliques.
 
-### Solucao
+### Alterações
 
-| Arquivo | Alteracao |
+| Arquivo | O que muda |
 |---------|-----------|
-| `src/components/marketplace/CouponCarousel.tsx` | Envolver `navigator.clipboard.writeText` em try-catch com fallback, garantir que `setCopiedCoupon` sempre execute |
+| `src/lib/marketplaceAnalytics.ts` | Adicionar 3 novos event types: `coupon_copied`, `coupon_click_whatsapp`, `coupon_click_store` |
+| `src/components/marketplace/CouponCopiedDialog.tsx` | Adicionar `storeId` como prop, chamar `trackMarketplaceEvent` nos handlers de WhatsApp, Vitrine, e ao abrir o dialog |
+| `src/components/marketplace/CouponCarousel.tsx` | Passar `storeId` para o `CouponCopiedDialog` |
 
-### Alteracao no `copyCode`
+### Detalhes
 
-Trocar a chamada direta por um bloco try-catch:
+**Novos event types no `MarketplaceEventType`:**
+- `coupon_copied` — quando o dialog abre (cupom foi copiado)
+- `coupon_click_whatsapp` — clique no botão WhatsApp do dialog
+- `coupon_click_store` — clique no botão "Ir para a Vitrine"
 
-```typescript
-const copyCode = useCallback((e: React.MouseEvent, coupon: CouponWithStore) => {
-  e.stopPropagation();
-  
-  // Copiar para clipboard com fallback
-  try {
-    navigator.clipboard.writeText(coupon.code).catch(() => {
-      // fallback silencioso
-    });
-  } catch {
-    // fallback para navegadores sem suporte
-  }
-  
-  // Sempre abrir o dialog independente do clipboard
-  setCopiedId(coupon.id);
-  setCopiedCoupon(coupon);
-  setTimeout(() => setCopiedId(null), 2000);
-}, []);
-```
+Cada evento inclui `event_data` com `coupon_code` e `discount_label` para análise.
 
-Isso garante que o dialog sempre abre, mesmo que a copia para clipboard falhe.
+**CouponCopiedDialog:**
+- Nova prop `storeId: string`
+- No `handleWhatsApp`: chamar `trackMarketplaceEvent` com `coupon_click_whatsapp`
+- No `handleGoToStore`: chamar `trackMarketplaceEvent` com `coupon_click_store`
+- Ao abrir (useEffect com `open`): chamar `trackMarketplaceEvent` com `coupon_copied`
+
+**CouponCarousel:**
+- Passar `storeId={copiedCoupon?.store.id || ""}` ao `CouponCopiedDialog`
 
