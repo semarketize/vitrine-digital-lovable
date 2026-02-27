@@ -1,36 +1,28 @@
 
-## Melhoria na Busca de CEP - Resiliência e Feedback
 
-### Diagnóstico
+## Adicionar botão WhatsApp nos cards das vitrines
 
-Testei a funcionalidade de busca de CEP diretamente na loja e ela **esta funcionando corretamente**:
-- CEP `01001-000` (Sao Paulo): endereco encontrado com sucesso (Praca da Se, Se, SP)
-- CEP `44001-000`: ViaCEP retorna `{"erro": "true"}` - este CEP nao existe na base do ViaCEP
+### Alterações
 
-A API ViaCEP respondeu com status 200 em ambos os casos. O problema reportado pode ser causado por:
-1. CEPs que nao existem na base do ViaCEP (nem todo CEP eh valido)
-2. Problemas de rede transientes no lado do usuario
-3. O PWA/Service Worker cacheando respostas antigas de erro
+| Arquivo | Ação |
+|---------|------|
+| `src/components/marketplace/FeaturedStoreCard.tsx` | Adicionar prop `whatsapp?`, renderizar botão WhatsApp no card |
+| `src/components/marketplace/MarketplaceStoreCard.tsx` | Adicionar prop `whatsapp?`, renderizar botão WhatsApp no card |
+| `src/components/marketplace/FeaturedStoresSection.tsx` | Buscar `whatsapp` dos stores e passar para o card |
+| `src/components/marketplace/AllStoresSection.tsx` | Passar `whatsapp` do listing para o card |
+| `src/pages/MarketplaceCity.tsx` | Já usa `select("*")`, `whatsapp` já vem - só tipar |
+| `src/pages/MarketplaceCategory.tsx` | Adicionar `whatsapp` no select da query e passar para o card |
 
-### Melhorias Propostas
+### Detalhes Técnicos
 
-Para tornar o sistema mais robusto e dar melhor feedback ao usuario:
-
-| Arquivo | Alteracao |
-|---------|-----------|
-| `src/lib/shipping.ts` | Adicionar retry automatico (1 tentativa extra) quando a requisicao falha, adicionar fallback sem `cache: 'no-store'` que pode causar problemas em alguns navegadores, e melhorar logs |
-| `src/components/store/AddressSelector.tsx` | Melhorar mensagem de erro para diferenciar "CEP invalido" vs "erro de rede" |
-
-### Detalhes Tecnicos
-
-**1. Retry na funcao `getCityFromZipCode`** (`src/lib/shipping.ts`)
-- Primeira tentativa: fetch normal
-- Se falhar (erro de rede/timeout), segunda tentativa apos 500ms sem `cache: 'no-store'`
-- Remover `cache: 'no-store'` da primeira tentativa tambem (pode causar problemas em alguns browsers)
-
-**2. Melhor feedback no `AddressSelector`**
-- Quando `getCityFromZipCode` retorna `null`, verificar se foi erro de rede vs CEP inexistente
-- Exibir mensagem mais especifica: "CEP nao encontrado. Verifique se digitou corretamente." vs "Erro de conexao. Tente novamente."
+- O botão será um ícone pequeno do WhatsApp posicionado no canto inferior direito do card
+- Ao clicar, abre `wa.me` com a mensagem: "Encontrei o seu negócio na Vitrine Digital e tenho interesse no seu produto/serviço. Pode me ajudar?"
+- O clique no botão usa `e.stopPropagation()` e `e.preventDefault()` para não navegar para a página do negócio
+- Só aparece se a loja tem WhatsApp cadastrado
+- Usa `normalizePhoneBR` do `src/lib/whatsapp.ts` existente
+- A view `marketplace_listings_public` já possui a coluna `whatsapp`
+- Para `FeaturedStoresSection`, adicionar `whatsapp` no select do join com `stores`
 
 ### Risco
-Baixo - sao melhorias de resiliencia que nao alteram o fluxo existente.
+Baixo - adição de funcionalidade visual sem alterar fluxos existentes.
+
