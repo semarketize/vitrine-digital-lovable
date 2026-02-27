@@ -134,7 +134,7 @@ export function FeaturedStoresSection({
           icon={Store}
           iconBgColor="from-primary/10 to-primary/5"
           iconColor="text-primary"
-          title="Vitrines Famosas"
+          title="Vitrines Perto de você"
           subtitle="As mais populares da cidade"
         />
         <QueryErrorState
@@ -154,7 +154,7 @@ export function FeaturedStoresSection({
       {/* Section Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base sm:text-xl font-bold">Vitrines Famosas</h2>
+          <h2 className="text-base sm:text-xl font-bold">Vitrines Perto de você</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">As mais populares da cidade</p>
         </div>
         {onViewAll && sortedStores.length >= maxItems && (
