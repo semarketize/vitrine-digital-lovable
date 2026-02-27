@@ -18,6 +18,7 @@ interface MarketplaceListing {
   business_segment: string | null;
   city: string;
   state: string | null;
+  neighborhood: string | null;
   created_at: string | null;
   store_rating_average: number | null;
   store_rating_count: number | null;
@@ -250,6 +251,7 @@ export const AllStoresSection = memo(function AllStoresSection({
             isNew={isNewListing(listing.created_at)}
             listingType={listing.listing_type}
             whatsapp={listing.whatsapp || undefined}
+            neighborhood={listing.neighborhood || undefined}
           />
         ))}
       </div>

@@ -15,6 +15,7 @@ interface Store {
   logo_url: string | null;
   business_segment: string | null;
   city: string;
+  neighborhood: string | null;
   store_rating_average: number | null;
   store_rating_count: number | null;
   whatsapp: string | null;
@@ -53,7 +54,7 @@ export function FeaturedStoresSection({
           store_id,
           display_order,
           stores!inner (
-            id, slug, name, description, logo_url, business_segment, city,
+            id, slug, name, description, logo_url, business_segment, city, neighborhood,
             store_rating_average, store_rating_count, whatsapp,
             marketplace_store_profiles!inner(is_published)
           )
@@ -77,6 +78,7 @@ export function FeaturedStoresSection({
         logo_url: f.stores.logo_url,
         business_segment: f.stores.business_segment,
         city: f.stores.city,
+        neighborhood: f.stores.neighborhood,
         store_rating_average: f.stores.store_rating_average,
         store_rating_count: f.stores.store_rating_count,
         whatsapp: f.stores.whatsapp,
@@ -185,6 +187,7 @@ export function FeaturedStoresSection({
             rating={store.store_rating_average}
             ratingCount={store.store_rating_count}
             whatsapp={store.whatsapp || undefined}
+            neighborhood={store.neighborhood || undefined}
           />
         ))}
       </div>
