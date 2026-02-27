@@ -259,6 +259,15 @@ export function MarketplaceHeader() {
         </div>
       </header>
 
+      {/* Welcome banner */}
+      {isAuthenticated && displayName && (
+        <div className="w-full bg-primary/5 border-b border-primary/10">
+          <div className="container mx-auto px-3 sm:px-4 py-1.5 text-sm font-medium text-primary">
+            👋 Olá {displayName.split(" ")[0]}
+          </div>
+        </div>
+      )}
+
       {/* Create Customer Profile Modal */}
       {showCreateCustomerModal && userId && userEmail && (
         <CreateCustomerProfileModal
