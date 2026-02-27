@@ -167,7 +167,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
           icon={Ticket}
           iconBgColor="from-primary/10 to-primary/5"
           iconColor="text-primary"
-          title="Cupons disponíveis"
+          title="Cupons Disponíveis Perto de você"
           subtitle="Economize nas suas compras"
         />
         <QueryErrorState
@@ -190,7 +190,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
             icon={Ticket}
             iconBgColor="from-primary/10 to-primary/5"
             iconColor="text-primary"
-            title="Cupons disponíveis"
+            title="Cupons Disponíveis Perto de você"
             subtitle="Economize nas suas compras"
           />
           <Button
