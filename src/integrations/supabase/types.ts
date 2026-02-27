@@ -3475,6 +3475,7 @@ export type Database = {
           listing_type: string | null
           logo_url: string | null
           name: string | null
+          neighborhood: string | null
           slug: string | null
           state: string | null
           store_id: string | null
@@ -3493,6 +3494,7 @@ export type Database = {
           listing_type?: never
           logo_url?: string | null
           name?: string | null
+          neighborhood?: string | null
           slug?: string | null
           state?: string | null
           store_id?: string | null
@@ -3511,6 +3513,7 @@ export type Database = {
           listing_type?: never
           logo_url?: string | null
           name?: string | null
+          neighborhood?: string | null
           slug?: string | null
           state?: string | null
           store_id?: string | null
@@ -3553,7 +3556,63 @@ export type Database = {
           start_date: string | null
           used_count: number | null
         }
-        Relationships: []
+        Insert: {
+          code?: string | null
+          coupon_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          discount_type?: string | null
+          discount_value?: number | null
+          end_date?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_synced?: never
+          max_uses?: number | null
+          min_order_value?: number | null
+          profile_id?: string | null
+          start_date?: string | null
+          used_count?: number | null
+        }
+        Update: {
+          code?: string | null
+          coupon_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          discount_type?: string | null
+          discount_value?: number | null
+          end_date?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_synced?: never
+          max_uses?: number | null
+          min_order_value?: number | null
+          profile_id?: string | null
+          start_date?: string | null
+          used_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_coupons_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: true
+            referencedRelation: "discount_coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_coupons_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_coupons_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_listings_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       marketplace_synced_items: {
         Row: {
