@@ -2,14 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Ticket, Copy, Info, Globe, MapPin } from "lucide-react";
-import { toast } from "sonner";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
 import { SectionHeader, HorizontalScroll } from "../shared";
 import { motion } from "framer-motion";
 import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
 import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
-import { getUsageMessage } from "@/lib/coupons";
+import { CouponCopiedDialog } from "@/components/marketplace/CouponCopiedDialog";
 
 interface Coupon {
   id: string;
@@ -34,6 +33,7 @@ interface MarketplaceBusinessCouponsProps {
   storeSlug?: string;
   storeLogo?: string | null;
   citySlug?: string;
+  storeWhatsapp?: string | null;
 }
 
 export function MarketplaceBusinessCoupons({ 
@@ -44,9 +44,11 @@ export function MarketplaceBusinessCoupons({
   storeSlug,
   storeLogo,
   citySlug,
+  storeWhatsapp,
 }: MarketplaceBusinessCouponsProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
+  const [copiedCoupon, setCopiedCoupon] = useState<Coupon | null>(null);
 
   const { data: coupons } = useQuery({
     queryKey: ["marketplace-business-coupons", storeId, profileId],
@@ -106,12 +108,11 @@ export function MarketplaceBusinessCoupons({
 
   const copyCode = (e: React.MouseEvent, coupon: Coupon) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(coupon.code);
+    try {
+      navigator.clipboard.writeText(coupon.code);
+    } catch {}
     setCopiedId(coupon.id);
-    
-    // Toast adaptado ao tipo de uso
-    const usageMessage = getUsageMessage(coupon.usage_type);
-    toast.success("Código copiado!", { description: usageMessage });
+    setCopiedCoupon(coupon);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -250,6 +251,20 @@ export function MarketplaceBusinessCoupons({
         citySlug={citySlug}
         primaryColor={primaryColor}
         showStoreButton={false}
+      />
+
+      {/* Coupon Copied Dialog */}
+      <CouponCopiedDialog
+        open={!!copiedCoupon}
+        onOpenChange={(open) => !open && setCopiedCoupon(null)}
+        couponCode={copiedCoupon?.code || ""}
+        discountLabel={copiedCoupon ? formatDiscount(copiedCoupon) : ""}
+        storeName={storeName || ""}
+        storeSlug={storeSlug || ""}
+        citySlug={citySlug}
+        storeWhatsapp={storeWhatsapp}
+        storeId={storeId || profileId || ""}
+        usageType={copiedCoupon?.usage_type}
       />
     </>
   );

@@ -331,7 +331,11 @@ export default function MarketplaceBusinessProfile() {
         {showCoupons && (
           <MarketplaceBusinessCoupons 
             storeId={profile.store_id || undefined} 
-            profileId={profile.id} 
+            profileId={profile.id}
+            storeName={profile.name}
+            storeSlug={profile.slug || slug}
+            citySlug={city}
+            storeWhatsapp={profile.whatsapp}
           />
         )}
 
