@@ -158,7 +158,7 @@ export const AllStoresSection = memo(function AllStoresSection({
           icon={Store}
           iconBgColor="from-primary/10 to-primary/5"
           iconColor="text-primary"
-          title="Vitrines Famosas"
+          title="Vitrines Perto de você"
           subtitle={`As mais populares em ${cityName}`}
         />
 
@@ -225,7 +225,7 @@ export const AllStoresSection = memo(function AllStoresSection({
         icon={Store}
         iconBgColor="from-primary/10 to-primary/5"
         iconColor="text-primary"
-        title="Vitrines Famosas"
+        title="Vitrines Perto de você"
         subtitle={`As mais populares em ${cityName}`}
       />
 
