@@ -66,6 +66,7 @@ interface StoreData {
   city: string;
   created_at: string | null;
   business_hours?: any;
+  whatsapp?: string | null;
 }
 
 interface City {
@@ -162,7 +163,7 @@ export default function MarketplaceCategory() {
     // This ensures only stores with published marketplace profiles are shown
     const { data: storesData } = await supabase
       .from("marketplace_listings_public")
-      .select("id, slug, name, description, logo_url, business_segment, city, created_at")
+      .select("id, slug, name, description, logo_url, business_segment, city, created_at, whatsapp")
       .eq("city", cityData.name)
       .order("created_at", { ascending: false });
 
@@ -393,6 +394,7 @@ export default function MarketplaceCategory() {
                   city={store.city}
                   citySlug={citySlug || ""}
                   businessHours={store.business_hours}
+                  whatsapp={store.whatsapp || undefined}
                 />
               ))}
             </div>
