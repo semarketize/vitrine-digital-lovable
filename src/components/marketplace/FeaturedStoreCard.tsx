@@ -6,8 +6,10 @@ import { LazyImage } from "@/components/ui/lazy-image";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
 import { SegmentBadge } from "./shared";
 import { normalizePhoneBR } from "@/lib/whatsapp";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 
 interface FeaturedStoreCardProps {
+  storeId?: string;
   slug: string;
   name: string;
   description?: string;
@@ -24,6 +26,7 @@ interface FeaturedStoreCardProps {
 }
 
 export const FeaturedStoreCard = memo(function FeaturedStoreCard({
+  storeId,
   slug,
   name,
   description,
@@ -142,7 +145,12 @@ export const FeaturedStoreCard = memo(function FeaturedStoreCard({
               href={`https://wa.me/${normalizePhoneBR(whatsapp)}?text=${encodeURIComponent("Encontrei o seu negócio na Vitrine Digital e tenho interesse no seu produto/serviço. Pode me ajudar?")}`}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (storeId) {
+                  trackMarketplaceEvent({ storeId, eventType: 'link_click_whatsapp', eventData: { source: 'card_button' } });
+                }
+              }}
               className="flex items-center justify-center w-8 h-8 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white transition-colors shadow-sm"
               aria-label="Chamar no WhatsApp"
             >
