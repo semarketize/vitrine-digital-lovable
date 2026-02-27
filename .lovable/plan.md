@@ -1,29 +1,52 @@
 
 
-## Adicionar analytics de cliques WhatsApp nos cards do marketplace
+## Redesign dos botões WhatsApp nos cards + mostrar bairro
 
-Os cards `FeaturedStoreCard` e `MarketplaceStoreCard` ja tem botao WhatsApp mas nao rastreiam cliques. Vou adicionar o tracking usando `trackMarketplaceEvent` com evento `link_click_whatsapp` e source `card_button`, igual ao padrao do `MarketplaceWhatsAppButton`.
+### Problema atual
+- Botão WhatsApp é um ícone circular pequeno (7-8px), difícil de clicar
+- Mostra apenas a cidade, que é vago — o bairro é mais útil para o usuário
 
-### Alteracoes
+### Alterações
 
-| Arquivo | Alteracao |
+| Arquivo | Alteração |
 |---------|-----------|
-| `src/components/marketplace/FeaturedStoreCard.tsx` | Adicionar prop `storeId?: string`, importar `trackMarketplaceEvent`, chamar tracking no onClick do botao WhatsApp |
-| `src/components/marketplace/MarketplaceStoreCard.tsx` | Adicionar prop `storeId?: string`, importar `trackMarketplaceEvent`, chamar tracking no onClick do botao WhatsApp |
-| `src/components/marketplace/FeaturedStoresSection.tsx` | Passar `storeId={store.id}` ao `FeaturedStoreCard` |
-| `src/components/marketplace/AllStoresSection.tsx` | Passar `storeId={listing.id}` ao `FeaturedStoreCard` |
-| `src/pages/MarketplaceCategory.tsx` | Passar `storeId={store.id}` ao `MarketplaceStoreCard` |
+| **Migration SQL** | Adicionar coluna `neighborhood` na view `marketplace_listings_public` |
+| `src/components/marketplace/FeaturedStoreCard.tsx` | Adicionar prop `neighborhood?`, mostrar bairro ao lado do MapPin, transformar botão WhatsApp em botão retangular com texto "WhatsApp" estilo da imagem de referência |
+| `src/components/marketplace/MarketplaceStoreCard.tsx` | Mesmas alterações: prop `neighborhood?`, mostrar bairro, botão WhatsApp maior com texto |
+| `src/components/marketplace/FeaturedStoresSection.tsx` | Buscar `neighborhood` do join com stores e passar para o card |
+| `src/components/marketplace/AllStoresSection.tsx` | Adicionar `neighborhood` na interface e passar para o card |
+| `src/pages/MarketplaceCity.tsx` | `neighborhood` já vem pelo `select("*")` da view atualizada |
+| `src/pages/MarketplaceCategory.tsx` | Adicionar `neighborhood` no select e passar para o card |
 
-### Detalhes
+### Detalhes Técnicos
 
-No onClick do botao WhatsApp de cada card, antes de abrir o link:
-```typescript
-trackMarketplaceEvent({
-  storeId: storeId,
-  eventType: 'link_click_whatsapp',
-  eventData: { source: 'card_button' }
-});
+**View SQL** — recriar `marketplace_listings_public` incluindo `neighborhood`:
+```sql
+CREATE OR REPLACE VIEW marketplace_listings_public AS
+SELECT id, slug, name, description, logo_url, business_segment,
+       city, state, neighborhood, created_at,
+       rating_average AS store_rating_average,
+       rating_count AS store_rating_count,
+       CASE WHEN store_id IS NOT NULL THEN 'store' ELSE 'business' END AS listing_type,
+       is_published, banner_url, whatsapp, store_id
+FROM marketplace_business_profiles mbp
+WHERE is_published = true;
 ```
 
-O tracking usa a tabela `store_analytics` existente. Risco baixo — apenas adiciona chamada de analytics ao clique.
+**Botão WhatsApp** — de ícone circular pequeno para botão retangular:
+```text
+Antes:  [●]  (ícone 7px circular)
+Depois: [ 💬 WhatsApp ]  (botão retangular verde com texto)
+```
+
+**Localização** — exibir bairro com fallback para cidade:
+```text
+Antes:  📍 João Pessoa
+Depois: 📍 Mangabeira (ou cidade se bairro não existir)
+```
+
+**FeaturedStoresSection** — adicionar `neighborhood` no select do join:
+```
+stores!inner(id, slug, name, ..., neighborhood, whatsapp, ...)
+```
 
