@@ -261,9 +261,12 @@ export function MarketplaceHeader() {
 
       {/* Welcome banner */}
       {isAuthenticated && displayName && (
-        <div className="w-full bg-primary/5 border-b border-primary/10">
-          <div className="container mx-auto px-3 sm:px-4 py-1.5 text-sm font-medium text-primary">
-            👋 Olá {displayName.split(" ")[0]}
+        <div className="w-full border-b">
+          <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
+            <h2 className="text-lg sm:text-xl font-bold">
+              Olá, <span className="text-primary">{displayName.split(" ")[0]}</span> 👋
+            </h2>
+            <p className="text-sm text-muted-foreground">Encontre as melhores ofertas perto de você</p>
           </div>
         </div>
       )}
