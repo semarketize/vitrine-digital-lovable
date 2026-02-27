@@ -24,6 +24,7 @@ import { useState, useEffect } from "react";
 import { CreateCustomerProfileModal } from "@/components/customer/CreateCustomerProfileModal";
 import { SmartNotificationBell } from "@/components/customer/SmartNotificationBell";
 import { SearchAutocomplete } from "@/components/marketplace/SearchAutocomplete";
+import { MobileSearchModal } from "@/components/marketplace/MobileSearchModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { performFullLogout } from "@/lib/authUtils";
 
@@ -44,6 +45,7 @@ export function MarketplaceHeader() {
   const [filteredCities, setFilteredCities] = useState<City[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
+  const [showMobileSearch, setShowMobileSearch] = useState(false);
 
   useEffect(() => {
     loadCities();
@@ -267,6 +269,14 @@ export function MarketplaceHeader() {
               Olá, <span className="text-primary">{displayName.split(" ")[0]}</span> 👋
             </h2>
             
+            {/* Mobile search bar */}
+            <div
+              className="md:hidden mt-3 flex items-center gap-3 rounded-xl bg-muted px-4 py-3 cursor-pointer"
+              onClick={() => setShowMobileSearch(true)}
+            >
+              <Search className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+              <span className="text-sm text-muted-foreground">O que você está procurando?</span>
+            </div>
           </div>
         </div>
       }
@@ -279,8 +289,9 @@ export function MarketplaceHeader() {
         userId={userId}
         userEmail={userEmail}
         onSuccess={handleCustomerProfileSuccess} />
-
       }
+
+      <MobileSearchModal isOpen={showMobileSearch} onClose={() => setShowMobileSearch(false)} />
     </>);
 
 }
