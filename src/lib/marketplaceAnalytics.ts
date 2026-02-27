@@ -10,7 +10,10 @@ type MarketplaceEventType =
   | 'link_click_website'
   | 'link_click_maps'
   | 'highlight_click'
-  | 'cta_scroll_to_form';
+  | 'cta_scroll_to_form'
+  | 'coupon_copied'
+  | 'coupon_click_whatsapp'
+  | 'coupon_click_store';
 
 interface TrackEventParams {
   storeId: string;

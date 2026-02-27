@@ -1,6 +1,7 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle, Store, Globe, MapPin, ShoppingBag } from "lucide-react";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,7 @@ interface CouponCopiedDialogProps {
   storeName: string;
   storeSlug: string;
   storeWhatsapp?: string | null;
+  storeId: string;
   citySlug: string;
 }
 
@@ -57,25 +59,36 @@ export const CouponCopiedDialog = memo(function CouponCopiedDialog({
   storeName,
   storeSlug,
   storeWhatsapp,
+  storeId,
   citySlug,
 }: CouponCopiedDialogProps) {
   const navigate = useNavigate();
   const usage = getUsageInstructions(usageType);
   const UsageIcon = usage.icon;
 
+  const eventData = { coupon_code: couponCode, discount_label: discountLabel };
+
+  useEffect(() => {
+    if (open && storeId) {
+      trackMarketplaceEvent({ storeId, eventType: 'coupon_copied', eventData });
+    }
+  }, [open, storeId, couponCode, discountLabel]);
+
   const handleWhatsApp = useCallback(() => {
     if (!storeWhatsapp) return;
+    trackMarketplaceEvent({ storeId, eventType: 'coupon_click_whatsapp', eventData });
     const message = `Oi! Vi na Vitrine Digital que vocês têm o cupom *${couponCode}* de *${discountLabel}*. Gostaria de saber mais!`;
     const url = generateWhatsAppURL(storeWhatsapp, message);
     if (url) {
       window.open(url, "_blank");
     }
-  }, [storeWhatsapp, couponCode, discountLabel]);
+  }, [storeWhatsapp, couponCode, discountLabel, storeId]);
 
   const handleGoToStore = useCallback(() => {
+    trackMarketplaceEvent({ storeId, eventType: 'coupon_click_store', eventData });
     onOpenChange(false);
     navigate(`/${citySlug}/${storeSlug}`);
-  }, [navigate, citySlug, storeSlug, onOpenChange]);
+  }, [navigate, citySlug, storeSlug, onOpenChange, storeId, couponCode, discountLabel]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

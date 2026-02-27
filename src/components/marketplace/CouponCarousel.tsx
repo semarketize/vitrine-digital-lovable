@@ -355,6 +355,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
         storeName={copiedCoupon?.store.name || ""}
         storeSlug={copiedCoupon?.store.slug || ""}
         storeWhatsapp={copiedCoupon?.store.whatsapp}
+        storeId={copiedCoupon?.store.id || ""}
         citySlug={citySlug}
       />
     </>
