@@ -6,8 +6,10 @@ import { SegmentBadge } from "./shared";
 import { isStoreOpen } from "@/lib/businessHours";
 import { Json } from "@/integrations/supabase/types";
 import { normalizePhoneBR } from "@/lib/whatsapp";
+import { trackMarketplaceEvent } from "@/lib/marketplaceAnalytics";
 
 interface MarketplaceStoreCardProps {
+  storeId?: string;
   slug: string;
   name: string;
   description?: string;
@@ -23,6 +25,7 @@ interface MarketplaceStoreCardProps {
 }
 
 export function MarketplaceStoreCard({
+  storeId,
   slug,
   name,
   description,
@@ -128,7 +131,14 @@ export function MarketplaceStoreCard({
                 href={`https://wa.me/${normalizePhoneBR(whatsapp)}?text=${encodeURIComponent("Encontrei o seu negócio na Vitrine Digital e tenho interesse no seu produto/serviço. Pode me ajudar?")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.open(e.currentTarget.href, '_blank'); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  if (storeId) {
+                    trackMarketplaceEvent({ storeId, eventType: 'link_click_whatsapp', eventData: { source: 'card_button' } });
+                  }
+                  window.open(e.currentTarget.href, '_blank');
+                }}
                 className="flex items-center justify-center w-7 h-7 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white transition-colors shadow-sm"
                 aria-label="Chamar no WhatsApp"
               >

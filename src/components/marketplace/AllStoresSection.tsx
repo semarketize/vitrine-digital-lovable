@@ -236,6 +236,7 @@ export const AllStoresSection = memo(function AllStoresSection({
         {displayedListings.map((listing) => (
           <FeaturedStoreCard
             key={listing.id}
+            storeId={listing.id}
             slug={listing.slug}
             name={listing.name}
             description={listing.description || undefined}

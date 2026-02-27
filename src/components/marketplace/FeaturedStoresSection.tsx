@@ -173,6 +173,7 @@ export function FeaturedStoresSection({
         {sortedStores.map((store) => (
           <FeaturedStoreCard
             key={store.id}
+            storeId={store.id}
             slug={store.slug}
             name={store.name}
             description={store.description || undefined}
