@@ -24,6 +24,7 @@ interface MarketplaceListing {
   listing_type: 'store' | 'business';
   is_published: boolean;
   banner_url: string | null;
+  whatsapp?: string | null;
 }
 
 interface AllStoresSectionProps {
@@ -247,6 +248,7 @@ export const AllStoresSection = memo(function AllStoresSection({
             ratingCount={listing.store_rating_count}
             isNew={isNewListing(listing.created_at)}
             listingType={listing.listing_type}
+            whatsapp={listing.whatsapp || undefined}
           />
         ))}
       </div>

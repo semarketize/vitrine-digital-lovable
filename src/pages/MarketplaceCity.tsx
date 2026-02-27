@@ -47,6 +47,7 @@ interface MarketplaceListing {
   listing_type: 'store' | 'business';
   is_published: boolean;
   banner_url: string | null;
+  whatsapp?: string | null;
 }
 
 interface City {

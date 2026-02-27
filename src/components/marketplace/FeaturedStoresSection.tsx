@@ -17,6 +17,7 @@ interface Store {
   city: string;
   store_rating_average: number | null;
   store_rating_count: number | null;
+  whatsapp: string | null;
 }
 
 interface FeaturedStoresSectionProps {
@@ -53,7 +54,7 @@ export function FeaturedStoresSection({
           display_order,
           stores!inner (
             id, slug, name, description, logo_url, business_segment, city,
-            store_rating_average, store_rating_count,
+            store_rating_average, store_rating_count, whatsapp,
             marketplace_store_profiles!inner(is_published)
           )
         `)
@@ -78,6 +79,7 @@ export function FeaturedStoresSection({
         city: f.stores.city,
         store_rating_average: f.stores.store_rating_average,
         store_rating_count: f.stores.store_rating_count,
+        whatsapp: f.stores.whatsapp,
       })) || [];
     },
     staleTime: 1000 * 60 * 5,
@@ -181,6 +183,7 @@ export function FeaturedStoresSection({
             citySlug={citySlug}
             rating={store.store_rating_average}
             ratingCount={store.store_rating_count}
+            whatsapp={store.whatsapp || undefined}
           />
         ))}
       </div>
