@@ -14,8 +14,7 @@ import { SectionSegmentFilter } from "./SectionSegmentFilter";
 import { motion } from "framer-motion";
 import { AnimatedCheckmark, ConfettiPop } from "@/components/ui/animated-checkmark";
 import { CouponDetailsSheet } from "@/components/shared/CouponDetailsSheet";
-import { getUsageMessage } from "@/lib/coupons";
-import { toast } from "sonner";
+import { CouponCopiedDialog } from "./CouponCopiedDialog";
 
 interface CouponWithStore {
   id: string;
@@ -31,6 +30,7 @@ interface CouponWithStore {
     slug: string;
     logo_url: string | null;
     business_segment: string | null;
+    whatsapp?: string | null;
   };
 }
 
@@ -46,6 +46,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
   const [selectedSegment, setSelectedSegment] = useState("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedCoupon, setSelectedCoupon] = useState<CouponWithStore | null>(null);
+  const [copiedCoupon, setCopiedCoupon] = useState<CouponWithStore | null>(null);
 
   const { data: coupons, isLoading, isError, refetch } = useQuery({
     queryKey: ["marketplace-coupons", cityName],
@@ -55,7 +56,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
       const { data: stores, error: storesError } = await supabase
         .from("stores_public")
         .select(`
-          id, name, slug, logo_url, business_segment,
+          id, name, slug, logo_url, business_segment, whatsapp,
           marketplace_business_profiles(is_published)
         `)
         .eq("city", cityName);
@@ -79,6 +80,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
         slug: s.slug,
         logo_url: s.logo_url,
         business_segment: s.business_segment,
+        whatsapp: s.whatsapp,
       }]));
 
       // Get active coupons from these stores
@@ -119,9 +121,7 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
     e.stopPropagation();
     navigator.clipboard.writeText(coupon.code);
     setCopiedId(coupon.id);
-    
-    const usageMessage = getUsageMessage(coupon.usage_type);
-    toast.success("Código copiado!", { description: usageMessage });
+    setCopiedCoupon(coupon);
     setTimeout(() => setCopiedId(null), 2000);
   }, []);
 
@@ -339,6 +339,19 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
         } : null}
         citySlug={citySlug}
         showStoreButton={true}
+      />
+
+      {/* Coupon Copied Dialog */}
+      <CouponCopiedDialog
+        open={!!copiedCoupon}
+        onOpenChange={(open) => !open && setCopiedCoupon(null)}
+        couponCode={copiedCoupon?.code || ""}
+        discountLabel={copiedCoupon ? formatDiscount(copiedCoupon) : ""}
+        usageType={copiedCoupon?.usage_type}
+        storeName={copiedCoupon?.store.name || ""}
+        storeSlug={copiedCoupon?.store.slug || ""}
+        storeWhatsapp={copiedCoupon?.store.whatsapp}
+        citySlug={citySlug}
       />
     </>
   );
