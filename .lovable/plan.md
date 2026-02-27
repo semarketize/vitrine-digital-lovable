@@ -1,23 +1,31 @@
 
 
-## Adicionar popup de sucesso ao copiar cupom no MarketplaceBusinessCoupons
+## Dashboard de Metricas de Cupons no Painel Admin
+
+### Objetivo
+Adicionar uma secao de analytics de cupons no componente `MarketplaceAnalytics` existente, mostrando metricas de conversao do fluxo: cupom copiado → clique WhatsApp/Vitrine.
 
 ### Alteracoes
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/marketplace/business/MarketplaceBusinessCoupons.tsx` | Adicionar prop `storeWhatsapp`, importar `CouponCopiedDialog`, substituir toast por dialog ao copiar, adicionar state `copiedCoupon`, renderizar o dialog |
-| `src/pages/MarketplaceBusinessProfile.tsx` | Passar `storeWhatsapp={profile.whatsapp}` e demais props (storeName, storeSlug, citySlug) ao `MarketplaceBusinessCoupons` |
+| `src/components/admin/MarketplaceAnalytics.tsx` | Expandir query para incluir eventos `coupon_copied`, `coupon_click_whatsapp`, `coupon_click_store`. Adicionar secao visual com cards de metricas de cupons e taxa de conversao |
 
 ### Detalhes
 
-**MarketplaceBusinessCoupons:**
-- Nova prop: `storeWhatsapp?: string | null`
-- Novo state: `copiedCoupon` (tipo `Coupon | null`)
-- No `copyCode`: remover toast, usar try-catch no clipboard, setar `copiedCoupon` para abrir o dialog
-- Renderizar `CouponCopiedDialog` com as props existentes (storeName, storeSlug, citySlug, storeWhatsapp, storeId) e o `formatDiscount` para o label
-- Analytics: trackear `coupon_copied`, `coupon_click_whatsapp`, `coupon_click_store` via o dialog (ja implementado no CouponCopiedDialog)
+**Novos dados na query:**
+- Adicionar `coupon_copied`, `coupon_click_whatsapp`, `coupon_click_store` ao filtro `in("event_type", [...])`
+- Contar cada tipo no `stats`
 
-**MarketplaceBusinessProfile.tsx:**
-- Passar `storeWhatsapp={profile.whatsapp}`, `storeName={profile.business_name}`, `storeSlug={profile.slug}`, `citySlug={citySlug}` ao componente de cupons (alguns ja sao passados, verificar quais faltam)
+**Nova secao visual (abaixo das stats existentes):**
+- Card "Metricas de Cupons" com:
+  - Cupons copiados (total)
+  - Cliques WhatsApp (via cupom)
+  - Cliques Vitrine (via cupom)
+  - Taxa de conversao: `(whatsapp + vitrine) / copiados * 100`%
+- Barra de progresso visual para a taxa de conversao
+- Mostrar secao apenas se houver pelo menos 1 evento de cupom
+
+### Abordagem
+Tudo dentro do componente existente `MarketplaceAnalytics.tsx` — sem criar novos arquivos ou rotas. Reutiliza o mesmo pattern visual dos stat cards ja existentes.
 
