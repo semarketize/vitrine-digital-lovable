@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Flame, Search, User } from "lucide-react";
+import { Home, Tag, Search, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMarketplace } from "@/contexts/MarketplaceContext";
 import { useMarketplaceAuth } from "@/contexts/MarketplaceAuthContext";
@@ -21,7 +21,7 @@ const navItems: NavItem[] = [
     href: (citySlug) => citySlug ? `/${citySlug}` : "/",
   },
   {
-    icon: <Flame className="h-5 w-5" />,
+    icon: <Tag className="h-5 w-5" />,
     label: "Promoções",
     href: (citySlug) => citySlug ? `/${citySlug}/promocoes` : "/",
     isPromotions: true,
