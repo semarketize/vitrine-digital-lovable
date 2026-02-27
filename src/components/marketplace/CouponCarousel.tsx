@@ -119,7 +119,11 @@ export const CouponCarousel = memo(function CouponCarousel({ cityName, citySlug,
 
   const copyCode = useCallback((e: React.MouseEvent, coupon: CouponWithStore) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(coupon.code);
+    try {
+      navigator.clipboard.writeText(coupon.code).catch(() => {});
+    } catch {
+      // fallback for unsupported environments
+    }
     setCopiedId(coupon.id);
     setCopiedCoupon(coupon);
     setTimeout(() => setCopiedId(null), 2000);
