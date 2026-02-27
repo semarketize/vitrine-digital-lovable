@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Eye, MessageCircle, Instagram, MapPin, MousePointer, Sparkles, Globe, Link } from "lucide-react";
+import { Eye, MessageCircle, Instagram, MapPin, MousePointer, Sparkles, Globe, Link, Ticket, ArrowRight, Store } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import { format, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -18,6 +19,9 @@ interface AnalyticsStats {
   websiteClicks: number;
   mapsClicks: number;
   highlightClicks: number;
+  couponCopied: number;
+  couponClickWhatsapp: number;
+  couponClickStore: number;
 }
 
 export function MarketplaceAnalytics({ storeId }: MarketplaceAnalyticsProps) {
@@ -38,7 +42,10 @@ export function MarketplaceAnalytics({ storeId }: MarketplaceAnalyticsProps) {
           "link_click_facebook",
           "link_click_website",
           "link_click_maps",
-          "highlight_click"
+          "highlight_click",
+          "coupon_copied",
+          "coupon_click_whatsapp",
+          "coupon_click_store"
         ])
         .gte("created_at", thirtyDaysAgo);
 
@@ -53,6 +60,9 @@ export function MarketplaceAnalytics({ storeId }: MarketplaceAnalyticsProps) {
         websiteClicks: 0,
         mapsClicks: 0,
         highlightClicks: 0,
+        couponCopied: 0,
+        couponClickWhatsapp: 0,
+        couponClickStore: 0,
       };
 
       data?.forEach((event) => {
@@ -77,6 +87,15 @@ export function MarketplaceAnalytics({ storeId }: MarketplaceAnalyticsProps) {
             break;
           case "highlight_click":
             stats.highlightClicks++;
+            break;
+          case "coupon_copied":
+            stats.couponCopied++;
+            break;
+          case "coupon_click_whatsapp":
+            stats.couponClickWhatsapp++;
+            break;
+          case "coupon_click_store":
+            stats.couponClickStore++;
             break;
         }
       });
@@ -184,6 +203,56 @@ export function MarketplaceAnalytics({ storeId }: MarketplaceAnalyticsProps) {
             ))}
           </div>
         )}
+
+        {/* Coupon Metrics */}
+        {(analytics?.couponCopied || 0) > 0 && (() => {
+          const copied = analytics?.couponCopied || 0;
+          const clicksWa = analytics?.couponClickWhatsapp || 0;
+          const clicksStore = analytics?.couponClickStore || 0;
+          const totalCouponClicks = clicksWa + clicksStore;
+          const conversionRate = copied > 0 ? Math.round((totalCouponClicks / copied) * 100) : 0;
+
+          return (
+            <div className="space-y-4 pt-2 border-t">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Ticket className="h-4 w-4 text-primary" />
+                Métricas de Cupons
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-purple-50 dark:bg-purple-950/30 rounded-lg p-3 text-center">
+                  <Ticket className="h-5 w-5 mx-auto mb-1 text-purple-500" />
+                  <p className="text-xl font-bold">{copied}</p>
+                  <p className="text-xs text-muted-foreground">Copiados</p>
+                </div>
+                <div className="bg-green-50 dark:bg-green-950/30 rounded-lg p-3 text-center">
+                  <MessageCircle className="h-5 w-5 mx-auto mb-1 text-green-500" />
+                  <p className="text-xl font-bold">{clicksWa}</p>
+                  <p className="text-xs text-muted-foreground">WhatsApp</p>
+                </div>
+                <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 text-center">
+                  <Store className="h-5 w-5 mx-auto mb-1 text-blue-500" />
+                  <p className="text-xl font-bold">{clicksStore}</p>
+                  <p className="text-xs text-muted-foreground">Vitrine</p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground flex items-center gap-1">
+                    <ArrowRight className="h-3 w-3" />
+                    Taxa de conversão
+                  </span>
+                  <span className="font-semibold">{conversionRate}%</span>
+                </div>
+                <Progress value={conversionRate} className="h-2" />
+                <p className="text-xs text-muted-foreground">
+                  {totalCouponClicks} de {copied} cupons copiados geraram clique
+                </p>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Summary */}
         <div className="flex items-center justify-between text-sm bg-muted/50 rounded-lg p-3">
