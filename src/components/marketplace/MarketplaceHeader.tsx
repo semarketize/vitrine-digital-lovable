@@ -261,7 +261,7 @@ export function MarketplaceHeader() {
 
       {/* Welcome banner */}
       {isAuthenticated && displayName &&
-      <div className="w-full border-b">
+      <div className="w-full">
           <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
             <h2 className="sm:text-xl font-bold text-3xl">
               Olá, <span className="text-primary">{displayName.split(" ")[0]}</span> 👋
