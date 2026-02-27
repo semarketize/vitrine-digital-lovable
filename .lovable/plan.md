@@ -1,52 +1,62 @@
 
 
-## Redesign dos botões WhatsApp nos cards + mostrar bairro
+## Popup de sucesso ao copiar cupom no CouponCarousel
 
-### Problema atual
-- Botão WhatsApp é um ícone circular pequeno (7-8px), difícil de clicar
-- Mostra apenas a cidade, que é vago — o bairro é mais útil para o usuário
+### Contexto
+Atualmente, ao copiar um cupom no carrossel da homepage do marketplace, aparece apenas um toast pequeno. O usuario fica sem saber o que fazer. Vamos substituir isso por um popup (Dialog) de sucesso com instrucoes claras e botoes de acao.
 
-### Alterações
+### Alteracoes
 
-| Arquivo | Alteração |
+| Arquivo | O que muda |
 |---------|-----------|
-| **Migration SQL** | Adicionar coluna `neighborhood` na view `marketplace_listings_public` |
-| `src/components/marketplace/FeaturedStoreCard.tsx` | Adicionar prop `neighborhood?`, mostrar bairro ao lado do MapPin, transformar botão WhatsApp em botão retangular com texto "WhatsApp" estilo da imagem de referência |
-| `src/components/marketplace/MarketplaceStoreCard.tsx` | Mesmas alterações: prop `neighborhood?`, mostrar bairro, botão WhatsApp maior com texto |
-| `src/components/marketplace/FeaturedStoresSection.tsx` | Buscar `neighborhood` do join com stores e passar para o card |
-| `src/components/marketplace/AllStoresSection.tsx` | Adicionar `neighborhood` na interface e passar para o card |
-| `src/pages/MarketplaceCity.tsx` | `neighborhood` já vem pelo `select("*")` da view atualizada |
-| `src/pages/MarketplaceCategory.tsx` | Adicionar `neighborhood` no select e passar para o card |
+| `src/components/marketplace/CouponCopiedDialog.tsx` | **Novo componente** — Dialog de sucesso que aparece ao copiar o cupom |
+| `src/components/marketplace/CouponCarousel.tsx` | Buscar `whatsapp` do store, ao copiar abrir o Dialog em vez de apenas toast |
 
-### Detalhes Técnicos
+### Novo componente: CouponCopiedDialog
 
-**View SQL** — recriar `marketplace_listings_public` incluindo `neighborhood`:
-```sql
-CREATE OR REPLACE VIEW marketplace_listings_public AS
-SELECT id, slug, name, description, logo_url, business_segment,
-       city, state, neighborhood, created_at,
-       rating_average AS store_rating_average,
-       rating_count AS store_rating_count,
-       CASE WHEN store_id IS NOT NULL THEN 'store' ELSE 'business' END AS listing_type,
-       is_published, banner_url, whatsapp, store_id
-FROM marketplace_business_profiles mbp
-WHERE is_published = true;
+Um Dialog que mostra:
+- Checkmark animado + "Cupom copiado!"
+- Codigo do cupom em destaque
+- Instrucoes de uso baseadas no `usage_type` (online, presencial, ambos)
+- Botao WhatsApp verde com mensagem formatada incluindo o codigo do cupom (ex: "Oi! Vi na Vitrine Digital que voces tem o cupom {CODE} de {DISCOUNT}. Gostaria de saber mais!")
+- Botao "Ir para a Vitrine" que navega para `/{citySlug}/{storeSlug}` — **somente aparece se a loja tem vitrine digital** (neste carrossel todas tem, pois vem de `discount_coupons` com `store_id`)
+- Se nao tiver whatsapp, mostra apenas o botao da vitrine
+
+### Dados necessarios
+
+A query do CouponCarousel ja busca as stores de `stores_public`, mas nao inclui `whatsapp`. Basta adicionar `whatsapp` no `storeMap`:
+
+```
+storeMap: { id, name, slug, logo_url, business_segment, whatsapp }
 ```
 
-**Botão WhatsApp** — de ícone circular pequeno para botão retangular:
+E atualizar a interface `CouponWithStore` para incluir `whatsapp?: string` no objeto `store`.
+
+### Fluxo do usuario
+
 ```text
-Antes:  [●]  (ícone 7px circular)
-Depois: [ 💬 WhatsApp ]  (botão retangular verde com texto)
+1. Usuario clica no icone de copiar no card do cupom
+2. Codigo e copiado para a area de transferencia
+3. Dialog abre com sucesso + instrucoes
+4. Usuario escolhe:
+   - "WhatsApp" → abre WhatsApp com mensagem formatada
+   - "Ir para a Vitrine" → navega para a loja
+   - Fechar → volta ao marketplace
 ```
 
-**Localização** — exibir bairro com fallback para cidade:
-```text
-Antes:  📍 João Pessoa
-Depois: 📍 Mangabeira (ou cidade se bairro não existir)
-```
+### Props do CouponCopiedDialog
 
-**FeaturedStoresSection** — adicionar `neighborhood` no select do join:
-```
-stores!inner(id, slug, name, ..., neighborhood, whatsapp, ...)
+```typescript
+interface CouponCopiedDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  couponCode: string;
+  discountLabel: string; // "10% OFF" ou "R$ 5,00 OFF"
+  usageType?: "online" | "in_store" | "both" | null;
+  storeName: string;
+  storeSlug: string;
+  storeWhatsapp?: string | null;
+  citySlug: string;
+}
 ```
 
