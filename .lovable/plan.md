@@ -1,33 +1,23 @@
 
 
-## Adicionar analytics de conversão no CouponCopiedDialog
+## Adicionar popup de sucesso ao copiar cupom no MarketplaceBusinessCoupons
 
-### Contexto
-O dialog de cupom copiado já existe mas não rastreia quando o usuário clica em "WhatsApp" ou "Ir para a Vitrine". Vamos usar o sistema de analytics existente (`trackMarketplaceEvent`) para registrar esses cliques.
-
-### Alterações
+### Alteracoes
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/lib/marketplaceAnalytics.ts` | Adicionar 3 novos event types: `coupon_copied`, `coupon_click_whatsapp`, `coupon_click_store` |
-| `src/components/marketplace/CouponCopiedDialog.tsx` | Adicionar `storeId` como prop, chamar `trackMarketplaceEvent` nos handlers de WhatsApp, Vitrine, e ao abrir o dialog |
-| `src/components/marketplace/CouponCarousel.tsx` | Passar `storeId` para o `CouponCopiedDialog` |
+| `src/components/marketplace/business/MarketplaceBusinessCoupons.tsx` | Adicionar prop `storeWhatsapp`, importar `CouponCopiedDialog`, substituir toast por dialog ao copiar, adicionar state `copiedCoupon`, renderizar o dialog |
+| `src/pages/MarketplaceBusinessProfile.tsx` | Passar `storeWhatsapp={profile.whatsapp}` e demais props (storeName, storeSlug, citySlug) ao `MarketplaceBusinessCoupons` |
 
 ### Detalhes
 
-**Novos event types no `MarketplaceEventType`:**
-- `coupon_copied` — quando o dialog abre (cupom foi copiado)
-- `coupon_click_whatsapp` — clique no botão WhatsApp do dialog
-- `coupon_click_store` — clique no botão "Ir para a Vitrine"
+**MarketplaceBusinessCoupons:**
+- Nova prop: `storeWhatsapp?: string | null`
+- Novo state: `copiedCoupon` (tipo `Coupon | null`)
+- No `copyCode`: remover toast, usar try-catch no clipboard, setar `copiedCoupon` para abrir o dialog
+- Renderizar `CouponCopiedDialog` com as props existentes (storeName, storeSlug, citySlug, storeWhatsapp, storeId) e o `formatDiscount` para o label
+- Analytics: trackear `coupon_copied`, `coupon_click_whatsapp`, `coupon_click_store` via o dialog (ja implementado no CouponCopiedDialog)
 
-Cada evento inclui `event_data` com `coupon_code` e `discount_label` para análise.
-
-**CouponCopiedDialog:**
-- Nova prop `storeId: string`
-- No `handleWhatsApp`: chamar `trackMarketplaceEvent` com `coupon_click_whatsapp`
-- No `handleGoToStore`: chamar `trackMarketplaceEvent` com `coupon_click_store`
-- Ao abrir (useEffect com `open`): chamar `trackMarketplaceEvent` com `coupon_copied`
-
-**CouponCarousel:**
-- Passar `storeId={copiedCoupon?.store.id || ""}` ao `CouponCopiedDialog`
+**MarketplaceBusinessProfile.tsx:**
+- Passar `storeWhatsapp={profile.whatsapp}`, `storeName={profile.business_name}`, `storeSlug={profile.slug}`, `citySlug={citySlug}` ao componente de cupons (alguns ja sao passados, verificar quais faltam)
 
