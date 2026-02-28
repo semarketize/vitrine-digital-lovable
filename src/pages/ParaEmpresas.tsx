@@ -249,14 +249,10 @@ export default function ParaEmpresas() {
       .maybeSingle();
 
     if (!storeData) {
-      await supabase.auth.signOut();
-      setLoginErrors({ email: "Esta conta não possui uma loja cadastrada" });
-      toast.error("Esta conta não possui uma loja cadastrada.", {
-        action: {
-          label: "Área do Cliente",
-          onClick: () => navigate("/cliente/auth")
-        }
-      });
+      // Manter o usuário logado e permitir criar a loja
+      setIsLoggedInWithoutStore(true);
+      setCurrentUserEmail(data.user.email || "");
+      toast.info("Você ainda não tem uma loja. Complete o cadastro abaixo para criar!");
       setIsLoading(false);
       return;
     }
@@ -376,17 +372,15 @@ export default function ParaEmpresas() {
     
     setIsLoading(true);
 
-    const result = signupSchema.safeParse({
-      storeName,
-      whatsapp,
-      zipCode,
-      state: stateValue,
-      city,
-      businessSegment,
-      description: description || undefined,
-      email: signupEmail,
-      password: signupPassword,
-    });
+    const schemaToUse = isLoggedInWithoutStore 
+      ? signupSchema.omit({ email: true, password: true })
+      : signupSchema;
+
+    const dataToValidate = isLoggedInWithoutStore
+      ? { storeName, whatsapp, zipCode, state: stateValue, city, businessSegment, description: description || undefined }
+      : { storeName, whatsapp, zipCode, state: stateValue, city, businessSegment, description: description || undefined, email: signupEmail, password: signupPassword };
+
+    const result = schemaToUse.safeParse(dataToValidate);
 
     if (!result.success) {
       const newErrors: SignupErrors = {};
@@ -415,8 +409,8 @@ export default function ParaEmpresas() {
     } else {
       // Criar novo usuário
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: result.data.email,
-        password: result.data.password,
+        email: signupEmail,
+        password: signupPassword,
         options: {
           emailRedirectTo: redirectUrl,
         },
