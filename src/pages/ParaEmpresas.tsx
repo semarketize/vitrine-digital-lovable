@@ -9,7 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Store, ArrowLeft, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Store, ArrowLeft, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PlanSelector } from "@/components/admin/PlanSelector";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
@@ -551,6 +552,14 @@ export default function ParaEmpresas() {
                 <div className="flex items-center justify-center mb-6">
                   <img src={vitrineLogo} alt="Vitrine Digital" className="h-12 w-auto" />
                 </div>
+
+                <Alert className="mb-6 border-primary/30 bg-primary/5">
+                  <Info className="h-4 w-4 text-primary" />
+                  <AlertDescription className="text-sm text-foreground">
+                    Você está logado como <span className="font-semibold">{currentUserEmail}</span>. 
+                    Sua loja será vinculada a esta mesma conta — assim você gerencia tudo em um só lugar!
+                  </AlertDescription>
+                </Alert>
 
                 <div className="text-center mb-8">
                   <h2 className="text-2xl font-bold mb-2">Complete seu cadastro</h2>
