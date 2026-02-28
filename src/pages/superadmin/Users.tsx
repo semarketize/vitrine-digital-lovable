@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -82,6 +82,7 @@ interface UserWithDetails {
 }
 
 const SuperAdminUsers = () => {
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserWithDetails | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -95,8 +96,17 @@ const SuperAdminUsers = () => {
   const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<UserWithDetails | null>(null);
+  const [demoteDialogOpen, setDemoteDialogOpen] = useState(false);
+  const [userToDemote, setUserToDemote] = useState<UserWithDetails | null>(null);
   const [filters, setFilters] = useState<UserFiltersState>(userFiltersDefaults);
   const queryClient = useQueryClient();
+
+  // Get current user ID
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setCurrentUserId(user?.id || null);
+    });
+  }, []);
 
   // Fetch cities for filter
   const { data: cities = [] } = useQuery({
@@ -240,6 +250,37 @@ const SuperAdminUsers = () => {
     },
     onError: (error) => {
       toast.error("Erro ao promover usuário: " + error.message);
+    },
+  });
+
+  // Demote user from admin
+  const demoteFromAdminMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId)
+        .eq("role", "admin");
+      
+      if (error) throw error;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("admin_audit_logs").insert({
+        admin_user_id: user?.id,
+        action_type: "demote_from_admin",
+        target_type: "user",
+        target_id: userId,
+        details: { action: "User demoted from admin" }
+      });
+    },
+    onSuccess: () => {
+      toast.success("Usuário rebaixado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      setDemoteDialogOpen(false);
+      setUserToDemote(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao rebaixar usuário: " + error.message);
     },
   });
 
@@ -592,7 +633,23 @@ const SuperAdminUsers = () => {
                       )}
                     </>
                   )}
-                  {!user.is_admin && (
+                  {user.is_admin ? (
+                    currentUserId !== user.id && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setUserToDemote(user);
+                          setDemoteDialogOpen(true);
+                        }}
+                        disabled={demoteFromAdminMutation.isPending}
+                        className="text-destructive border-destructive/20 hover:bg-destructive/10"
+                      >
+                        <Shield className="w-4 h-4 mr-1" />
+                        Rebaixar
+                      </Button>
+                    )
+                  ) : (
                     <Button
                       variant="outline"
                       size="sm"
@@ -1008,6 +1065,31 @@ const SuperAdminUsers = () => {
           queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
         }}
       />
+      {/* Demote Admin Dialog */}
+      <AlertDialog open={demoteDialogOpen} onOpenChange={setDemoteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-destructive" />
+              Rebaixar Administrador
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja remover os privilégios de administrador do usuário "{userToDemote?.customer_name || userToDemote?.email}"?
+              Ele perderá acesso ao Painel Master imediatamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => userToDemote && demoteFromAdminMutation.mutate(userToDemote.id)}
+              disabled={demoteFromAdminMutation.isPending}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {demoteFromAdminMutation.isPending ? "Rebaixando..." : "Rebaixar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
