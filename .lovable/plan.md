@@ -1,42 +1,48 @@
 
 
-## Corrigir fluxo de cliente → lojista
+## Corrigir: plano selecionado ignorado na criação de loja
 
 ### Problema raiz
 
-No `handleSignup` (linha 379), o `signupSchema` sempre valida `email` e `password`. Quando o usuário já está logado (`isLoggedInWithoutStore = true`), esses campos estão ocultos na UI, então `signupEmail` e `signupPassword` ficam vazios → validação falha silenciosamente (os erros são setados mas os campos não estão visíveis) → nada acontece.
+Existe um trigger no banco de dados (`on_store_created_assign_user_plan`) que é disparado automaticamente quando uma loja é criada. Esse trigger insere uma subscription com o plano **Básico** (marcado como `is_default = true`).
 
-Além disso, no `handleLogin` (linha 251), quando o usuário faz login e não tem loja, o código faz `signOut()` e mostra erro, impedindo que a flag `isLoggedInWithoutStore` seja ativada via login.
+Logo depois, o código tenta inserir a subscription com o plano que o usuário realmente escolheu (Profissional), mas como a tabela `user_subscriptions` tem uma **constraint UNIQUE em `user_id`**, o insert falha silenciosamente -- o erro é capturado e ignorado no catch (linha 486-489).
 
-### Alterações
+Resultado: o usuário sempre fica com o plano Básico, independente do que selecionou.
+
+### Solução
+
+Trocar o `INSERT` por um `UPSERT` (insert com `ON CONFLICT ... DO UPDATE`) no código de criação da subscription, para que se o trigger já criou com o plano padrão, o código sobrescreva com o plano correto.
+
+### Alteração
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/pages/ParaEmpresas.tsx` | 2 correções |
+| `src/pages/ParaEmpresas.tsx` | Trocar `.insert()` por `.upsert()` na criação da subscription (linhas 477-484) |
 
-**1. `handleSignup` (linhas 379-399):** Quando `isLoggedInWithoutStore` é true, usar um schema alternativo sem `email` e `password`:
-
-```typescript
-const schemaToUse = isLoggedInWithoutStore 
-  ? signupSchema.omit({ email: true, password: true })
-  : signupSchema;
-
-const dataToValidate = isLoggedInWithoutStore
-  ? { storeName, whatsapp, zipCode, state: stateValue, city, businessSegment, description: description || undefined }
-  : { storeName, whatsapp, zipCode, state: stateValue, city, businessSegment, description: description || undefined, email: signupEmail, password: signupPassword };
-
-const result = schemaToUse.safeParse(dataToValidate);
-```
-
-**2. `handleLogin` (linhas 251-262):** Em vez de fazer `signOut()` quando não tem loja, setar `isLoggedInWithoutStore = true` e manter o usuário logado para que ele possa criar a loja:
+### Detalhe técnico
 
 ```typescript
-if (!storeData) {
-  setIsLoggedInWithoutStore(true);
-  setCurrentUserEmail(data.user.email || "");
-  toast.info("Você ainda não tem uma loja. Complete o cadastro abaixo!");
-  setIsLoading(false);
-  return;
-}
+// De:
+const { error: subscriptionError } = await supabase
+  .from("user_subscriptions")
+  .insert({
+    user_id: userId,
+    plan_id: selectedPlanId,
+    status: 'active',
+    assigned_by: userId
+  });
+
+// Para:
+const { error: subscriptionError } = await supabase
+  .from("user_subscriptions")
+  .upsert({
+    user_id: userId,
+    plan_id: selectedPlanId,
+    status: 'active',
+    assigned_by: userId
+  }, { onConflict: 'user_id' });
 ```
+
+Isso garante que o plano selecionado pelo usuário sempre prevaleça, mesmo que o trigger já tenha inserido o plano padrão.
 
