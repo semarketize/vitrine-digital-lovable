@@ -265,15 +265,15 @@ export function MarketplaceHeader() {
       {isAuthenticated && displayName &&
       <div className="w-full">
           <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
-            <h2 className="sm:text-xl font-bold text-3xl">
+            <h2 className="font-bold text-3xl sm:text-4xl">
               Olá, <span className="text-primary">{displayName.split(" ")[0]}</span> 👋
             </h2>
             
             {/* Mobile search bar */}
             <div
-              className="md:hidden mt-3 flex items-center gap-3 rounded-xl bg-muted px-4 py-3 cursor-pointer"
-              onClick={() => setShowMobileSearch(true)}
-            >
+            className="md:hidden mt-3 flex items-center gap-3 rounded-xl bg-muted px-4 py-3 cursor-pointer"
+            onClick={() => setShowMobileSearch(true)}>
+
               <Search className="h-5 w-5 text-muted-foreground flex-shrink-0" />
               <span className="text-sm text-muted-foreground">O que você está procurando?</span>
             </div>
