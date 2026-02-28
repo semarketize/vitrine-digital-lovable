@@ -476,12 +476,12 @@ export default function ParaEmpresas() {
     if (selectedPlanId) {
       const { error: subscriptionError } = await supabase
         .from("user_subscriptions")
-        .insert({
+        .upsert({
           user_id: userId,
           plan_id: selectedPlanId,
           status: 'active',
           assigned_by: userId
-        });
+        }, { onConflict: 'user_id' });
       
       if (subscriptionError) {
         console.error("Erro ao criar subscription:", subscriptionError);
