@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { performFullLogout } from "@/lib/authUtils";
 import { SEOHead } from "@/components/SEOHead";
+import { ChangePasswordCard } from "@/components/shared/ChangePasswordCard";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -205,6 +206,8 @@ const Profile = () => {
         </form>
         </CardContent>
       </Card>
+
+      <ChangePasswordCard />
       </div>
     </>
   );
