@@ -1,78 +1,42 @@
 
 
-## Aprimorar gestão de usuários no Super Admin
+## Refinar formulário de cadastro de usuários no Super Admin
 
-### Situação atual
-O painel já possui CreateUserDialog (cria cliente ou lojista via edge function) e EditUserDialog (edita nome/telefone e reseta senha). Porém há lacunas importantes.
+### Problemas identificados
 
-### O que falta para ser robusto e completo
-
-**1. CreateUserDialog - campos faltantes para lojistas**
-- Cidade, segmento de negócio e descrição da loja (campos que o ParaEmpresas coleta mas o admin não)
-- Criar perfil no marketplace automaticamente ao criar lojista
-
-**2. EditUserDialog - muito limitado**
-- Só edita nome e telefone de clientes
-- Não permite editar dados de lojistas (nome da loja, WhatsApp, cidade, segmento)
-- Não permite editar email do usuário
-
-**3. Edge function `create-user` - campos faltantes**
-- Não recebe city, business_segment, description
-- Não cria marketplace_business_profiles automaticamente
-
-**4. Edge function `admin-user-operations` - limitada**
-- Só atualiza nome e telefone
-- Precisa suportar atualização de dados da loja
-
-**5. Funcionalidade de deletar usuários inexistente**
-- Não há como remover um usuário do sistema
+1. **Segmento de negócio** — campo é um input de texto livre, mas deveria usar o `SegmentSelector` que já existe e carrega as categorias cadastradas na plataforma (com suporte a subcategorias)
+2. **Conflito Telefone vs WhatsApp** — existem dois campos separados (telefone pessoal + WhatsApp da loja), mas o WhatsApp é o canal principal de pedidos. Para lojistas, o telefone pessoal deveria ser automaticamente tratado como WhatsApp, eliminando a duplicidade e confusão
+3. **Campo "phone" obrigatório para clientes mas redundante para lojistas** — para lojistas, o mais importante é o WhatsApp da loja, não o telefone pessoal separado
 
 ### Alterações planejadas
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `supabase/functions/create-user/index.ts` | Adicionar campos city, business_segment, description; criar marketplace_business_profiles ao criar lojista |
-| `supabase/functions/admin-user-operations/index.ts` | Adicionar ações update_store, delete_user; suportar edição de dados da loja |
-| `src/components/superadmin/CreateUserDialog.tsx` | Adicionar campos cidade, segmento e descrição para lojistas |
-| `src/components/superadmin/EditUserDialog.tsx` | Reescrever com abas: dados pessoais, dados da loja (se lojista), segurança; permitir editar todos os campos relevantes |
-| `src/pages/superadmin/Users.tsx` | Adicionar botão de deletar usuário com diálogo de confirmação; melhorar detalhes do usuário |
+| `src/components/superadmin/CreateUserDialog.tsx` | Trocar input de texto do segmento pelo `SegmentSelector`; unificar telefone/whatsapp para lojistas; reorganizar campos |
+| `supabase/functions/create-user/index.ts` | Ajustar para usar whatsapp como campo principal (sem fallback para phone separado) |
 
-### Detalhes técnicos
+### Detalhes das mudanças
 
-**Edge function `create-user` - novos campos:**
-```typescript
-// Adicionar ao insert da store:
-city: body.city,
-business_segment: body.business_segment,
-description: body.description,
+**CreateUserDialog — campos para lojistas:**
+- Remover campo "Telefone" separado quando tipo for lojista — manter apenas "WhatsApp" como obrigatório (é o contato principal da loja e onde recebe pedidos)
+- Para clientes, manter campo "Telefone" normalmente
+- Trocar input de "Segmento de negócio" pelo componente `SegmentSelector` (já usado no cadastro público `ParaEmpresas`)
+- Tornar WhatsApp obrigatório para lojistas (não opcional)
+- Tornar Segmento obrigatório para lojistas
 
-// Após criar store, criar perfil marketplace:
-await supabaseAdmin.from('marketplace_business_profiles').insert({
-  store_id: newStore.id,
-  name: body.store_name,
-  city: body.city,
-  whatsapp: body.whatsapp || body.phone,
-  business_segment: body.business_segment,
-  description: body.description,
-  use_store_data: true,
-});
-```
+**Edge function `create-user`:**
+- Para lojistas: usar `whatsapp` como campo principal do telefone (salvar tanto em `customers.phone` quanto em `stores.whatsapp`)
+- Remover lógica de fallback `whatsapp || phone` — WhatsApp é o dado primário
 
-**Edge function `admin-user-operations` - novas ações:**
-- `update_store`: atualiza nome, whatsapp, cidade, segmento na tabela stores
-- `delete_user`: deleta via `supabaseAdmin.auth.admin.deleteUser()` (cascade limpa customers, stores etc.)
+**Reorganização dos campos do lojista:**
+1. Nome Completo
+2. Email
+3. Senha
+4. WhatsApp (obrigatório — usado como telefone pessoal e da loja)
+5. Nome da Loja
+6. Slug
+7. Cidade
+8. Segmento (SegmentSelector com categorias/subcategorias)
+9. Descrição (opcional)
+10. Plano
 
-**CreateUserDialog - novos campos para lojista:**
-- Cidade (input texto)
-- Segmento de negócio (input texto)
-- Descrição (textarea, opcional)
-
-**EditUserDialog - reformulação:**
-- Tab "Informações Pessoais": nome, telefone (para quem tem perfil customer)
-- Tab "Loja" (condicional): nome da loja, whatsapp, cidade, segmento
-- Tab "Segurança": reset de senha (já existe)
-
-**Users.tsx - deletar usuário:**
-- Botão com ícone Trash no menu de ações
-- AlertDialog com confirmação dupla (digitar email para confirmar)
-- Chama edge function `admin-user-operations` com action `delete_user`
