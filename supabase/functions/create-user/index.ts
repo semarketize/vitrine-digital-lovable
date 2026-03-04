@@ -9,7 +9,7 @@ interface CreateUserRequest {
   email: string;
   password: string;
   name: string;
-  phone: string;
+  phone?: string;
   user_type: 'customer' | 'store_owner';
   store_name?: string;
   store_slug?: string;
@@ -65,7 +65,9 @@ Deno.serve(async (req) => {
     const body: CreateUserRequest = await req.json();
     console.log('Creating user with type:', body.user_type, 'email:', body.email);
 
-    if (!body.email || !body.password || !body.name || !body.phone || !body.user_type) {
+    // Validate required fields based on user type
+    const phoneOrWhatsapp = body.user_type === 'store_owner' ? body.whatsapp : body.phone;
+    if (!body.email || !body.password || !body.name || !phoneOrWhatsapp || !body.user_type) {
       return new Response(
         JSON.stringify({ error: 'Campos obrigatórios faltando' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -112,12 +114,14 @@ Deno.serve(async (req) => {
       }
     }
 
+    const primaryPhone = body.user_type === 'store_owner' ? body.whatsapp! : body.phone!;
+
     // Create auth user
     const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: body.email,
       password: body.password,
       email_confirm: true,
-      user_metadata: { name: body.name, phone: body.phone }
+      user_metadata: { name: body.name, phone: primaryPhone }
     });
 
     if (createError || !newUser.user) {
@@ -136,7 +140,7 @@ Deno.serve(async (req) => {
         id: newUser.user.id,
         email: body.email,
         name: body.name,
-        phone: body.phone
+        phone: primaryPhone
       });
 
     if (customerError) {
@@ -155,7 +159,7 @@ Deno.serve(async (req) => {
           user_id: newUser.user.id,
           name: body.store_name,
           slug: body.store_slug,
-          whatsapp: body.whatsapp || body.phone,
+          whatsapp: body.whatsapp,
           primary_color: '#8B5CF6',
           secondary_color: '#7C3AED',
           city: body.city || null,
@@ -186,7 +190,7 @@ Deno.serve(async (req) => {
             name: body.store_name,
             slug: body.store_slug,
             city: body.city,
-            whatsapp: body.whatsapp || body.phone,
+            whatsapp: body.whatsapp,
             business_segment: body.business_segment || null,
             description: body.description || null,
             use_store_data: true,

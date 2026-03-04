@@ -35,13 +35,14 @@ import {
 import { toast } from "sonner";
 import { Loader2, Store, User, Eye, EyeOff } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { SegmentSelector } from "@/components/shared/SegmentSelector";
 
 const formSchema = z.object({
   user_type: z.enum(["customer", "store_owner"]),
   email: z.string().email("Email inválido").max(255, "Email muito longo"),
   password: z.string().min(6, "Mínimo 6 caracteres").max(72, "Senha muito longa"),
   name: z.string().min(2, "Mínimo 2 caracteres").max(100, "Nome muito longo"),
-  phone: z.string().min(10, "Telefone inválido").max(20, "Telefone inválido"),
+  phone: z.string().optional(),
   store_name: z.string().optional(),
   store_slug: z.string().optional(),
   whatsapp: z.string().optional(),
@@ -49,6 +50,24 @@ const formSchema = z.object({
   city: z.string().optional(),
   business_segment: z.string().optional(),
   description: z.string().optional(),
+}).refine((data) => {
+  // For customers, phone is required
+  if (data.user_type === "customer") {
+    return data.phone && data.phone.length >= 10;
+  }
+  return true;
+}, {
+  message: "Telefone é obrigatório (mínimo 10 caracteres)",
+  path: ["phone"],
+}).refine((data) => {
+  // For store owners, whatsapp is required
+  if (data.user_type === "store_owner") {
+    return data.whatsapp && data.whatsapp.length >= 10;
+  }
+  return true;
+}, {
+  message: "WhatsApp é obrigatório (mínimo 10 caracteres)",
+  path: ["whatsapp"],
 }).refine((data) => {
   if (data.user_type === "store_owner") {
     return data.store_name && data.store_name.length >= 3;
@@ -65,6 +84,14 @@ const formSchema = z.object({
 }, {
   message: "Slug deve conter apenas letras minúsculas, números e hífens",
   path: ["store_slug"],
+}).refine((data) => {
+  if (data.user_type === "store_owner") {
+    return data.business_segment && data.business_segment.length > 0;
+  }
+  return true;
+}, {
+  message: "Segmento de negócio é obrigatório",
+  path: ["business_segment"],
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -127,8 +154,14 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
 
   const createUserMutation = useMutation({
     mutationFn: async (data: FormData) => {
+      // For store owners, send whatsapp as phone too
+      const payload = {
+        ...data,
+        phone: data.user_type === "store_owner" ? data.whatsapp : data.phone,
+      };
+
       const { data: response, error } = await supabase.functions.invoke("create-user", {
-        body: data,
+        body: payload,
       });
 
       if (error) throw new Error(error.message || "Erro ao criar usuário");
@@ -221,6 +254,21 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
               )}
             />
 
+            {/* Name */}
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome Completo</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Nome do usuário" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {/* Email */}
             <FormField
               control={form.control}
@@ -289,39 +337,44 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
               )}
             />
 
-            {/* Name */}
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nome Completo</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Nome do usuário" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Phone */}
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Telefone</FormLabel>
-                  <FormControl>
-                    <Input placeholder="(00) 00000-0000" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Phone - only for customers */}
+            {userType === "customer" && (
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Telefone</FormLabel>
+                    <FormControl>
+                      <Input placeholder="(00) 00000-0000" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {/* Store Owner Fields */}
             {userType === "store_owner" && (
               <>
+                {/* WhatsApp - primary contact for store owners */}
+                <FormField
+                  control={form.control}
+                  name="whatsapp"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>WhatsApp</FormLabel>
+                      <FormControl>
+                        <Input placeholder="(00) 00000-0000" {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        Contato principal da loja — onde receberá os pedidos
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 {/* Store Name */}
                 <FormField
                   control={form.control}
@@ -377,7 +430,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                   )}
                 />
 
-                {/* Business Segment */}
+                {/* Business Segment - using SegmentSelector */}
                 <FormField
                   control={form.control}
                   name="business_segment"
@@ -385,7 +438,12 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                     <FormItem>
                       <FormLabel>Segmento de Negócio</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: Moda, Eletrônicos, Alimentação" {...field} />
+                        <SegmentSelector
+                          value={field.value}
+                          onChange={field.onChange}
+                          required
+                          showLabels={false}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -406,24 +464,6 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                           {...field} 
                         />
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* WhatsApp */}
-                <FormField
-                  control={form.control}
-                  name="whatsapp"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>WhatsApp da Loja (opcional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="(00) 00000-0000" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Se não informado, será usado o telefone do usuário
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
