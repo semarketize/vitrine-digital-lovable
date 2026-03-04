@@ -1,31 +1,78 @@
 
 
-## Adicionar funcionalidade de trocar senha
+## Aprimorar gestão de usuários no Super Admin
 
-### O que será feito
+### Situação atual
+O painel já possui CreateUserDialog (cria cliente ou lojista via edge function) e EditUserDialog (edita nome/telefone e reseta senha). Porém há lacunas importantes.
 
-Criar um componente reutilizável de troca de senha e adicioná-lo nos dois perfis (cliente e lojista).
+### O que falta para ser robusto e completo
 
-### Alterações
+**1. CreateUserDialog - campos faltantes para lojistas**
+- Cidade, segmento de negócio e descrição da loja (campos que o ParaEmpresas coleta mas o admin não)
+- Criar perfil no marketplace automaticamente ao criar lojista
+
+**2. EditUserDialog - muito limitado**
+- Só edita nome e telefone de clientes
+- Não permite editar dados de lojistas (nome da loja, WhatsApp, cidade, segmento)
+- Não permite editar email do usuário
+
+**3. Edge function `create-user` - campos faltantes**
+- Não recebe city, business_segment, description
+- Não cria marketplace_business_profiles automaticamente
+
+**4. Edge function `admin-user-operations` - limitada**
+- Só atualiza nome e telefone
+- Precisa suportar atualização de dados da loja
+
+**5. Funcionalidade de deletar usuários inexistente**
+- Não há como remover um usuário do sistema
+
+### Alterações planejadas
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/shared/ChangePasswordCard.tsx` | **Novo** — componente reutilizável com formulário de nova senha |
-| `src/components/customer/ProfileTab.tsx` | Importar e renderizar o `ChangePasswordCard` após o card de dados pessoais |
-| `src/pages/admin/Profile.tsx` | Importar e renderizar o `ChangePasswordCard` após o card de informações |
+| `supabase/functions/create-user/index.ts` | Adicionar campos city, business_segment, description; criar marketplace_business_profiles ao criar lojista |
+| `supabase/functions/admin-user-operations/index.ts` | Adicionar ações update_store, delete_user; suportar edição de dados da loja |
+| `src/components/superadmin/CreateUserDialog.tsx` | Adicionar campos cidade, segmento e descrição para lojistas |
+| `src/components/superadmin/EditUserDialog.tsx` | Reescrever com abas: dados pessoais, dados da loja (se lojista), segurança; permitir editar todos os campos relevantes |
+| `src/pages/superadmin/Users.tsx` | Adicionar botão de deletar usuário com diálogo de confirmação; melhorar detalhes do usuário |
 
-### Componente `ChangePasswordCard`
+### Detalhes técnicos
 
-- Card com título "Alterar Senha"
-- Campos: "Nova Senha" e "Confirmar Nova Senha"
-- Validações: mínimo 6 caracteres, senhas devem coincidir
-- Usa `supabase.auth.updateUser({ password })` para atualizar
-- Toast de sucesso/erro
-- Limpa os campos após sucesso
-- Ícone de cadeado no título
+**Edge function `create-user` - novos campos:**
+```typescript
+// Adicionar ao insert da store:
+city: body.city,
+business_segment: body.business_segment,
+description: body.description,
 
-### Posicionamento
+// Após criar store, criar perfil marketplace:
+await supabaseAdmin.from('marketplace_business_profiles').insert({
+  store_id: newStore.id,
+  name: body.store_name,
+  city: body.city,
+  whatsapp: body.whatsapp || body.phone,
+  business_segment: body.business_segment,
+  description: body.description,
+  use_store_data: true,
+});
+```
 
-- **ProfileTab (cliente)**: entre o card de dados pessoais e o `AddressListManager`
-- **Profile (lojista)**: após o card principal de informações
+**Edge function `admin-user-operations` - novas ações:**
+- `update_store`: atualiza nome, whatsapp, cidade, segmento na tabela stores
+- `delete_user`: deleta via `supabaseAdmin.auth.admin.deleteUser()` (cascade limpa customers, stores etc.)
 
+**CreateUserDialog - novos campos para lojista:**
+- Cidade (input texto)
+- Segmento de negócio (input texto)
+- Descrição (textarea, opcional)
+
+**EditUserDialog - reformulação:**
+- Tab "Informações Pessoais": nome, telefone (para quem tem perfil customer)
+- Tab "Loja" (condicional): nome da loja, whatsapp, cidade, segmento
+- Tab "Segurança": reset de senha (já existe)
+
+**Users.tsx - deletar usuário:**
+- Botão com ícone Trash no menu de ações
+- AlertDialog com confirmação dupla (digitar email para confirmar)
+- Chama edge function `admin-user-operations` com action `delete_user`
