@@ -15,74 +15,56 @@ interface CreateUserRequest {
   store_slug?: string;
   whatsapp?: string;
   plan_id?: string;
+  city?: string;
+  business_segment?: string;
+  description?: string;
 }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Get the authorization header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      console.error('No authorization header provided');
       return new Response(
         JSON.stringify({ error: 'Não autorizado' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Create Supabase client with the user's token
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // Client with user's token to verify their identity
     const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } }
     });
 
-    // Get the current user
     const { data: { user: currentUser }, error: userError } = await supabaseUser.auth.getUser();
     if (userError || !currentUser) {
-      console.error('User verification failed:', userError);
       return new Response(
         JSON.stringify({ error: 'Usuário não autenticado' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('Current user:', currentUser.id);
-
-    // Check if the user is an admin using the has_role function
     const { data: isAdmin, error: roleError } = await supabaseUser.rpc('has_role', {
       _user_id: currentUser.id,
       _role: 'admin'
     });
 
-    if (roleError) {
-      console.error('Role check error:', roleError);
-      return new Response(
-        JSON.stringify({ error: 'Erro ao verificar permissões' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    if (!isAdmin) {
-      console.error('User is not an admin');
+    if (roleError || !isAdmin) {
       return new Response(
         JSON.stringify({ error: 'Apenas administradores podem criar usuários' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Parse request body
     const body: CreateUserRequest = await req.json();
     console.log('Creating user with type:', body.user_type, 'email:', body.email);
 
-    // Validate required fields
     if (!body.email || !body.password || !body.name || !body.phone || !body.user_type) {
       return new Response(
         JSON.stringify({ error: 'Campos obrigatórios faltando' }),
@@ -90,7 +72,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Validate store owner specific fields
     if (body.user_type === 'store_owner') {
       if (!body.store_name || !body.store_slug) {
         return new Response(
@@ -100,12 +81,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Create Supabase admin client with service role key
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
+      auth: { autoRefreshToken: false, persistSession: false }
     });
 
     // Check if email already exists
@@ -113,14 +90,13 @@ Deno.serve(async (req) => {
     const emailExists = existingUsers?.users?.some(u => u.email?.toLowerCase() === body.email.toLowerCase());
     
     if (emailExists) {
-      console.error('Email already exists:', body.email);
       return new Response(
         JSON.stringify({ error: 'Este email já está em uso' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Check if store slug already exists (for store owners)
+    // Check if store slug already exists
     if (body.user_type === 'store_owner') {
       const { data: existingStore } = await supabaseAdmin
         .from('stores')
@@ -129,7 +105,6 @@ Deno.serve(async (req) => {
         .single();
       
       if (existingStore) {
-        console.error('Store slug already exists:', body.store_slug);
         return new Response(
           JSON.stringify({ error: 'Este slug de loja já está em uso' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -137,19 +112,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Create the user with admin API
+    // Create auth user
     const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: body.email,
       password: body.password,
       email_confirm: true,
-      user_metadata: {
-        name: body.name,
-        phone: body.phone
-      }
+      user_metadata: { name: body.name, phone: body.phone }
     });
 
     if (createError || !newUser.user) {
-      console.error('Error creating user:', createError);
       return new Response(
         JSON.stringify({ error: createError?.message || 'Erro ao criar usuário' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -169,8 +140,6 @@ Deno.serve(async (req) => {
       });
 
     if (customerError) {
-      console.error('Error creating customer record:', customerError);
-      // Try to clean up - delete the auth user
       await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
       return new Response(
         JSON.stringify({ error: 'Erro ao criar perfil do cliente' }),
@@ -178,9 +147,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log('Customer record created');
-
-    // If store owner, create the store
+    // If store owner, create store + marketplace profile
     if (body.user_type === 'store_owner') {
       const { data: newStore, error: storeError } = await supabaseAdmin
         .from('stores')
@@ -190,14 +157,15 @@ Deno.serve(async (req) => {
           slug: body.store_slug,
           whatsapp: body.whatsapp || body.phone,
           primary_color: '#8B5CF6',
-          secondary_color: '#7C3AED'
+          secondary_color: '#7C3AED',
+          city: body.city || null,
+          business_segment: body.business_segment || null,
+          description: body.description || null,
         })
         .select('id')
         .single();
 
       if (storeError) {
-        console.error('Error creating store:', storeError);
-        // Try to clean up
         await supabaseAdmin.from('customers').delete().eq('id', newUser.user.id);
         await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
         return new Response(
@@ -207,6 +175,29 @@ Deno.serve(async (req) => {
       }
 
       console.log('Store created:', newStore.id);
+
+      // Create marketplace business profile automatically
+      if (body.city) {
+        const { error: profileError } = await supabaseAdmin
+          .from('marketplace_business_profiles')
+          .insert({
+            store_id: newStore.id,
+            user_id: newUser.user.id,
+            name: body.store_name,
+            slug: body.store_slug,
+            city: body.city,
+            whatsapp: body.whatsapp || body.phone,
+            business_segment: body.business_segment || null,
+            description: body.description || null,
+            use_store_data: true,
+          });
+
+        if (profileError) {
+          console.error('Error creating marketplace profile (non-fatal):', profileError);
+        } else {
+          console.log('Marketplace profile created for store:', newStore.id);
+        }
+      }
 
       // Assign plan if specified
       if (body.plan_id) {
@@ -221,7 +212,6 @@ Deno.serve(async (req) => {
 
         if (subscriptionError) {
           console.error('Error assigning plan:', subscriptionError);
-          // Don't fail the whole operation, just log
         } else {
           console.log('Plan assigned:', body.plan_id);
         }
@@ -239,11 +229,11 @@ Deno.serve(async (req) => {
         name: body.name,
         user_type: body.user_type,
         store_name: body.store_name,
-        store_slug: body.store_slug
+        store_slug: body.store_slug,
+        city: body.city,
+        business_segment: body.business_segment,
       }
     });
-
-    console.log('User creation completed successfully');
 
     return new Response(
       JSON.stringify({ 

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,18 +21,28 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, User, Shield, KeyRound, AlertTriangle } from "lucide-react";
+import { Loader2, User, Shield, KeyRound, AlertTriangle, Store } from "lucide-react";
 import { toast } from "sonner";
 
-const formSchema = z.object({
+const profileFormSchema = z.object({
   name: z.string().min(2, "Mínimo 2 caracteres").max(100, "Máximo 100 caracteres"),
   phone: z.string().min(10, "Telefone inválido").max(20, "Telefone inválido"),
 });
 
-type FormData = z.infer<typeof formSchema>;
+const storeFormSchema = z.object({
+  store_name: z.string().min(3, "Mínimo 3 caracteres").max(100),
+  whatsapp: z.string().optional(),
+  city: z.string().optional(),
+  business_segment: z.string().optional(),
+  description: z.string().optional(),
+});
+
+type ProfileFormData = z.infer<typeof profileFormSchema>;
+type StoreFormData = z.infer<typeof storeFormSchema>;
 
 interface UserWithDetails {
   id: string;
@@ -40,6 +50,10 @@ interface UserWithDetails {
   customer_name?: string;
   customer_phone?: string;
   is_customer: boolean;
+  is_store_owner?: boolean;
+  store_name?: string;
+  store_id?: string;
+  store_city?: string;
 }
 
 interface EditUserDialogProps {
@@ -49,105 +63,126 @@ interface EditUserDialogProps {
   onSuccess: () => void;
 }
 
-export function EditUserDialog({
-  open,
-  onOpenChange,
-  user,
-  onSuccess,
-}: EditUserDialogProps) {
+export function EditUserDialog({ open, onOpenChange, user, onSuccess }: EditUserDialogProps) {
   const [activeTab, setActiveTab] = useState("info");
   const queryClient = useQueryClient();
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: user?.customer_name || "",
-      phone: user?.customer_phone || "",
+  // Fetch store details for store owners
+  const { data: storeDetails } = useQuery({
+    queryKey: ["store-details-edit", user?.id],
+    queryFn: async () => {
+      if (!user?.is_store_owner) return null;
+      const { data, error } = await supabase
+        .from("stores")
+        .select("id, name, whatsapp, city, business_segment, description")
+        .eq("user_id", user.id)
+        .single();
+      if (error) throw error;
+      return data;
     },
+    enabled: open && !!user?.is_store_owner,
   });
 
-  // Reset form when user changes
-  useState(() => {
+  const profileForm = useForm<ProfileFormData>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: { name: "", phone: "" },
+  });
+
+  const storeForm = useForm<StoreFormData>({
+    resolver: zodResolver(storeFormSchema),
+    defaultValues: { store_name: "", whatsapp: "", city: "", business_segment: "", description: "" },
+  });
+
+  // Reset forms when user/storeDetails change
+  useEffect(() => {
     if (user) {
-      form.reset({
+      profileForm.reset({
         name: user.customer_name || "",
         phone: user.customer_phone || "",
       });
     }
-  });
+  }, [user]);
 
-  const updateUserMutation = useMutation({
-    mutationFn: async (data: FormData) => {
+  useEffect(() => {
+    if (storeDetails) {
+      storeForm.reset({
+        store_name: storeDetails.name || "",
+        whatsapp: storeDetails.whatsapp || "",
+        city: storeDetails.city || "",
+        business_segment: storeDetails.business_segment || "",
+        description: storeDetails.description || "",
+      });
+    }
+  }, [storeDetails]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: ProfileFormData) => {
       if (!user) throw new Error("Usuário não encontrado");
-
-      const { data: response, error } = await supabase.functions.invoke(
-        "admin-user-operations",
-        {
-          body: {
-            action: "update_profile",
-            user_id: user.id,
-            data: {
-              name: data.name,
-              phone: data.phone,
-            },
-          },
-        }
-      );
-
+      const { data: response, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "update_profile", user_id: user.id, data: { name: data.name, phone: data.phone } },
+      });
       if (error) throw error;
       if (response?.error) throw new Error(response.error);
       return response;
     },
     onSuccess: () => {
-      toast.success("Usuário atualizado com sucesso!");
+      toast.success("Dados pessoais atualizados!");
       queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
       onSuccess();
-      onOpenChange(false);
     },
-    onError: (error) => {
-      toast.error("Erro ao atualizar usuário: " + error.message);
+    onError: (error) => toast.error("Erro: " + error.message),
+  });
+
+  const updateStoreMutation = useMutation({
+    mutationFn: async (data: StoreFormData) => {
+      if (!user) throw new Error("Usuário não encontrado");
+      const { data: response, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: {
+          action: "update_store",
+          user_id: user.id,
+          data: {
+            store_name: data.store_name,
+            whatsapp: data.whatsapp,
+            city: data.city,
+            business_segment: data.business_segment,
+            description: data.description,
+          },
+        },
+      });
+      if (error) throw error;
+      if (response?.error) throw new Error(response.error);
+      return response;
     },
+    onSuccess: () => {
+      toast.success("Dados da loja atualizados!");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["store-details-edit"] });
+      onSuccess();
+    },
+    onError: (error) => toast.error("Erro: " + error.message),
   });
 
   const resetPasswordMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Usuário não encontrado");
-
-      const { data: response, error } = await supabase.functions.invoke(
-        "admin-user-operations",
-        {
-          body: {
-            action: "reset_password",
-            user_id: user.id,
-          },
-        }
-      );
-
+      const { data: response, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "reset_password", user_id: user.id },
+      });
       if (error) throw error;
       if (response?.error) throw new Error(response.error);
       return response;
     },
-    onSuccess: () => {
-      toast.success("Email de redefinição de senha enviado!");
-    },
-    onError: (error) => {
-      toast.error("Erro ao enviar email: " + error.message);
-    },
+    onSuccess: () => toast.success("Email de redefinição de senha enviado!"),
+    onError: (error) => toast.error("Erro: " + error.message),
   });
-
-  const handleSubmit = (data: FormData) => {
-    updateUserMutation.mutate(data);
-  };
-
-  const handleResetPassword = () => {
-    resetPasswordMutation.mutate();
-  };
 
   if (!user) return null;
 
+  const tabCount = user.is_store_owner ? 3 : 2;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <User className="w-5 h-5" />
@@ -157,34 +192,37 @@ export function EditUserDialog({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className={`grid w-full grid-cols-${tabCount}`}>
             <TabsTrigger value="info" className="flex items-center gap-2">
               <User className="w-4 h-4" />
-              Informações
+              Pessoal
             </TabsTrigger>
+            {user.is_store_owner && (
+              <TabsTrigger value="store" className="flex items-center gap-2">
+                <Store className="w-4 h-4" />
+                Loja
+              </TabsTrigger>
+            )}
             <TabsTrigger value="security" className="flex items-center gap-2">
               <Shield className="w-4 h-4" />
               Segurança
             </TabsTrigger>
           </TabsList>
 
+          {/* Personal Info Tab */}
           <TabsContent value="info" className="space-y-4 mt-4">
             {!user.is_customer ? (
               <Alert>
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  Este usuário não possui um perfil de cliente. Não é possível
-                  editar nome e telefone.
+                  Este usuário não possui um perfil de cliente. Não é possível editar nome e telefone.
                 </AlertDescription>
               </Alert>
             ) : (
-              <Form {...form}>
-                <form
-                  onSubmit={form.handleSubmit(handleSubmit)}
-                  className="space-y-4"
-                >
+              <Form {...profileForm}>
+                <form onSubmit={profileForm.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-4">
                   <FormField
-                    control={form.control}
+                    control={profileForm.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem>
@@ -196,44 +234,27 @@ export function EditUserDialog({
                       </FormItem>
                     )}
                   />
-
                   <FormField
-                    control={form.control}
+                    control={profileForm.control}
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Telefone</FormLabel>
                         <FormControl>
-                          <Input
-                            placeholder="(00) 00000-0000"
-                            {...field}
-                          />
+                          <Input placeholder="(00) 00000-0000" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-
                   <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => onOpenChange(false)}
-                    >
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                       Cancelar
                     </Button>
-                    <Button
-                      type="submit"
-                      disabled={updateUserMutation.isPending}
-                    >
-                      {updateUserMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Salvando...
-                        </>
-                      ) : (
-                        "Salvar Alterações"
-                      )}
+                    <Button type="submit" disabled={updateProfileMutation.isPending}>
+                      {updateProfileMutation.isPending ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Salvando...</>
+                      ) : "Salvar Alterações"}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -241,6 +262,92 @@ export function EditUserDialog({
             )}
           </TabsContent>
 
+          {/* Store Tab */}
+          {user.is_store_owner && (
+            <TabsContent value="store" className="space-y-4 mt-4">
+              <Form {...storeForm}>
+                <form onSubmit={storeForm.handleSubmit((data) => updateStoreMutation.mutate(data))} className="space-y-4">
+                  <FormField
+                    control={storeForm.control}
+                    name="store_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nome da Loja</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Nome da loja" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={storeForm.control}
+                    name="whatsapp"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>WhatsApp</FormLabel>
+                        <FormControl>
+                          <Input placeholder="(00) 00000-0000" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={storeForm.control}
+                    name="city"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cidade</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Ex: São Paulo" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={storeForm.control}
+                    name="business_segment"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Segmento de Negócio</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Ex: Moda, Eletrônicos" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={storeForm.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Descrição</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Breve descrição da loja..." rows={3} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                      Cancelar
+                    </Button>
+                    <Button type="submit" disabled={updateStoreMutation.isPending}>
+                      {updateStoreMutation.isPending ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Salvando...</>
+                      ) : "Salvar Loja"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </Form>
+            </TabsContent>
+          )}
+
+          {/* Security Tab */}
           <TabsContent value="security" className="space-y-4 mt-4">
             <div className="space-y-4">
               <div className="border rounded-lg p-4 space-y-3">
@@ -249,30 +356,23 @@ export function EditUserDialog({
                   <h4 className="font-medium">Redefinir Senha</h4>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Enviar um email para o usuário com um link para redefinir a
-                  senha.
+                  Enviar um email para o usuário com um link para redefinir a senha.
                 </p>
                 <Button
                   variant="outline"
-                  onClick={handleResetPassword}
+                  onClick={() => resetPasswordMutation.mutate()}
                   disabled={resetPasswordMutation.isPending}
                 >
                   {resetPasswordMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Enviando...
-                    </>
-                  ) : (
-                    "Enviar Email de Reset"
-                  )}
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Enviando...</>
+                  ) : "Enviar Email de Reset"}
                 </Button>
               </div>
 
               <Alert>
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  O email de reset será enviado para <strong>{user.email}</strong>.
-                  O link expira em 24 horas.
+                  O email de reset será enviado para <strong>{user.email}</strong>. O link expira em 24 horas.
                 </AlertDescription>
               </Alert>
             </div>

@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -45,6 +46,9 @@ const formSchema = z.object({
   store_slug: z.string().optional(),
   whatsapp: z.string().optional(),
   plan_id: z.string().optional(),
+  city: z.string().optional(),
+  business_segment: z.string().optional(),
+  description: z.string().optional(),
 }).refine((data) => {
   if (data.user_type === "store_owner") {
     return data.store_name && data.store_name.length >= 3;
@@ -86,11 +90,13 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
       store_slug: "",
       whatsapp: "",
       plan_id: "",
+      city: "",
+      business_segment: "",
+      description: "",
     },
   });
 
   const userType = form.watch("user_type");
-  const storeName = form.watch("store_name");
 
   // Auto-generate slug from store name
   const generateSlug = (name: string) => {
@@ -125,15 +131,8 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
         body: data,
       });
 
-      if (error) {
-        console.error("Edge function error:", error);
-        throw new Error(error.message || "Erro ao criar usuário");
-      }
-
-      if (response?.error) {
-        throw new Error(response.error);
-      }
-
+      if (error) throw new Error(error.message || "Erro ao criar usuário");
+      if (response?.error) throw new Error(response.error);
       return response;
     },
     onSuccess: (response) => {
@@ -155,7 +154,6 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
     const name = e.target.value;
     form.setValue("store_name", name);
     
-    // Only auto-generate if slug is empty or was auto-generated
     const currentSlug = form.getValues("store_slug");
     const expectedSlug = generateSlug(form.getValues("store_name") || "");
     if (!currentSlug || currentSlug === expectedSlug || currentSlug === generateSlug(name.slice(0, -1))) {
@@ -351,14 +349,63 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                     <FormItem>
                       <FormLabel>Slug da Loja</FormLabel>
                       <FormControl>
-                        <Input 
-                          placeholder="nome-da-loja" 
-                          {...field}
-                        />
+                        <Input placeholder="nome-da-loja" {...field} />
                       </FormControl>
                       <FormDescription>
                         URL: vitrinedigital.com/loja/<strong>{field.value || "slug"}</strong>
                       </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* City */}
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cidade</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Ex: São Paulo" {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        Cidade onde a loja está localizada (cria perfil no marketplace automaticamente)
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Business Segment */}
+                <FormField
+                  control={form.control}
+                  name="business_segment"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Segmento de Negócio</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Ex: Moda, Eletrônicos, Alimentação" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Description */}
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Descrição (opcional)</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Breve descrição da loja..." 
+                          rows={3}
+                          {...field} 
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

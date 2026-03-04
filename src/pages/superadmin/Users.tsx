@@ -24,7 +24,8 @@ import {
   CreditCard,
   Star,
   UserPlus,
-  Pencil
+  Pencil,
+  Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 import { 
@@ -98,6 +99,9 @@ const SuperAdminUsers = () => {
   const [userToEdit, setUserToEdit] = useState<UserWithDetails | null>(null);
   const [demoteDialogOpen, setDemoteDialogOpen] = useState(false);
   const [userToDemote, setUserToDemote] = useState<UserWithDetails | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserWithDetails | null>(null);
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
   const [filters, setFilters] = useState<UserFiltersState>(userFiltersDefaults);
   const queryClient = useQueryClient();
 
@@ -357,6 +361,28 @@ const SuperAdminUsers = () => {
     }
   });
 
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const { data: response, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "delete_user", user_id: userId },
+      });
+      if (error) throw error;
+      if (response?.error) throw new Error(response.error);
+      return response;
+    },
+    onSuccess: () => {
+      toast.success("Usuário deletado com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+      setDeleteConfirmEmail("");
+    },
+    onError: (error) => {
+      toast.error("Erro ao deletar usuário: " + error.message);
+    },
+  });
+
   // Filter users based on search, tab and advanced filters
   const filterUsers = (users: UserWithDetails[], type: "all" | "customers" | "store_owners" | "admins" | "suspended") => {
     let filtered = users;
@@ -597,6 +623,19 @@ const SuperAdminUsers = () => {
                     title="Editar usuário"
                   >
                     <Pencil className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setUserToDelete(user);
+                      setDeleteConfirmEmail("");
+                      setDeleteDialogOpen(true);
+                    }}
+                    title="Deletar usuário"
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="w-4 h-4" />
                   </Button>
                   {user.is_store_owner && (
                     <Button
@@ -1086,6 +1125,63 @@ const SuperAdminUsers = () => {
               className="bg-destructive hover:bg-destructive/90"
             >
               {demoteFromAdminMutation.isPending ? "Rebaixando..." : "Rebaixar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete User Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="w-5 h-5" />
+              Deletar Usuário Permanentemente
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação é <strong>irreversível</strong>. O usuário "{userToDelete?.customer_name || userToDelete?.email}" e todos os seus dados (loja, pedidos, etc.) serão removidos permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-destructive font-medium text-sm mb-1">
+                <AlertTriangle className="w-4 h-4" />
+                Consequências da exclusão
+              </div>
+              <ul className="text-sm text-destructive/80 list-disc list-inside space-y-1">
+                <li>Conta de autenticação removida</li>
+                <li>Perfil de cliente excluído</li>
+                <li>Lojas e produtos removidos (se lojista)</li>
+                <li>Dados não podem ser recuperados</li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">
+                Para confirmar, digite o email do usuário: <strong>{userToDelete?.email}</strong>
+              </Label>
+              <Input
+                value={deleteConfirmEmail}
+                onChange={(e) => setDeleteConfirmEmail(e.target.value)}
+                placeholder="Digite o email para confirmar"
+              />
+            </div>
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteConfirmEmail("")}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => userToDelete && deleteUserMutation.mutate(userToDelete.id)}
+              disabled={
+                deleteConfirmEmail !== userToDelete?.email ||
+                deleteUserMutation.isPending
+              }
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {deleteUserMutation.isPending ? "Deletando..." : "Deletar Permanentemente"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
