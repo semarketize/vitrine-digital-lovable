@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useCustomerAuth } from "@/hooks/useCustomerAuth";
 import { useQueryClient } from "@tanstack/react-query";
 import { AddressListManager } from "./AddressListManager";
+import { ChangePasswordCard } from "@/components/shared/ChangePasswordCard";
 
 export const ProfileTab = () => {
   const { customer } = useCustomerAuth();
@@ -90,6 +91,9 @@ export const ProfileTab = () => {
           </Button>
         </form>
       </Card>
+
+      {/* Change Password */}
+      <ChangePasswordCard />
 
       {/* Address Management */}
       <AddressListManager />
