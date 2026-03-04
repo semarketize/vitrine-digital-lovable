@@ -7,209 +7,244 @@ const corsHeaders = {
 };
 
 interface AdminUserRequest {
-  action: "update_profile" | "reset_password";
+  action: "update_profile" | "reset_password" | "update_store" | "delete_user";
   user_id: string;
   data?: {
     name?: string;
     phone?: string;
+    store_name?: string;
+    whatsapp?: string;
+    city?: string;
+    business_segment?: string;
+    description?: string;
   };
 }
 
+async function verifyAdmin(req: Request) {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const authHeader = req.headers.get("Authorization");
+
+  if (!authHeader) {
+    return { error: "Missing authorization header", status: 401 };
+  }
+
+  const supabaseUser = createClient(supabaseUrl, supabaseServiceKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+
+  const { data: { user: requestingUser }, error: authError } = await supabaseUser.auth.getUser();
+  if (authError || !requestingUser) {
+    return { error: "Unauthorized", status: 401 };
+  }
+
+  const { data: roleData, error: roleError } = await supabaseUser
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", requestingUser.id)
+    .eq("role", "admin")
+    .single();
+
+  if (roleError || !roleData) {
+    return { error: "Admin access required", status: 403 };
+  }
+
+  const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+  return { requestingUser, supabaseAdmin };
+}
+
 Deno.serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const authHeader = req.headers.get("Authorization");
-
-    if (!authHeader) {
+    const result = await verifyAdmin(req);
+    if ("error" in result) {
       return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        JSON.stringify({ error: result.error }),
+        { status: result.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Create client with user's auth token to verify they're an admin
-    const supabaseUser = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    // Get the requesting user
-    const {
-      data: { user: requestingUser },
-      error: authError,
-    } = await supabaseUser.auth.getUser();
-
-    if (authError || !requestingUser) {
-      console.error("Auth error:", authError);
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Verify the requesting user is an admin
-    const { data: roleData, error: roleError } = await supabaseUser
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", requestingUser.id)
-      .eq("role", "admin")
-      .single();
-
-    if (roleError || !roleData) {
-      console.error("Role verification failed:", roleError);
-      return new Response(
-        JSON.stringify({ error: "Admin access required" }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Create admin client for privileged operations
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-
+    const { requestingUser, supabaseAdmin } = result;
     const body: AdminUserRequest = await req.json();
     const { action, user_id, data } = body;
 
     console.log(`Admin ${requestingUser.email} performing ${action} on user ${user_id}`);
 
+    // ── UPDATE PROFILE ──
     if (action === "update_profile") {
       if (!data?.name || !data?.phone) {
         return new Response(
           JSON.stringify({ error: "Name and phone are required" }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Update customer profile
       const { error: updateError } = await supabaseAdmin
         .from("customers")
-        .update({
-          name: data.name,
-          phone: data.phone,
-          updated_at: new Date().toISOString(),
-        })
+        .update({ name: data.name, phone: data.phone, updated_at: new Date().toISOString() })
         .eq("id", user_id);
 
       if (updateError) {
         console.error("Update error:", updateError);
         return new Response(
           JSON.stringify({ error: "Failed to update user profile" }),
-          {
-            status: 500,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Log the action
       await supabaseAdmin.from("admin_audit_logs").insert({
         admin_user_id: requestingUser.id,
         action_type: "update_user_profile",
         target_type: "customer",
         target_id: user_id,
-        details: {
-          updated_fields: ["name", "phone"],
-          new_name: data.name,
-        },
+        details: { updated_fields: ["name", "phone"], new_name: data.name },
       });
 
-      console.log(`Profile updated successfully for user ${user_id}`);
       return new Response(
         JSON.stringify({ success: true, message: "Profile updated" }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    if (action === "reset_password") {
-      // Get the user's email
-      const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(user_id);
+    // ── UPDATE STORE ──
+    if (action === "update_store") {
+      // Find the store belonging to this user
+      const { data: store, error: storeError } = await supabaseAdmin
+        .from("stores")
+        .select("id")
+        .eq("user_id", user_id)
+        .single();
 
-      if (userError || !userData?.user?.email) {
-        console.error("User fetch error:", userError);
+      if (storeError || !store) {
         return new Response(
-          JSON.stringify({ error: "User not found" }),
-          {
-            status: 404,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          JSON.stringify({ error: "Store not found for this user" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Generate password reset link
-      const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      const updateFields: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (data?.store_name) updateFields.name = data.store_name;
+      if (data?.whatsapp !== undefined) updateFields.whatsapp = data.whatsapp;
+      if (data?.city !== undefined) updateFields.city = data.city;
+      if (data?.business_segment !== undefined) updateFields.business_segment = data.business_segment;
+      if (data?.description !== undefined) updateFields.description = data.description;
+
+      const { error: updateError } = await supabaseAdmin
+        .from("stores")
+        .update(updateFields)
+        .eq("id", store.id);
+
+      if (updateError) {
+        console.error("Store update error:", updateError);
+        return new Response(
+          JSON.stringify({ error: "Failed to update store" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabaseAdmin.from("admin_audit_logs").insert({
+        admin_user_id: requestingUser.id,
+        action_type: "update_store",
+        target_type: "store",
+        target_id: store.id,
+        details: { user_id, updated_fields: Object.keys(updateFields).filter(k => k !== "updated_at") },
+      });
+
+      return new Response(
+        JSON.stringify({ success: true, message: "Store updated" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ── RESET PASSWORD ──
+    if (action === "reset_password") {
+      const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(user_id);
+
+      if (userError || !userData?.user?.email) {
+        return new Response(
+          JSON.stringify({ error: "User not found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { error: linkError } = await supabaseAdmin.auth.admin.generateLink({
         type: "recovery",
         email: userData.user.email,
       });
 
       if (linkError) {
-        console.error("Link generation error:", linkError);
         return new Response(
           JSON.stringify({ error: "Failed to generate reset link" }),
-          {
-            status: 500,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Log the action
       await supabaseAdmin.from("admin_audit_logs").insert({
         admin_user_id: requestingUser.id,
         action_type: "reset_password",
         target_type: "user",
         target_id: user_id,
-        details: {
-          email: userData.user.email,
-        },
+        details: { email: userData.user.email },
       });
 
-      console.log(`Password reset link generated for ${userData.user.email}`);
       return new Response(
-        JSON.stringify({
-          success: true,
-          message: "Password reset email sent",
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        JSON.stringify({ success: true, message: "Password reset email sent" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // ── DELETE USER ──
+    if (action === "delete_user") {
+      // Prevent self-deletion
+      if (user_id === requestingUser.id) {
+        return new Response(
+          JSON.stringify({ error: "Cannot delete your own account" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Get user info before deletion for audit log
+      const { data: userData } = await supabaseAdmin.auth.admin.getUserById(user_id);
+      const userEmail = userData?.user?.email || "unknown";
+
+      // Delete auth user (cascades to customers, stores via FK)
+      const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user_id);
+
+      if (deleteError) {
+        console.error("Delete error:", deleteError);
+        return new Response(
+          JSON.stringify({ error: "Failed to delete user" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabaseAdmin.from("admin_audit_logs").insert({
+        admin_user_id: requestingUser.id,
+        action_type: "delete_user",
+        target_type: "user",
+        target_id: user_id,
+        details: { email: userEmail },
+      });
+
+      console.log(`User ${userEmail} deleted successfully`);
+      return new Response(
+        JSON.stringify({ success: true, message: "User deleted" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     return new Response(
       JSON.stringify({ error: "Invalid action" }),
-      {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
     console.error("Unexpected error:", error);
     return new Response(
       JSON.stringify({ error: "Internal server error" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
