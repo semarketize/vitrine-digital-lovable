@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Store, ShoppingBag, Check, Loader2 } from "lucide-react";
+import { Store, ShoppingBag, Check, Loader2, Crown, MessageCircle, ArrowRight, Sparkles } from "lucide-react";
 import { Json } from "@/integrations/supabase/types";
 
 interface Plan {
@@ -17,12 +17,30 @@ interface Plan {
 }
 
 interface PlanSelectorProps {
-  selectedPlanId: string;
-  onPlanSelect: (planId: string) => void;
+  selectedPlanId?: string;
+  onPlanSelect?: (planId: string) => void;
+  currentPlanSlug?: string;
   className?: string;
 }
 
-export function PlanSelector({ selectedPlanId, onPlanSelect, className }: PlanSelectorProps) {
+const WHATSAPP_NUMBER = "5575992794737";
+const WHATSAPP_MESSAGE = encodeURIComponent(
+  "Olá! 😊 Tenho interesse no Plano Profissional da Vitrine Digital. Gostaria de saber mais sobre os benefícios e como fazer o upgrade! 🚀"
+);
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_MESSAGE}`;
+
+const professionalBenefits = [
+  "Loja própria com URL exclusiva",
+  "Gestão completa de pedidos",
+  "Variantes de produto (tamanhos, cores...)",
+  "Zonas de entrega personalizadas",
+  "Cupons de desconto",
+  "Relatórios e analytics avançados",
+  "Notificações por email",
+  "Configurações avançadas",
+];
+
+export function PlanSelector({ currentPlanSlug, className }: PlanSelectorProps) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -37,11 +55,6 @@ export function PlanSelector({ selectedPlanId, onPlanSelect, className }: PlanSe
 
       if (data && !error) {
         setPlans(data);
-        // Pre-select default plan if none selected
-        if (!selectedPlanId && data.length > 0) {
-          const defaultPlan = data.find(p => p.slug === 'profissional') || data[0];
-          if (defaultPlan) onPlanSelect(defaultPlan.id);
-        }
       }
       setIsLoading(false);
     };
@@ -52,7 +65,6 @@ export function PlanSelector({ selectedPlanId, onPlanSelect, className }: PlanSe
   if (isLoading) {
     return (
       <div className={cn("space-y-3", className)}>
-        <Label>Escolha seu Plano</Label>
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
@@ -60,117 +72,89 @@ export function PlanSelector({ selectedPlanId, onPlanSelect, className }: PlanSe
     );
   }
 
-  if (plans.length === 0) {
-    return null;
-  }
-
-  const getPlanIcon = (slug: string) => {
-    if (slug === 'basico') return ShoppingBag;
-    return Store;
-  };
-
-  const getPlanFeatures = (plan: Plan) => {
-    const features: string[] = [];
-    const f = plan.features as Record<string, boolean> | null;
-    
-    if (f && typeof f === 'object') {
-      if (f.marketplace_profile) features.push("Presença no Marketplace");
-      if (f.marketplace_coupons) features.push("Cupons no Marketplace");
-      if (f.own_store) features.push("Loja Própria Completa");
-      if (f.store_orders) features.push("Gestão de Pedidos");
-      if (f.delivery_zones) features.push("Zonas de Entrega");
-      if (f.advanced_analytics) features.push("Analytics Avançado");
-    }
-    
-    return features;
-  };
+  const basicPlan = plans.find(p => p.slug === 'basico');
+  const proPlan = plans.find(p => p.slug === 'profissional');
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <Label>Escolha seu Plano *</Label>
-      <div className="grid gap-3">
-        {plans.map((plan) => {
-          const Icon = getPlanIcon(plan.slug);
-          const isSelected = selectedPlanId === plan.id;
-          const features = getPlanFeatures(plan);
-          const isProfessional = plan.slug === 'profissional';
-
-          return (
-            <div
-              key={plan.id}
-              onClick={() => onPlanSelect(plan.id)}
-              className={cn(
-                "p-4 rounded-xl border-2 cursor-pointer transition-all",
-                isSelected
-                  ? "border-primary bg-primary/5 shadow-sm"
-                  : "border-border hover:border-primary/50 hover:bg-muted/30"
-              )}
-            >
-              <div className="flex items-start gap-3">
-                <div className={cn(
-                  "p-2 rounded-lg",
-                  isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                )}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="font-semibold text-foreground">{plan.name}</h4>
-                    {isProfessional && (
-                      <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full font-medium">
-                        Recomendado
-                      </span>
-                    )}
-                  </div>
-                  {plan.description && (
-                    <p className="text-sm text-muted-foreground mt-0.5">{plan.description}</p>
-                  )}
-                  
-                  {/* Features list */}
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {features.slice(0, 3).map((feature, idx) => (
-                      <span 
-                        key={idx}
-                        className={cn(
-                          "text-xs px-2 py-0.5 rounded-full",
-                          isSelected 
-                            ? "bg-primary/10 text-primary" 
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {feature}
-                      </span>
-                    ))}
-                    {features.length > 3 && (
-                      <span className="text-xs text-muted-foreground">
-                        +{features.length - 3} mais
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <span className="text-lg font-bold text-foreground">
-                    {plan.price_monthly === 0 || plan.price_monthly === null 
-                      ? "Grátis" 
-                      : `R$ ${plan.price_monthly}`}
-                  </span>
-                  {plan.price_monthly !== 0 && plan.price_monthly !== null && (
-                    <span className="text-xs text-muted-foreground block">/mês</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Selection indicator */}
-              {isSelected && (
-                <div className="absolute top-3 right-3">
-                  <Check className="h-5 w-5 text-primary" />
-                </div>
-              )}
+    <div className={cn("space-y-4", className)}>
+      {/* Current Plan - Básico */}
+      {basicPlan && (
+        <div className="p-4 rounded-xl border-2 border-primary/20 bg-primary/5">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-lg bg-primary text-primary-foreground">
+              <ShoppingBag className="h-5 w-5" />
             </div>
-          );
-        })}
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <h4 className="font-semibold text-foreground">{basicPlan.name}</h4>
+                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
+                  Seu plano atual
+                </span>
+              </div>
+              {basicPlan.description && (
+                <p className="text-sm text-muted-foreground mt-0.5">{basicPlan.description}</p>
+              )}
+              <p className="text-lg font-bold text-foreground mt-1">
+                {basicPlan.price_monthly === 0 || basicPlan.price_monthly === null
+                  ? "Grátis"
+                  : `R$ ${basicPlan.price_monthly}/mês`}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Upgrade CTA - Profissional */}
+      <div className="p-5 rounded-xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20 dark:border-amber-700 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-amber-200/30 to-transparent rounded-bl-full" />
+        
+        <div className="relative">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+              <Crown className="h-5 w-5" />
+            </div>
+            <div>
+              <h4 className="font-bold text-foreground text-lg">
+                {proPlan?.name || "Plano Profissional"}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                Desbloqueie todo o potencial da sua loja
+              </p>
+            </div>
+            {proPlan?.price_monthly && proPlan.price_monthly > 0 && (
+              <div className="ml-auto text-right">
+                <span className="text-xl font-bold text-foreground">
+                  R$ {proPlan.price_monthly}
+                </span>
+                <span className="text-xs text-muted-foreground block">/mês</span>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-4">
+            {professionalBenefits.map((benefit, idx) => (
+              <div key={idx} className="flex items-center gap-2 text-sm">
+                <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                <span className="text-foreground/80">{benefit}</span>
+              </div>
+            ))}
+          </div>
+
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold text-sm transition-all shadow-lg shadow-green-500/25 hover:shadow-green-500/40"
+          >
+            <MessageCircle className="h-5 w-5" />
+            Quero o Plano Profissional 🚀
+            <ArrowRight className="h-4 w-4" />
+          </a>
+
+          <p className="text-xs text-center text-muted-foreground mt-2">
+            Fale com nossa equipe pelo WhatsApp e faça o upgrade agora
+          </p>
+        </div>
       </div>
     </div>
   );

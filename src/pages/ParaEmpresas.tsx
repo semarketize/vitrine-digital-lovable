@@ -11,7 +11,7 @@ import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Store, ArrowLeft, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { PlanSelector } from "@/components/admin/PlanSelector";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import vitrineLogo from "@/assets/vitrine-digital-logo.png";
@@ -140,7 +140,6 @@ export default function ParaEmpresas() {
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState("");
   const [signupErrors, setSignupErrors] = useState<SignupErrors>({});
 
   useEffect(() => {
@@ -366,11 +365,6 @@ export default function ParaEmpresas() {
       return;
     }
 
-    if (!selectedPlanId) {
-      toast.error("Por favor, selecione um plano");
-      return;
-    }
-    
     setIsLoading(true);
 
     const schemaToUse = isLoggedInWithoutStore 
@@ -472,22 +466,7 @@ export default function ParaEmpresas() {
       return;
     }
 
-    // Criar subscription com o plano escolhido
-    if (selectedPlanId) {
-      const { error: subscriptionError } = await supabase
-        .from("user_subscriptions")
-        .upsert({
-          user_id: userId,
-          plan_id: selectedPlanId,
-          status: 'active',
-          assigned_by: userId
-        }, { onConflict: 'user_id' });
-      
-      if (subscriptionError) {
-        console.error("Erro ao criar subscription:", subscriptionError);
-        // Não bloquear o fluxo, o trigger de fallback vai criar
-      }
-    }
+    // Plano Básico é atribuído automaticamente pelo trigger do banco
 
     toast.success("Loja criada com sucesso!");
     navigate("/admin");
@@ -761,10 +740,6 @@ export default function ParaEmpresas() {
                     />
                   </div>
 
-                  <PlanSelector
-                    selectedPlanId={selectedPlanId}
-                    onPlanSelect={setSelectedPlanId}
-                  />
 
                   <div className="flex items-start space-x-3 pt-2">
                     <Checkbox 
@@ -784,7 +759,7 @@ export default function ParaEmpresas() {
                     </Label>
                   </div>
 
-                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms || !selectedPlanId}>
+                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms}>
                     <Store className="h-4 w-4 mr-2" />
                     {isLoading ? "Criando loja..." : "Criar Minha Loja"}
                   </Button>
@@ -1146,10 +1121,6 @@ export default function ParaEmpresas() {
                         />
                       </div>
 
-                      <PlanSelector
-                        selectedPlanId={selectedPlanId}
-                        onPlanSelect={setSelectedPlanId}
-                      />
 
                       <div className="space-y-1.5">
                         <Label htmlFor="signup-email">Email</Label>
@@ -1213,7 +1184,7 @@ export default function ParaEmpresas() {
                       <Button 
                         type="submit" 
                         className="w-full h-10 mt-2" 
-                        disabled={isLoading || !selectedPlanId}
+                        disabled={isLoading}
                       >
                         <Store className="h-4 w-4 mr-2" />
                         {isLoading ? "Criando conta..." : "Criar Minha Loja"}
