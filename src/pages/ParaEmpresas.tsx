@@ -759,7 +759,7 @@ export default function ParaEmpresas() {
                     </Label>
                   </div>
 
-                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms || !selectedPlanId}>
+                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms}>
                     <Store className="h-4 w-4 mr-2" />
                     {isLoading ? "Criando loja..." : "Criar Minha Loja"}
                   </Button>
