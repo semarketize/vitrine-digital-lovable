@@ -232,12 +232,12 @@ export default function ForMerchants() {
                   Entrar
                 </Button>
               </Link>
-              <Link to="/para-empresas/auth?tab=signup">
+              <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                 <Button className="gap-2">
+                  <MessageCircle className="h-4 w-4" />
                   Cadastrar
-                  <ArrowRight className="h-4 w-4" />
                 </Button>
-              </Link>
+              </a>
             </div>
           </div>
         </header>
