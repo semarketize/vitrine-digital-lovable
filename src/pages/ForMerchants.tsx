@@ -264,12 +264,12 @@ export default function ForMerchants() {
           transition={{ duration: 0.3 }}
           className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-background border-t p-4 shadow-lg"
         >
-          <Link to="/para-empresas/auth?tab=signup">
+          <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
             <Button size="lg" className="w-full gap-2">
+              <MessageCircle className="h-5 w-5" />
               Cadastrar Minha Loja
-              <ArrowRight className="h-5 w-5" />
             </Button>
-          </Link>
+          </a>
         </motion.div>
 
         {/* Back to Top Button */}
