@@ -140,7 +140,6 @@ export default function ParaEmpresas() {
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isCepVerified, setIsCepVerified] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState("");
   const [signupErrors, setSignupErrors] = useState<SignupErrors>({});
 
   useEffect(() => {
