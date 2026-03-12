@@ -466,22 +466,7 @@ export default function ParaEmpresas() {
       return;
     }
 
-    // Criar subscription com o plano escolhido
-    if (selectedPlanId) {
-      const { error: subscriptionError } = await supabase
-        .from("user_subscriptions")
-        .upsert({
-          user_id: userId,
-          plan_id: selectedPlanId,
-          status: 'active',
-          assigned_by: userId
-        }, { onConflict: 'user_id' });
-      
-      if (subscriptionError) {
-        console.error("Erro ao criar subscription:", subscriptionError);
-        // Não bloquear o fluxo, o trigger de fallback vai criar
-      }
-    }
+    // Plano Básico é atribuído automaticamente pelo trigger do banco
 
     toast.success("Loja criada com sucesso!");
     navigate("/admin");
