@@ -113,12 +113,12 @@ export const ProtectedRoute = ({
               </>
             ) : (
               <>
-                <Button asChild>
-                  <Link to="/para-empresas/auth?tab=signup">
-                    <Store className="mr-2 h-4 w-4" />
-                    Cadastrar Minha Loja
-                  </Link>
-                </Button>
+                <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
+                  <Button className="w-full gap-2">
+                    <Store className="h-4 w-4" />
+                    Cadastrar via WhatsApp
+                  </Button>
+                </a>
                 <Button variant="outline" asChild>
                   <Link to="/">Voltar ao Marketplace</Link>
                 </Button>

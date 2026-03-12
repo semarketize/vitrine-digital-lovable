@@ -232,12 +232,12 @@ export default function ForMerchants() {
                   Entrar
                 </Button>
               </Link>
-              <Link to="/para-empresas/auth?tab=signup">
+              <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                 <Button className="gap-2">
+                  <MessageCircle className="h-4 w-4" />
                   Cadastrar
-                  <ArrowRight className="h-4 w-4" />
                 </Button>
-              </Link>
+              </a>
             </div>
           </div>
         </header>
@@ -249,12 +249,12 @@ export default function ForMerchants() {
           transition={{ duration: 0.3 }}
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden md:block"
         >
-          <Link to="/para-empresas/auth?tab=signup">
+          <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
             <Button size="lg" className="gap-2 shadow-2xl hover:scale-105 transition-transform">
+              <MessageCircle className="h-5 w-5" />
               Cadastrar Minha Loja
-              <ArrowRight className="h-5 w-5" />
             </Button>
-          </Link>
+          </a>
         </motion.div>
 
         {/* Mobile Sticky CTA */}
@@ -264,12 +264,12 @@ export default function ForMerchants() {
           transition={{ duration: 0.3 }}
           className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-background border-t p-4 shadow-lg"
         >
-          <Link to="/para-empresas/auth?tab=signup">
+          <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
             <Button size="lg" className="w-full gap-2">
+              <MessageCircle className="h-5 w-5" />
               Cadastrar Minha Loja
-              <ArrowRight className="h-5 w-5" />
             </Button>
-          </Link>
+          </a>
         </motion.div>
 
         {/* Back to Top Button */}
@@ -333,12 +333,12 @@ export default function ForMerchants() {
                     <ArrowRight className="h-5 w-5" />
                   </Button>
                 </Link>
-                <Link to="/para-empresas/auth?tab=signup">
+                <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                   <Button size="lg" className="gap-2">
+                    <MessageCircle className="h-5 w-5" />
                     Cadastrar Minha Loja
-                    <ArrowRight className="h-5 w-5" />
                   </Button>
-                </Link>
+                </a>
               </motion.div>
 
               {/* Business Types Carousel */}
@@ -443,12 +443,12 @@ export default function ForMerchants() {
                   buscam produtos ou serviços, encontram o seu negócio e você vende sem pagar taxas.
                 </p>
                 <div className="pt-6">
-                  <Link to="/para-empresas/auth?tab=signup">
+                  <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                     <Button size="lg" className="gap-2">
+                      <MessageCircle className="h-5 w-5" />
                       Quero aparecer no marketplace
-                      <ArrowRight className="h-5 w-5" />
                     </Button>
-                  </Link>
+                  </a>
                 </div>
               </motion.div>
               <motion.div
@@ -686,12 +686,12 @@ export default function ForMerchants() {
                         <span>Presença no marketplace</span>
                       </div>
                     </div>
-                    <Link to="/para-empresas/auth?tab=signup" className="block">
+                    <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse no Plano Essencial da Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer" className="block">
                       <Button variant="outline" size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
+                        <MessageCircle className="h-5 w-5" />
                         Cadastrar Minha Loja
-                        <ArrowRight className="h-5 w-5" />
                       </Button>
-                    </Link>
+                    </a>
                   </CardContent>
                 </Card>
               </motion.div>
@@ -736,12 +736,12 @@ export default function ForMerchants() {
                         <span>Suporte prioritário</span>
                       </div>
                     </div>
-                    <Link to="/para-empresas/auth?tab=signup" className="block">
+                    <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse no Plano Profissional da Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer" className="block">
                       <Button size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
+                        <MessageCircle className="h-5 w-5" />
                         Cadastrar Minha Loja
-                        <ArrowRight className="h-5 w-5" />
                       </Button>
-                    </Link>
+                    </a>
                   </CardContent>
                 </Card>
               </motion.div>
@@ -815,12 +815,12 @@ export default function ForMerchants() {
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
               <div>
-                <Link to="/para-empresas/auth?tab=signup">
+                <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                   <Button size="xl" variant="secondary" className="gap-2 text-lg hover:scale-105 transition-transform">
+                    <MessageCircle className="h-5 w-5" />
                     Cadastrar Minha Loja
-                    <ArrowRight className="h-5 w-5" />
                   </Button>
-                </Link>
+                </a>
               </div>
             </div>
           </div>

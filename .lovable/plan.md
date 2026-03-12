@@ -1,37 +1,42 @@
 
 
-## Direcionar todo cadastro de empresas para WhatsApp
+## Refinar formulário de cadastro de usuários no Super Admin
 
-### Situação atual
-- A página `ForMerchants.tsx` tem ~10 botões/links "Cadastrar Minha Loja" que direcionam para `/para-empresas/auth?tab=signup`
-- A página `ParaEmpresas.tsx` tem um formulário completo de cadastro com ~1200 linhas
-- Outros locais (CustomerAuth, ProtectedRoute) também linkam para `/para-empresas/auth`
+### Problemas identificados
 
-### O que será feito
-Substituir todos os links de cadastro por redirecionamento ao WhatsApp `(75) 9 9279-4737`. Manter apenas o login para lojistas já cadastrados.
+1. **Segmento de negócio** — campo é um input de texto livre, mas deveria usar o `SegmentSelector` que já existe e carrega as categorias cadastradas na plataforma (com suporte a subcategorias)
+2. **Conflito Telefone vs WhatsApp** — existem dois campos separados (telefone pessoal + WhatsApp da loja), mas o WhatsApp é o canal principal de pedidos. Para lojistas, o telefone pessoal deveria ser automaticamente tratado como WhatsApp, eliminando a duplicidade e confusão
+3. **Campo "phone" obrigatório para clientes mas redundante para lojistas** — para lojistas, o mais importante é o WhatsApp da loja, não o telefone pessoal separado
 
-### Alterações
+### Alterações planejadas
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/pages/ForMerchants.tsx` | Trocar todos os links de cadastro (`/para-empresas/auth?tab=signup`) por link WhatsApp com mensagem persuasiva. Manter links de "Entrar" apontando para `/para-empresas/auth` |
-| `src/pages/ParaEmpresas.tsx` | Remover aba de cadastro (signup). Manter apenas aba de login. Adicionar banner/CTA para cadastro via WhatsApp |
-| `src/components/ProtectedRoute.tsx` | Trocar link "Cadastrar Minha Loja" por link WhatsApp |
+| `src/components/superadmin/CreateUserDialog.tsx` | Trocar input de texto do segmento pelo `SegmentSelector`; unificar telefone/whatsapp para lojistas; reorganizar campos |
+| `supabase/functions/create-user/index.ts` | Ajustar para usar whatsapp como campo principal (sem fallback para phone separado) |
 
-### Detalhes
+### Detalhes das mudanças
 
-**WhatsApp URL:** `https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊`
+**CreateUserDialog — campos para lojistas:**
+- Remover campo "Telefone" separado quando tipo for lojista — manter apenas "WhatsApp" como obrigatório (é o contato principal da loja e onde recebe pedidos)
+- Para clientes, manter campo "Telefone" normalmente
+- Trocar input de "Segmento de negócio" pelo componente `SegmentSelector` (já usado no cadastro público `ParaEmpresas`)
+- Tornar WhatsApp obrigatório para lojistas (não opcional)
+- Tornar Segmento obrigatório para lojistas
 
-**ForMerchants.tsx:**
-- ~8 instâncias de `Link to="/para-empresas/auth?tab=signup"` → trocar por `<a href={whatsappUrl} target="_blank">`
-- Manter botões "Entrar" apontando para `/para-empresas/auth`
-- Adicionar ícone de WhatsApp nos botões de cadastro
+**Edge function `create-user`:**
+- Para lojistas: usar `whatsapp` como campo principal do telefone (salvar tanto em `customers.phone` quanto em `stores.whatsapp`)
+- Remover lógica de fallback `whatsapp || phone` — WhatsApp é o dado primário
 
-**ParaEmpresas.tsx:**
-- Remover `TabsTrigger` de signup e todo o `TabsContent` de signup
-- Manter apenas login
-- Adicionar seção abaixo do login: "Ainda não tem conta? Fale conosco pelo WhatsApp" com botão verde
-
-**ProtectedRoute.tsx:**
-- Linha ~117: trocar link de cadastro por link WhatsApp
+**Reorganização dos campos do lojista:**
+1. Nome Completo
+2. Email
+3. Senha
+4. WhatsApp (obrigatório — usado como telefone pessoal e da loja)
+5. Nome da Loja
+6. Slug
+7. Cidade
+8. Segmento (SegmentSelector com categorias/subcategorias)
+9. Descrição (opcional)
+10. Plano
 
