@@ -736,12 +736,12 @@ export default function ForMerchants() {
                         <span>Suporte prioritário</span>
                       </div>
                     </div>
-                    <Link to="/para-empresas/auth?tab=signup" className="block">
+                    <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse no Plano Profissional da Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer" className="block">
                       <Button size="lg" className="w-full gap-2 hover:scale-105 transition-transform">
+                        <MessageCircle className="h-5 w-5" />
                         Cadastrar Minha Loja
-                        <ArrowRight className="h-5 w-5" />
                       </Button>
-                    </Link>
+                    </a>
                   </CardContent>
                 </Card>
               </motion.div>
