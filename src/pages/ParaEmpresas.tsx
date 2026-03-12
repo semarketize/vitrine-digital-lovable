@@ -365,11 +365,6 @@ export default function ParaEmpresas() {
       return;
     }
 
-    if (!selectedPlanId) {
-      toast.error("Por favor, selecione um plano");
-      return;
-    }
-    
     setIsLoading(true);
 
     const schemaToUse = isLoggedInWithoutStore 
