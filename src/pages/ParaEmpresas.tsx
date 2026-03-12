@@ -1121,10 +1121,6 @@ export default function ParaEmpresas() {
                         />
                       </div>
 
-                      <PlanSelector
-                        selectedPlanId={selectedPlanId}
-                        onPlanSelect={setSelectedPlanId}
-                      />
 
                       <div className="space-y-1.5">
                         <Label htmlFor="signup-email">Email</Label>
