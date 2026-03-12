@@ -249,12 +249,12 @@ export default function ForMerchants() {
           transition={{ duration: 0.3 }}
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden md:block"
         >
-          <Link to="/para-empresas/auth?tab=signup">
+          <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
             <Button size="lg" className="gap-2 shadow-2xl hover:scale-105 transition-transform">
+              <MessageCircle className="h-5 w-5" />
               Cadastrar Minha Loja
-              <ArrowRight className="h-5 w-5" />
             </Button>
-          </Link>
+          </a>
         </motion.div>
 
         {/* Mobile Sticky CTA */}
