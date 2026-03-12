@@ -740,10 +740,6 @@ export default function ParaEmpresas() {
                     />
                   </div>
 
-                  <PlanSelector
-                    selectedPlanId={selectedPlanId}
-                    onPlanSelect={setSelectedPlanId}
-                  />
 
                   <div className="flex items-start space-x-3 pt-2">
                     <Checkbox 
