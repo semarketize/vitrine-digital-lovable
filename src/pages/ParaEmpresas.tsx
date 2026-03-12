@@ -977,12 +977,8 @@ export default function ParaEmpresas() {
             </div>
           </>
         )}
-                        <Input
-                          id="storeName"
-                          value={storeName}
-                          onChange={(e) => {
-                            setStoreName(e.target.value);
-                            clearSignupError("storeName");
+
+
                           }}
                           placeholder="Minha Loja"
                           className={cn(
