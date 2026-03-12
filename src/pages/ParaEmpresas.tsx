@@ -973,11 +973,10 @@ export default function ParaEmpresas() {
                     </a>
                   </div>
                 </div>
-                        <Label htmlFor="login-email">Email</Label>
-                        <Input
-                          id="login-email"
-                          type="email"
-                          value={loginEmail}
+              </div>
+            </div>
+          </>
+        )}
                           onChange={(e) => {
                             setLoginEmail(e.target.value);
                             clearLoginError("email");
