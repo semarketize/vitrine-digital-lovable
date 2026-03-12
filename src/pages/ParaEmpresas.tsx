@@ -973,69 +973,10 @@ export default function ParaEmpresas() {
                     </a>
                   </div>
                 </div>
-                          placeholder="seu@email.com"
-                          className={cn(
-                            "h-10",
-                            loginErrors.email && "border-destructive focus-visible:ring-destructive"
-                          )}
-                          required
-                        />
-                        <FieldError message={loginErrors.email} />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="login-password">Senha</Label>
-                        <Input
-                          id="login-password"
-                          type="password"
-                          value={loginPassword}
-                          onChange={(e) => {
-                            setLoginPassword(e.target.value);
-                            clearLoginError("password");
-                          }}
-                          placeholder="••••••••"
-                          className={cn(
-                            "h-10",
-                            loginErrors.password && "border-destructive focus-visible:ring-destructive"
-                          )}
-                          required
-                        />
-                        <FieldError message={loginErrors.password} />
-                      </div>
-
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setShowForgotPassword(true)}
-                          className="text-sm text-primary hover:underline"
-                        >
-                          Esqueci minha senha
-                        </button>
-                      </div>
-
-                      <Button 
-                        type="submit" 
-                        className="w-full h-10" 
-                        disabled={isLoading}
-                      >
-                        {isLoading ? "Entrando..." : "Entrar"}
-                      </Button>
-                    </form>
-
-                    <div className="text-center pt-3 border-t">
-                      <p className="text-sm text-muted-foreground">
-                        É cliente?{" "}
-                        <Link to="/cliente/auth" className="text-primary hover:underline font-medium">
-                          Compre aqui
-                        </Link>
-                      </p>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="signup" className="space-y-3">
-                    <form onSubmit={handleSignup} className="space-y-3">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="storeName">Nome da Loja</Label>
+              </div>
+            </div>
+          </>
+        )}
                         <Input
                           id="storeName"
                           value={storeName}
