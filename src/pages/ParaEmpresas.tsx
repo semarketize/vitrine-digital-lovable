@@ -973,14 +973,6 @@ export default function ParaEmpresas() {
                     </a>
                   </div>
                 </div>
-              </div>
-            </div>
-          </>
-        )}
-                          onChange={(e) => {
-                            setLoginEmail(e.target.value);
-                            clearLoginError("email");
-                          }}
                           placeholder="seu@email.com"
                           className={cn(
                             "h-10",
