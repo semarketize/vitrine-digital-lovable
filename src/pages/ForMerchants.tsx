@@ -333,12 +333,12 @@ export default function ForMerchants() {
                     <ArrowRight className="h-5 w-5" />
                   </Button>
                 </Link>
-                <Link to="/para-empresas/auth?tab=signup">
+                <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                   <Button size="lg" className="gap-2">
+                    <MessageCircle className="h-5 w-5" />
                     Cadastrar Minha Loja
-                    <ArrowRight className="h-5 w-5" />
                   </Button>
-                </Link>
+                </a>
               </motion.div>
 
               {/* Business Types Carousel */}
