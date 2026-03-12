@@ -881,19 +881,98 @@ export default function ParaEmpresas() {
                   </div>
                 </div>
 
-                <Tabs defaultValue={defaultTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 mb-6 h-10">
-                    <TabsTrigger value="login">
-                      Entrar
-                    </TabsTrigger>
-                    <TabsTrigger value="signup">
-                      Criar Conta
-                    </TabsTrigger>
-                  </TabsList>
+                <div className="w-full space-y-6">
+                  <form onSubmit={handleLogin} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-email">Email</Label>
+                      <Input
+                        id="login-email"
+                        type="email"
+                        value={loginEmail}
+                        onChange={(e) => {
+                          setLoginEmail(e.target.value);
+                          clearLoginError("email");
+                        }}
+                        placeholder="seu@email.com"
+                        className={cn(
+                          "h-10",
+                          loginErrors.email && "border-destructive focus-visible:ring-destructive"
+                        )}
+                        required
+                      />
+                      <FieldError message={loginErrors.email} />
+                    </div>
 
-                  <TabsContent value="login" className="space-y-4">
-                    <form onSubmit={handleLogin} className="space-y-4">
-                      <div className="space-y-1.5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-password">Senha</Label>
+                      <Input
+                        id="login-password"
+                        type="password"
+                        value={loginPassword}
+                        onChange={(e) => {
+                          setLoginPassword(e.target.value);
+                          clearLoginError("password");
+                        }}
+                        placeholder="••••••••"
+                        className={cn(
+                          "h-10",
+                          loginErrors.password && "border-destructive focus-visible:ring-destructive"
+                        )}
+                        required
+                      />
+                      <FieldError message={loginErrors.password} />
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotPassword(true)}
+                        className="text-sm text-primary hover:underline"
+                      >
+                        Esqueci minha senha
+                      </button>
+                    </div>
+
+                    <Button 
+                      type="submit" 
+                      className="w-full h-10" 
+                      disabled={isLoading}
+                    >
+                      {isLoading ? "Entrando..." : "Entrar"}
+                    </Button>
+                  </form>
+
+                  <div className="text-center pt-3 border-t">
+                    <p className="text-sm text-muted-foreground">
+                      É cliente?{" "}
+                      <Link to="/cliente/auth" className="text-primary hover:underline font-medium">
+                        Compre aqui
+                      </Link>
+                    </p>
+                  </div>
+
+                  {/* WhatsApp CTA for new merchants */}
+                  <div className="pt-4 border-t space-y-3">
+                    <p className="text-sm text-center text-muted-foreground">
+                      Ainda não tem conta? Fale conosco pelo WhatsApp
+                    </p>
+                    <a 
+                      href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      <Button 
+                        type="button"
+                        variant="outline" 
+                        className="w-full h-10 gap-2 border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        Cadastrar via WhatsApp
+                      </Button>
+                    </a>
+                  </div>
+                </div>
                         <Label htmlFor="login-email">Email</Label>
                         <Input
                           id="login-email"
