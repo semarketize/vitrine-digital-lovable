@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Store, ArrowLeft, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { Store, ArrowLeft, ShoppingBag, TrendingUp, BarChart3, Zap, Loader2, CheckCircle2, AlertCircle, Info, MessageCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";

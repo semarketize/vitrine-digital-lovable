@@ -815,12 +815,12 @@ export default function ForMerchants() {
                 Pronto para ter seu negócio no shopping digital da sua cidade?
               </h2>
               <div>
-                <Link to="/para-empresas/auth?tab=signup">
+                <a href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊" target="_blank" rel="noopener noreferrer">
                   <Button size="xl" variant="secondary" className="gap-2 text-lg hover:scale-105 transition-transform">
+                    <MessageCircle className="h-5 w-5" />
                     Cadastrar Minha Loja
-                    <ArrowRight className="h-5 w-5" />
                   </Button>
-                </Link>
+                </a>
               </div>
             </div>
           </div>
