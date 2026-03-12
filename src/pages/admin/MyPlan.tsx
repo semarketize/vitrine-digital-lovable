@@ -301,22 +301,29 @@ export default function MyPlan() {
         </div>
 
         {/* Upgrade CTA */}
-        <Card className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-primary/20">
-          <CardContent className="py-6">
+        <Card className="border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20 dark:border-amber-700 overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-amber-200/20 to-transparent rounded-bl-full" />
+          <CardContent className="py-6 relative">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-semibold">Precisa de mais recursos?</h3>
-                <p className="text-sm text-muted-foreground">
-                  Entre em contato conosco para conhecer nossos planos avançados
-                </p>
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+                  <Crown className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Quer desbloquear todo o potencial?</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Com o Plano Profissional você tem loja própria, gestão de pedidos, variantes e muito mais!
+                  </p>
+                </div>
               </div>
               <a
-                href="https://wa.me/5575992794737?text=Olá! Gostaria de saber mais sobre os planos da Vitrine Digital."
+                href="https://wa.me/5575992794737?text=Ol%C3%A1!%20%F0%9F%98%8A%20Tenho%20interesse%20no%20Plano%20Profissional%20da%20Vitrine%20Digital.%20Gostaria%20de%20saber%20mais%20sobre%20os%20benef%C3%ADcios%20e%20como%20fazer%20o%20upgrade!%20%F0%9F%9A%80"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 px-6 py-3 text-sm font-semibold text-white transition-all shadow-lg shadow-green-500/25 hover:shadow-green-500/40 whitespace-nowrap"
               >
-                Falar com Suporte
+                <MessageCircle className="h-4 w-4" />
+                Quero o Plano Profissional 🚀
               </a>
             </div>
           </CardContent>

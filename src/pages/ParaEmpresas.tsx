@@ -1184,7 +1184,7 @@ export default function ParaEmpresas() {
                       <Button 
                         type="submit" 
                         className="w-full h-10 mt-2" 
-                        disabled={isLoading || !selectedPlanId}
+                        disabled={isLoading}
                       >
                         <Store className="h-4 w-4 mr-2" />
                         {isLoading ? "Criando conta..." : "Criar Minha Loja"}
