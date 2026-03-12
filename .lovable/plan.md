@@ -1,42 +1,40 @@
 
 
-## Refinar formulário de cadastro de usuários no Super Admin
+## Plano padrão Marketplace + CTA WhatsApp para plano completo
 
-### Problemas identificados
+### Situação atual
+- Existem 2 planos: **Básico** (marketplace only, `is_default: true`) e **Profissional** (acesso total)
+- O `PlanSelector` exibe ambos os planos e pré-seleciona o "Profissional" como recomendado
+- O trigger `assign_default_plan_to_user` já atribui o plano Básico automaticamente
+- Na página `ParaEmpresas`, o lojista pode escolher livremente entre os planos
 
-1. **Segmento de negócio** — campo é um input de texto livre, mas deveria usar o `SegmentSelector` que já existe e carrega as categorias cadastradas na plataforma (com suporte a subcategorias)
-2. **Conflito Telefone vs WhatsApp** — existem dois campos separados (telefone pessoal + WhatsApp da loja), mas o WhatsApp é o canal principal de pedidos. Para lojistas, o telefone pessoal deveria ser automaticamente tratado como WhatsApp, eliminando a duplicidade e confusão
-3. **Campo "phone" obrigatório para clientes mas redundante para lojistas** — para lojistas, o mais importante é o WhatsApp da loja, não o telefone pessoal separado
+### O que será feito
+Remover a seleção de planos do cadastro público. Todas as novas lojas entram no plano Básico (Marketplace). Para upgrade, exibir um CTA persuasivo com link para WhatsApp `(75) 9 9279-4737`.
 
-### Alterações planejadas
+### Alterações
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/superadmin/CreateUserDialog.tsx` | Trocar input de texto do segmento pelo `SegmentSelector`; unificar telefone/whatsapp para lojistas; reorganizar campos |
-| `supabase/functions/create-user/index.ts` | Ajustar para usar whatsapp como campo principal (sem fallback para phone separado) |
+| `src/pages/ParaEmpresas.tsx` | Remover `PlanSelector` do formulário de cadastro; remover validação de `selectedPlanId`; após criar loja, não fazer upsert de plano (deixar o trigger atribuir Básico automaticamente) |
+| `src/components/admin/PlanSelector.tsx` | Reescrever: em vez de permitir seleção, exibir o plano atual (Básico) e um card CTA para o plano Profissional com botão "Falar no WhatsApp" linkando para `https://wa.me/5575992794737?text=...` com mensagem amigável e persuasiva |
+| `src/pages/admin/MyPlan.tsx` | Atualizar o CTA de upgrade com mensagem mais persuasiva e direcionada ao WhatsApp `(75) 9 9279-4737` |
+| `src/components/superadmin/CreateUserDialog.tsx` | Manter seletor de plano apenas no super admin (permite atribuir qualquer plano manualmente) |
 
-### Detalhes das mudanças
+### Detalhes
 
-**CreateUserDialog — campos para lojistas:**
-- Remover campo "Telefone" separado quando tipo for lojista — manter apenas "WhatsApp" como obrigatório (é o contato principal da loja e onde recebe pedidos)
-- Para clientes, manter campo "Telefone" normalmente
-- Trocar input de "Segmento de negócio" pelo componente `SegmentSelector` (já usado no cadastro público `ParaEmpresas`)
-- Tornar WhatsApp obrigatório para lojistas (não opcional)
-- Tornar Segmento obrigatório para lojistas
+**ParaEmpresas.tsx:**
+- Remover as 2 instâncias de `<PlanSelector>` (linhas ~764 e ~1149)
+- Remover `selectedPlanId` do state e validações
+- Remover o bloco de upsert em `user_subscriptions` (linhas ~476-490) — o trigger do banco já atribui o Básico
+- Remover `!selectedPlanId` das condições de disabled dos botões de submit
 
-**Edge function `create-user`:**
-- Para lojistas: usar `whatsapp` como campo principal do telefone (salvar tanto em `customers.phone` quanto em `stores.whatsapp`)
-- Remover lógica de fallback `whatsapp || phone` — WhatsApp é o dado primário
+**PlanSelector.tsx — transformar em componente informativo:**
+- Mostrar card do plano Básico como "Seu plano atual" 
+- Card do Profissional com lista de benefícios extras (Loja Própria, Gestão de Pedidos, Variantes, Zonas de Entrega, etc.)
+- Botão verde WhatsApp: "Quero o Plano Profissional 🚀"
+- Mensagem WhatsApp: `Olá! Tenho interesse no Plano Profissional da Vitrine Digital. Gostaria de saber mais sobre os benefícios e como fazer o upgrade! 😊`
+- Este componente será usado na página `MyPlan` para mostrar upgrade
 
-**Reorganização dos campos do lojista:**
-1. Nome Completo
-2. Email
-3. Senha
-4. WhatsApp (obrigatório — usado como telefone pessoal e da loja)
-5. Nome da Loja
-6. Slug
-7. Cidade
-8. Segmento (SegmentSelector com categorias/subcategorias)
-9. Descrição (opcional)
-10. Plano
+**MyPlan.tsx:**
+- Substituir o CTA genérico de "Falar com Suporte" por CTA específico de upgrade com a mesma mensagem persuasiva
 
