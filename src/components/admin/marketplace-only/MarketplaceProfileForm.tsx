@@ -468,6 +468,37 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
               disabled={useStoreData}
               className={useStoreData ? "bg-muted" : ""}
             />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={useStoreData || isGeneratingDescription}
+              onClick={async () => {
+                if (!formData.name?.trim()) {
+                  toast.error("Digite o nome do negócio primeiro");
+                  return;
+                }
+                setIsGeneratingDescription(true);
+                try {
+                  const { data, error } = await supabase.functions.invoke('generate-description', {
+                    body: { type: 'store', name: formData.name, segment: formData.business_segment || undefined, city: formData.city || undefined }
+                  });
+                  if (error) throw error;
+                  if (data?.description) {
+                    setFormData(f => ({ ...f, description: data.description }));
+                    toast.success("Descrição gerada com IA!");
+                  }
+                } catch (err: any) {
+                  toast.error(err?.message || "Erro ao gerar descrição");
+                } finally {
+                  setIsGeneratingDescription(false);
+                }
+              }}
+            >
+              {isGeneratingDescription ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {isGeneratingDescription ? "Gerando..." : "Gerar com IA"}
+            </Button>
           </div>
 
           <div className="space-y-2">

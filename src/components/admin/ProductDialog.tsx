@@ -756,6 +756,45 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
             <Textarea id="description" name="description" defaultValue={duplicateData?.description || product?.description || ""} rows={4} />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={isGeneratingDescription}
+              onClick={async () => {
+                const form = document.querySelector('form') as HTMLFormElement | null;
+                const nameInput = form?.querySelector('#name') as HTMLInputElement | null;
+                const productName = nameInput?.value?.trim();
+                if (!productName) {
+                  toast.error("Digite o nome do produto primeiro");
+                  return;
+                }
+                setIsGeneratingDescription(true);
+                try {
+                  const { data, error } = await supabase.functions.invoke('generate-description', {
+                    body: { type: 'product', name: productName, category: selectedCategoryName || undefined }
+                  });
+                  if (error) throw error;
+                  if (data?.description) {
+                    const textarea = form?.querySelector('#description') as HTMLTextAreaElement | null;
+                    if (textarea) {
+                      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+                      nativeInputValueSetter?.call(textarea, data.description);
+                      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    toast.success("Descrição gerada com IA!");
+                  }
+                } catch (err: any) {
+                  toast.error(err?.message || "Erro ao gerar descrição");
+                } finally {
+                  setIsGeneratingDescription(false);
+                }
+              }}
+            >
+              {isGeneratingDescription ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {isGeneratingDescription ? "Gerando..." : "Gerar com IA"}
+            </Button>
           </div>
 
           <div className="space-y-4 border rounded-lg p-4">
