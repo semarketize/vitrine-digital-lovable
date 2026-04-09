@@ -1,42 +1,37 @@
 
 
-## Refinar formulário de cadastro de usuários no Super Admin
+## Gerar descrições com IA para Produtos e Perfil da Loja
 
-### Problemas identificados
+### O que será feito
+Adicionar um botão "Gerar com IA ✨" ao lado do campo de descrição em dois locais: cadastro/edição de produtos e perfil do marketplace. O botão chama uma edge function que usa Lovable AI para gerar descrições contextualizadas.
 
-1. **Segmento de negócio** — campo é um input de texto livre, mas deveria usar o `SegmentSelector` que já existe e carrega as categorias cadastradas na plataforma (com suporte a subcategorias)
-2. **Conflito Telefone vs WhatsApp** — existem dois campos separados (telefone pessoal + WhatsApp da loja), mas o WhatsApp é o canal principal de pedidos. Para lojistas, o telefone pessoal deveria ser automaticamente tratado como WhatsApp, eliminando a duplicidade e confusão
-3. **Campo "phone" obrigatório para clientes mas redundante para lojistas** — para lojistas, o mais importante é o WhatsApp da loja, não o telefone pessoal separado
-
-### Alterações planejadas
+### Alterações
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/superadmin/CreateUserDialog.tsx` | Trocar input de texto do segmento pelo `SegmentSelector`; unificar telefone/whatsapp para lojistas; reorganizar campos |
-| `supabase/functions/create-user/index.ts` | Ajustar para usar whatsapp como campo principal (sem fallback para phone separado) |
+| `supabase/functions/generate-description/index.ts` | **Novo** — Edge function que recebe contexto (tipo, nome, categoria, segmento) e retorna descrição gerada via Lovable AI |
+| `src/components/admin/ProductDialog.tsx` | Adicionar botão "Gerar com IA ✨" abaixo do campo Descrição. Envia nome do produto + categoria para a edge function e preenche o textarea |
+| `src/components/admin/marketplace-only/MarketplaceProfileForm.tsx` | Adicionar botão "Gerar com IA ✨" abaixo do campo Descrição. Envia nome da loja + segmento + cidade para a edge function |
 
-### Detalhes das mudanças
+### Detalhes
 
-**CreateUserDialog — campos para lojistas:**
-- Remover campo "Telefone" separado quando tipo for lojista — manter apenas "WhatsApp" como obrigatório (é o contato principal da loja e onde recebe pedidos)
-- Para clientes, manter campo "Telefone" normalmente
-- Trocar input de "Segmento de negócio" pelo componente `SegmentSelector` (já usado no cadastro público `ParaEmpresas`)
-- Tornar WhatsApp obrigatório para lojistas (não opcional)
-- Tornar Segmento obrigatório para lojistas
+**Edge Function `generate-description`:**
+- Valida JWT para proteger créditos de IA
+- Aceita `{ type: "product" | "store", name, category?, segment?, city? }`
+- Usa `google/gemini-3-flash-preview` via Lovable AI Gateway
+- Prompt para produto: gera descrição de venda curta e persuasiva com base no nome e categoria
+- Prompt para loja: gera descrição profissional do negócio com base no nome, segmento e cidade
+- Retorna `{ description: string }`
+- Trata erros 429/402 com mensagens amigáveis
 
-**Edge function `create-user`:**
-- Para lojistas: usar `whatsapp` como campo principal do telefone (salvar tanto em `customers.phone` quanto em `stores.whatsapp`)
-- Remover lógica de fallback `whatsapp || phone` — WhatsApp é o dado primário
+**ProductDialog.tsx (linha ~756-759):**
+- Adicionar estado `isGeneratingDescription` e `generatedDescription`
+- Converter campo descrição de `defaultValue` para controlado (`value` + `onChange`) para poder preenchê-lo programaticamente
+- Botão com ícone `Sparkles` + texto "Gerar com IA", estado loading enquanto gera
+- Ao clicar, pega o nome do produto do input e a categoria selecionada, chama a edge function e preenche o textarea
 
-**Reorganização dos campos do lojista:**
-1. Nome Completo
-2. Email
-3. Senha
-4. WhatsApp (obrigatório — usado como telefone pessoal e da loja)
-5. Nome da Loja
-6. Slug
-7. Cidade
-8. Segmento (SegmentSelector com categorias/subcategorias)
-9. Descrição (opcional)
-10. Plano
+**MarketplaceProfileForm.tsx (linha ~460-471):**
+- Botão "Gerar com IA ✨" (desabilitado quando `useStoreData` está ativo)
+- Envia `formData.name`, `formData.business_segment`, `formData.city` para a edge function
+- Preenche `formData.description` com o resultado
 
