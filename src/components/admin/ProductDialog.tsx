@@ -11,7 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import { NewProductVariantsManager } from "./NewProductVariantsManager";
 import { VariantTypeConfig } from "./VariantTypeCard";
 import { SkuSettings } from "@/lib/skuGenerator";

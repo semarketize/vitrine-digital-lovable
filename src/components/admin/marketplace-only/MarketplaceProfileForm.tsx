@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { 
   Save, Image as ImageIcon, MapPin, Phone, Globe, Instagram, 
-  Facebook, ExternalLink, Link2, Settings, RefreshCw
+  Facebook, ExternalLink, Link2, Settings, RefreshCw, Sparkles, Loader2
 } from "lucide-react";
 import { MarketplaceBusinessProfile, ContactFormConfig } from "@/hooks/useMarketplaceProfile";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
