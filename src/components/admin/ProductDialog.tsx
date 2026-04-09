@@ -49,6 +49,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
   const [selectedCategories, setSelectedCategories] = useState<{ id: string; isPrimary: boolean }[]>([]);
   const [showOnMarketplace, setShowOnMarketplace] = useState(true);
   const [hasFreeShipping, setHasFreeShipping] = useState(false);
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
 
   const { data: product } = useQuery({
     queryKey: ["product", productId],

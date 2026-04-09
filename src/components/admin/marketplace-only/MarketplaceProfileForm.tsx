@@ -29,6 +29,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [zipCode, setZipCode] = useState("");
   const [useStoreData, setUseStoreData] = useState(true);
