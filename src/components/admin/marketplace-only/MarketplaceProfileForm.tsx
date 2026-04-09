@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { 
   Save, Image as ImageIcon, MapPin, Phone, Globe, Instagram, 
-  Facebook, ExternalLink, Link2, Settings, RefreshCw
+  Facebook, ExternalLink, Link2, Settings, RefreshCw, Sparkles, Loader2
 } from "lucide-react";
 import { MarketplaceBusinessProfile, ContactFormConfig } from "@/hooks/useMarketplaceProfile";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
@@ -29,6 +29,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [zipCode, setZipCode] = useState("");
   const [useStoreData, setUseStoreData] = useState(true);
@@ -468,6 +469,37 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
               disabled={useStoreData}
               className={useStoreData ? "bg-muted" : ""}
             />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={useStoreData || isGeneratingDescription}
+              onClick={async () => {
+                if (!formData.name?.trim()) {
+                  toast.error("Digite o nome do negócio primeiro");
+                  return;
+                }
+                setIsGeneratingDescription(true);
+                try {
+                  const { data, error } = await supabase.functions.invoke('generate-description', {
+                    body: { type: 'store', name: formData.name, segment: formData.business_segment || undefined, city: formData.city || undefined }
+                  });
+                  if (error) throw error;
+                  if (data?.description) {
+                    setFormData(f => ({ ...f, description: data.description }));
+                    toast.success("Descrição gerada com IA!");
+                  }
+                } catch (err: any) {
+                  toast.error(err?.message || "Erro ao gerar descrição");
+                } finally {
+                  setIsGeneratingDescription(false);
+                }
+              }}
+            >
+              {isGeneratingDescription ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {isGeneratingDescription ? "Gerando..." : "Gerar com IA"}
+            </Button>
           </div>
 
           <div className="space-y-2">
