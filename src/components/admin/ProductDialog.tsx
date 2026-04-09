@@ -774,7 +774,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 setIsGeneratingDescription(true);
                 try {
                   const { data, error } = await supabase.functions.invoke('generate-description', {
-                    body: { type: 'product', name: productName, category: selectedCategoryName || undefined }
+                    body: { type: 'product', name: productName }
                   });
                   if (error) throw error;
                   if (data?.description) {
