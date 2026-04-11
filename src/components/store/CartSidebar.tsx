@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ShoppingBag, Info, Clock, AlertTriangle, Loader2 } from "lucide-react";
+import { ShoppingBag, Info, Clock, AlertTriangle, Loader2, Sparkles } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -123,6 +123,12 @@ export const CartSidebar = ({
   // Track if stock has been reserved for current items
   const [stockReserved, setStockReserved] = useState(false);
   const lastReservedItemsRef = useRef<string>("");
+
+  // Customer lookup state
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [customerAutoFilled, setCustomerAutoFilled] = useState(false);
+  const manuallyEditedFieldsRef = useRef<Set<string>>(new Set());
+  const lastLookedUpPhoneRef = useRef<string>("");
 
   // Calculate cart total for abandoned cart tracking
   const cartTotal = items.reduce((sum, item) => {
@@ -318,6 +324,49 @@ export const CartSidebar = ({
       setDeliveryState(defaultAddress.state);
     }
   }, [defaultAddress, deliveryStreet]);
+
+  // Auto-fill customer data by phone number lookup
+  useEffect(() => {
+    if (isAuthenticated) return; // Skip for logged-in users (already pre-filled)
+    
+    const cleanPhone = customerPhone.replace(/\D/g, "");
+    if (cleanPhone.length < 10 || cleanPhone.length > 11) return;
+    if (cleanPhone === lastLookedUpPhoneRef.current) return;
+
+    const timeoutId = setTimeout(async () => {
+      lastLookedUpPhoneRef.current = cleanPhone;
+      setIsLookingUp(true);
+      try {
+        const { data, error } = await supabase.functions.invoke("lookup-customer", {
+          body: { phone: cleanPhone },
+        });
+        
+        if (!error && data?.found) {
+          const edited = manuallyEditedFieldsRef.current;
+          if (data.name && !edited.has("name") && !customerName.trim()) {
+            setCustomerName(data.name);
+          }
+          if (data.document && !edited.has("document") && !customerDocument.trim()) {
+            setCustomerDocument(data.document);
+          }
+          // Only fill address if delivery is selected and no address yet
+          if (data.zip_code && deliveryOption === "delivery" && !edited.has("address") && !deliveryStreet) {
+            setDeliveryZipCode(data.zip_code);
+            // The address string from orders is a full string, we store it as-is
+            // The AddressSelector / CEP lookup will handle detailed fields
+          }
+          setCustomerAutoFilled(true);
+          setTimeout(() => setCustomerAutoFilled(false), 5000);
+        }
+      } catch {
+        // Silent fail - not critical
+      } finally {
+        setIsLookingUp(false);
+      }
+    }, 800);
+
+    return () => clearTimeout(timeoutId);
+  }, [customerPhone, isAuthenticated, customerName, customerDocument, deliveryOption, deliveryStreet]);
 
   // Fetch store settings for minimum order, blocked status, and free shipping threshold
   const { data: store } = useQuery({
@@ -840,24 +889,39 @@ export const CartSidebar = ({
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="customer_phone">Telefone *</Label>
+              <div className="relative">
+                <Input 
+                  id="customer_phone" 
+                  name="customer_phone" 
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  required 
+                />
+                {isLookingUp && (
+                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                )}
+              </div>
+            </div>
+
+            {customerAutoFilled && (
+              <div className="flex items-center gap-2 text-xs text-primary bg-primary/10 px-3 py-2 rounded-md">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Dados preenchidos com base na sua última compra</span>
+              </div>
+            )}
+
+            <div className="space-y-2">
               <Label htmlFor="customer_name">Nome Completo *</Label>
               <Input 
                 id="customer_name" 
                 name="customer_name" 
                 value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                required 
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="customer_phone">Telefone *</Label>
-              <Input 
-                id="customer_phone" 
-                name="customer_phone" 
-                type="tel"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
+                onChange={(e) => {
+                  setCustomerName(e.target.value);
+                  manuallyEditedFieldsRef.current.add("name");
+                }}
                 required 
               />
             </div>
@@ -870,7 +934,10 @@ export const CartSidebar = ({
                 id="customer_document" 
                 name="customer_document"
                 value={customerDocument}
-                onChange={(e) => setCustomerDocument(e.target.value)}
+                onChange={(e) => {
+                  setCustomerDocument(e.target.value);
+                  manuallyEditedFieldsRef.current.add("document");
+                }}
               />
             </div>
 
