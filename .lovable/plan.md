@@ -1,75 +1,50 @@
 
 
-## Restringir CORS das Edge Functions ao seu domínio
+## Adicionar Security Headers completos na aplicação
 
-### O que isso significa (resumo)
+### O que são Security Headers
 
-Hoje todas as suas 8 Edge Functions aceitam requisições de **qualquer site** (`Access-Control-Allow-Origin: *`). Ao restringir, apenas requisições vindas dos seus domínios serão aceitas pelo navegador. Isso impede que sites maliciosos usem o navegador dos seus usuários para chamar seu backend.
+São cabeçalhos HTTP que instruem o navegador a aplicar proteções de segurança. Sua aplicação já tem alguns (CSP, X-Frame-Options em algumas rotas), mas estão fragmentados e incompletos. O plano é consolidar e adicionar os que faltam.
 
-> **Nota:** CORS é proteção do navegador. Chamadas diretas via curl/servidor não são bloqueadas por CORS — para isso existem outras camadas (JWT, rate limiting, RLS) que você já tem.
+### Situação atual vs. proposta
 
-### Seus domínios legítimos
+| Header | Atual | Proposta |
+|--------|-------|----------|
+| `Content-Security-Policy` | ✅ via meta tag no HTML | Mantém (meta tag é suficiente) |
+| `X-Content-Type-Options` | ⚠️ Só em algumas rotas | ✅ Global `nosniff` |
+| `X-Frame-Options` | ⚠️ Fragmentado (DENY/SAMEORIGIN por rota) | ✅ Global `DENY` (exceto rotas que precisem de iframe) |
+| `X-XSS-Protection` | ⚠️ Só em rotas não-admin/store | ✅ Global `0` (desabilitar — browsers modernos usam CSP) |
+| `Referrer-Policy` | ❌ Ausente | ✅ `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | ❌ Ausente | ✅ Restringe câmera, microfone, geolocation, etc. |
+| `Strict-Transport-Security` | ❌ Ausente | ✅ HSTS com `max-age=63072000` |
+| `Cross-Origin-Opener-Policy` | ❌ Ausente | ✅ `same-origin` |
+| `Cross-Origin-Resource-Policy` | ❌ Ausente | ✅ `same-origin` |
 
-| Domínio | Uso |
-|---------|-----|
-| `https://vitrine-digital-lovable.lovable.app` | Produção (publicado) |
-| `https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app` | Preview do Lovable |
+### Alteração
 
-### O que será alterado
+**Arquivo: `vercel.json`**
 
-**7 Edge Functions** terão o CORS dinâmico (verifica o `Origin` da requisição contra uma lista permitida):
+Consolidar os headers de segurança num bloco global `/(.*)`  em vez de ter regras fragmentadas por rota. A regra global aplicará todos os security headers a todas as páginas. As regras específicas de cache para assets, PWA, etc. permanecem inalteradas.
 
-| Função | Chamada por |
-|--------|------------|
-| `admin-user-operations` | Painel admin |
-| `ai-smart-ranking` | Loja/marketplace |
-| `compress-image` | Upload de imagens |
-| `create-user` | Cadastro admin |
-| `generate-description` | Painel admin |
-| `lookup-customer` | Checkout |
-| `send-order-email` | Finalização de pedido |
-
-**1 Edge Function mantém `*`:**
-- `process-notifications` — chamada por cron job (não vem do navegador), mantém `*` pois usa autenticação por `x-cron-secret`
-
-### Como será implementado
-
-Em cada uma das 7 funções, o bloco estático:
-```typescript
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  ...
-};
+Headers globais que serão aplicados:
+```
+X-DNS-Prefetch-Control: on
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
 ```
 
-Será substituído por uma função dinâmica:
-```typescript
-const ALLOWED_ORIGINS = [
-  "https://vitrine-digital-lovable.lovable.app",
-  "https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app",
-];
+As regras fragmentadas para `/admin/(.*)`, `/store/(.*)` e `/((?!admin|store).*)` serão removidas pois ficam redundantes com o bloco global.
 
-function getCorsHeaders(req: Request) {
-  const origin = req.headers.get("Origin") || "";
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : "";
-  return {
-    "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Vary": "Origin",
-  };
-}
-```
-
-E todas as referências a `corsHeaders` passam a usar `getCorsHeaders(req)`.
-
-### Também no Vite (CSP)
-
-O `vite.config.ts` já tem um CSP header para desenvolvimento. O `connect-src` já lista apenas seus domínios — nenhuma alteração necessária ali.
+**Arquivo: `index.html`**
+- Remover o header legado `X-XSS-Protection` (obsoleto — CSP já cobre)
 
 ### Impacto
-
-- **Zero impacto** para usuários finais — eles acessam pelo seu domínio
-- **Bloqueia** qualquer site externo de fazer chamadas via navegador ao seu backend
-- Se futuramente você adicionar um domínio customizado (ex: `minhavitrinedigital.com.br`), basta adicioná-lo à lista `ALLOWED_ORIGINS`
+- Zero impacto funcional para usuários
+- Melhora significativa na pontuação de segurança (SecurityHeaders.com, Mozilla Observatory)
+- Geolocation permitida apenas para o próprio domínio (necessário para funcionalidade de localização do marketplace)
 
