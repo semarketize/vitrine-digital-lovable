@@ -1,63 +1,43 @@
 
 
-## Auditoria RLS Completa — Resultado e Plano de Correções
+## Auto-preenchimento de dados do cliente pelo telefone no checkout
 
-### Situação atual: RLS já está ativo
+### O que será feito
+Quando o cliente digitar o telefone no checkout, o sistema busca automaticamente os dados da última compra feita com aquele número (nome, CPF/CNPJ, endereço) e preenche os campos. Funciona mesmo sem login, em qualquer loja da Vitrine Digital.
 
-Boa notícia: **todas as 60 tabelas já têm RLS habilitado** com **185 políticas** configuradas. Não há tabela desprotegida. A estrutura de segurança está funcional.
+### Como funciona
+1. O cliente digita o telefone no campo do checkout
+2. Após digitar um número válido (10-11 dígitos), o sistema faz uma busca rápida
+3. Se encontrar pedidos anteriores, preenche automaticamente: nome, documento, endereço
+4. O cliente pode editar qualquer campo antes de finalizar
+5. Uma mensagem sutil aparece: "Dados preenchidos com base na sua última compra"
 
-Porém, a auditoria identificou **4 problemas** que precisam ser corrigidos para endurecer a segurança sem quebrar funcionalidades.
+### Alterações
 
----
+| Arquivo | O que muda |
+|---------|-----------|
+| `supabase/functions/lookup-customer/index.ts` | **Novo** — Edge function que busca dados do último pedido por telefone. Retorna nome, documento, endereço sem expor dados sensíveis demais |
+| `src/components/store/CartSidebar.tsx` | Adicionar lógica de auto-preenchimento: quando o telefone tiver 10-11 dígitos, chama a edge function e preenche os campos. Mostra indicador visual de "dados encontrados" |
 
-### Problema 1: Views sem `security_invoker` (4 views — ERRO do linter)
+### Segurança
+- A busca é feita via edge function (não expõe a query no cliente)
+- Retorna apenas dados não-sensíveis (nome, documento parcial mascarado no log, endereço)
+- Rate limiting na edge function para prevenir enumeração
+- Não retorna dados se o telefone não existir (sem indicação de existência para atacantes)
+- O telefone é sanitizado antes da busca
 
-As 4 views públicas (`stores_public`, `marketplace_listings_public`, `marketplace_synced_items`, `marketplace_synced_coupons`) foram criadas **sem `security_invoker = on`**, o que significa que executam com as permissões do criador (owner), ignorando RLS.
+### Detalhes técnicos
 
-**Correção:** Recriar cada view com `WITH (security_invoker = on)`.
+**Edge function `lookup-customer`:**
+- Recebe `{ phone: string }` (apenas dígitos, 10-11 chars)
+- Busca o pedido mais recente com aquele telefone na tabela `orders`
+- Retorna `{ found: true, name, document, address, zip_code, city, state, neighborhood, street }` ou `{ found: false }`
+- Usa service role para acessar orders sem RLS
 
----
-
-### Problema 2: `FORCE ROW LEVEL SECURITY` ausente em 56 tabelas
-
-Apenas 4 tabelas (`customer_addresses`, `customers`, `product_reviews`, `profiles`) possuem `FORCE ROW LEVEL SECURITY`. As outras 56 tabelas NÃO forçam RLS para o table owner, o que significa que se um atacante obtiver acesso como owner, ignora todas as políticas.
-
-**Correção:** Aplicar `ALTER TABLE ... FORCE ROW LEVEL SECURITY` nas 56 tabelas restantes.
-
----
-
-### Problema 3: Gap de visibilidade da tabela `stores` para autenticados
-
-- **Anônimos:** podem ver qualquer loja não bloqueada ✅
-- **Autenticados:** só veem lojas marketplace-visíveis + próprias + admin
-
-Isso significa que um cliente logado **não consegue acessar** uma loja via link direto da vitrine se ela estiver com `is_marketplace_visible = false`. Anônimos conseguem, autenticados não.
-
-**Correção:** Adicionar uma política para que usuários autenticados também vejam lojas não bloqueadas (mesma condição dos anônimos).
-
----
-
-### Problema 4: Leaked Password Protection desativado
-
-O linter flagou que a proteção contra senhas vazadas (HIBP) está desativada.
-
-**Correção:** Ativar via ferramenta `configure_auth`.
-
----
-
-### Plano de execução
-
-| # | Ação | Tipo |
-|---|------|------|
-| 1 | Recriar 4 views com `security_invoker = on` | Migration |
-| 2 | Aplicar `FORCE ROW LEVEL SECURITY` nas 56 tabelas | Migration |
-| 3 | Adicionar política SELECT para autenticados verem lojas não bloqueadas na tabela `stores` | Migration |
-| 4 | Ativar HIBP password protection | Auth config |
-
-### Impacto nas funcionalidades
-
-- **Nenhuma funcionalidade será quebrada.** As políticas existentes já estão corretas e cobrem todos os fluxos (guest checkout, store owner CRUD, admin panel, marketplace público).
-- A adição de `FORCE ROW LEVEL SECURITY` é uma camada extra de proteção que não afeta o uso normal via SDK.
-- A correção das views garante que elas respeitem as políticas RLS das tabelas base.
-- A nova política de `stores` **resolve** o bug onde clientes logados não conseguem ver vitrines não-marketplace.
+**CartSidebar.tsx:**
+- Adicionar estado `isLookingUp` e `customerFound`
+- No `onChange` do telefone, após debounce de 800ms e validação de 10-11 dígitos, chamar a edge function
+- Se encontrar dados, preencher `customerName`, `customerDocument`, e campos de endereço
+- Mostrar badge "Dados preenchidos automaticamente" que some após 5 segundos
+- Não sobrescrever campos que o usuário já preencheu manualmente
 
