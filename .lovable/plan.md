@@ -1,50 +1,27 @@
 
 
-## Adicionar Security Headers completos na aplicação
+## Melhorar leitura de notificações longas
 
-### O que são Security Headers
+### Problema
+No dropdown do sino de notificações, o título é limitado a 1 linha e a mensagem a 2 linhas (`line-clamp-1` / `line-clamp-2`). O usuário não consegue ler o conteúdo completo sem clicar.
 
-São cabeçalhos HTTP que instruem o navegador a aplicar proteções de segurança. Sua aplicação já tem alguns (CSP, X-Frame-Options em algumas rotas), mas estão fragmentados e incompletos. O plano é consolidar e adicionar os que faltam.
+### Solução
+Adicionar um **modal/sheet de detalhe** que abre ao clicar numa notificação, mostrando o conteúdo completo antes de navegar. Também melhorar o dropdown para mostrar mais texto.
 
-### Situação atual vs. proposta
+### Alterações
 
-| Header | Atual | Proposta |
-|--------|-------|----------|
-| `Content-Security-Policy` | ✅ via meta tag no HTML | Mantém (meta tag é suficiente) |
-| `X-Content-Type-Options` | ⚠️ Só em algumas rotas | ✅ Global `nosniff` |
-| `X-Frame-Options` | ⚠️ Fragmentado (DENY/SAMEORIGIN por rota) | ✅ Global `DENY` (exceto rotas que precisem de iframe) |
-| `X-XSS-Protection` | ⚠️ Só em rotas não-admin/store | ✅ Global `0` (desabilitar — browsers modernos usam CSP) |
-| `Referrer-Policy` | ❌ Ausente | ✅ `strict-origin-when-cross-origin` |
-| `Permissions-Policy` | ❌ Ausente | ✅ Restringe câmera, microfone, geolocation, etc. |
-| `Strict-Transport-Security` | ❌ Ausente | ✅ HSTS com `max-age=63072000` |
-| `Cross-Origin-Opener-Policy` | ❌ Ausente | ✅ `same-origin` |
-| `Cross-Origin-Resource-Policy` | ❌ Ausente | ✅ `same-origin` |
+| Arquivo | O que muda |
+|---------|-----------|
+| `src/components/customer/SmartNotificationBell.tsx` | 1) Título passa de `line-clamp-1` para `line-clamp-2`. 2) Mensagem passa de `line-clamp-2` para `line-clamp-3`. 3) Ao clicar, abre um **Sheet** (drawer) com o conteúdo completo da notificação — título, mensagem inteira, data, tipo — com botão "Ir para o link" se houver `link_url`, em vez de navegar direto |
+| `src/components/customer/NotificationsTab.tsx` | Mesma lógica: ao clicar numa notificação, abre um Sheet com conteúdo completo em vez de navegar direto. O sheet mostra título, badge de tipo, mensagem completa sem truncamento, data formatada, e botão de ação |
 
-### Alteração
-
-**Arquivo: `vercel.json`**
-
-Consolidar os headers de segurança num bloco global `/(.*)`  em vez de ter regras fragmentadas por rota. A regra global aplicará todos os security headers a todas as páginas. As regras específicas de cache para assets, PWA, etc. permanecem inalteradas.
-
-Headers globais que serão aplicados:
-```
-X-DNS-Prefetch-Control: on
-X-Content-Type-Options: nosniff
-X-Frame-Options: DENY
-Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
-Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Resource-Policy: same-origin
-```
-
-As regras fragmentadas para `/admin/(.*)`, `/store/(.*)` e `/((?!admin|store).*)` serão removidas pois ficam redundantes com o bloco global.
-
-**Arquivo: `index.html`**
-- Remover o header legado `X-XSS-Protection` (obsoleto — CSP já cobre)
+### Detalhes do Sheet de detalhe
+- Usa o componente `Sheet` (já existe em `src/components/ui/sheet.tsx`)
+- Exibe: ícone + badge do tipo, título em destaque, mensagem completa sem `line-clamp`, data, e botão "Ver mais" / "Ir para a loja" se houver `link_url`
+- Marca como lida ao abrir
+- Botão de deletar no sheet também
 
 ### Impacto
-- Zero impacto funcional para usuários
-- Melhora significativa na pontuação de segurança (SecurityHeaders.com, Mozilla Observatory)
-- Geolocation permitida apenas para o próprio domínio (necessário para funcionalidade de localização do marketplace)
+- Experiência muito melhor para mensagens longas
+- Sem quebra de funcionalidade — o link continua acessível via botão dentro do sheet
 
