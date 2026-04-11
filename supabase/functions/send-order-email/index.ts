@@ -220,7 +220,7 @@ function getEmailTemplate(event: EmailEvent, order: any): { subject: string; htm
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -229,7 +229,7 @@ serve(async (req) => {
       console.warn('Send-order-email: Request without authorization header');
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -240,7 +240,7 @@ serve(async (req) => {
       console.warn('Send-order-email: Invalid JSON in request body');
       return new Response(
         JSON.stringify({ error: 'Invalid JSON in request body' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -251,7 +251,7 @@ serve(async (req) => {
       console.warn(`Send-order-email: Invalid order_id: ${orderIdValidation.error}`);
       return new Response(
         JSON.stringify({ error: orderIdValidation.error }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -260,7 +260,7 @@ serve(async (req) => {
       console.warn(`Send-order-email: Invalid event type: ${eventValidation.error}`);
       return new Response(
         JSON.stringify({ error: eventValidation.error }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
     
@@ -277,7 +277,7 @@ serve(async (req) => {
       console.warn('Send-order-email: Invalid authentication token');
       return new Response(
         JSON.stringify({ error: 'Invalid authentication token' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
     
@@ -297,7 +297,7 @@ serve(async (req) => {
       console.error('Send-order-email: Order fetch error:', orderError);
       return new Response(
         JSON.stringify({ error: 'Order not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 404, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -305,7 +305,7 @@ serve(async (req) => {
       console.warn(`Send-order-email: Unauthorized attempt - user ${user.id} tried to send email for order ${order_id}`);
       return new Response(
         JSON.stringify({ error: 'You do not have permission to send emails for this order' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -319,7 +319,7 @@ serve(async (req) => {
       console.warn('Send-order-email: No valid recipient email found');
       return new Response(
         JSON.stringify({ error: 'No valid customer email found for this order', success: false }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -346,7 +346,7 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({ success: true, message: 'Email logged (Resend not configured)' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -377,7 +377,7 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({ error: 'Failed to send email', details: emailError.message }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -394,14 +394,14 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({ success: true, message: 'Email sent successfully', emailId: emailData?.id }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   } catch (error) {
     console.error('Send-order-email: Unexpected error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return new Response(
       JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   }
 });

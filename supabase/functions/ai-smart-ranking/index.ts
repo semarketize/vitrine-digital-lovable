@@ -29,7 +29,7 @@ interface RankingRequest {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -41,7 +41,7 @@ serve(async (req) => {
       // Return original order for unauthenticated requests (no AI processing)
       return new Response(
         JSON.stringify({ rankedProductIds: productIds || [] }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -56,7 +56,7 @@ serve(async (req) => {
       // Return original order for invalid tokens (no AI processing)
       return new Response(
         JSON.stringify({ rankedProductIds: productIds || [] }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -64,7 +64,7 @@ serve(async (req) => {
     if (!productIds || productIds.length === 0) {
       return new Response(
         JSON.stringify({ rankedProductIds: [] }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -77,7 +77,7 @@ serve(async (req) => {
     if (!hasContext) {
       return new Response(
         JSON.stringify({ rankedProductIds: productIds }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -86,7 +86,7 @@ serve(async (req) => {
       console.error("LOVABLE_API_KEY not configured");
       return new Response(
         JSON.stringify({ rankedProductIds: productIds }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -113,7 +113,7 @@ serve(async (req) => {
       console.error("Error fetching products:", productsError);
       return new Response(
         JSON.stringify({ rankedProductIds: productIds }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -207,21 +207,21 @@ Ordene estes ${productSummaries.length} produtos do mais relevante para o menos 
         console.warn("Rate limited, returning original order");
         return new Response(
           JSON.stringify({ rankedProductIds: productIds }),
-          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
         );
       }
       if (response.status === 402) {
         console.warn("Credits exhausted, returning original order");
         return new Response(
           JSON.stringify({ rankedProductIds: productIds }),
-          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          { status: 200, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
         );
       }
       const errorText = await response.text();
       console.error("AI gateway error:", response.status, errorText);
       return new Response(
         JSON.stringify({ rankedProductIds: productIds }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -233,7 +233,7 @@ Ordene estes ${productSummaries.length} produtos do mais relevante para o menos 
       console.error("No valid tool call in response");
       return new Response(
         JSON.stringify({ rankedProductIds: productIds }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -245,7 +245,7 @@ Ordene estes ${productSummaries.length} produtos do mais relevante para o menos 
       console.error("Error parsing tool call arguments:", e);
       return new Response(
         JSON.stringify({ rankedProductIds: productIds }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -256,7 +256,7 @@ Ordene estes ${productSummaries.length} produtos do mais relevante para o menos 
 
     return new Response(
       JSON.stringify({ rankedProductIds: finalRankedIds }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
     );
 
   } catch (error) {
@@ -265,7 +265,7 @@ Ordene estes ${productSummaries.length} produtos do mais relevante para o menos 
     const body = await req.clone().json().catch(() => ({}));
     return new Response(
       JSON.stringify({ rankedProductIds: body.productIds || [] }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
     );
   }
 });
