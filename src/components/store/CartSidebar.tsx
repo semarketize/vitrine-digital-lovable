@@ -325,6 +325,49 @@ export const CartSidebar = ({
     }
   }, [defaultAddress, deliveryStreet]);
 
+  // Auto-fill customer data by phone number lookup
+  useEffect(() => {
+    if (isAuthenticated) return; // Skip for logged-in users (already pre-filled)
+    
+    const cleanPhone = customerPhone.replace(/\D/g, "");
+    if (cleanPhone.length < 10 || cleanPhone.length > 11) return;
+    if (cleanPhone === lastLookedUpPhoneRef.current) return;
+
+    const timeoutId = setTimeout(async () => {
+      lastLookedUpPhoneRef.current = cleanPhone;
+      setIsLookingUp(true);
+      try {
+        const { data, error } = await supabase.functions.invoke("lookup-customer", {
+          body: { phone: cleanPhone },
+        });
+        
+        if (!error && data?.found) {
+          const edited = manuallyEditedFieldsRef.current;
+          if (data.name && !edited.has("name") && !customerName.trim()) {
+            setCustomerName(data.name);
+          }
+          if (data.document && !edited.has("document") && !customerDocument.trim()) {
+            setCustomerDocument(data.document);
+          }
+          // Only fill address if delivery is selected and no address yet
+          if (data.zip_code && deliveryOption === "delivery" && !edited.has("address") && !deliveryStreet) {
+            setDeliveryZipCode(data.zip_code);
+            // The address string from orders is a full string, we store it as-is
+            // The AddressSelector / CEP lookup will handle detailed fields
+          }
+          setCustomerAutoFilled(true);
+          setTimeout(() => setCustomerAutoFilled(false), 5000);
+        }
+      } catch {
+        // Silent fail - not critical
+      } finally {
+        setIsLookingUp(false);
+      }
+    }, 800);
+
+    return () => clearTimeout(timeoutId);
+  }, [customerPhone, isAuthenticated, customerName, customerDocument, deliveryOption, deliveryStreet]);
+
   // Fetch store settings for minimum order, blocked status, and free shipping threshold
   const { data: store } = useQuery({
     queryKey: ['store-settings', storeId],
