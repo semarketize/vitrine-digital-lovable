@@ -3,11 +3,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, Settings, Trash2, Tag, Store, Sparkles, TrendingDown, Package, ShoppingBag, Check } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Bell, Settings, Trash2, Tag, Store, Sparkles, TrendingDown, Package, ShoppingBag, Check, ExternalLink } from "lucide-react";
 import { useSmartNotifications, UserNotification } from "@/hooks/useSmartNotifications";
 import { NotificationPreferences } from "./NotificationPreferences";
 import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -25,6 +26,7 @@ const typeConfig: Record<UserNotification['type'], { icon: typeof Bell; classNam
 export function NotificationsTab() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("all");
+  const [selectedNotification, setSelectedNotification] = useState<UserNotification | null>(null);
   const {
     notifications,
     unreadCount,
@@ -40,14 +42,30 @@ export function NotificationsTab() {
     if (!notification.is_read) {
       await markAsRead(notification.id);
     }
-    if (notification.link_url) {
-      navigate(notification.link_url);
+    setSelectedNotification(notification);
+  };
+
+  const handleSheetDelete = async () => {
+    if (selectedNotification) {
+      await deleteNotification(selectedNotification.id);
+      setSelectedNotification(null);
+    }
+  };
+
+  const handleGoToLink = () => {
+    if (selectedNotification?.link_url) {
+      navigate(selectedNotification.link_url);
+      setSelectedNotification(null);
     }
   };
 
   const filteredNotifications = activeTab === "unread" 
     ? notifications.filter(n => !n.is_read)
     : notifications;
+
+  const selected = selectedNotification;
+  const selectedConfig = selected ? (typeConfig[selected.type] || typeConfig.order_update) : null;
+  const SelectedIcon = selectedConfig?.icon || Bell;
 
   return (
     <div className="space-y-6">
@@ -69,7 +87,6 @@ export function NotificationsTab() {
         </TabsList>
 
         <TabsContent value="notifications" className="space-y-4">
-          {/* Quick filters */}
           <div className="flex items-center justify-between">
             <div className="flex gap-2">
               <Button
@@ -113,7 +130,6 @@ export function NotificationsTab() {
             </div>
           </div>
 
-          {/* Notifications list */}
           <Card>
             <CardContent className="p-0">
               {isLoading ? (
@@ -150,14 +166,9 @@ export function NotificationsTab() {
                           </div>
                           <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <span className={cn(
-                                  "text-xs px-2 py-0.5 rounded-full",
-                                  config.className
-                                )}>
-                                  {config.label}
-                                </span>
-                              </div>
+                              <span className={cn("text-xs px-2 py-0.5 rounded-full", config.className)}>
+                                {config.label}
+                              </span>
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -171,12 +182,12 @@ export function NotificationsTab() {
                               </Button>
                             </div>
                             <p className={cn(
-                              "text-sm",
+                              "text-sm line-clamp-2",
                               !notification.is_read && "font-medium"
                             )}>
                               {notification.title}
                             </p>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-sm text-muted-foreground line-clamp-3">
                               {notification.message}
                             </p>
                             <p className="text-xs text-muted-foreground/70">
@@ -215,6 +226,48 @@ export function NotificationsTab() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Sheet open={!!selectedNotification} onOpenChange={(open) => !open && setSelectedNotification(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-md">
+          {selected && selectedConfig && (
+            <>
+              <SheetHeader className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className={cn("p-3 rounded-xl", selectedConfig.className)}>
+                    <SelectedIcon className="h-5 w-5" />
+                  </div>
+                  <span className={cn("text-xs px-2.5 py-1 rounded-full font-medium", selectedConfig.className)}>
+                    {selectedConfig.label}
+                  </span>
+                </div>
+                <SheetTitle className="text-lg leading-snug text-left">{selected.title}</SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground/70 text-left">
+                  {format(new Date(selected.created_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="mt-6 space-y-6">
+                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                  {selected.message}
+                </p>
+
+                <div className="flex flex-col gap-2 pt-4 border-t">
+                  {selected.link_url && (
+                    <Button onClick={handleGoToLink} className="w-full gap-2">
+                      <ExternalLink className="h-4 w-4" />
+                      Ver mais detalhes
+                    </Button>
+                  )}
+                  <Button variant="outline" className="w-full gap-2 text-destructive hover:text-destructive" onClick={handleSheetDelete}>
+                    <Trash2 className="h-4 w-4" />
+                    Excluir notificação
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
