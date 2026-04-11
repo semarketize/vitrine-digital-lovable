@@ -228,7 +228,7 @@ export function NotificationsTab() {
       </Tabs>
 
       <Sheet open={!!selectedNotification} onOpenChange={(open) => !open && setSelectedNotification(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-md">
+        <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
           {selected && selectedConfig && (
             <>
               <SheetHeader className="space-y-4">
@@ -240,29 +240,31 @@ export function NotificationsTab() {
                     {selectedConfig.label}
                   </span>
                 </div>
-                <SheetTitle className="text-lg leading-snug text-left">{selected.title}</SheetTitle>
+                <SheetTitle className="text-xl font-semibold leading-snug text-left">{selected.title}</SheetTitle>
                 <SheetDescription className="text-xs text-muted-foreground/70 text-left">
                   {format(new Date(selected.created_at), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="mt-6 space-y-6">
-                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                  {selected.message}
-                </p>
-
-                <div className="flex flex-col gap-2 pt-4 border-t">
-                  {selected.link_url && (
-                    <Button onClick={handleGoToLink} className="w-full gap-2">
-                      <ExternalLink className="h-4 w-4" />
-                      Ver mais detalhes
-                    </Button>
-                  )}
-                  <Button variant="outline" className="w-full gap-2 text-destructive hover:text-destructive" onClick={handleSheetDelete}>
-                    <Trash2 className="h-4 w-4" />
-                    Excluir notificação
-                  </Button>
+              <ScrollArea className="mt-6 max-h-[calc(100vh-16rem)]">
+                <div className="space-y-6 pr-4">
+                  <p className="text-base text-foreground leading-relaxed whitespace-pre-wrap">
+                    {selected.message}
+                  </p>
                 </div>
+              </ScrollArea>
+
+              <div className="flex flex-col gap-2 pt-4 mt-4 border-t">
+                {selected.link_url && (
+                  <Button onClick={handleGoToLink} className="w-full gap-2">
+                    <ExternalLink className="h-4 w-4" />
+                    Ver mais detalhes
+                  </Button>
+                )}
+                <Button variant="outline" className="w-full gap-2 text-destructive hover:text-destructive" onClick={handleSheetDelete}>
+                  <Trash2 className="h-4 w-4" />
+                  Excluir notificação
+                </Button>
               </div>
             </>
           )}
