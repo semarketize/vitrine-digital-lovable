@@ -1,27 +1,36 @@
 
 
-## Melhorar leitura de notificações longas
+## Melhorar leitura completa de notificações no Sheet lateral
 
-### Problema
-No dropdown do sino de notificações, o título é limitado a 1 linha e a mensagem a 2 linhas (`line-clamp-1` / `line-clamp-2`). O usuário não consegue ler o conteúdo completo sem clicar.
+### Problema atual
+O Sheet lateral que abre ao clicar numa notificação não tem rolagem adequada para mensagens longas. O conteúdo fica cortado e o usuário não consegue ler tudo.
 
 ### Solução
-Adicionar um **modal/sheet de detalhe** que abre ao clicar numa notificação, mostrando o conteúdo completo antes de navegar. Também melhorar o dropdown para mostrar mais texto.
+Corrigir o Sheet de detalhes em ambos os componentes de notificação para garantir leitura completa com rolagem, layout espaçoso e melhor hierarquia visual.
 
 ### Alterações
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/customer/SmartNotificationBell.tsx` | 1) Título passa de `line-clamp-1` para `line-clamp-2`. 2) Mensagem passa de `line-clamp-2` para `line-clamp-3`. 3) Ao clicar, abre um **Sheet** (drawer) com o conteúdo completo da notificação — título, mensagem inteira, data, tipo — com botão "Ir para o link" se houver `link_url`, em vez de navegar direto |
-| `src/components/customer/NotificationsTab.tsx` | Mesma lógica: ao clicar numa notificação, abre um Sheet com conteúdo completo em vez de navegar direto. O sheet mostra título, badge de tipo, mensagem completa sem truncamento, data formatada, e botão de ação |
+| `src/components/customer/SmartNotificationBell.tsx` | 1) Adicionar `overflow-y-auto` e `max-h-[calc(100vh-2rem)]` ao SheetContent. 2) Envolver o conteúdo da mensagem em `ScrollArea` para rolagem suave. 3) Aumentar tamanho da fonte da mensagem de `text-sm` para `text-base`. 4) Adicionar mais padding e espaçamento para respiração visual. 5) Exibir imagem da notificação se `image_url` existir |
+| `src/components/customer/NotificationsTab.tsx` | Mesmas melhorias do Sheet: scroll, fonte maior, espaçamento, imagem |
+| `src/components/marketing/NotificationBell.tsx` | Adicionar Sheet de detalhes (igual ao SmartNotificationBell) — atualmente ao clicar navega direto pro link sem mostrar conteúdo completo. Adicionar mesmo padrão de Sheet com leitura completa |
 
-### Detalhes do Sheet de detalhe
-- Usa o componente `Sheet` (já existe em `src/components/ui/sheet.tsx`)
-- Exibe: ícone + badge do tipo, título em destaque, mensagem completa sem `line-clamp`, data, e botão "Ver mais" / "Ir para a loja" se houver `link_url`
-- Marca como lida ao abrir
-- Botão de deletar no sheet também
+### Detalhes técnicos
+
+**SheetContent melhorado:**
+- `className="w-full sm:max-w-lg overflow-y-auto"` (aumentar de `sm:max-w-md` para `sm:max-w-lg`)
+- Mensagem com `text-base leading-relaxed whitespace-pre-wrap` (era `text-sm`)
+- `ScrollArea` envolvendo o corpo para mensagens muito longas
+- Se `image_url` existir, renderizar imagem no topo do Sheet
+- Título com `text-xl font-semibold` (era `text-lg`)
+
+**NotificationBell (admin):**
+- Adicionar estado `selectedNotification` e Sheet de detalhes
+- Ao clicar, abre Sheet em vez de navegar direto (mantém botão "Ver mais" no Sheet)
 
 ### Impacto
-- Experiência muito melhor para mensagens longas
-- Sem quebra de funcionalidade — o link continua acessível via botão dentro do sheet
+- Leitura completa garantida para qualquer tamanho de mensagem
+- Experiência consistente entre os 3 sinos de notificação
+- Sem quebra de funcionalidade
 
