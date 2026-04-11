@@ -1,43 +1,75 @@
 
 
-## Auto-preenchimento de dados do cliente pelo telefone no checkout
+## Restringir CORS das Edge Functions ao seu domínio
 
-### O que será feito
-Quando o cliente digitar o telefone no checkout, o sistema busca automaticamente os dados da última compra feita com aquele número (nome, CPF/CNPJ, endereço) e preenche os campos. Funciona mesmo sem login, em qualquer loja da Vitrine Digital.
+### O que isso significa (resumo)
 
-### Como funciona
-1. O cliente digita o telefone no campo do checkout
-2. Após digitar um número válido (10-11 dígitos), o sistema faz uma busca rápida
-3. Se encontrar pedidos anteriores, preenche automaticamente: nome, documento, endereço
-4. O cliente pode editar qualquer campo antes de finalizar
-5. Uma mensagem sutil aparece: "Dados preenchidos com base na sua última compra"
+Hoje todas as suas 8 Edge Functions aceitam requisições de **qualquer site** (`Access-Control-Allow-Origin: *`). Ao restringir, apenas requisições vindas dos seus domínios serão aceitas pelo navegador. Isso impede que sites maliciosos usem o navegador dos seus usuários para chamar seu backend.
 
-### Alterações
+> **Nota:** CORS é proteção do navegador. Chamadas diretas via curl/servidor não são bloqueadas por CORS — para isso existem outras camadas (JWT, rate limiting, RLS) que você já tem.
 
-| Arquivo | O que muda |
-|---------|-----------|
-| `supabase/functions/lookup-customer/index.ts` | **Novo** — Edge function que busca dados do último pedido por telefone. Retorna nome, documento, endereço sem expor dados sensíveis demais |
-| `src/components/store/CartSidebar.tsx` | Adicionar lógica de auto-preenchimento: quando o telefone tiver 10-11 dígitos, chama a edge function e preenche os campos. Mostra indicador visual de "dados encontrados" |
+### Seus domínios legítimos
 
-### Segurança
-- A busca é feita via edge function (não expõe a query no cliente)
-- Retorna apenas dados não-sensíveis (nome, documento parcial mascarado no log, endereço)
-- Rate limiting na edge function para prevenir enumeração
-- Não retorna dados se o telefone não existir (sem indicação de existência para atacantes)
-- O telefone é sanitizado antes da busca
+| Domínio | Uso |
+|---------|-----|
+| `https://vitrine-digital-lovable.lovable.app` | Produção (publicado) |
+| `https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app` | Preview do Lovable |
 
-### Detalhes técnicos
+### O que será alterado
 
-**Edge function `lookup-customer`:**
-- Recebe `{ phone: string }` (apenas dígitos, 10-11 chars)
-- Busca o pedido mais recente com aquele telefone na tabela `orders`
-- Retorna `{ found: true, name, document, address, zip_code, city, state, neighborhood, street }` ou `{ found: false }`
-- Usa service role para acessar orders sem RLS
+**7 Edge Functions** terão o CORS dinâmico (verifica o `Origin` da requisição contra uma lista permitida):
 
-**CartSidebar.tsx:**
-- Adicionar estado `isLookingUp` e `customerFound`
-- No `onChange` do telefone, após debounce de 800ms e validação de 10-11 dígitos, chamar a edge function
-- Se encontrar dados, preencher `customerName`, `customerDocument`, e campos de endereço
-- Mostrar badge "Dados preenchidos automaticamente" que some após 5 segundos
-- Não sobrescrever campos que o usuário já preencheu manualmente
+| Função | Chamada por |
+|--------|------------|
+| `admin-user-operations` | Painel admin |
+| `ai-smart-ranking` | Loja/marketplace |
+| `compress-image` | Upload de imagens |
+| `create-user` | Cadastro admin |
+| `generate-description` | Painel admin |
+| `lookup-customer` | Checkout |
+| `send-order-email` | Finalização de pedido |
+
+**1 Edge Function mantém `*`:**
+- `process-notifications` — chamada por cron job (não vem do navegador), mantém `*` pois usa autenticação por `x-cron-secret`
+
+### Como será implementado
+
+Em cada uma das 7 funções, o bloco estático:
+```typescript
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  ...
+};
+```
+
+Será substituído por uma função dinâmica:
+```typescript
+const ALLOWED_ORIGINS = [
+  "https://vitrine-digital-lovable.lovable.app",
+  "https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app",
+];
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    "Vary": "Origin",
+  };
+}
+```
+
+E todas as referências a `corsHeaders` passam a usar `getCorsHeaders(req)`.
+
+### Também no Vite (CSP)
+
+O `vite.config.ts` já tem um CSP header para desenvolvimento. O `connect-src` já lista apenas seus domínios — nenhuma alteração necessária ali.
+
+### Impacto
+
+- **Zero impacto** para usuários finais — eles acessam pelo seu domínio
+- **Bloqueia** qualquer site externo de fazer chamadas via navegador ao seu backend
+- Se futuramente você adicionar um domínio customizado (ex: `minhavitrinedigital.com.br`), basta adicioná-lo à lista `ALLOWED_ORIGINS`
 
