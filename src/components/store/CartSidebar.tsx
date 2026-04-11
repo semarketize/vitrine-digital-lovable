@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ShoppingBag, Info, Clock, AlertTriangle, Loader2 } from "lucide-react";
+import { ShoppingBag, Info, Clock, AlertTriangle, Loader2, Sparkles } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -123,6 +123,12 @@ export const CartSidebar = ({
   // Track if stock has been reserved for current items
   const [stockReserved, setStockReserved] = useState(false);
   const lastReservedItemsRef = useRef<string>("");
+
+  // Customer lookup state
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [customerAutoFilled, setCustomerAutoFilled] = useState(false);
+  const manuallyEditedFieldsRef = useRef<Set<string>>(new Set());
+  const lastLookedUpPhoneRef = useRef<string>("");
 
   // Calculate cart total for abandoned cart tracking
   const cartTotal = items.reduce((sum, item) => {
