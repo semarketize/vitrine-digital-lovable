@@ -1,8 +1,19 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const ALLOWED_ORIGINS = [
+  "https://vitrine-digital-lovable.lovable.app",
+  "https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app",
+];
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    "Vary": "Origin",
+  };
 }
 
 interface CreateUserRequest {
@@ -22,7 +33,7 @@ interface CreateUserRequest {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -30,7 +41,7 @@ Deno.serve(async (req) => {
     if (!authHeader) {
       return new Response(
         JSON.stringify({ error: 'Não autorizado' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -46,7 +57,7 @@ Deno.serve(async (req) => {
     if (userError || !currentUser) {
       return new Response(
         JSON.stringify({ error: 'Usuário não autenticado' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -58,7 +69,7 @@ Deno.serve(async (req) => {
     if (roleError || !isAdmin) {
       return new Response(
         JSON.stringify({ error: 'Apenas administradores podem criar usuários' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -70,7 +81,7 @@ Deno.serve(async (req) => {
     if (!body.email || !body.password || !body.name || !phoneOrWhatsapp || !body.user_type) {
       return new Response(
         JSON.stringify({ error: 'Campos obrigatórios faltando' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -78,7 +89,7 @@ Deno.serve(async (req) => {
       if (!body.store_name || !body.store_slug) {
         return new Response(
           JSON.stringify({ error: 'Nome e slug da loja são obrigatórios para lojistas' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
         );
       }
     }
@@ -94,7 +105,7 @@ Deno.serve(async (req) => {
     if (emailExists) {
       return new Response(
         JSON.stringify({ error: 'Este email já está em uso' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -109,7 +120,7 @@ Deno.serve(async (req) => {
       if (existingStore) {
         return new Response(
           JSON.stringify({ error: 'Este slug de loja já está em uso' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
         );
       }
     }
@@ -127,7 +138,7 @@ Deno.serve(async (req) => {
     if (createError || !newUser.user) {
       return new Response(
         JSON.stringify({ error: createError?.message || 'Erro ao criar usuário' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -147,7 +158,7 @@ Deno.serve(async (req) => {
       await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
       return new Response(
         JSON.stringify({ error: 'Erro ao criar perfil do cliente' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       );
     }
 
@@ -174,7 +185,7 @@ Deno.serve(async (req) => {
         await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
         return new Response(
           JSON.stringify({ error: 'Erro ao criar loja' }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
         );
       }
 
@@ -245,14 +256,14 @@ Deno.serve(async (req) => {
         user_id: newUser.user.id,
         message: `${body.user_type === 'store_owner' ? 'Lojista' : 'Cliente'} criado com sucesso`
       }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 200, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
     console.error('Unexpected error:', error);
     return new Response(
       JSON.stringify({ error: 'Erro interno do servidor' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
     );
   }
 });
