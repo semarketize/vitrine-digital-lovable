@@ -17,10 +17,9 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-// Simple in-memory rate limiting per IP
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-const RATE_LIMIT_MAX = 10; // 10 requests per minute per IP
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 10;
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -39,7 +38,6 @@ serve(async (req) => {
   }
 
   try {
-    // Rate limiting
     const clientIp = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
     if (isRateLimited(clientIp)) {
       return new Response(
@@ -49,8 +47,6 @@ serve(async (req) => {
     }
 
     const { phone } = await req.json();
-
-    // Validate phone: only digits, 10-11 chars
     const sanitizedPhone = (phone || "").replace(/\D/g, "");
     if (sanitizedPhone.length < 10 || sanitizedPhone.length > 11) {
       return new Response(
@@ -59,13 +55,35 @@ serve(async (req) => {
       );
     }
 
-    // Use service role to bypass RLS
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Search for the most recent order with this phone number
+    // Try store_customers first (consolidated, most up-to-date data)
+    const { data: scData } = await supabaseAdmin
+      .from("store_customers")
+      .select("customer_name, customer_document, delivery_address, delivery_zip_code, customer_email")
+      .eq("customer_phone", sanitizedPhone)
+      .order("last_order_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (scData) {
+      return new Response(
+        JSON.stringify({
+          found: true,
+          name: scData.customer_name || "",
+          document: scData.customer_document || "",
+          address: scData.delivery_address || "",
+          zip_code: scData.delivery_zip_code || "",
+          email: scData.customer_email || "",
+        }),
+        { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
+      );
+    }
+
+    // Fallback to orders table
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select("customer_name, customer_document, delivery_address, delivery_zip_code")
