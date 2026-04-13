@@ -27,7 +27,8 @@ export const PDVProductSearch = ({ onAddProduct }: PDVProductSearchProps) => {
   const debouncedQuery = useDebounce(query, 300);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { storeId } = useAdminStore();
+  const { store } = useAdminStore();
+  const storeId = store?.id;
 
   useEffect(() => {
     if (!debouncedQuery || debouncedQuery.length < 2 || !storeId) {

@@ -27,7 +27,9 @@ interface CartItem {
 }
 
 const PDV = () => {
-  const { storeId, userId, store } = useAdminStore();
+  const { store, user } = useAdminStore();
+  const storeId = store?.id;
+  const userId = user?.id;
   const queryClient = useQueryClient();
 
   // Cart state
