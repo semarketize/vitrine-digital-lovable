@@ -564,13 +564,20 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                 <User className="h-4 w-4" />
               </div>
               <h3 className="font-semibold">Dados do Cliente</h3>
+              {isLookingUp && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {dataSuggested && (
+                <Badge variant="secondary" className="gap-1 text-[10px]">
+                  <UserCheck className="h-3 w-3" />
+                  Dados sugeridos
+                </Badge>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Nome *</Label>
                 <Input
                   value={customerData.name || ""}
-                  onChange={(e) => setCustomerData({ ...customerData, name: e.target.value })}
+                  onChange={(e) => handleCustomerField('name', e.target.value)}
                   placeholder="Nome completo"
                 />
               </div>
@@ -601,7 +608,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                 <Label>{customerData.type === 'business' ? 'CNPJ' : 'CPF'} <span className="text-muted-foreground text-xs">(opcional)</span></Label>
                 <Input
                   value={customerData.document || ""}
-                  onChange={(e) => setCustomerData({ ...customerData, document: e.target.value })}
+                  onChange={(e) => handleCustomerField('document', e.target.value)}
                   placeholder={customerData.type === 'business' ? "00.000.000/0000-00" : "000.000.000-00"}
                 />
               </div>
@@ -626,7 +633,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                     <Label>CEP</Label>
                     <Input
                       value={customerData.zip_code || ""}
-                      onChange={(e) => setCustomerData({ ...customerData, zip_code: e.target.value })}
+                      onChange={(e) => handleCustomerField('zip_code', e.target.value)}
                       placeholder="00000-000"
                     />
                   </div>
@@ -634,7 +641,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                     <Label>Endereço Completo</Label>
                     <Input
                       value={customerData.address || ""}
-                      onChange={(e) => setCustomerData({ ...customerData, address: e.target.value })}
+                      onChange={(e) => handleCustomerField('address', e.target.value)}
                       placeholder="Rua, número, bairro"
                     />
                   </div>
