@@ -496,6 +496,8 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
       // Reset
       setItems([]);
       setCustomerData({ delivery_option: "pickup", type: "individual" });
+      setDataSuggested(false);
+      manuallyEdited.current.clear();
       removeCoupon();
     } catch (error: any) {
       console.error("Erro ao criar pedido:", error);
