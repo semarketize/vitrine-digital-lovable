@@ -8,9 +8,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Trash2, StickyNote, Save, ShoppingBag, User, MapPin, Package, MessageCircle } from "lucide-react";
+import { Trash2, StickyNote, Save, ShoppingBag, User, MapPin, Package, MessageCircle, Printer } from "lucide-react";
 import { normalizePhoneBR } from "@/lib/whatsapp";
 import { useState, useEffect } from "react";
+import { OrderPrintReceipt } from "./OrderPrintReceipt";
 
 interface OrderDetailsDialogProps {
   orderId: string | null;
@@ -24,6 +25,7 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
   const queryClient = useQueryClient();
   const [internalNotes, setInternalNotes] = useState("");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
 
   const { data: order } = useQuery({
     queryKey: ["order", orderId],
@@ -115,24 +117,35 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
               <p><span className="font-medium">Documento:</span> {order.customer_document}</p>
               <p><span className="font-medium">Tipo:</span> {order.customer_type === "individual" ? "Pessoa Física" : "Pessoa Jurídica"}</p>
             </div>
-            {order.customer_phone && (
+            <div className="flex gap-2 mt-2">
+              {order.customer_phone && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700"
+                  onClick={() => {
+                    const phone = normalizePhoneBR(order.customer_phone);
+                    if (!phone) return;
+                    const message = encodeURIComponent(
+                      `Olá ${order.customer_name}! 👋\n\nReferente ao pedido #${order.order_number}.\n\nComo posso ajudar?`
+                    );
+                    window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+                  }}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Enviar WhatsApp
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
-                className="mt-2 gap-2 text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700"
-                onClick={() => {
-                  const phone = normalizePhoneBR(order.customer_phone);
-                  if (!phone) return;
-                  const message = encodeURIComponent(
-                    `Olá ${order.customer_name}! 👋\n\nReferente ao pedido #${order.order_number}.\n\nComo posso ajudar?`
-                  );
-                  window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
-                }}
+                className="gap-2"
+                onClick={() => setPrintOpen(true)}
               >
-                <MessageCircle className="h-4 w-4" />
-                Enviar WhatsApp
+                <Printer className="h-4 w-4" />
+                Imprimir
               </Button>
-            )}
+            </div>
           </div>
 
           {order.delivery_option === "delivery" && (
@@ -274,6 +287,12 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
             </Button>
           </div>
         </div>
+
+        <OrderPrintReceipt
+          order={order}
+          open={printOpen}
+          onOpenChange={setPrintOpen}
+        />
       </DialogContent>
     </Dialog>
   );
