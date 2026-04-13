@@ -361,6 +361,29 @@ const Orders = () => {
               </Button>
             </div>
           )}
+
+          {activeTab === "abandoned" && (
+            <div className="flex gap-2">
+              <Button
+                variant={cartViewMode === "pipeline" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCartViewMode("pipeline")}
+                className="gap-2"
+              >
+                <LayoutGrid className="w-4 h-4" />
+                {!isMobile && "Kanban"}
+              </Button>
+              <Button
+                variant={cartViewMode === "list" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCartViewMode("list")}
+                className="gap-2"
+              >
+                <List className="w-4 h-4" />
+                {!isMobile && "Lista"}
+              </Button>
+            </div>
+          )}
         </div>
 
         <TabsContent value="orders" className="mt-4 space-y-4">
