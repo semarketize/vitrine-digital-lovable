@@ -59,7 +59,7 @@ export function AIDescriptionBriefing({ isGenerating, onGenerate, disabled, type
           {isGenerating ? "Gerando..." : "Gerar com IA"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80" align="start">
+      <PopoverContent className="w-80 overflow-visible" align="start" side="bottom" avoidCollisions>
         <div className="space-y-3">
           <div>
             <h4 className="font-medium text-sm flex items-center gap-1.5">
