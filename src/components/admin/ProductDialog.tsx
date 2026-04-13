@@ -11,7 +11,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { X, Upload, ChevronUp, ChevronDown, Star, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AIDescriptionBriefing, BriefingData } from "./AIDescriptionBriefing";
 import { NewProductVariantsManager } from "./NewProductVariantsManager";
 import { VariantTypeConfig } from "./VariantTypeCard";
 import { SkuSettings } from "@/lib/skuGenerator";
@@ -757,13 +758,10 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
             <Textarea id="description" name="description" defaultValue={duplicateData?.description || product?.description || ""} rows={4} />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={isGeneratingDescription}
-              onClick={async () => {
+            <AIDescriptionBriefing
+              type="product"
+              isGenerating={isGeneratingDescription}
+              onGenerate={async (briefing: BriefingData) => {
                 const form = document.querySelector('form') as HTMLFormElement | null;
                 const nameInput = form?.querySelector('#name') as HTMLInputElement | null;
                 const productName = nameInput?.value?.trim();
@@ -774,7 +772,13 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                 setIsGeneratingDescription(true);
                 try {
                   const { data, error } = await supabase.functions.invoke('generate-description', {
-                    body: { type: 'product', name: productName }
+                    body: { 
+                      type: 'product', 
+                      name: productName,
+                      briefing: briefing.differentials || undefined,
+                      target_audience: briefing.target_audience || undefined,
+                      tone: briefing.tone || undefined,
+                    }
                   });
                   if (error) throw error;
                   if (data?.description) {
@@ -792,10 +796,7 @@ export const ProductDialog = ({ open, onOpenChange, productId, storeId, onSucces
                   setIsGeneratingDescription(false);
                 }
               }}
-            >
-              {isGeneratingDescription ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-              {isGeneratingDescription ? "Gerando..." : "Gerar com IA"}
-            </Button>
+            />
           </div>
 
           <div className="space-y-4 border rounded-lg p-4">
