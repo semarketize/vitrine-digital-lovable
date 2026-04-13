@@ -1,40 +1,29 @@
 
 
-## Auto-preenchimento de dados do cliente no pedido manual
+## Corrigir funcionalidade de criar pedido manual
 
-### Problema
-Ao lancar pedido manual, o lojista precisa digitar todos os dados do cliente manualmente. Queremos puxar dados automaticamente quando o telefone for digitado, mas com seguranca para nao puxar cadastro errado.
+### Problema identificado
 
-### Estrategia de seguranca (matching exato)
+O `CreateOrderDialog` passa `null` para campos que o TypeScript define como `string` obrigatório (`p_coupon_code`, `p_delivery_address`, `p_delivery_zip_code`). Isso causa erro no cliente Supabase ao tentar chamar a RPC `create_order`.
 
-- O telefone sera normalizado removendo tudo que nao for digito
-- A busca so dispara quando o telefone tiver **exatamente 10 ou 11 digitos** (DDD + numero)
-- O match e feito por igualdade exata (`=`), nunca por LIKE ou parcial
-- Prioridade: buscar primeiro na `store_customers` da propria loja, depois cross-store
-- O lojista ve um indicador visual de que os dados foram sugeridos e pode editar antes de confirmar
+Além disso, existem **duas versões** da função `create_order` no banco (uma com `p_payment_method`/`p_payment_discount`, outra sem), o que pode causar ambiguidade na resolução do overload.
 
-### Alteracoes
+### Alterações
 
 | Arquivo | O que muda |
-|---|---|
-| `src/components/admin/CreateOrderDialog.tsx` | Adicionar debounce no campo telefone (500ms). Quando tiver 10-11 digitos, chamar a edge function `lookup-customer`. Se encontrar, preencher nome, documento, endereco e CEP automaticamente com indicador visual (badge "Dados sugeridos"). Lojista pode editar qualquer campo livremente |
+|---------|-----------|
+| `src/components/admin/CreateOrderDialog.tsx` | Substituir `null` por string vazia (`''`) nos campos `p_coupon_code`, `p_delivery_address`, `p_delivery_zip_code` para compatibilidade com os tipos TypeScript. A função no banco já trata strings vazias corretamente (o coupon check usa `IS NOT NULL`, que não dispara para string vazia — precisa ajustar para `IS NOT NULL AND p_coupon_code != ''`) |
+| Migration SQL | Unificar as duas funções `create_order` em uma só (a versão com `p_payment_method`/`p_payment_discount` com defaults), e dropar a versão antiga sem esses campos. Ajustar a validação de coupon para `p_coupon_code IS NOT NULL AND p_coupon_code != ''` |
 
-### Fluxo
+### Detalhes técnicos
 
-```text
-1. Lojista digita telefone no campo "Telefone"
-2. Ao atingir 10-11 digitos (com DDD), aguarda 500ms de inatividade
-3. Chama lookup-customer com o telefone normalizado
-4. Se encontrar: preenche nome, CPF/CNPJ, endereco, CEP
-   - Mostra badge "Dados preenchidos automaticamente"
-   - Campos permanecem editaveis
-5. Se nao encontrar: nada muda, lojista preenche manualmente
-```
+**No frontend** (`CreateOrderDialog.tsx`):
+- `p_coupon_code`: trocar `coupon.isValid ? coupon.code : null` → `coupon.isValid ? coupon.code : ''`
+- `p_delivery_address`: trocar `null` → `''`
+- `p_delivery_zip_code`: trocar `null` → `''`
 
-### Detalhes tecnicos
-
-- Usa `useDebounce` ja existente no projeto (`src/hooks/useDebounce.ts`)
-- Chama `supabase.functions.invoke('lookup-customer', { body: { phone } })`
-- Nao sobrescreve campos que o lojista ja preencheu manualmente (verifica se esta vazio antes de preencher)
-- Badge visual some ao editar qualquer campo manualmente
+**No banco** (migration):
+- Dropar a versão sem `p_payment_method`/`p_payment_discount` para eliminar ambiguidade de overload
+- Na versão restante, ajustar o check de cupom: `IF p_coupon_code IS NOT NULL AND p_coupon_code != '' THEN`
+- Ajustar check de endereço: `IF p_delivery_address IS NOT NULL AND p_delivery_address != '' THEN`
 
