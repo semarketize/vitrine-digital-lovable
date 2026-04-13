@@ -10,8 +10,9 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { 
   Save, Image as ImageIcon, MapPin, Phone, Globe, Instagram, 
-  Facebook, ExternalLink, Link2, Settings, RefreshCw, Sparkles, Loader2
+  Facebook, ExternalLink, Link2, Settings, RefreshCw, Loader2
 } from "lucide-react";
+import { AIDescriptionBriefing, BriefingData } from "../AIDescriptionBriefing";
 import { MarketplaceBusinessProfile, ContactFormConfig } from "@/hooks/useMarketplaceProfile";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
 import { supabase } from "@/integrations/supabase/client";
@@ -469,13 +470,11 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
               disabled={useStoreData}
               className={useStoreData ? "bg-muted" : ""}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={useStoreData || isGeneratingDescription}
-              onClick={async () => {
+            <AIDescriptionBriefing
+              type="store"
+              isGenerating={isGeneratingDescription}
+              disabled={useStoreData}
+              onGenerate={async (briefing: BriefingData) => {
                 if (!formData.name?.trim()) {
                   toast.error("Digite o nome do negócio primeiro");
                   return;
@@ -483,7 +482,15 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                 setIsGeneratingDescription(true);
                 try {
                   const { data, error } = await supabase.functions.invoke('generate-description', {
-                    body: { type: 'store', name: formData.name, segment: formData.business_segment || undefined, city: formData.city || undefined }
+                    body: { 
+                      type: 'store', 
+                      name: formData.name, 
+                      segment: formData.business_segment || undefined, 
+                      city: formData.city || undefined,
+                      briefing: briefing.differentials || undefined,
+                      target_audience: briefing.target_audience || undefined,
+                      tone: briefing.tone || undefined,
+                    }
                   });
                   if (error) throw error;
                   if (data?.description) {
@@ -496,10 +503,7 @@ export function MarketplaceProfileForm({ profile, onUpdate }: MarketplaceProfile
                   setIsGeneratingDescription(false);
                 }
               }}
-            >
-              {isGeneratingDescription ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-              {isGeneratingDescription ? "Gerando..." : "Gerar com IA"}
-            </Button>
+            />
           </div>
 
           <div className="space-y-2">

@@ -62,7 +62,7 @@ serve(async (req) => {
       }
     }
 
-    const { type, name, category, segment, city } = await req.json();
+    const { type, name, category, segment, city, briefing, target_audience, tone } = await req.json();
 
     if (!type || !name) {
       return new Response(JSON.stringify({ error: "Campos 'type' e 'name' são obrigatórios" }), {
@@ -76,17 +76,28 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY não configurada");
     }
 
+    const toneMap: Record<string, string> = {
+      profissional: "tom profissional e confiável",
+      descontraido: "tom descontraído e amigável",
+      luxo: "tom sofisticado e exclusivo",
+      jovem: "tom jovem e dinâmico",
+    };
+
+    const toneInstruction = tone && toneMap[tone] ? ` Use ${toneMap[tone]}.` : "";
+    const briefingPart = briefing ? ` Diferenciais: ${briefing}.` : "";
+    const audiencePart = target_audience ? ` Público-alvo: ${target_audience}.` : "";
+
     let systemPrompt: string;
     let userPrompt: string;
 
     if (type === "product") {
       systemPrompt =
-        "Você é um copywriter especialista em e-commerce brasileiro. Gere descrições de produtos curtas, persuasivas e otimizadas para venda online. Use linguagem natural e destaque benefícios. Máximo 3 frases. Responda APENAS com a descrição, sem aspas ou formatação extra.";
-      userPrompt = `Gere uma descrição de venda para o produto "${name}"${category ? ` da categoria "${category}"` : ""}.`;
+        "Você é um copywriter especialista em e-commerce brasileiro. Gere descrições de produtos curtas, persuasivas e otimizadas para venda online. Use linguagem natural e destaque benefícios. Escreva exatamente 2-3 frases com no máximo 250 caracteres. Responda APENAS com a descrição, sem aspas ou formatação extra.";
+      userPrompt = `Gere uma descrição de venda para o produto "${name}"${category ? ` da categoria "${category}"` : ""}.${briefingPart}${audiencePart}${toneInstruction}`;
     } else {
       systemPrompt =
-        "Você é um especialista em marketing digital para negócios locais brasileiros. Gere descrições profissionais e acolhedoras para perfis de empresas. Máximo 3 frases. Responda APENAS com a descrição, sem aspas ou formatação extra.";
-      userPrompt = `Gere uma descrição profissional para a empresa "${name}"${segment ? ` do segmento "${segment}"` : ""}${city ? ` localizada em ${city}` : ""}.`;
+        "Você é um especialista em marketing digital para negócios locais brasileiros. Gere descrições profissionais e acolhedoras para perfis de empresas. Escreva exatamente 2-3 frases com no máximo 250 caracteres. Responda APENAS com a descrição, sem aspas ou formatação extra.";
+      userPrompt = `Gere uma descrição profissional para a empresa "${name}"${segment ? ` do segmento "${segment}"` : ""}${city ? ` localizada em ${city}` : ""}.${briefingPart}${audiencePart}${toneInstruction}`;
     }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
