@@ -85,7 +85,6 @@ const Orders = () => {
   const [activeTab, setActiveTab] = useState("orders");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30days");
   const [cartStatusFilter, setCartStatusFilter] = useState<CartStatusFilter>("all");
-  const [selectedAbandonedCart, setSelectedAbandonedCart] = useState<any>(null);
   const isMobile = useIsMobile();
 
   const { data: user } = useQuery({
