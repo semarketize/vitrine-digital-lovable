@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +52,9 @@ export const OpenCashRegister = ({ open, onOpenChange, storeId, userId, onOpened
             <DollarSign className="h-5 w-5 text-primary" />
             Abrir Caixa
           </DialogTitle>
+          <DialogDescription>
+            Informe quanto dinheiro físico está no caixa agora. Esse valor será usado para calcular o saldo ao final do turno.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
