@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,6 +57,9 @@ export const CloseCashRegister = ({ open, onOpenChange, registerId, expectedAmou
             <Lock className="h-5 w-5 text-destructive" />
             Fechar Caixa
           </DialogTitle>
+          <DialogDescription>
+            Conte o dinheiro físico no caixa e informe o valor abaixo. O sistema irá comparar com o valor esperado.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -66,7 +69,7 @@ export const CloseCashRegister = ({ open, onOpenChange, registerId, expectedAmou
           </div>
 
           <div>
-            <Label>Valor declarado em caixa (R$)</Label>
+            <Label>Valor contado no caixa (R$)</Label>
             <Input
               type="number"
               step="0.01"
@@ -90,7 +93,7 @@ export const CloseCashRegister = ({ open, onOpenChange, registerId, expectedAmou
                <Minus className="h-4 w-4" />}
               <span className="text-sm font-medium">
                 Diferença: {difference > 0 ? "+" : ""}R$ {difference.toFixed(2)}
-                {difference === 0 && " (caixa bateu!)"}
+                {difference === 0 && " — Caixa bateu! ✅"}
               </span>
             </div>
           )}

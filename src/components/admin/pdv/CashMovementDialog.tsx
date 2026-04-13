@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +38,7 @@ export const CashMovementDialog = ({ open, onOpenChange, type, registerId, store
       store_id: storeId,
       type,
       amount: value,
-      description: description || (isWithdrawal ? "Sangria" : "Suprimento"),
+      description: description || (isWithdrawal ? "Retirada de dinheiro" : "Entrada de dinheiro"),
       created_by: userId,
     } as any);
 
@@ -46,7 +46,7 @@ export const CashMovementDialog = ({ open, onOpenChange, type, registerId, store
       toast.error("Erro ao registrar movimentação");
       console.error(error);
     } else {
-      toast.success(isWithdrawal ? "Sangria registrada" : "Suprimento registrado");
+      toast.success(isWithdrawal ? "Retirada registrada" : "Entrada registrada");
       setAmount("");
       setDescription("");
       onSaved();
@@ -65,8 +65,13 @@ export const CashMovementDialog = ({ open, onOpenChange, type, registerId, store
             ) : (
               <ArrowUpCircle className="h-5 w-5 text-green-600" />
             )}
-            {isWithdrawal ? "Registrar Sangria" : "Registrar Suprimento"}
+            {isWithdrawal ? "Retirada de Dinheiro" : "Entrada de Dinheiro"}
           </DialogTitle>
+          <DialogDescription>
+            {isWithdrawal
+              ? "Registre quando retirar dinheiro do caixa (ex: pagamento a fornecedor, troco para outro caixa)."
+              : "Registre quando colocar dinheiro no caixa (ex: troco adicional, reforço de caixa)."}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -86,7 +91,7 @@ export const CashMovementDialog = ({ open, onOpenChange, type, registerId, store
           <div>
             <Label>Descrição (opcional)</Label>
             <Textarea
-              placeholder={isWithdrawal ? "Ex: Pagamento de fornecedor" : "Ex: Troco adicional"}
+              placeholder={isWithdrawal ? "Ex: Pagamento de fornecedor, troco para outro caixa" : "Ex: Troco adicional, reforço de caixa"}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="mt-1"
