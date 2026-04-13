@@ -1,6 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Phone, Calendar, Info, DollarSign, MessageCircle } from "lucide-react";
+import { Phone, Calendar, Info, DollarSign, MessageCircle, Printer } from "lucide-react";
+import { useState } from "react";
+import { OrderPrintReceipt } from "@/components/admin/OrderPrintReceipt";
 import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { formatCurrency } from "@/lib/utils";
@@ -24,6 +26,7 @@ interface PipelineCardProps {
 }
 
 export const PipelineCard = ({ order, onViewDetails, isDragging }: PipelineCardProps) => {
+  const [printOpen, setPrintOpen] = useState(false);
   const timeInStage = formatDistanceToNow(new Date(order.created_at), { 
     locale: ptBR,
     addSuffix: false 
@@ -71,6 +74,15 @@ export const PipelineCard = ({ order, onViewDetails, isDragging }: PipelineCardP
           <Button
             variant="ghost"
             size="sm"
+            className="h-7 w-7 p-0"
+            onClick={(e) => { e.stopPropagation(); setPrintOpen(true); }}
+            title="Imprimir Pedido"
+          >
+            <Printer className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             className="h-7 w-7 p-0 shrink-0"
             onClick={() => onViewDetails(order.id)}
           >
@@ -94,6 +106,11 @@ export const PipelineCard = ({ order, onViewDetails, isDragging }: PipelineCardP
           {timeInStage}
         </div>
       </div>
+      <OrderPrintReceipt
+        order={{ ...order, subtotal: order.total_amount, shipping_fee: 0, discount_amount: 0, order_items: [] }}
+        open={printOpen}
+        onOpenChange={setPrintOpen}
+      />
     </Card>
   );
 };
