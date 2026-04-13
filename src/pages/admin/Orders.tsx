@@ -561,9 +561,9 @@ const Orders = () => {
           {cartViewMode === "pipeline" ? (
             <AbandonedCartsPipelineBoard
               carts={filteredCartsByPeriod}
-              onViewDetails={(cart) => {
-                // Use the table's detail dialog by setting it as selected
-                setSelectedAbandonedCart(cart);
+              onViewDetails={() => {
+                // Switch to list view for full details
+                setCartViewMode("list");
               }}
               onWhatsApp={(cart) => {
                 if (!cart.customer_phone) {
