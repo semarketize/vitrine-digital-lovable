@@ -557,19 +557,43 @@ const Orders = () => {
           {/* Cart Metrics */}
           <CartMetricsCards carts={filteredCartsByPeriod} />
           
-          {/* Status Filter */}
-          <CartStatusFilterButtons
-            value={cartStatusFilter}
-            onChange={setCartStatusFilter}
-            counts={cartStatusCounts}
-          />
+          {cartViewMode === "pipeline" ? (
+            <AbandonedCartsPipelineBoard
+              carts={filteredCartsByPeriod}
+              onViewDetails={(cart) => {
+                // Use the table's detail dialog by setting it as selected
+                setSelectedAbandonedCart(cart);
+              }}
+              onWhatsApp={(cart) => {
+                if (!cart.customer_phone) {
+                  toast.error("Este carrinho não tem telefone de contato");
+                  return;
+                }
+                const phone = cart.customer_phone.replace(/\D/g, "");
+                const message = encodeURIComponent(
+                  `Olá${cart.customer_name ? ` ${cart.customer_name}` : ""}! 👋\n\nVi que você deixou alguns itens no carrinho.\n\n💰 Total: ${formatCurrency(cart.cart_total)}\n\nPosso ajudar a finalizar sua compra?`
+                );
+                window.open(`https://wa.me/55${phone}?text=${message}`, "_blank");
+              }}
+              onRefetch={refetchCarts}
+            />
+          ) : (
+            <>
+              {/* Status Filter */}
+              <CartStatusFilterButtons
+                value={cartStatusFilter}
+                onChange={setCartStatusFilter}
+                counts={cartStatusCounts}
+              />
 
-          {/* Carts Table */}
-          <AbandonedCartsTable
-            carts={filteredCartsByStatusAndPeriod}
-            storeWhatsapp={store?.whatsapp || ""}
-            onRefetch={refetchCarts}
-          />
+              {/* Carts Table */}
+              <AbandonedCartsTable
+                carts={filteredCartsByStatusAndPeriod}
+                storeWhatsapp={store?.whatsapp || ""}
+                onRefetch={refetchCarts}
+              />
+            </>
+          )}
         </TabsContent>
       </Tabs>
 
