@@ -477,12 +477,12 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
         p_customer_name: customerData.name,
         p_customer_phone: customerData.phone,
         p_customer_document: customerData.document || '',
-        p_delivery_address: customerData.delivery_option === 'delivery' ? customerData.address : null,
-        p_delivery_zip_code: customerData.delivery_option === 'delivery' ? customerData.zip_code : null,
+        p_delivery_address: customerData.delivery_option === 'delivery' ? (customerData.address || '') : '',
+        p_delivery_zip_code: customerData.delivery_option === 'delivery' ? (customerData.zip_code || '') : '',
         p_subtotal: subtotal,
         p_shipping_fee: 0,
         p_discount_amount: coupon.discountAmount,
-        p_coupon_code: coupon.isValid ? coupon.code : null,
+        p_coupon_code: coupon.isValid ? coupon.code : '',
         p_total_amount: totalAmount,
         p_items: itemsPayload
       });
