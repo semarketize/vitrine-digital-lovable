@@ -41,11 +41,13 @@ import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
 import { SalesPipelineBoard } from "@/components/admin/sales-pipeline/SalesPipelineBoard";
 import { PipelineMetrics } from "@/components/admin/sales-pipeline/PipelineMetrics";
 import { AbandonedCartsTable } from "@/components/admin/abandoned-carts/AbandonedCartsTable";
+import { AbandonedCartsPipelineBoard } from "@/components/admin/abandoned-carts/AbandonedCartsPipelineBoard";
 import { CartMetricsCards } from "@/components/admin/abandoned-carts/CartMetricsCards";
 import { CartStatusFilterButtons, type CartStatusFilter } from "@/components/admin/abandoned-carts/CartStatusFilter";
 import { toast } from "sonner";
 import { exportOrdersToPDF } from "@/lib/exports";
 import { FeatureGate } from "@/components/admin/FeatureGate";
+import { formatCurrency } from "@/lib/utils";
 
 type PeriodFilter = "today" | "7days" | "30days" | "90days" | "all";
 
@@ -79,6 +81,7 @@ const Orders = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"pipeline" | "list">("pipeline");
+  const [cartViewMode, setCartViewMode] = useState<"pipeline" | "list">("pipeline");
   const [activeTab, setActiveTab] = useState("orders");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30days");
   const [cartStatusFilter, setCartStatusFilter] = useState<CartStatusFilter>("all");
@@ -358,6 +361,29 @@ const Orders = () => {
               </Button>
             </div>
           )}
+
+          {activeTab === "abandoned" && (
+            <div className="flex gap-2">
+              <Button
+                variant={cartViewMode === "pipeline" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCartViewMode("pipeline")}
+                className="gap-2"
+              >
+                <LayoutGrid className="w-4 h-4" />
+                {!isMobile && "Kanban"}
+              </Button>
+              <Button
+                variant={cartViewMode === "list" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setCartViewMode("list")}
+                className="gap-2"
+              >
+                <List className="w-4 h-4" />
+                {!isMobile && "Lista"}
+              </Button>
+            </div>
+          )}
         </div>
 
         <TabsContent value="orders" className="mt-4 space-y-4">
@@ -531,19 +557,43 @@ const Orders = () => {
           {/* Cart Metrics */}
           <CartMetricsCards carts={filteredCartsByPeriod} />
           
-          {/* Status Filter */}
-          <CartStatusFilterButtons
-            value={cartStatusFilter}
-            onChange={setCartStatusFilter}
-            counts={cartStatusCounts}
-          />
+          {cartViewMode === "pipeline" ? (
+            <AbandonedCartsPipelineBoard
+              carts={filteredCartsByPeriod}
+              onViewDetails={() => {
+                // Switch to list view for full details
+                setCartViewMode("list");
+              }}
+              onWhatsApp={(cart) => {
+                if (!cart.customer_phone) {
+                  toast.error("Este carrinho não tem telefone de contato");
+                  return;
+                }
+                const phone = cart.customer_phone.replace(/\D/g, "");
+                const message = encodeURIComponent(
+                  `Olá${cart.customer_name ? ` ${cart.customer_name}` : ""}! 👋\n\nVi que você deixou alguns itens no carrinho.\n\n💰 Total: ${formatCurrency(cart.cart_total)}\n\nPosso ajudar a finalizar sua compra?`
+                );
+                window.open(`https://wa.me/55${phone}?text=${message}`, "_blank");
+              }}
+              onRefetch={refetchCarts}
+            />
+          ) : (
+            <>
+              {/* Status Filter */}
+              <CartStatusFilterButtons
+                value={cartStatusFilter}
+                onChange={setCartStatusFilter}
+                counts={cartStatusCounts}
+              />
 
-          {/* Carts Table */}
-          <AbandonedCartsTable
-            carts={filteredCartsByStatusAndPeriod}
-            storeWhatsapp={store?.whatsapp || ""}
-            onRefetch={refetchCarts}
-          />
+              {/* Carts Table */}
+              <AbandonedCartsTable
+                carts={filteredCartsByStatusAndPeriod}
+                storeWhatsapp={store?.whatsapp || ""}
+                onRefetch={refetchCarts}
+              />
+            </>
+          )}
         </TabsContent>
       </Tabs>
 

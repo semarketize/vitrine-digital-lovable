@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Trash2, StickyNote, Save, ShoppingBag, User, MapPin, Package } from "lucide-react";
+import { Trash2, StickyNote, Save, ShoppingBag, User, MapPin, Package, MessageCircle } from "lucide-react";
+import { normalizePhoneBR } from "@/lib/whatsapp";
 import { useState, useEffect } from "react";
 
 interface OrderDetailsDialogProps {
@@ -114,6 +115,24 @@ export const OrderDetailsDialog = ({ orderId, open, onOpenChange, onRefetch, onD
               <p><span className="font-medium">Documento:</span> {order.customer_document}</p>
               <p><span className="font-medium">Tipo:</span> {order.customer_type === "individual" ? "Pessoa Física" : "Pessoa Jurídica"}</p>
             </div>
+            {order.customer_phone && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 gap-2 text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700"
+                onClick={() => {
+                  const phone = normalizePhoneBR(order.customer_phone);
+                  if (!phone) return;
+                  const message = encodeURIComponent(
+                    `Olá ${order.customer_name}! 👋\n\nReferente ao pedido #${order.order_number}.\n\nComo posso ajudar?`
+                  );
+                  window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+                }}
+              >
+                <MessageCircle className="h-4 w-4" />
+                Enviar WhatsApp
+              </Button>
+            )}
           </div>
 
           {order.delivery_option === "delivery" && (

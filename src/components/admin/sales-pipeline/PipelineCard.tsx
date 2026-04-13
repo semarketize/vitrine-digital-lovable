@@ -1,10 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Phone, Calendar, Info, DollarSign } from "lucide-react";
+import { Phone, Calendar, Info, DollarSign, MessageCircle } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { normalizePhoneBR } from "@/lib/whatsapp";
 
 interface Order {
   id: string;
@@ -28,6 +29,16 @@ export const PipelineCard = ({ order, onViewDetails, isDragging }: PipelineCardP
     addSuffix: false 
   });
 
+  const handleWhatsApp = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const phone = normalizePhoneBR(order.customer_phone);
+    if (!phone) return;
+    const message = encodeURIComponent(
+      `Olá ${order.customer_name}! 👋\n\nReferente ao pedido #${order.order_number} no valor de ${formatCurrency(order.total_amount)}.\n\nComo posso ajudar?`
+    );
+    window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+  };
+
   return (
     <Card 
       className={cn(
@@ -45,14 +56,27 @@ export const PipelineCard = ({ order, onViewDetails, isDragging }: PipelineCardP
           <div className="font-medium text-sm truncate">{order.customer_name}</div>
           <div className="text-xs text-muted-foreground">{order.order_number}</div>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 w-7 p-0 shrink-0"
-          onClick={() => onViewDetails(order.id)}
-        >
-          <Info className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {order.customer_phone && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+              onClick={handleWhatsApp}
+              title="Enviar WhatsApp"
+            >
+              <MessageCircle className="h-4 w-4" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 shrink-0"
+            onClick={() => onViewDetails(order.id)}
+          >
+            <Info className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
