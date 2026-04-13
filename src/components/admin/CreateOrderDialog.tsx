@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,13 +6,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt, ChevronDown, ChevronUp, UserCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { validateCoupon } from "@/lib/coupons";
 import { z } from "zod";
 import { formatCurrency } from "@/lib/utils";
 import { OrderProductVariantSelector } from "./OrderProductVariantSelector";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useDebounce } from "@/hooks/useDebounce";
+import { Badge } from "@/components/ui/badge";
 
 // Schema de validação Zod
 const orderSchema = z.object({
@@ -63,6 +65,55 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     discountAmount: 0,
     message: ""
   });
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [dataSuggested, setDataSuggested] = useState(false);
+  const manuallyEdited = useRef<Set<string>>(new Set());
+
+  // Debounce phone for customer lookup
+  const rawPhone = customerData.phone || "";
+  const normalizedPhone = rawPhone.replace(/\D/g, "");
+  const debouncedPhone = useDebounce(normalizedPhone, 500);
+
+  // Auto-fill customer data when phone matches
+  useEffect(() => {
+    if (!debouncedPhone || debouncedPhone.length < 10 || debouncedPhone.length > 11) return;
+    
+    const lookup = async () => {
+      setIsLookingUp(true);
+      try {
+        const { data, error } = await supabase.functions.invoke('lookup-customer', {
+          body: { phone: debouncedPhone }
+        });
+        
+        if (error || !data?.found) return;
+
+        setCustomerData((prev: any) => {
+          const updated = { ...prev };
+          if (data.name && !prev.name && !manuallyEdited.current.has('name')) updated.name = data.name;
+          if (data.document && !prev.document && !manuallyEdited.current.has('document')) updated.document = data.document;
+          if (data.address && !prev.address && !manuallyEdited.current.has('address')) updated.address = data.address;
+          if (data.zip_code && !prev.zip_code && !manuallyEdited.current.has('zip_code')) updated.zip_code = data.zip_code;
+          return updated;
+        });
+        setDataSuggested(true);
+      } catch (e) {
+        console.error("Lookup error:", e);
+      } finally {
+        setIsLookingUp(false);
+      }
+    };
+    
+    lookup();
+  }, [debouncedPhone]);
+
+  // Track manual edits to prevent overwriting
+  const handleCustomerField = (field: string, value: string) => {
+    if (dataSuggested) {
+      manuallyEdited.current.add(field);
+      setDataSuggested(false);
+    }
+    setCustomerData((prev: any) => ({ ...prev, [field]: value }));
+  };
 
   // Buscar produtos da loja com variantes
   const { data: products } = useQuery({
@@ -445,6 +496,8 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
       // Reset
       setItems([]);
       setCustomerData({ delivery_option: "pickup", type: "individual" });
+      setDataSuggested(false);
+      manuallyEdited.current.clear();
       removeCoupon();
     } catch (error: any) {
       console.error("Erro ao criar pedido:", error);
@@ -513,13 +566,20 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                 <User className="h-4 w-4" />
               </div>
               <h3 className="font-semibold">Dados do Cliente</h3>
+              {isLookingUp && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {dataSuggested && (
+                <Badge variant="secondary" className="gap-1 text-[10px]">
+                  <UserCheck className="h-3 w-3" />
+                  Dados sugeridos
+                </Badge>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Nome *</Label>
                 <Input
                   value={customerData.name || ""}
-                  onChange={(e) => setCustomerData({ ...customerData, name: e.target.value })}
+                  onChange={(e) => handleCustomerField('name', e.target.value)}
                   placeholder="Nome completo"
                 />
               </div>
@@ -550,7 +610,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                 <Label>{customerData.type === 'business' ? 'CNPJ' : 'CPF'} <span className="text-muted-foreground text-xs">(opcional)</span></Label>
                 <Input
                   value={customerData.document || ""}
-                  onChange={(e) => setCustomerData({ ...customerData, document: e.target.value })}
+                  onChange={(e) => handleCustomerField('document', e.target.value)}
                   placeholder={customerData.type === 'business' ? "00.000.000/0000-00" : "000.000.000-00"}
                 />
               </div>
@@ -575,7 +635,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                     <Label>CEP</Label>
                     <Input
                       value={customerData.zip_code || ""}
-                      onChange={(e) => setCustomerData({ ...customerData, zip_code: e.target.value })}
+                      onChange={(e) => handleCustomerField('zip_code', e.target.value)}
                       placeholder="00000-000"
                     />
                   </div>
@@ -583,7 +643,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
                     <Label>Endereço Completo</Label>
                     <Input
                       value={customerData.address || ""}
-                      onChange={(e) => setCustomerData({ ...customerData, address: e.target.value })}
+                      onChange={(e) => handleCustomerField('address', e.target.value)}
                       placeholder="Rua, número, bairro"
                     />
                   </div>
