@@ -41,11 +41,13 @@ import { CreateOrderDialog } from "@/components/admin/CreateOrderDialog";
 import { SalesPipelineBoard } from "@/components/admin/sales-pipeline/SalesPipelineBoard";
 import { PipelineMetrics } from "@/components/admin/sales-pipeline/PipelineMetrics";
 import { AbandonedCartsTable } from "@/components/admin/abandoned-carts/AbandonedCartsTable";
+import { AbandonedCartsPipelineBoard } from "@/components/admin/abandoned-carts/AbandonedCartsPipelineBoard";
 import { CartMetricsCards } from "@/components/admin/abandoned-carts/CartMetricsCards";
 import { CartStatusFilterButtons, type CartStatusFilter } from "@/components/admin/abandoned-carts/CartStatusFilter";
 import { toast } from "sonner";
 import { exportOrdersToPDF } from "@/lib/exports";
 import { FeatureGate } from "@/components/admin/FeatureGate";
+import { formatCurrency } from "@/lib/utils";
 
 type PeriodFilter = "today" | "7days" | "30days" | "90days" | "all";
 
@@ -79,6 +81,7 @@ const Orders = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"pipeline" | "list">("pipeline");
+  const [cartViewMode, setCartViewMode] = useState<"pipeline" | "list">("pipeline");
   const [activeTab, setActiveTab] = useState("orders");
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("30days");
   const [cartStatusFilter, setCartStatusFilter] = useState<CartStatusFilter>("all");
