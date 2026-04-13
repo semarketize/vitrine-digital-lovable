@@ -1,56 +1,49 @@
 
 
-## Adicionar briefing para geração de descrição com IA
+## Melhorar sistema de Pedidos e Carrinhos Abandonados
 
-### Problema
-Atualmente, ao clicar "Gerar com IA", o sistema envia apenas o nome do produto (e opcionalmente categoria). A descrição gerada é genérica e não reflete diferenciais, público-alvo ou tom desejado pelo lojista.
+### Problemas identificados
 
-### Solução
-Adicionar um mini-formulário de briefing (popover) que aparece ao clicar "Gerar com IA", onde o lojista informa contexto adicional antes de gerar. A descrição gerada terá tamanho ideal para e-commerce (2-3 frases, ~150-250 caracteres).
+1. **Pedido manual vai para carrinho abandonado ou dá erro** — precisa investigar o fluxo do `CreateOrderDialog` e a função `create_order` para garantir que pedidos manuais caem corretamente na tabela `orders`
+2. **Carrinhos abandonados sem Kanban** — atualmente exibidos apenas em tabela/lista, sem visão de pipeline como os pedidos
+3. **Sem botão WhatsApp nos pedidos** — o `OrderDetailsDialog` e o `PipelineCard` não têm opção de enviar mensagem WhatsApp ao cliente
 
 ### Alterações
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/admin/ProductDialog.tsx` | Substituir o botão direto por um `Popover` com campos de briefing: **Público-alvo** (ex: "mulheres 25-40"), **Diferenciais** (ex: "feito à mão, algodão orgânico"), **Tom** (select: profissional/descontraído/luxo/jovem). Ao confirmar, envia tudo para a edge function |
-| `src/components/admin/marketplace-only/MarketplaceProfileForm.tsx` | Mesma lógica de popover adaptada para perfil de empresa (campos: público-alvo, diferenciais, tom) |
-| `supabase/functions/generate-description/index.ts` | Aceitar novos campos opcionais (`briefing`, `target_audience`, `tone`). Incorporar no prompt para gerar descrição personalizada. Ajustar prompt para limitar a 2-3 frases e ~150-250 caracteres, tamanho ideal para ficha de produto em e-commerce |
+| `src/components/admin/sales-pipeline/PipelineCard.tsx` | Adicionar botão WhatsApp ao lado do botão de detalhes. Ao clicar, abre WhatsApp com mensagem contextual do pedido |
+| `src/components/admin/OrderDetailsDialog.tsx` | Adicionar botão "Enviar WhatsApp" na seção de informações do cliente, usando `generateWhatsAppURL` de `lib/whatsapp.ts` |
+| `src/pages/admin/Orders.tsx` | Na aba "Abandonados", adicionar toggle Kanban/Lista (igual aos pedidos). Criar board Kanban com colunas por status: Abandonado, Contatado, Recuperado, Perdido |
+| `src/components/admin/abandoned-carts/AbandonedCartsPipelineBoard.tsx` | **Novo componente** — Kanban board para carrinhos abandonados com drag-and-drop entre colunas de status, similar ao `SalesPipelineBoard` |
+| `src/components/admin/abandoned-carts/AbandonedCartPipelineCard.tsx` | **Novo componente** — Card draggable para cada carrinho no Kanban, mostrando nome, telefone, total e tempo desde abandono |
+| `src/components/admin/CreateOrderDialog.tsx` | Investigar e corrigir qualquer issue que cause o pedido manual ir para carrinho abandonado em vez de `orders` |
 
-### Detalhes do Popover de briefing (ProductDialog)
+### Detalhes do Kanban de Carrinhos Abandonados
 
 ```text
-┌─────────────────────────────────┐
-│ ✨ Gerar Descrição com IA       │
-│                                 │
-│ Diferenciais do produto         │
-│ ┌─────────────────────────────┐ │
-│ │ Ex: feito à mão, orgânico  │ │
-│ └─────────────────────────────┘ │
-│                                 │
-│ Público-alvo                    │
-│ ┌─────────────────────────────┐ │
-│ │ Ex: mulheres 25-40 anos    │ │
-│ └─────────────────────────────┘ │
-│                                 │
-│ Tom da descrição                │
-│ [Profissional ▾]                │
-│                                 │
-│         [Gerar Descrição]       │
-└─────────────────────────────────┘
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│  Abandonados │ │  Contatados  │ │ Recuperados  │ │   Perdidos   │
+│  (amarelo)   │ │   (azul)     │ │   (verde)    │ │  (vermelho)  │
+│              │ │              │ │              │ │              │
+│ [Card drag]  │ │ [Card drag]  │ │ [Card drag]  │ │ [Card drag]  │
+│ [Card drag]  │ │              │ │              │ │              │
+└──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘
 ```
 
-- Todos os campos são opcionais (o lojista pode gerar rápido sem preencher nada)
-- O botão original "Gerar com IA" abre o popover; dentro do popover tem o botão "Gerar Descrição"
+- Drag-and-drop atualiza o status no banco (`abandoned` -> `contacted` -> `recovered` / `lost`)
+- Cada card mostra: nome do cliente, telefone, valor total, tempo desde abandono, botao WhatsApp
+- Header de cada coluna mostra contagem e valor total
 
-### Prompt atualizado (edge function)
+### WhatsApp nos Pedidos
 
-Para produtos, o prompt incluirá:
-- Nome e categoria (já existente)
-- Diferenciais, público-alvo e tom (novos, se fornecidos)
-- Instrução clara: "Gere uma descrição de 2-3 frases (máximo 250 caracteres) otimizada para ficha de produto em e-commerce"
+- No `PipelineCard`: icone WhatsApp pequeno que abre conversa com mensagem formatada do pedido
+- No `OrderDetailsDialog`: botao "Enviar via WhatsApp" que usa `formatOrderMessage` + `generateWhatsAppURL` do `lib/whatsapp.ts` (ja existente)
+- Reutiliza toda a infraestrutura de WhatsApp que ja existe no projeto
 
-### Impacto
-- Descrições muito mais relevantes e personalizadas
-- Tamanho adequado para e-commerce (não muito longa, não genérica)
-- Campos opcionais — não atrasa quem quer gerar rápido
+### Investigacao do bug de pedido manual
+
+- O `CreateOrderDialog` usa `supabase.rpc('create_order', ...)` que deveria inserir na tabela `orders`
+- Verificar se a funcao RPC esta correta e se nao ha trigger criando entrada duplicada em `abandoned_carts`
+- Se necessario, corrigir a logica para garantir separacao clara
 
