@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,13 +6,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Trash2, Tag, Check, X, Loader2, ShoppingBag, User, Package, Receipt, ChevronDown, ChevronUp, UserCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { validateCoupon } from "@/lib/coupons";
 import { z } from "zod";
 import { formatCurrency } from "@/lib/utils";
 import { OrderProductVariantSelector } from "./OrderProductVariantSelector";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useDebounce } from "@/hooks/useDebounce";
+import { Badge } from "@/components/ui/badge";
 
 // Schema de validação Zod
 const orderSchema = z.object({
