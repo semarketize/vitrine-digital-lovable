@@ -135,6 +135,7 @@ const Reviews = lazy(() => import("./pages/admin/Reviews"));
 const StorePreview = lazy(() => import("./pages/admin/StorePreview"));
 const MyPlan = lazy(() => import("./pages/admin/MyPlan"));
 const MyMarketplace = lazy(() => import("./pages/admin/MyMarketplace"));
+const Customers = lazy(() => import("./pages/admin/Customers"));
 
 // Lazy load super admin pages
 const SuperAdminLayout = lazy(() => import("./pages/superadmin/SuperAdminLayout"));
@@ -326,6 +327,7 @@ const App = () => (
                   <Route path="products" element={<Suspense fallback={<LoadingFallback />}><Products /></Suspense>} />
                   <Route path="orders" element={<Suspense fallback={<LoadingFallback />}><Orders /></Suspense>} />
                   <Route path="coupons" element={<Suspense fallback={<LoadingFallback />}><Coupons /></Suspense>} />
+                  <Route path="customers" element={<Suspense fallback={<LoadingFallback />}><Customers /></Suspense>} />
                   <Route path="reports" element={<Suspense fallback={<LoadingFallback />}><Reports /></Suspense>} />
                   <Route path="reviews" element={<Suspense fallback={<LoadingFallback />}><Reviews /></Suspense>} />
                   <Route path="my-plan" element={<Suspense fallback={<LoadingFallback />}><MyPlan /></Suspense>} />

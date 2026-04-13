@@ -2732,6 +2732,78 @@ export type Database = {
           },
         ]
       }
+      store_customers: {
+        Row: {
+          created_at: string
+          customer_document: string | null
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string
+          delivery_address: string | null
+          delivery_zip_code: string | null
+          first_order_at: string | null
+          id: string
+          last_order_at: string | null
+          notes: string | null
+          store_id: string
+          tags: string[] | null
+          total_orders: number
+          total_spent: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_document?: string | null
+          customer_email?: string | null
+          customer_name: string
+          customer_phone: string
+          delivery_address?: string | null
+          delivery_zip_code?: string | null
+          first_order_at?: string | null
+          id?: string
+          last_order_at?: string | null
+          notes?: string | null
+          store_id: string
+          tags?: string[] | null
+          total_orders?: number
+          total_spent?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_document?: string | null
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string
+          delivery_address?: string | null
+          delivery_zip_code?: string | null
+          first_order_at?: string | null
+          id?: string
+          last_order_at?: string | null
+          notes?: string | null
+          store_id?: string
+          tags?: string[] | null
+          total_orders?: number
+          total_spent?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_customers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_customers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_onboarding_progress: {
         Row: {
           checklist_dismissed: boolean | null
