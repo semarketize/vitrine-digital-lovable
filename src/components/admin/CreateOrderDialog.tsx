@@ -65,6 +65,55 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
     discountAmount: 0,
     message: ""
   });
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [dataSuggested, setDataSuggested] = useState(false);
+  const manuallyEdited = useRef<Set<string>>(new Set());
+
+  // Debounce phone for customer lookup
+  const rawPhone = customerData.phone || "";
+  const normalizedPhone = rawPhone.replace(/\D/g, "");
+  const debouncedPhone = useDebounce(normalizedPhone, 500);
+
+  // Auto-fill customer data when phone matches
+  useEffect(() => {
+    if (!debouncedPhone || debouncedPhone.length < 10 || debouncedPhone.length > 11) return;
+    
+    const lookup = async () => {
+      setIsLookingUp(true);
+      try {
+        const { data, error } = await supabase.functions.invoke('lookup-customer', {
+          body: { phone: debouncedPhone }
+        });
+        
+        if (error || !data?.found) return;
+
+        setCustomerData((prev: any) => {
+          const updated = { ...prev };
+          if (data.name && !prev.name && !manuallyEdited.current.has('name')) updated.name = data.name;
+          if (data.document && !prev.document && !manuallyEdited.current.has('document')) updated.document = data.document;
+          if (data.address && !prev.address && !manuallyEdited.current.has('address')) updated.address = data.address;
+          if (data.zip_code && !prev.zip_code && !manuallyEdited.current.has('zip_code')) updated.zip_code = data.zip_code;
+          return updated;
+        });
+        setDataSuggested(true);
+      } catch (e) {
+        console.error("Lookup error:", e);
+      } finally {
+        setIsLookingUp(false);
+      }
+    };
+    
+    lookup();
+  }, [debouncedPhone]);
+
+  // Track manual edits to prevent overwriting
+  const handleCustomerField = (field: string, value: string) => {
+    if (dataSuggested) {
+      manuallyEdited.current.add(field);
+      setDataSuggested(false);
+    }
+    setCustomerData((prev: any) => ({ ...prev, [field]: value }));
+  };
 
   // Buscar produtos da loja com variantes
   const { data: products } = useQuery({
