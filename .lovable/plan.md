@@ -1,29 +1,56 @@
 
 
-## Corrigir funcionalidade de criar pedido manual
+## Reformular o PDV — Mais intuitivo, com histórico e linguagem clara
 
-### Problema identificado
-
-O `CreateOrderDialog` passa `null` para campos que o TypeScript define como `string` obrigatório (`p_coupon_code`, `p_delivery_address`, `p_delivery_zip_code`). Isso causa erro no cliente Supabase ao tentar chamar a RPC `create_order`.
-
-Além disso, existem **duas versões** da função `create_order` no banco (uma com `p_payment_method`/`p_payment_discount`, outra sem), o que pode causar ambiguidade na resolução do overload.
+### Problemas atuais
+- Terminologia técnica ("Sangria", "Suprimento") confunde o lojista
+- Sem histórico de caixas anteriores — só mostra o caixa aberto
+- Sem guia/explicação para quem nunca usou PDV
+- Layout não prioriza as ações mais comuns
+- Movimentações recentes mostram pouca informação (sem horário, sem tipo legível)
 
 ### Alterações
 
 | Arquivo | O que muda |
 |---------|-----------|
-| `src/components/admin/CreateOrderDialog.tsx` | Substituir `null` por string vazia (`''`) nos campos `p_coupon_code`, `p_delivery_address`, `p_delivery_zip_code` para compatibilidade com os tipos TypeScript. A função no banco já trata strings vazias corretamente (o coupon check usa `IS NOT NULL`, que não dispara para string vazia — precisa ajustar para `IS NOT NULL AND p_coupon_code != ''`) |
-| Migration SQL | Unificar as duas funções `create_order` em uma só (a versão com `p_payment_method`/`p_payment_discount` com defaults), e dropar a versão antiga sem esses campos. Ajustar a validação de coupon para `p_coupon_code IS NOT NULL AND p_coupon_code != ''` |
+| `src/pages/admin/PDV.tsx` | Refatoração completa: (1) Adicionar abas **"Caixa Atual"** e **"Histórico"**. (2) Renomear "Suprimento" → "Entrada de Dinheiro" e "Sangria" → "Retirada de Dinheiro". (3) Adicionar card de boas-vindas/explicação quando caixa fechado, com bullets explicando o que é o PDV. (4) Na aba Histórico, listar caixas fechados com data, valor abertura, fechamento, diferença e status (bateu/sobrou/faltou). (5) Movimentações recentes com horário e label legível |
+| `src/components/admin/pdv/CashMovementDialog.tsx` | Renomear labels: "Sangria" → "Retirada de Dinheiro", "Suprimento" → "Entrada de Dinheiro". Placeholders mais claros |
+| `src/components/admin/pdv/CashRegisterSummary.tsx` | Renomear "Sangrias" → "Retiradas", "Suprimentos" → "Entradas". Adicionar tooltip/explicação em cada item |
+| `src/components/admin/pdv/CloseCashRegister.tsx` | Melhorar texto explicativo no dialog de fechamento |
+| `src/components/admin/pdv/OpenCashRegister.tsx` | Adicionar explicação: "Informe quanto dinheiro físico está no caixa agora" |
+| `src/components/admin/pdv/CashRegisterHistory.tsx` | **Novo componente** — Tabela com histórico de todos os caixas fechados: data abertura/fechamento, valor abertura, valor esperado, valor declarado, diferença (com badge colorido: verde "Bateu", amarelo "Sobra", vermelho "Falta"), botão para expandir e ver movimentações daquele turno |
 
-### Detalhes técnicos
+### Detalhes da aba "Histórico"
 
-**No frontend** (`CreateOrderDialog.tsx`):
-- `p_coupon_code`: trocar `coupon.isValid ? coupon.code : null` → `coupon.isValid ? coupon.code : ''`
-- `p_delivery_address`: trocar `null` → `''`
-- `p_delivery_zip_code`: trocar `null` → `''`
+```text
+┌──────────────────────────────────────────────────────────┐
+│ [Caixa Atual]  [Histórico]                               │
+├──────────────────────────────────────────────────────────┤
+│ Data         │ Abertura │ Esperado │ Declarado │ Status  │
+│ 12/04 08:00  │ R$ 200   │ R$ 850   │ R$ 850    │ ✅ Bateu│
+│ 11/04 08:30  │ R$ 150   │ R$ 720   │ R$ 700    │ 🔴 -20 │
+│ 10/04 09:00  │ R$ 200   │ R$ 500   │ R$ 510    │ 🟡 +10 │
+└──────────────────────────────────────────────────────────┘
+```
 
-**No banco** (migration):
-- Dropar a versão sem `p_payment_method`/`p_payment_discount` para eliminar ambiguidade de overload
-- Na versão restante, ajustar o check de cupom: `IF p_coupon_code IS NOT NULL AND p_coupon_code != '' THEN`
-- Ajustar check de endereço: `IF p_delivery_address IS NOT NULL AND p_delivery_address != '' THEN`
+### Mapa de renomeações
+
+| Atual | Novo |
+|-------|------|
+| Suprimento | Entrada de Dinheiro |
+| Sangria | Retirada de Dinheiro |
+| Movimentações recentes | Movimentações do turno |
+| Saldo atual | Saldo em caixa |
+
+### Card explicativo (quando caixa fechado)
+
+Aparece no lugar do botão solitário "Abrir Caixa":
+- Título: "Ponto de Venda (PDV)"
+- Bullets: "Registre vendas presenciais", "Controle entradas e retiradas de dinheiro", "Acompanhe o saldo do caixa em tempo real", "Veja o histórico completo de todos os turnos"
+- Botão grande "Abrir Caixa" + link "Ver histórico de caixas anteriores"
+
+### Impacto
+- Linguagem acessível para lojistas sem experiência com PDV
+- Histórico permite conferência e auditoria por dia/turno
+- Referências: Via Varejo (terminologia simples), Bling (histórico de caixas em tabela)
 
