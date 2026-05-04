@@ -137,6 +137,7 @@ const MyPlan = lazy(() => import("./pages/admin/MyPlan"));
 const MyMarketplace = lazy(() => import("./pages/admin/MyMarketplace"));
 const Customers = lazy(() => import("./pages/admin/Customers"));
 const PDV = lazy(() => import("./pages/admin/PDV"));
+const Integrations = lazy(() => import("./pages/admin/Integrations"));
 
 // Lazy load super admin pages
 const SuperAdminLayout = lazy(() => import("./pages/superadmin/SuperAdminLayout"));
