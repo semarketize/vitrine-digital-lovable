@@ -183,7 +183,7 @@ const AdminLayout = () => {
     const isSubmenuActive = submenu.items.some(item => 
       currentPathWithSearch === item.href ||
       location.pathname === item.href || 
-      (item.href !== "/admin" && !item.href.includes("?") && location.pathname.startsWith(item.href))
+      (item.href !== "/admin" && !item.href.includes("?") && location.pathname.startsWith(`${item.href}/`))
     );
     
     const [isOpen, setIsOpen] = useState(isSubmenuActive);
@@ -215,7 +215,7 @@ const AdminLayout = () => {
             const badge = getBadge(item.href);
             const isActive = currentPathWithSearch === item.href ||
               location.pathname === item.href || 
-              (item.href !== "/admin" && !item.href.includes("?") && location.pathname.startsWith(item.href));
+              (item.href !== "/admin" && !item.href.includes("?") && location.pathname.startsWith(`${item.href}/`));
             return (
               <NavLink
                 key={item.name}
