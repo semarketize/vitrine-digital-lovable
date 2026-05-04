@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone, CreditCard } from "lucide-react";
+import { Store, Phone, Truck, Palette, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone, CreditCard } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,11 +63,13 @@ const BRAZILIAN_STATES = [
   { uf: "TO", name: "Tocantins" },
 ];
 
+const normalizeSettingsTab = (tab: string | null) => (tab === "marketing" ? "integrations" : tab);
+
 const Settings = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<string | null>(searchParams.get("tab"));
+  const [activeTab, setActiveTab] = useState<string | null>(normalizeSettingsTab(searchParams.get("tab")));
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isEditBannerDialogOpen, setIsEditBannerDialogOpen] = useState(false);
