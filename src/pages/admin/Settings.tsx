@@ -1030,6 +1030,8 @@ const Settings = () => {
               {activeTab === 'appearance' && 'Aparência'}
               {activeTab === 'marketing' && 'Marketing'}
               {activeTab === 'notifications' && 'Notificações'}
+              {activeTab === 'payments' && 'Formas de Pagamento'}
+              {activeTab === 'integrations' && 'Integrações'}
               {activeTab === 'logs' && 'Logs de Atividade'}
             </span>
           </h1>
@@ -1040,6 +1042,8 @@ const Settings = () => {
             {activeTab === 'appearance' && 'Logo e cores'}
             {activeTab === 'marketing' && 'GTM e Pixel'}
             {activeTab === 'notifications' && 'Configure alertas de pedidos'}
+            {activeTab === 'payments' && 'PIX, cartão e boleto'}
+            {activeTab === 'integrations' && 'Conecte Marketize e gerencie suas API keys'}
             {activeTab === 'logs' && 'Histórico de alterações'}
           </p>
         </div>
