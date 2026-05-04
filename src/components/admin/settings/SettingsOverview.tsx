@@ -297,7 +297,7 @@ export const SettingsOverview = ({
     {
       id: "integrations",
       title: "Integrações",
-      description: "Conectar Marketize e gerar API keys",
+      description: "Conecte ao Marketize e gerencie suas API keys",
       icon: Plug
     },
   ];
