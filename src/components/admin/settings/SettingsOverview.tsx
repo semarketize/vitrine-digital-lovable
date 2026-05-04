@@ -3,7 +3,6 @@ import {
   MapPin, 
   Truck, 
   Palette, 
-  BarChart3, 
   CheckCircle2, 
   AlertCircle,
   ChevronRight,
@@ -26,7 +25,6 @@ interface SettingsStatus {
   delivery: { complete: boolean; summary: string };
   payments: { complete: boolean; summary: string };
   appearance: { complete: boolean; summary: string };
-  marketing: { complete: boolean; summary: string };
   integrations: { complete: boolean; summary: string };
 }
 
@@ -226,20 +224,16 @@ export const SettingsOverview = ({
         ? `Logo configurado • ${banners?.length || 0} banner(s)` 
         : "Configure visual da loja",
     },
-    marketing: {
+    integrations: {
       complete: !!(store?.google_tag_manager_id || store?.facebook_pixel_id),
       summary: store?.google_tag_manager_id || store?.facebook_pixel_id
-        ? `${store.google_tag_manager_id ? "GTM ✓" : ""} ${store.facebook_pixel_id ? "Pixel ✓" : ""}`
-        : "Opcional: configure tracking",
-    },
-    integrations: {
-      complete: false,
-      summary: "Conecte ao Marketize ou gere chaves de API",
+        ? `${store.google_tag_manager_id ? "GTM ✓" : ""} ${store.facebook_pixel_id ? "Pixel ✓" : ""} • Marketize disponível`
+        : "Configure GTM, Pixel e API Marketize",
     },
   };
 
   // Seções que requerem plano PRO (aparência agora disponível para básico)
-  const proOnlySections = ['delivery', 'marketing'];
+  const proOnlySections = ['delivery'];
 
   // Para plano básico, considerar apenas seções disponíveis no cálculo de progresso
   const availableSections = isBasicPlan 
@@ -288,16 +282,10 @@ export const SettingsOverview = ({
       description: "Logo, cores e banners promocionais",
       icon: Palette 
     },
-    { 
-      id: "marketing", 
-      title: "Marketing", 
-      description: "Google Tag Manager e Facebook Pixel",
-      icon: BarChart3 
-    },
     {
       id: "integrations",
       title: "Integrações",
-      description: "Conecte ao Marketize e gerencie suas API keys",
+      description: "Google Tag Manager, Facebook Pixel e API Marketize",
       icon: Plug
     },
   ];
