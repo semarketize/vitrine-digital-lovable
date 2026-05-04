@@ -1061,6 +1061,10 @@ const Settings = () => {
               <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Contato
             </TabsTrigger>
+            <TabsTrigger value="integrations" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Plug className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Integrações
+            </TabsTrigger>
             {!isBasicPlan && (
               <>
                 <TabsTrigger value="delivery" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
@@ -1071,10 +1075,6 @@ const Settings = () => {
                   <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Visual
                 </TabsTrigger>
-                <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-                  <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-                  Ads
-                </TabsTrigger>
                 <TabsTrigger value="notifications" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <Bell className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Push
@@ -1082,10 +1082,6 @@ const Settings = () => {
                 <TabsTrigger value="payments" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Pagamentos
-                </TabsTrigger>
-                <TabsTrigger value="integrations" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-                  <Plug className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-                  Integrações
                 </TabsTrigger>
                 <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
