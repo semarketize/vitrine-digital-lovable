@@ -980,19 +980,22 @@ const Settings = () => {
 
   return (
     <div className="space-y-4 md:space-y-6 p-2 sm:p-4 md:p-0 w-full max-w-full overflow-x-hidden">
-      {/* Header with back button */}
+      {/* Header */}
       <div className="flex items-center gap-2 sm:gap-3">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={handleBackToOverview}
-          className="shrink-0 h-8 w-8 sm:h-10 sm:w-10"
-        >
-          <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
-        </Button>
+        {activeTab !== 'overview' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleBackToOverview}
+            className="shrink-0 h-8 w-8 sm:h-10 sm:w-10"
+          >
+            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+          </Button>
+        )}
         <div className="min-w-0 flex-1">
           <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight truncate">
             <span className="text-gradient-primary">
+              {activeTab === 'overview' && 'Configurações da Loja'}
               {activeTab === 'basic' && 'Dados Básicos'}
               {activeTab === 'contact' && 'Localização e Contato'}
               {activeTab === 'delivery' && 'Entrega'}
@@ -1004,13 +1007,14 @@ const Settings = () => {
             </span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground truncate">
+            {activeTab === 'overview' && 'Visão geral e progresso da configuração'}
             {activeTab === 'basic' && 'Nome, CNPJ e URL'}
             {activeTab === 'contact' && 'Endereço e contato'}
             {activeTab === 'delivery' && 'Frete e retirada'}
             {activeTab === 'appearance' && 'Logo e cores'}
             {activeTab === 'notifications' && 'Configure alertas de pedidos'}
             {activeTab === 'payments' && 'PIX, cartão e boleto'}
-            {activeTab === 'integrations' && 'Google Tag Manager, Facebook Pixel e Marketize'}
+            {activeTab === 'integrations' && 'Google Tag Manager, Facebook Pixel e API Marketize'}
             {activeTab === 'logs' && 'Histórico de alterações'}
           </p>
         </div>
@@ -1019,6 +1023,10 @@ const Settings = () => {
       <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setSearchParams({ tab: v }, { replace: true }); }} className="space-y-4 md:space-y-6 w-full">
         <div className="overflow-x-auto -mx-2 sm:-mx-4 px-2 sm:px-4 md:mx-0 md:px-0 scrollbar-hide">
           <TabsList className="w-max md:w-auto">
+            <TabsTrigger value="overview" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <LayoutGrid className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Resumo
+            </TabsTrigger>
             <TabsTrigger value="basic" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
               <Store className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Básico
