@@ -289,6 +289,12 @@ export const SettingsOverview = ({
       description: "Google Tag Manager e Facebook Pixel",
       icon: BarChart3 
     },
+    {
+      id: "integrations",
+      title: "Integrações",
+      description: "Conectar Marketize e gerar API keys",
+      icon: Plug
+    },
   ];
 
   return (
