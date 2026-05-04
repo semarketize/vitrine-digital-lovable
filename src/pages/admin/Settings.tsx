@@ -30,6 +30,8 @@ import { BusinessHoursEditor } from "@/components/admin/BusinessHoursEditor";
 import { Json } from "@/integrations/supabase/types";
 import { useFeatureAccess } from "@/components/admin/FeatureGate";
 import { PaymentMethodsEditor } from "@/components/admin/PaymentMethodsEditor";
+import { IntegrationsTab } from "@/components/admin/settings/IntegrationsTab";
+import { Plug } from "lucide-react";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
