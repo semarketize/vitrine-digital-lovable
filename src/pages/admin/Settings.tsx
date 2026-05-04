@@ -1066,6 +1066,19 @@ const Settings = () => {
           </TabsList>
         </div>
 
+        <TabsContent value="overview">
+          <SettingsOverview
+            store={store}
+            zones={zones || []}
+            cityFees={cityFees || []}
+            banners={banners || []}
+            onNavigate={handleNavigateToSection}
+            isLoading={isLoadingStore}
+            isBasicPlan={isBasicPlan}
+            onUpgrade={() => navigate("/admin/my-plan")}
+          />
+        </TabsContent>
+
         <TabsContent value="basic">
           {/* Slug Change Warning Dialog */}
           {showSlugWarning && (
