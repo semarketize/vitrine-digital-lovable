@@ -27,6 +27,7 @@ interface SettingsStatus {
   payments: { complete: boolean; summary: string };
   appearance: { complete: boolean; summary: string };
   marketing: { complete: boolean; summary: string };
+  integrations: { complete: boolean; summary: string };
 }
 
 interface SettingsSectionCardProps {
