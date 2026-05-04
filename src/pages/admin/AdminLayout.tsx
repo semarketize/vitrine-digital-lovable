@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Users, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, ChevronDown, ChevronRight, Boxes, TrendingUp, SlidersHorizontal, FileBarChart, Sparkles, Monitor } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Tag, Settings, Copy, Eye, LogOut, User, Users, Menu, Shield, AlertCircle, HelpCircle, Ban, MessageCircle, Star, CreditCard, Globe, ChevronDown, ChevronRight, Boxes, TrendingUp, SlidersHorizontal, FileBarChart, Sparkles, Monitor, Plug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -168,6 +168,7 @@ const AdminLayout = () => {
     items: [
       { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
       { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
+      { name: "Integrações", href: "/admin/integrations", icon: Plug, tourId: "integrations" },
       { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
     ]
   };

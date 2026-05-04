@@ -137,6 +137,7 @@ const MyPlan = lazy(() => import("./pages/admin/MyPlan"));
 const MyMarketplace = lazy(() => import("./pages/admin/MyMarketplace"));
 const Customers = lazy(() => import("./pages/admin/Customers"));
 const PDV = lazy(() => import("./pages/admin/PDV"));
+const Integrations = lazy(() => import("./pages/admin/Integrations"));
 
 // Lazy load super admin pages
 const SuperAdminLayout = lazy(() => import("./pages/superadmin/SuperAdminLayout"));
@@ -336,6 +337,7 @@ const App = () => (
                   <Route path="marketplace" element={<Suspense fallback={<LoadingFallback />}><MyMarketplace /></Suspense>} />
                   <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><Settings /></Suspense>} />
                   <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
+                  <Route path="integrations" element={<Suspense fallback={<LoadingFallback />}><Integrations /></Suspense>} />
                 </Route>
                 <Route path="/admin/preview" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><StorePreview /></Suspense></ProtectedRoute>} />
                 
