@@ -337,6 +337,7 @@ const App = () => (
                   <Route path="marketplace" element={<Suspense fallback={<LoadingFallback />}><MyMarketplace /></Suspense>} />
                   <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><Settings /></Suspense>} />
                   <Route path="profile" element={<Suspense fallback={<LoadingFallback />}><Profile /></Suspense>} />
+                  <Route path="integrations" element={<Suspense fallback={<LoadingFallback />}><Integrations /></Suspense>} />
                 </Route>
                 <Route path="/admin/preview" element={<ProtectedRoute><Suspense fallback={<LoadingFallback />}><StorePreview /></Suspense></ProtectedRoute>} />
                 
