@@ -168,6 +168,7 @@ const AdminLayout = () => {
     items: [
       { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
       { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
+      { name: "Integrações", href: "/admin/integrations", icon: Plug, tourId: "integrations" },
       { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
     ]
   };
