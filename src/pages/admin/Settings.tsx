@@ -1066,6 +1066,10 @@ const Settings = () => {
                   <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Pagamentos
                 </TabsTrigger>
+                <TabsTrigger value="integrations" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <Plug className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Integrações
+                </TabsTrigger>
                 <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Logs
