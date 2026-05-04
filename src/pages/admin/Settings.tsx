@@ -22,7 +22,7 @@ import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ActivityLogsTab } from "@/components/admin/settings/ActivityLogsTab";
 import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
