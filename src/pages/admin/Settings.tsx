@@ -976,49 +976,7 @@ const Settings = () => {
     );
   }
 
-  // Show overview when no tab is selected
-  if (!activeTab) {
-    return (
-      <div className="space-y-4 md:space-y-6 p-2 sm:p-4 md:p-0 w-full max-w-full overflow-x-hidden">
-        <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mb-1 md:mb-2">Configurações da Loja</h1>
-          <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
-            Configure sua vitrine de forma simples e rápida
-          </p>
-        </div>
-
-        <SettingsOverview
-          store={store}
-          zones={zones || []}
-          cityFees={cityFees || []}
-          banners={banners || []}
-          onNavigate={handleNavigateToSection}
-          isLoading={isLoadingStore}
-          isBasicPlan={isBasicPlan}
-          onUpgrade={() => navigate("/admin/my-plan")}
-        />
-
-        <BannerDialog
-          open={isBannerDialogOpen}
-          onOpenChange={setIsBannerDialogOpen}
-          storeId={store?.id}
-          onSuccess={refetchBanners}
-        />
-        <DeliveryZoneDialog
-          open={isZoneDialogOpen}
-          onOpenChange={setIsZoneDialogOpen}
-          storeId={store?.id}
-          onSuccess={refetchZones}
-        />
-        <CityFeeDialog
-          open={isCityFeeDialogOpen}
-          onOpenChange={setIsCityFeeDialogOpen}
-          storeId={store?.id}
-          onSuccess={refetchCityFees}
-        />
-      </div>
-    );
-  }
+  // Overview is now rendered as the first tab below
 
   return (
     <div className="space-y-4 md:space-y-6 p-2 sm:p-4 md:p-0 w-full max-w-full overflow-x-hidden">
