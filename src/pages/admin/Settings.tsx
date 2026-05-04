@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Phone, Truck, Palette, BarChart3, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone, CreditCard } from "lucide-react";
+import { Store, Phone, Truck, Palette, Sparkles, Trash2, ArrowUp, ArrowDown, MapPin, Check, Loader2, CheckCircle2, LayoutGrid, ChevronLeft, Bell, History, Lock, AlertTriangle, Pencil, Smartphone, CreditCard } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,11 +63,13 @@ const BRAZILIAN_STATES = [
   { uf: "TO", name: "Tocantins" },
 ];
 
+const normalizeSettingsTab = (tab: string | null) => (tab === "marketing" ? "integrations" : tab);
+
 const Settings = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<string | null>(searchParams.get("tab"));
+  const [activeTab, setActiveTab] = useState<string | null>(normalizeSettingsTab(searchParams.get("tab")));
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isEditBannerDialogOpen, setIsEditBannerDialogOpen] = useState(false);
@@ -843,7 +845,7 @@ const Settings = () => {
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
-      toast.success("Marketing salvo!");
+      toast.success("Integrações salvas!");
       refetchStore();
     }
 
@@ -926,8 +928,9 @@ const Settings = () => {
   };
 
   const handleNavigateToSection = (tab: string) => {
-    setActiveTab(tab);
-    setSearchParams({ tab }, { replace: true });
+    const normalizedTab = normalizeSettingsTab(tab);
+    setActiveTab(normalizedTab);
+    normalizedTab ? setSearchParams({ tab: normalizedTab }, { replace: true }) : setSearchParams({}, { replace: true });
   };
 
   const handleBackToOverview = () => {
@@ -937,7 +940,7 @@ const Settings = () => {
 
   // Sync activeTab when URL ?tab= changes (e.g. external nav)
   useEffect(() => {
-    const urlTab = searchParams.get("tab");
+    const urlTab = normalizeSettingsTab(searchParams.get("tab"));
     if (urlTab !== activeTab) {
       setActiveTab(urlTab);
     }
@@ -1028,7 +1031,6 @@ const Settings = () => {
               {activeTab === 'contact' && 'Localização e Contato'}
               {activeTab === 'delivery' && 'Entrega'}
               {activeTab === 'appearance' && 'Aparência'}
-              {activeTab === 'marketing' && 'Marketing'}
               {activeTab === 'notifications' && 'Notificações'}
               {activeTab === 'payments' && 'Formas de Pagamento'}
               {activeTab === 'integrations' && 'Integrações'}
@@ -1040,10 +1042,9 @@ const Settings = () => {
             {activeTab === 'contact' && 'Endereço e contato'}
             {activeTab === 'delivery' && 'Frete e retirada'}
             {activeTab === 'appearance' && 'Logo e cores'}
-            {activeTab === 'marketing' && 'GTM e Pixel'}
             {activeTab === 'notifications' && 'Configure alertas de pedidos'}
             {activeTab === 'payments' && 'PIX, cartão e boleto'}
-            {activeTab === 'integrations' && 'Conecte Marketize e gerencie suas API keys'}
+            {activeTab === 'integrations' && 'Google Tag Manager, Facebook Pixel e Marketize'}
             {activeTab === 'logs' && 'Histórico de alterações'}
           </p>
         </div>
@@ -1060,6 +1061,10 @@ const Settings = () => {
               <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
               Contato
             </TabsTrigger>
+            <TabsTrigger value="integrations" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+              <Plug className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+              Integrações
+            </TabsTrigger>
             {!isBasicPlan && (
               <>
                 <TabsTrigger value="delivery" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
@@ -1070,10 +1075,6 @@ const Settings = () => {
                   <Palette className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Visual
                 </TabsTrigger>
-                <TabsTrigger value="marketing" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-                  <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-                  Ads
-                </TabsTrigger>
                 <TabsTrigger value="notifications" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <Bell className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Push
@@ -1081,10 +1082,6 @@ const Settings = () => {
                 <TabsTrigger value="payments" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Pagamentos
-                </TabsTrigger>
-                <TabsTrigger value="integrations" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
-                  <Plug className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
-                  Integrações
                 </TabsTrigger>
                 <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
@@ -1833,28 +1830,6 @@ const Settings = () => {
           </form>
         </TabsContent>
 
-        <TabsContent value="marketing">
-          <form onSubmit={handleSaveMarketing}>
-            <Card>
-              <CardContent className="pt-6 space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="gtm_id">Google Tag Manager ID</Label>
-                  <Input id="gtm_id" name="gtm_id" defaultValue={store?.google_tag_manager_id || ""} placeholder="GTM-XXXXXXX" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="fb_pixel">Facebook Pixel ID</Label>
-                  <Input id="fb_pixel" name="fb_pixel" defaultValue={store?.facebook_pixel_id || ""} placeholder="123456789012345" />
-                </div>
-
-                <Button type="submit" disabled={isSaving}>
-                  {isSaving ? "Salvando..." : "Salvar Alterações"}
-                </Button>
-              </CardContent>
-            </Card>
-          </form>
-        </TabsContent>
-
-
         <TabsContent value="notifications">
           <div className="space-y-6">
             <PushNotificationManager storeId={store?.id} />
@@ -1876,7 +1851,36 @@ const Settings = () => {
         </TabsContent>
 
         <TabsContent value="integrations">
-          <IntegrationsTab />
+          <div className="space-y-6">
+            <form onSubmit={handleSaveMarketing}>
+              <Card>
+                <CardContent className="pt-6 space-y-4">
+                  <div>
+                    <h2 className="text-base font-semibold">Pixels e rastreamento</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Configure as integrações de anúncios e mensuração da sua vitrine.
+                    </p>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="gtm_id">Google Tag Manager ID</Label>
+                      <Input id="gtm_id" name="gtm_id" defaultValue={store?.google_tag_manager_id || ""} placeholder="GTM-XXXXXXX" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="fb_pixel">Facebook Pixel ID</Label>
+                      <Input id="fb_pixel" name="fb_pixel" defaultValue={store?.facebook_pixel_id || ""} placeholder="123456789012345" />
+                    </div>
+                  </div>
+
+                  <Button type="submit" disabled={isSaving}>
+                    {isSaving ? "Salvando..." : "Salvar Integrações"}
+                  </Button>
+                </CardContent>
+              </Card>
+            </form>
+
+            <IntegrationsTab />
+          </div>
         </TabsContent>
 
         <TabsContent value="logs">
