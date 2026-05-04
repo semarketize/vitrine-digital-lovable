@@ -22,7 +22,7 @@ import { getCityFromZipCode, formatZipCode } from "@/lib/shipping";
 import { SettingsOverview } from "@/components/admin/settings/SettingsOverview";
 import { compressImage, formatFileSize } from "@/lib/imageCompression";
 import { SegmentSelector } from "@/components/shared/SegmentSelector";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ActivityLogsTab } from "@/components/admin/settings/ActivityLogsTab";
 import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
@@ -66,7 +66,8 @@ const BRAZILIAN_STATES = [
 const Settings = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<string | null>(searchParams.get("tab"));
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isEditBannerDialogOpen, setIsEditBannerDialogOpen] = useState(false);
@@ -926,11 +927,22 @@ const Settings = () => {
 
   const handleNavigateToSection = (tab: string) => {
     setActiveTab(tab);
+    setSearchParams({ tab }, { replace: true });
   };
 
   const handleBackToOverview = () => {
     setActiveTab(null);
+    setSearchParams({}, { replace: true });
   };
+
+  // Sync activeTab when URL ?tab= changes (e.g. external nav)
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if (urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   // Show error state if there's a problem loading data
   if (storeError) {
@@ -1018,6 +1030,8 @@ const Settings = () => {
               {activeTab === 'appearance' && 'Aparência'}
               {activeTab === 'marketing' && 'Marketing'}
               {activeTab === 'notifications' && 'Notificações'}
+              {activeTab === 'payments' && 'Formas de Pagamento'}
+              {activeTab === 'integrations' && 'Integrações'}
               {activeTab === 'logs' && 'Logs de Atividade'}
             </span>
           </h1>
@@ -1028,12 +1042,14 @@ const Settings = () => {
             {activeTab === 'appearance' && 'Logo e cores'}
             {activeTab === 'marketing' && 'GTM e Pixel'}
             {activeTab === 'notifications' && 'Configure alertas de pedidos'}
+            {activeTab === 'payments' && 'PIX, cartão e boleto'}
+            {activeTab === 'integrations' && 'Conecte Marketize e gerencie suas API keys'}
             {activeTab === 'logs' && 'Histórico de alterações'}
           </p>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6 w-full">
+      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setSearchParams({ tab: v }, { replace: true }); }} className="space-y-4 md:space-y-6 w-full">
         <div className="overflow-x-auto -mx-2 sm:-mx-4 px-2 sm:px-4 md:mx-0 md:px-0 scrollbar-hide">
           <TabsList className="w-max md:w-auto">
             <TabsTrigger value="basic" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
