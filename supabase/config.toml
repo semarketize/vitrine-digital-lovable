@@ -23,3 +23,7 @@ verify_jwt = false
 
 [functions.generate-description]
 verify_jwt = false
+
+[functions.app-context]
+verify_jwt = false
+
