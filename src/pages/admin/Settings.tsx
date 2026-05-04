@@ -1859,6 +1859,10 @@ const Settings = () => {
           )}
         </TabsContent>
 
+        <TabsContent value="integrations">
+          <IntegrationsTab />
+        </TabsContent>
+
         <TabsContent value="logs">
           {store?.id && <ActivityLogsTab storeId={store.id} />}
         </TabsContent>
