@@ -9,7 +9,8 @@ import {
   ChevronRight,
   Sparkles,
   Lock,
-  CreditCard
+  CreditCard,
+  Plug
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ interface SettingsStatus {
   payments: { complete: boolean; summary: string };
   appearance: { complete: boolean; summary: string };
   marketing: { complete: boolean; summary: string };
+  integrations: { complete: boolean; summary: string };
 }
 
 interface SettingsSectionCardProps {
@@ -230,6 +232,10 @@ export const SettingsOverview = ({
         ? `${store.google_tag_manager_id ? "GTM ✓" : ""} ${store.facebook_pixel_id ? "Pixel ✓" : ""}`
         : "Opcional: configure tracking",
     },
+    integrations: {
+      complete: false,
+      summary: "Conecte ao Marketize ou gere chaves de API",
+    },
   };
 
   // Seções que requerem plano PRO (aparência agora disponível para básico)
@@ -287,6 +293,12 @@ export const SettingsOverview = ({
       title: "Marketing", 
       description: "Google Tag Manager e Facebook Pixel",
       icon: BarChart3 
+    },
+    {
+      id: "integrations",
+      title: "Integrações",
+      description: "Conectar Marketize e gerar API keys",
+      icon: Plug
     },
   ];
 
