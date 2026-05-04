@@ -232,6 +232,10 @@ export const SettingsOverview = ({
         ? `${store.google_tag_manager_id ? "GTM ✓" : ""} ${store.facebook_pixel_id ? "Pixel ✓" : ""}`
         : "Opcional: configure tracking",
     },
+    integrations: {
+      complete: false,
+      summary: "Conecte ao Marketize ou gere chaves de API",
+    },
   };
 
   // Seções que requerem plano PRO (aparência agora disponível para básico)
