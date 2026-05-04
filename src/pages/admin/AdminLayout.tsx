@@ -178,10 +178,12 @@ const AdminLayout = () => {
     submenu: { name: string; icon: any; items: { name: string; href: string; icon: any; tourId: string }[] };
     onItemClick?: () => void;
   }) => {
+    const currentPathWithSearch = `${location.pathname}${location.search}`;
     // Check if any item in the submenu is active
     const isSubmenuActive = submenu.items.some(item => 
+      currentPathWithSearch === item.href ||
       location.pathname === item.href || 
-      (item.href !== "/admin" && location.pathname.startsWith(item.href))
+      (item.href !== "/admin" && !item.href.includes("?") && location.pathname.startsWith(item.href))
     );
     
     const [isOpen, setIsOpen] = useState(isSubmenuActive);
@@ -211,8 +213,9 @@ const AdminLayout = () => {
         <CollapsibleContent className="relative ml-5 mt-1 space-y-0.5 before:absolute before:left-[7px] before:top-0 before:bottom-2 before:w-px before:bg-border/60">
           {submenu.items.map(item => {
             const badge = getBadge(item.href);
-            const isActive = location.pathname === item.href || 
-              (item.href !== "/admin" && location.pathname.startsWith(item.href));
+            const isActive = currentPathWithSearch === item.href ||
+              location.pathname === item.href || 
+              (item.href !== "/admin" && !item.href.includes("?") && location.pathname.startsWith(item.href));
             return (
               <NavLink
                 key={item.name}
