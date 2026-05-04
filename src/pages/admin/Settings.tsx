@@ -845,7 +845,7 @@ const Settings = () => {
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
     } else {
-      toast.success("Marketing salvo!");
+      toast.success("Integrações salvas!");
       refetchStore();
     }
 
@@ -1830,28 +1830,6 @@ const Settings = () => {
           </form>
         </TabsContent>
 
-        <TabsContent value="marketing">
-          <form onSubmit={handleSaveMarketing}>
-            <Card>
-              <CardContent className="pt-6 space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="gtm_id">Google Tag Manager ID</Label>
-                  <Input id="gtm_id" name="gtm_id" defaultValue={store?.google_tag_manager_id || ""} placeholder="GTM-XXXXXXX" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="fb_pixel">Facebook Pixel ID</Label>
-                  <Input id="fb_pixel" name="fb_pixel" defaultValue={store?.facebook_pixel_id || ""} placeholder="123456789012345" />
-                </div>
-
-                <Button type="submit" disabled={isSaving}>
-                  {isSaving ? "Salvando..." : "Salvar Alterações"}
-                </Button>
-              </CardContent>
-            </Card>
-          </form>
-        </TabsContent>
-
-
         <TabsContent value="notifications">
           <div className="space-y-6">
             <PushNotificationManager storeId={store?.id} />
@@ -1873,7 +1851,36 @@ const Settings = () => {
         </TabsContent>
 
         <TabsContent value="integrations">
-          <IntegrationsTab />
+          <div className="space-y-6">
+            <form onSubmit={handleSaveMarketing}>
+              <Card>
+                <CardContent className="pt-6 space-y-4">
+                  <div>
+                    <h2 className="text-base font-semibold">Pixels e rastreamento</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Configure as integrações de anúncios e mensuração da sua vitrine.
+                    </p>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="gtm_id">Google Tag Manager ID</Label>
+                      <Input id="gtm_id" name="gtm_id" defaultValue={store?.google_tag_manager_id || ""} placeholder="GTM-XXXXXXX" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="fb_pixel">Facebook Pixel ID</Label>
+                      <Input id="fb_pixel" name="fb_pixel" defaultValue={store?.facebook_pixel_id || ""} placeholder="123456789012345" />
+                    </div>
+                  </div>
+
+                  <Button type="submit" disabled={isSaving}>
+                    {isSaving ? "Salvando..." : "Salvar Integrações"}
+                  </Button>
+                </CardContent>
+              </Card>
+            </form>
+
+            <IntegrationsTab />
+          </div>
         </TabsContent>
 
         <TabsContent value="logs">
