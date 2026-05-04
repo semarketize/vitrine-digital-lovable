@@ -1,59 +1,38 @@
-## Plano: refatorar Integrações/Marketize para aparecer corretamente em Configurações
+## Problema
 
-### Problema identificado
-- A rota que você acessou, `/admin/negocio/integrations`, está sendo interpretada como uma rota pública de marketplace: `/:city/negocio/:slug`. Por isso aparece “Negócio não encontrado”.
-- Existe código de integração em `/admin/integrations`, mas ele ficou fora do fluxo principal que você está usando em **Configurações**.
-- A tela de **Configurações da Loja** até tem uma aba/card “Integrações” no código, mas o acesso precisa ficar mais explícito, estável e sem depender de uma rota solta que confunde com marketplace.
+A aba **Integrações** já existe em `src/pages/admin/Settings.tsx` (com GTM, Facebook Pixel e API Marketize), mas a página de Configurações abre por padrão em uma tela de "cards de visão geral" (`SettingsOverview`) e só renderiza a barra de abas (`TabsList`) **depois** que o usuário clica em algum card. Como nenhum card leva visualmente para "Integrações" de forma clara, o usuário não encontra a aba. Por isso ele relata "não aparece em canto nenhum".
 
-### O que vou refatorar
+## Solução
 
-1. **Colocar a integração Marketize diretamente dentro de Configurações**
-   - A página `/admin/settings` terá uma aba/seção clara chamada **Integrações**.
-   - O card “Integrações” ficará visível na visão geral de Configurações.
-   - Ao clicar no card, abrirá a aba interna de Integrações com o conteúdo do Marketize.
+Reorganizar `Settings.tsx` para que a barra de abas — incluindo **Integrações** — fique sempre visível no topo, com uma aba "Resumo" como primeira (preservando o painel de progresso atual).
 
-2. **Criar suporte direto por URL para a aba de Integrações**
-   - `/admin/settings?tab=integrations` abrirá a seção de Integrações automaticamente.
-   - Isso facilita linkar direto para o lugar certo sem cair em rota pública de marketplace.
-   - Também vou garantir que links do menu/sidebar apontem para essa URL correta.
+### Mudanças
 
-3. **Corrigir/remover a rota confusa de Integrações fora de Configurações**
-   - O menu lateral deixará de apontar para `/admin/integrations` como tela separada.
-   - A opção **Integrações** dentro de **Conta > Configurações** apontará para `/admin/settings?tab=integrations`.
-   - Se a rota `/admin/integrations` continuar existindo por compatibilidade, ela redirecionará para `/admin/settings?tab=integrations`.
-   - Assim, o usuário sempre chega ao mesmo lugar correto.
+1. **`src/pages/admin/Settings.tsx`**
+   - Remover o early-return `if (!activeTab) return <SettingsOverview .../>`.
+   - Definir tab default como `"overview"` quando a URL não tem `?tab=`.
+   - Adicionar `<TabsTrigger value="overview">Resumo</TabsTrigger>` como **primeira** aba na `TabsList`.
+   - Adicionar `<TabsContent value="overview">` envolvendo o `<SettingsOverview .../>` existente (que continua navegando para outras abas via `handleNavigateToSection`).
+   - Adicionar entradas em ambos os blocos de título/descrição do header para `activeTab === 'overview'` ("Configurações da Loja" / "Visão geral e progresso").
+   - Remover o botão "voltar" (`ChevronLeft`) quando `activeTab === 'overview'` (ou simplesmente sempre exibir o header padrão; o botão volta deixa de fazer sentido — substituir por nada nesse caso).
+   - Garantir que `handleBackToOverview` agora seta `"overview"` em vez de `null`.
 
-4. **Melhorar a seção Marketize**
-   - Título claro: **Marketize**.
-   - Explicação simples do processo.
-   - Campo com URL da API e botão copiar.
-   - Botão **Gerar API key**.
-   - Modal mostrando a chave apenas uma vez com botão **Copiar**.
-   - Lista de chaves geradas com prefixo, status, último uso e botão **Revogar**.
+2. **`src/components/admin/settings/SettingsOverview.tsx`**
+   - Sem mudança funcional. Continua sendo renderizado dentro da nova aba "Resumo".
 
-5. **Ajustar textos e visibilidade para o lojista encontrar sem dúvida**
-   - Na visão geral de Configurações, o card terá texto mais direto, por exemplo: “Marketize e API key”.
-   - A aba interna exibirá “Integrações” no cabeçalho e subtítulo “Conecte Marketize e gerencie suas API keys”.
-   - A aba também ficará visível no seletor horizontal de Configurações quando a seção estiver aberta.
+3. **Aba Integrações (já existente, linhas 1853–1884)**
+   - Mantida como está: bloco "Pixels e rastreamento" (GTM + Facebook Pixel) com `handleSaveMarketing`, seguido de `<IntegrationsTab />` (gerar/revogar API key Marketize + URL da API).
 
-### Detalhes técnicos
-- Alterar `src/pages/admin/Settings.tsx` para ler `tab` da query string e abrir a aba correta.
-- Alterar a navegação do menu em `src/pages/admin/AdminLayout.tsx` para usar `/admin/settings?tab=integrations`.
-- Ajustar `src/pages/admin/Integrations.tsx` para redirecionar para `/admin/settings?tab=integrations`, ou remover seu uso da navegação.
-- Garantir que `SettingsOverview` navegue corretamente para `integrations`.
-- Manter o componente `IntegrationsTab` como conteúdo principal da aba, mas ajustar layout/textos se necessário.
+4. **Sidebar / deep links**
+   - Continuam apontando para `/admin/settings?tab=integrations` — agora a aba está sempre visível e selecionada corretamente.
 
-### Resultado esperado
-Depois da alteração, você conseguirá acessar assim:
+### Resultado
 
-```text
-Menu lateral > Conta > Configurações > Integrações
-```
+Ao abrir `/admin/settings`, o usuário verá imediatamente a barra de abas: **Resumo · Básico · Contato · Integrações · Entrega · Visual · Push · Pagamentos · Logs**. Clicar em "Integrações" (ou abrir `/admin/settings?tab=integrations`) mostra GTM, Facebook Pixel e a seção Marketize com botão **Gerar API key** e lista de chaves para revogar.
 
-ou diretamente por:
+## Detalhes técnicos
 
-```text
-/admin/settings?tab=integrations
-```
-
-E nessa tela terá todo o fluxo para gerar, copiar e revogar a API key da Marketize.
+- Estado: `useState<string>("overview")` em vez de `string | null`.
+- `normalizeSettingsTab` passa a retornar `"overview"` quando recebe `null`.
+- `setSearchParams({})` ao selecionar Resumo (URL limpa) — opcional, mantém UX atual.
+- Nenhuma mudança no schema de banco; tabela `external_api_keys` e colunas `google_tag_manager_id` / `facebook_pixel_id` em `stores` já existem.

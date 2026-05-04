@@ -63,13 +63,17 @@ const BRAZILIAN_STATES = [
   { uf: "TO", name: "Tocantins" },
 ];
 
-const normalizeSettingsTab = (tab: string | null) => (tab === "marketing" ? "integrations" : tab);
+const normalizeSettingsTab = (tab: string | null): string => {
+  if (!tab) return "overview";
+  if (tab === "marketing") return "integrations";
+  return tab;
+};
 
 const Settings = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<string | null>(normalizeSettingsTab(searchParams.get("tab")));
+  const [activeTab, setActiveTab] = useState<string>(normalizeSettingsTab(searchParams.get("tab")));
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isEditBannerDialogOpen, setIsEditBannerDialogOpen] = useState(false);
@@ -930,11 +934,15 @@ const Settings = () => {
   const handleNavigateToSection = (tab: string) => {
     const normalizedTab = normalizeSettingsTab(tab);
     setActiveTab(normalizedTab);
-    normalizedTab ? setSearchParams({ tab: normalizedTab }, { replace: true }) : setSearchParams({}, { replace: true });
+    if (normalizedTab === "overview") {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ tab: normalizedTab }, { replace: true });
+    }
   };
 
   const handleBackToOverview = () => {
-    setActiveTab(null);
+    setActiveTab("overview");
     setSearchParams({}, { replace: true });
   };
 
