@@ -927,11 +927,22 @@ const Settings = () => {
 
   const handleNavigateToSection = (tab: string) => {
     setActiveTab(tab);
+    setSearchParams({ tab }, { replace: true });
   };
 
   const handleBackToOverview = () => {
     setActiveTab(null);
+    setSearchParams({}, { replace: true });
   };
+
+  // Sync activeTab when URL ?tab= changes (e.g. external nav)
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if (urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   // Show error state if there's a problem loading data
   if (storeError) {
