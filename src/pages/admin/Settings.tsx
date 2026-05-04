@@ -928,8 +928,9 @@ const Settings = () => {
   };
 
   const handleNavigateToSection = (tab: string) => {
-    setActiveTab(tab);
-    setSearchParams({ tab }, { replace: true });
+    const normalizedTab = normalizeSettingsTab(tab);
+    setActiveTab(normalizedTab);
+    normalizedTab ? setSearchParams({ tab: normalizedTab }, { replace: true }) : setSearchParams({}, { replace: true });
   };
 
   const handleBackToOverview = () => {
@@ -939,7 +940,7 @@ const Settings = () => {
 
   // Sync activeTab when URL ?tab= changes (e.g. external nav)
   useEffect(() => {
-    const urlTab = searchParams.get("tab");
+    const urlTab = normalizeSettingsTab(searchParams.get("tab"));
     if (urlTab !== activeTab) {
       setActiveTab(urlTab);
     }
@@ -1030,7 +1031,6 @@ const Settings = () => {
               {activeTab === 'contact' && 'Localização e Contato'}
               {activeTab === 'delivery' && 'Entrega'}
               {activeTab === 'appearance' && 'Aparência'}
-              {activeTab === 'marketing' && 'Marketing'}
               {activeTab === 'notifications' && 'Notificações'}
               {activeTab === 'payments' && 'Formas de Pagamento'}
               {activeTab === 'integrations' && 'Integrações'}
@@ -1042,10 +1042,9 @@ const Settings = () => {
             {activeTab === 'contact' && 'Endereço e contato'}
             {activeTab === 'delivery' && 'Frete e retirada'}
             {activeTab === 'appearance' && 'Logo e cores'}
-            {activeTab === 'marketing' && 'GTM e Pixel'}
             {activeTab === 'notifications' && 'Configure alertas de pedidos'}
             {activeTab === 'payments' && 'PIX, cartão e boleto'}
-            {activeTab === 'integrations' && 'Conecte Marketize e gerencie suas API keys'}
+            {activeTab === 'integrations' && 'Google Tag Manager, Facebook Pixel e Marketize'}
             {activeTab === 'logs' && 'Histórico de alterações'}
           </p>
         </div>
