@@ -66,7 +66,8 @@ const BRAZILIAN_STATES = [
 const Settings = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<string | null>(searchParams.get("tab"));
   const [isSaving, setIsSaving] = useState(false);
   const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
   const [isEditBannerDialogOpen, setIsEditBannerDialogOpen] = useState(false);
