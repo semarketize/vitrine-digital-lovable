@@ -30,6 +30,8 @@ import { BusinessHoursEditor } from "@/components/admin/BusinessHoursEditor";
 import { Json } from "@/integrations/supabase/types";
 import { useFeatureAccess } from "@/components/admin/FeatureGate";
 import { PaymentMethodsEditor } from "@/components/admin/PaymentMethodsEditor";
+import { IntegrationsTab } from "@/components/admin/settings/IntegrationsTab";
+import { Plug } from "lucide-react";
 
 const BRAZILIAN_STATES = [
   { uf: "AC", name: "Acre" },
@@ -1064,6 +1066,10 @@ const Settings = () => {
                   <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Pagamentos
                 </TabsTrigger>
+                <TabsTrigger value="integrations" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
+                  <Plug className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
+                  Integrações
+                </TabsTrigger>
                 <TabsTrigger value="logs" className="gap-1 sm:gap-1.5 text-[10px] sm:text-xs md:text-sm px-2 sm:px-3">
                   <History className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4" />
                   Logs
@@ -1851,6 +1857,10 @@ const Settings = () => {
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+
+        <TabsContent value="integrations">
+          <IntegrationsTab />
         </TabsContent>
 
         <TabsContent value="logs">
