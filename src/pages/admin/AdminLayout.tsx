@@ -169,9 +169,13 @@ const AdminLayout = () => {
       { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
       { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
       { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
-      { name: "Integrações", href: "/admin/integrations", icon: Plug, tourId: "integrations" },
     ]
   };
+
+  // Top-level direct link shown in CONTA, below Perfil
+  const accountDirectLinks = [
+    { name: "Integrações", href: "/admin/integrations", icon: Plug, tourId: "integrations" },
+  ];
 
   // Collapsible Submenu Component with improved visuals
   const CollapsibleSubmenu = ({ submenu, onItemClick }: { 
@@ -447,6 +451,32 @@ const AdminLayout = () => {
               submenu={accountSubmenu} 
               onItemClick={() => isMobile && setMobileMenuOpen(false)}
             />
+            {accountDirectLinks.map((item) => (
+              <NavLink
+                key={item.name}
+                to={item.href}
+                onClick={() => isMobile && setMobileMenuOpen(false)}
+                data-tour={item.tourId}
+                className={({ isActive }) =>
+                  `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <div className={`p-1.5 rounded-lg transition-colors ${
+                      isActive ? "bg-primary-foreground/20" : "bg-transparent group-hover:bg-muted"
+                    }`}>
+                      <item.icon className="w-4 h-4" />
+                    </div>
+                    <span className="flex-1">{item.name}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
           </div>
         </nav>
       </ScrollArea>
