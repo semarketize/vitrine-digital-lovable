@@ -169,9 +169,13 @@ const AdminLayout = () => {
       { name: "Meu Plano", href: "/admin/my-plan", icon: CreditCard, tourId: "my-plan" },
       { name: "Configurações", href: "/admin/settings", icon: Settings, tourId: "settings" },
       { name: "Perfil", href: "/admin/profile", icon: User, tourId: "profile" },
-      { name: "Integrações", href: "/admin/integrations", icon: Plug, tourId: "integrations" },
     ]
   };
+
+  // Top-level direct link shown in CONTA, below Perfil
+  const accountDirectLinks = [
+    { name: "Integrações", href: "/admin/integrations", icon: Plug, tourId: "integrations" },
+  ];
 
   // Collapsible Submenu Component with improved visuals
   const CollapsibleSubmenu = ({ submenu, onItemClick }: { 
