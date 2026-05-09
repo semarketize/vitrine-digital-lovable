@@ -1,38 +1,36 @@
-## Problema
+## Plano: Proteção de Secrets e Remoção de Arquivos .env do GitHub
 
-A aba **Integrações** já existe em `src/pages/admin/Settings.tsx` (com GTM, Facebook Pixel e API Marketize), mas a página de Configurações abre por padrão em uma tela de "cards de visão geral" (`SettingsOverview`) e só renderiza a barra de abas (`TabsList`) **depois** que o usuário clica em algum card. Como nenhum card leva visualmente para "Integrações" de forma clara, o usuário não encontra a aba. Por isso ele relata "não aparece em canto nenhum".
+### Diagnóstico atual
 
-## Solução
+- O `.gitignore` já possui regras de segurança (`.env`, `.env.*`, `*.pem`, `*.key`, etc.) adicionadas em auditoria anterior.
+- O arquivo `.env` no root do projeto **ainda está sendo rastreado pelo Git** (`git ls-files` confirma). Ele contém `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- **Nenhuma chave está hardcoded** no código-fonte (`src/`, `supabase/functions/`). Todas as edge functions usam `Deno.env.get()` corretamente.
+- O único ponto de exposição é o `.env` que foi comitado antes das regras do `.gitignore` entrarem em vigor.
 
-Reorganizar `Settings.tsx` para que a barra de abas — incluindo **Integrações** — fique sempre visível no topo, com uma aba "Resumo" como primeira (preservando o painel de progresso atual).
+### O que será feito
 
-### Mudanças
+**1. Fortalecer `.gitignore`**
+Adicionar padrões adicionais de segurança que ainda não estão cobertos:
+- `.vercel/` (pasta de deploy local)
+- `coverage/` (relatórios de teste que podem conter dados)
+- `*.local.*` e padrões de backup/editores
+- `.turbo/`, `.cache/`
+- Arquivos de credenciais adicionais: `*.credentials`, `*.secret`
 
-1. **`src/pages/admin/Settings.tsx`**
-   - Remover o early-return `if (!activeTab) return <SettingsOverview .../>`.
-   - Definir tab default como `"overview"` quando a URL não tem `?tab=`.
-   - Adicionar `<TabsTrigger value="overview">Resumo</TabsTrigger>` como **primeira** aba na `TabsList`.
-   - Adicionar `<TabsContent value="overview">` envolvendo o `<SettingsOverview .../>` existente (que continua navegando para outras abas via `handleNavigateToSection`).
-   - Adicionar entradas em ambos os blocos de título/descrição do header para `activeTab === 'overview'` ("Configurações da Loja" / "Visão geral e progresso").
-   - Remover o botão "voltar" (`ChevronLeft`) quando `activeTab === 'overview'` (ou simplesmente sempre exibir o header padrão; o botão volta deixa de fazer sentido — substituir por nada nesse caso).
-   - Garantir que `handleBackToOverview` agora seta `"overview"` em vez de `null`.
+**2. Criar `.env.example`**
+- Criar um arquivo `.env.example` com os nomes das variáveis necessárias (sem valores reais).
+- Servir como documentação para novos desenvolvedores e evitar que alguém recrie um `.env` real no repositório.
 
-2. **`src/components/admin/settings/SettingsOverview.tsx`**
-   - Sem mudança funcional. Continua sendo renderizado dentro da nova aba "Resumo".
+**3. Documentar ação manual necessária**
+- Como agente, não posso executar comandos git (`git rm --cached`).
+- O arquivo `.env` precisará ser removido do tracking do Git manualmente (fora do escopo do agente) ou via interface do Lovable.
 
-3. **Aba Integrações (já existente, linhas 1853–1884)**
-   - Mantida como está: bloco "Pixels e rastreamento" (GTM + Facebook Pixel) com `handleSaveMarketing`, seguido de `<IntegrationsTab />` (gerar/revogar API key Marketize + URL da API).
+### O que NÃO será feito (já está correto)
+- Não há chaves hardcoded no código para remover.
+- As edge functions já usam variáveis de ambiente corretamente.
+- `client.ts` e `types.ts` são auto-gerados pelo Lovable e não devem ser editados.
 
-4. **Sidebar / deep links**
-   - Continuam apontando para `/admin/settings?tab=integrations` — agora a aba está sempre visível e selecionada corretamente.
-
-### Resultado
-
-Ao abrir `/admin/settings`, o usuário verá imediatamente a barra de abas: **Resumo · Básico · Contato · Integrações · Entrega · Visual · Push · Pagamentos · Logs**. Clicar em "Integrações" (ou abrir `/admin/settings?tab=integrations`) mostra GTM, Facebook Pixel e a seção Marketize com botão **Gerar API key** e lista de chaves para revogar.
-
-## Detalhes técnicos
-
-- Estado: `useState<string>("overview")` em vez de `string | null`.
-- `normalizeSettingsTab` passa a retornar `"overview"` quando recebe `null`.
-- `setSearchParams({})` ao selecionar Resumo (URL limpa) — opcional, mantém UX atual.
-- Nenhuma mudança no schema de banco; tabela `external_api_keys` e colunas `google_tag_manager_id` / `facebook_pixel_id` em `stores` já existem.
+### Resultado esperado
+- `.gitignore` reforçado contra leaks futuros.
+- `.env.example` como template seguro.
+- Confirmação de que o código-fonte está limpo de secrets hardcoded.
