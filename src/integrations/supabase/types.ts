@@ -3878,6 +3878,21 @@ export type Database = {
         }
         Relationships: []
       }
+      product_favorites_count: {
+        Row: {
+          favorites_count: number | null
+          product_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_favorites_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores_public: {
         Row: {
           address: string | null
