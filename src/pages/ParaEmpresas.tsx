@@ -461,8 +461,8 @@ export default function ParaEmpresas() {
   return (
     <>
       <SEOHead
-        title="Para Empresas - Vitrine Digital"
-        description="Crie sua conta e gerencie sua loja online"
+        title="Para Empresas — Acesso Lojistas | Vitrine Digital"
+        description="Acesse sua conta de lojista no Vitrine Digital para gerenciar produtos, pedidos, cupons e clientes da sua loja online de forma simples e rápida."
       />
 
       <div className="min-h-screen flex">

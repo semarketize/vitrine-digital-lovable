@@ -9,8 +9,8 @@ export default function PrivacyPolicy() {
   return (
     <>
       <SEOHead
-        title="Política de Privacidade - Vitrine Digital"
-        description="Política de privacidade e proteção de dados da Vitrine Digital conforme a LGPD"
+        title="Política de Privacidade — Vitrine Digital"
+        description="Saiba como o Vitrine Digital coleta, usa, armazena e protege seus dados pessoais em conformidade com a LGPD, e quais são os seus direitos como usuário."
       />
 
       <div className="min-h-screen bg-background">
