@@ -81,11 +81,6 @@ serve(async (req) => {
       );
     }
 
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
     // Try store_customers first (consolidated, most up-to-date data)
     // Scoped to the requested store_id only.
     const { data: scData } = await supabaseAdmin
