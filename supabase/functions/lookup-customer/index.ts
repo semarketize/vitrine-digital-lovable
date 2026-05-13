@@ -69,15 +69,16 @@ serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    // SECURITY: Do NOT return high-sensitivity PII (email, CPF/document)
+    // to anonymous callers. Only return the minimum needed for checkout autofill:
+    // name, address and zip_code.
     if (scData) {
       return new Response(
         JSON.stringify({
           found: true,
           name: scData.customer_name || "",
-          document: scData.customer_document || "",
           address: scData.delivery_address || "",
           zip_code: scData.delivery_zip_code || "",
-          email: scData.customer_email || "",
         }),
         { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
@@ -86,7 +87,7 @@ serve(async (req) => {
     // Fallback to orders table
     const { data, error } = await supabaseAdmin
       .from("orders")
-      .select("customer_name, customer_document, delivery_address, delivery_zip_code")
+      .select("customer_name, delivery_address, delivery_zip_code")
       .eq("customer_phone", sanitizedPhone)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -103,7 +104,6 @@ serve(async (req) => {
       JSON.stringify({
         found: true,
         name: data.customer_name || "",
-        document: data.customer_document || "",
         address: data.delivery_address || "",
         zip_code: data.delivery_zip_code || "",
       }),

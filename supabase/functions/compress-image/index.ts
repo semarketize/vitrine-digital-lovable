@@ -174,6 +174,36 @@ serve(async (req) => {
       );
     }
 
+    // SECURITY: Per-bucket authorization. Service role bypasses storage RLS,
+    // so we must enforce role/ownership checks here before uploading.
+    if (bucket === 'marketing-assets') {
+      const { data: isAdmin } = await supabase.rpc('has_role', {
+        _user_id: user.id,
+        _role: 'admin',
+      });
+      if (!isAdmin) {
+        console.warn(`Compress-image: User ${user.id} attempted admin bucket upload`);
+        return new Response(
+          JSON.stringify({ error: 'Forbidden' }),
+          { status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
+        );
+      }
+    } else {
+      // For store-logos, store-banners, product-images: require an owned store.
+      const { data: ownedStore } = await supabase
+        .from('stores')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (!ownedStore) {
+        console.warn(`Compress-image: User ${user.id} has no store, denied bucket ${bucket}`);
+        return new Response(
+          JSON.stringify({ error: 'Forbidden' }),
+          { status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
     console.log(`Compress-image: Processing upload for user ${user.id}, bucket: ${bucket}, file: ${file_name}`);
     
     // Convert base64 to Uint8Array
