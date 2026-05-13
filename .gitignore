@@ -26,7 +26,7 @@ dist-ssr
 # 🔒 Secrets & env (AppSec audit)
 .env
 .env.*
-!.env.example
+.env.example
 *.pem
 *.key
 *.p12
