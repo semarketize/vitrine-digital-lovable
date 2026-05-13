@@ -9,8 +9,8 @@ export default function TermsOfService() {
   return (
     <>
       <SEOHead
-        title="Termos de Uso - Vitrine Digital"
-        description="Termos e condições de uso da plataforma Vitrine Digital"
+        title="Termos de Uso — Vitrine Digital"
+        description="Leia os termos e condições de uso do Vitrine Digital: regras de cadastro, responsabilidades de lojistas e clientes, pagamentos e uso da plataforma."
       />
 
       <div className="min-h-screen bg-background">

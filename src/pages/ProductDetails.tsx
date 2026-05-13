@@ -493,7 +493,14 @@ const ProductDetails = ({ hideStoreHeader = false }: ProductDetailsProps) => {
 
   return (
     <StoreLayout store={store} categories={categories?.tree || []} onSelectCategory={handleCategorySelect} hideHeader={hideStoreHeader}>
-      <SEOHead title={`${product.name} - ${store?.name}`} description={product.description || ""} />
+      <SEOHead
+        title={`${product.name} — ${store?.name ?? "Vitrine Digital"}`}
+        description={
+          product.description?.trim()
+            ? product.description.trim().slice(0, 160)
+            : `Compre ${product.name} na ${store?.name ?? "loja"} pelo Vitrine Digital. Veja preço, fotos e fale com o lojista pelo WhatsApp.`
+        }
+      />
       
       <PageTransition variant="productDetail" speed="smooth">
         <main className="container max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
