@@ -4,6 +4,22 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Plugin: emite /version.json no build com BUILD_ID único — usado pelo kill switch
+function buildVersionPlugin(buildId: string): Plugin {
+  return {
+    name: "vite-plugin-build-version",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify({ buildId, builtAt: new Date().toISOString() }),
+      });
+    },
+  };
+}
+
+
 // Plugin para adicionar CSP header
 function cspPlugin(): Plugin {
   return {
