@@ -47,8 +47,15 @@ serve(async (req) => {
   }
 
   try {
-    const clientIp = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
-    if (isRateLimited(clientIp)) {
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    const clientIp = (req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown")
+      .split(",")[0]
+      .trim();
+    if (await isRateLimited(supabaseAdmin, clientIp)) {
       return new Response(
         JSON.stringify({ found: false }),
         { status: 429, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
