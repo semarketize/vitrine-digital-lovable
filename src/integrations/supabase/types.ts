@@ -2660,6 +2660,27 @@ export type Database = {
           },
         ]
       }
+      rate_limit_buckets: {
+        Row: {
+          count: number
+          key: string
+          updated_at: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          key: string
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          count?: number
+          key?: string
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       search_history: {
         Row: {
           created_at: string | null
@@ -4020,8 +4041,13 @@ export type Database = {
         }
         Returns: Json
       }
+      check_rate_limit: {
+        Args: { _key: string; _max: number; _window_seconds: number }
+        Returns: boolean
+      }
       cleanup_expired_reservations: { Args: never; Returns: number }
       cleanup_old_abandoned_carts: { Args: never; Returns: number }
+      cleanup_rate_limit_buckets: { Args: never; Returns: undefined }
       complete_stock_reservation: {
         Args: { p_session_id: string; p_store_id: string }
         Returns: boolean
