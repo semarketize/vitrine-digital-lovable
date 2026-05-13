@@ -4,6 +4,22 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Plugin: emite /version.json no build com BUILD_ID único — usado pelo kill switch
+function buildVersionPlugin(buildId: string): Plugin {
+  return {
+    name: "vite-plugin-build-version",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify({ buildId, builtAt: new Date().toISOString() }),
+      });
+    },
+  };
+}
+
+
 // Plugin para adicionar CSP header
 function cspPlugin(): Plugin {
   return {
@@ -33,7 +49,12 @@ function cspPlugin(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const BUILD_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return ({
+  define: {
+    'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
+  },
   server: {
     host: "::",
     port: 8080,
@@ -42,6 +63,7 @@ export default defineConfig(({ mode }) => ({
     react(), 
     mode === "development" && componentTagger(), 
     cspPlugin(),
+    buildVersionPlugin(BUILD_ID),
     VitePWA({
       registerType: 'prompt', // Não força atualização automática
       injectRegister: false, // DESABILITADO: evita que SW intercepte requisições na primeira visita
@@ -191,4 +213,5 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}));
+});
+});
