@@ -82,7 +82,7 @@ export const CreateOrderDialog = ({ open, onOpenChange, storeId, onSuccess }: Cr
       setIsLookingUp(true);
       try {
         const { data, error } = await supabase.functions.invoke('lookup-customer', {
-          body: { phone: debouncedPhone }
+          body: { phone: debouncedPhone, store_id: storeId }
         });
         
         if (error || !data?.found) return;
