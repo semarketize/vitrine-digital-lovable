@@ -12,3 +12,7 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /superadmin
+
+Sitemap: https://vitrine-digital-lovable.lovable.app/sitemap.xml

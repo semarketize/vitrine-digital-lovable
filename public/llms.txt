@@ -1,0 +1,22 @@
+# Vitrine Digital
+
+> Marketplace e plataforma de vitrines digitais para pequenos negócios brasileiros, com checkout via WhatsApp, cupons, gestão de pedidos e pagamentos.
+
+Vitrine Digital reúne lojas locais em um marketplace organizado por cidade e categoria, e oferece a cada lojista uma vitrine própria com catálogo, carrinho, cupons, reservas de estoque e finalização de pedido pelo WhatsApp.
+
+## Pages
+
+- [Marketplace](/): Vitrine principal com lojas e produtos por cidade.
+- [Para Lojistas](/para-lojistas): Benefícios e funcionalidades para empresas.
+- [Para Empresas](/para-empresas): Apresentação institucional para negócios.
+- [Acesso Lojistas](/para-empresas/auth): Login e cadastro para empresas.
+- [Acesso Clientes](/cliente/auth): Login e cadastro para consumidores.
+- [Sobre](/sobre): O que é o Vitrine Digital.
+- [Central de Ajuda](/ajuda): Dúvidas frequentes e suporte.
+- [Busca](/busca): Pesquisa global por produtos e lojas.
+- [Termos de Uso](/termos): Termos de serviço.
+- [Política de Privacidade](/privacidade): Tratamento de dados.
+
+## Optional
+
+- [Recuperar Senha](/reset-password): Fluxo de redefinição de senha.
