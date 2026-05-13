@@ -338,7 +338,7 @@ export const CartSidebar = ({
       setIsLookingUp(true);
       try {
         const { data, error } = await supabase.functions.invoke("lookup-customer", {
-          body: { phone: cleanPhone },
+          body: { phone: cleanPhone, store_id: storeId },
         });
         
         if (!error && data?.found) {

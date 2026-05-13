@@ -46,12 +46,22 @@ serve(async (req) => {
       );
     }
 
-    const { phone } = await req.json();
+    const { phone, store_id } = await req.json();
     const sanitizedPhone = (phone || "").replace(/\D/g, "");
     if (sanitizedPhone.length < 10 || sanitizedPhone.length > 11) {
       return new Response(
         JSON.stringify({ found: false }),
         { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
+      );
+    }
+
+    // SECURITY: store_id is REQUIRED — scoping the lookup to a single store
+    // prevents cross-store PII enumeration via phone numbers.
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!store_id || typeof store_id !== "string" || !uuidRe.test(store_id)) {
+      return new Response(
+        JSON.stringify({ found: false }),
+        { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -61,10 +71,12 @@ serve(async (req) => {
     );
 
     // Try store_customers first (consolidated, most up-to-date data)
+    // Scoped to the requested store_id only.
     const { data: scData } = await supabaseAdmin
       .from("store_customers")
-      .select("customer_name, customer_document, delivery_address, delivery_zip_code, customer_email")
+      .select("customer_name, delivery_address, delivery_zip_code")
       .eq("customer_phone", sanitizedPhone)
+      .eq("store_id", store_id)
       .order("last_order_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -84,11 +96,12 @@ serve(async (req) => {
       );
     }
 
-    // Fallback to orders table
+    // Fallback to orders table — also scoped to the requested store
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select("customer_name, delivery_address, delivery_zip_code")
       .eq("customer_phone", sanitizedPhone)
+      .eq("store_id", store_id)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
