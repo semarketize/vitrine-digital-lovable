@@ -96,11 +96,12 @@ serve(async (req) => {
       );
     }
 
-    // Fallback to orders table
+    // Fallback to orders table — also scoped to the requested store
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select("customer_name, delivery_address, delivery_zip_code")
       .eq("customer_phone", sanitizedPhone)
+      .eq("store_id", store_id)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
