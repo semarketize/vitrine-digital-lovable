@@ -17,19 +17,28 @@ function getCorsHeaders(req: Request) {
   };
 }
 
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_WINDOW_SECONDS = 60;
 const RATE_LIMIT_MAX = 10;
 
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+async function isRateLimited(
+  client: ReturnType<typeof createClient>,
+  ip: string,
+): Promise<boolean> {
+  try {
+    const { data, error } = await client.rpc("check_rate_limit", {
+      _key: `lookup-customer:${ip}`,
+      _max: RATE_LIMIT_MAX,
+      _window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+    });
+    if (error) {
+      console.error("rate_limit rpc error:", error);
+      return false; // fail-open to avoid breaking checkout on transient errors
+    }
+    return data === false;
+  } catch (e) {
+    console.error("rate_limit exception:", e);
     return false;
   }
-  entry.count++;
-  return entry.count > RATE_LIMIT_MAX;
 }
 
 serve(async (req) => {
