@@ -57,12 +57,21 @@ function printContent(html: string) {
   setTimeout(() => win.print(), 300);
 }
 
+function esc(s: unknown): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function buildThermal(order: OrderData) {
   const date = format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR });
   const items = order.order_items
     .map(
       (i) =>
-        `<tr><td style="text-align:left">${i.quantity}x ${i.product_name}${i.variant_name ? `<br><small>${i.variant_name}</small>` : ""}</td><td style="text-align:right">${formatCurrency(i.total_price)}</td></tr>`
+        `<tr><td style="text-align:left">${i.quantity}x ${esc(i.product_name)}${i.variant_name ? `<br><small>${esc(i.variant_name)}</small>` : ""}</td><td style="text-align:right">${formatCurrency(i.total_price)}</td></tr>`
     )
     .join("");
 
@@ -71,21 +80,21 @@ function buildThermal(order: OrderData) {
 .center{text-align:center}.line{border-top:1px dashed #000;margin:6px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}
 .bold{font-weight:bold}@media print{@page{margin:0;size:80mm auto}body{width:100%}}</style></head>
 <body>
-<div class="center bold" style="font-size:14px">PEDIDO #${order.order_number}</div>
-<div class="center" style="font-size:10px">${date}</div>
+<div class="center bold" style="font-size:14px">PEDIDO #${esc(order.order_number)}</div>
+<div class="center" style="font-size:10px">${esc(date)}</div>
 <div class="line"></div>
-<div class="bold">Cliente: ${order.customer_name}</div>
-${order.customer_phone ? `<div>Tel: ${order.customer_phone}</div>` : ""}
+<div class="bold">Cliente: ${esc(order.customer_name)}</div>
+${order.customer_phone ? `<div>Tel: ${esc(order.customer_phone)}</div>` : ""}
 <div class="line"></div>
 <table>${items}</table>
 <div class="line"></div>
 <table>
 <tr><td>Subtotal</td><td style="text-align:right">${formatCurrency(order.subtotal)}</td></tr>
 ${order.shipping_fee > 0 ? `<tr><td>Frete</td><td style="text-align:right">${formatCurrency(order.shipping_fee)}</td></tr>` : ""}
-${order.discount_amount > 0 ? `<tr><td>Desconto${order.coupon_code ? ` (${order.coupon_code})` : ""}</td><td style="text-align:right">-${formatCurrency(order.discount_amount)}</td></tr>` : ""}
+${order.discount_amount > 0 ? `<tr><td>Desconto${order.coupon_code ? ` (${esc(order.coupon_code)})` : ""}</td><td style="text-align:right">-${formatCurrency(order.discount_amount)}</td></tr>` : ""}
 <tr class="bold"><td>TOTAL</td><td style="text-align:right">${formatCurrency(order.total_amount)}</td></tr>
 </table>
-${order.payment_method ? `<div class="line"></div><div>Pagamento: ${paymentLabels[order.payment_method] || order.payment_method}</div>` : ""}
+${order.payment_method ? `<div class="line"></div><div>Pagamento: ${esc(paymentLabels[order.payment_method] || order.payment_method)}</div>` : ""}
 <div class="line"></div>
 <div class="center" style="font-size:10px;margin-top:8px">Obrigado pela preferência!</div>
 </body></html>`;
@@ -96,27 +105,27 @@ function buildA4(order: OrderData) {
   const rows = order.order_items
     .map(
       (i) =>
-        `<tr><td>${i.product_name}${i.variant_name ? `<br><small style="color:#666">${i.variant_name}</small>` : ""}</td><td style="text-align:center">${i.quantity}</td><td style="text-align:right">${formatCurrency(i.unit_price)}</td><td style="text-align:right">${formatCurrency(i.total_price)}</td></tr>`
+        `<tr><td>${esc(i.product_name)}${i.variant_name ? `<br><small style="color:#666">${esc(i.variant_name)}</small>` : ""}</td><td style="text-align:center">${i.quantity}</td><td style="text-align:right">${formatCurrency(i.unit_price)}</td><td style="text-align:right">${formatCurrency(i.total_price)}</td></tr>`
     )
     .join("");
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pedido #${order.order_number}</title>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pedido #${esc(order.order_number)}</title>
 <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:13px;max-width:700px;margin:0 auto;padding:24px}
 h1{font-size:20px;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}
 th{background:#f5f5f5;font-weight:600}.section{margin:16px 0}.totals td{border:none;padding:3px 8px}
 @media print{@page{margin:15mm}}</style></head>
 <body>
-<h1>Pedido #${order.order_number}</h1>
-<div style="color:#666;margin-bottom:16px">${date}</div>
-<div class="section"><strong>Cliente</strong><br>${order.customer_name}<br>${order.customer_phone}${order.customer_document ? `<br>Doc: ${order.customer_document}` : ""}${order.delivery_address ? `<br><br><strong>Endereço:</strong> ${order.delivery_address}` : ""}</div>
+<h1>Pedido #${esc(order.order_number)}</h1>
+<div style="color:#666;margin-bottom:16px">${esc(date)}</div>
+<div class="section"><strong>Cliente</strong><br>${esc(order.customer_name)}<br>${esc(order.customer_phone)}${order.customer_document ? `<br>Doc: ${esc(order.customer_document)}` : ""}${order.delivery_address ? `<br><br><strong>Endereço:</strong> ${esc(order.delivery_address)}` : ""}</div>
 <table><thead><tr><th>Produto</th><th style="text-align:center">Qtd</th><th style="text-align:right">Unit.</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}</tbody></table>
 <table class="totals" style="width:300px;margin-left:auto">
 <tr><td>Subtotal</td><td style="text-align:right">${formatCurrency(order.subtotal)}</td></tr>
 ${order.shipping_fee > 0 ? `<tr><td>Frete</td><td style="text-align:right">${formatCurrency(order.shipping_fee)}</td></tr>` : ""}
-${order.discount_amount > 0 ? `<tr><td style="color:green">Desconto${order.coupon_code ? ` (${order.coupon_code})` : ""}</td><td style="text-align:right;color:green">-${formatCurrency(order.discount_amount)}</td></tr>` : ""}
+${order.discount_amount > 0 ? `<tr><td style="color:green">Desconto${order.coupon_code ? ` (${esc(order.coupon_code)})` : ""}</td><td style="text-align:right;color:green">-${formatCurrency(order.discount_amount)}</td></tr>` : ""}
 <tr style="font-weight:bold;font-size:15px;border-top:2px solid #000"><td style="padding-top:8px">Total</td><td style="text-align:right;padding-top:8px">${formatCurrency(order.total_amount)}</td></tr>
 </table>
-${order.payment_method ? `<div class="section"><strong>Forma de Pagamento:</strong> ${paymentLabels[order.payment_method] || order.payment_method}</div>` : ""}
+${order.payment_method ? `<div class="section"><strong>Forma de Pagamento:</strong> ${esc(paymentLabels[order.payment_method] || order.payment_method)}</div>` : ""}
 </body></html>`;
 }
 
