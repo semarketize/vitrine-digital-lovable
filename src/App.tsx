@@ -18,7 +18,7 @@ import { clearAllCaches } from "@/lib/clearCache";
 import { StoreRouteBoundary } from "@/components/store/StoreRouteBoundary";
 
 // App version - increment this to force cache clear on all clients
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 
 // Log version at startup for debugging (only in development)
 if (import.meta.env.DEV) {
@@ -244,14 +244,16 @@ const VersionCheck = () => {
     const savedVersion = localStorage.getItem('app_version');
     
     if (savedVersion !== APP_VERSION) {
-      // Save new version first
-      localStorage.setItem('app_version', APP_VERSION);
-      
       // Clear caches in background without reload
       // This avoids the redirect penalty in Lighthouse
-      clearAllCaches().catch(() => {
-        // Silent fail - cache will clear on next visit
-      });
+      clearAllCaches()
+        .catch(() => {
+          // Silent fail - cache will clear on next visit
+        })
+        .finally(() => {
+          // Save only after cleanup so a failed/aborted first visit retries cleanup later.
+          localStorage.setItem('app_version', APP_VERSION);
+        });
     }
   }, []);
   

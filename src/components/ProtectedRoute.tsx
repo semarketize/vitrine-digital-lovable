@@ -30,6 +30,7 @@ export const ProtectedRoute = ({
         setIsLoading(false);
       } else {
         setUserId(session?.user?.id || null);
+        setIsLoading(false);
       }
     });
 
@@ -58,10 +59,12 @@ export const ProtectedRoute = ({
           .eq("user_id", userId)
           .maybeSingle();
         
-        return !error && !!data;
+        if (error) throw error;
+        return !!data;
       }
     },
     enabled: !!userId,
+    retry: 2,
   });
 
   if (isLoading || isLoadingRole) {

@@ -147,22 +147,6 @@ export default defineConfig(({ mode }) => {
               }
             }
           },
-          // Supabase API - network first for fresh data
-          {
-            urlPattern: /^https:\/\/trcnjujwlvdizhtryyks\.supabase\.co\/rest\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-api',
-              networkTimeoutSeconds: 10,
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 5 // 5 minutes
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
           // ViaCEP API
           {
             urlPattern: /^https:\/\/viacep\.com\.br\/.*/i,
