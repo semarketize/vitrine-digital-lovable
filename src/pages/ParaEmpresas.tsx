@@ -230,11 +230,17 @@ export default function ParaEmpresas() {
       return;
     }
 
-    const { data: storeData } = await supabase
+    const { data: storeData, error: storeError } = await supabase
       .from("stores")
       .select("id")
       .eq("user_id", data.user.id)
       .maybeSingle();
+
+    if (storeError) {
+      toast.error("Login realizado, mas não foi possível carregar sua loja. Tente novamente em instantes.");
+      setIsLoading(false);
+      return;
+    }
 
     if (!storeData) {
       setIsLoggedInWithoutStore(true);
@@ -245,6 +251,7 @@ export default function ParaEmpresas() {
     }
 
     toast.success("Login realizado com sucesso!");
+    navigate("/admin");
   };
 
   const handleForgotPassword = async () => {
