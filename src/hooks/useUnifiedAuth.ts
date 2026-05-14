@@ -70,7 +70,7 @@ export const useUnifiedAuth = (): UnifiedAuthResult => {
 
   // Check if user is a store owner
   const { data: store, isLoading: isLoadingStore } = useQuery({
-    queryKey: ["store", userId],
+    queryKey: ["auth-store", userId],
     queryFn: async () => {
       if (!userId) return null;
       
