@@ -61,13 +61,11 @@ export const useUnifiedAuth = (): UnifiedAuthResult => {
         .eq("id", userId)
         .maybeSingle();
 
-      if (error) {
-        console.error("Error fetching customer:", error);
-        return null;
-      }
+      if (error) throw error;
       return data as Customer | null;
     },
     enabled: !!userId,
+    retry: 2,
   });
 
   // Check if user is a store owner
@@ -82,13 +80,11 @@ export const useUnifiedAuth = (): UnifiedAuthResult => {
         .eq("user_id", userId)
         .maybeSingle();
 
-      if (error) {
-        console.error("Error fetching store:", error);
-        return null;
-      }
+      if (error) throw error;
       return data as Store | null;
     },
     enabled: !!userId,
+    retry: 2,
   });
 
   const isCustomer = !!customer;
