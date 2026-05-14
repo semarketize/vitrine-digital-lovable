@@ -23,6 +23,7 @@ export const SuperAdminRoute = ({ children }: SuperAdminRouteProps) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user?.id || null);
+      setIsLoading(false);
     });
 
     return () => subscription.unsubscribe();
@@ -49,6 +50,7 @@ export const SuperAdminRoute = ({ children }: SuperAdminRouteProps) => {
       return !!data;
     },
     enabled: !!userId,
+    retry: 2,
   });
 
   if (isLoading || isLoadingRole) {
