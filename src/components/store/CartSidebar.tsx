@@ -679,7 +679,7 @@ export const CartSidebar = ({
         p_delivery_zip_code: deliveryOption === "delivery" ? result.data.delivery_zip_code : null,
         p_subtotal: subtotal,
         p_shipping_fee: shippingFee || 0,
-        p_discount_amount: totalDiscount,
+        p_discount_amount: appliedDiscount,
         p_coupon_code: appliedCouponCode || null,
         p_total_amount: total,
         p_items: itemsPayload,

@@ -1,70 +1,54 @@
-## Diagnóstico — causa raiz encontrada
+## Diagnóstico
 
-A mensagem de erro do print é a chave de tudo:
-
-```
-Header 'Authorization' has invalid value: 'Bearer eyJhbGci...OB9k
-VITE_SUPABASE_URL=https://trcnjujwlvdizhtryyks.supabase.co'
-```
-
-O token JWT enviado pelo browser **termina com `\nVITE_SUPABASE_URL=https://...`** anexado. Isso só pode acontecer se, ao colar a chave no painel da Vercel, foram colados **dois valores juntos no mesmo campo** (a chave + a próxima linha do `.env`).
-
-Ou seja, o valor de `VITE_SUPABASE_PUBLISHABLE_KEY` na Vercel está assim:
+O problema reportado ("clientes não conseguem finalizar pedidos") foi reproduzido pelo log do banco:
 
 ```
-eyJhbGciOiJIUzI1NiIs...AcX5-UBQhpWnbw6dzfbBAwe43Is_DT4Z0vApcLjOB9k
-VITE_SUPABASE_URL=https://trcnjujwlvdizhtryyks.supabase.co
+ERROR: Total do pedido não corresponde ao valor calculado
 ```
 
-Quando o cliente Supabase manda o header, vai esse blob inteiro → Supabase recusa → **login falha, e qualquer query autenticada falha** (incluindo "Loja não encontrada", que vem da RLS bloqueando porque a sessão nunca se estabelece).
+### Causa raiz
 
-**Os erros de CSP no console são secundários** (Report-Only, não bloqueiam nada). Resolver depois.
+Em `src/components/store/CartSidebar.tsx`, o desconto do PIX está sendo enviado **duas vezes** para a função `create_order`:
 
----
+```ts
+// linha 459
+const totalDiscount = appliedDiscount + paymentDiscount; // já inclui PIX
 
-## Correção (você precisa fazer na Vercel — não tem como eu mexer lá)
+// linhas 682-688
+p_discount_amount: totalDiscount,     // contém PIX
+p_payment_discount: paymentDiscount   // contém PIX de novo
+```
 
-### 1. Ir em Vercel → Project → Settings → Environment Variables
+O servidor recalcula o total como:
+```
+total = subtotal + shipping - p_discount_amount - p_payment_discount
+```
 
-Apagar e recriar **as 3 variáveis**, uma por uma, **colando só o valor** (sem incluir o nome da próxima variável junto):
+Exemplo do print enviado pelo usuário (subtotal R$ 45, frete R$ 10, PIX 5% = R$ 2,25):
+- Frontend mostra/envia total = 52,75
+- Servidor calcula 45 + 10 − 2,25 − 2,25 = **50,50**
+- Diferença > 0,01 → 400 e pedido bloqueado
 
-| Nome (exato) | Valor (sem quebra de linha, sem espaços) |
-|---|---|
-| `VITE_SUPABASE_URL` | `https://trcnjujwlvdizhtryyks.supabase.co` |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyY25qdWp3bHZkaXpodHJ5eWtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkyNDM2MDYsImV4cCI6MjA3NDgxOTYwNn0.AcX5-UBQhpWnbw6dzfbBAwe43Is_DT4Z0vApcLjOB9k` |
-| `VITE_SUPABASE_PROJECT_ID` | `trcnjujwlvdizhtryyks` |
+Qualquer cliente que escolher PIX (ou outra forma com desconto) cai nesse erro. Cartão sem desconto passa porque `paymentDiscount = 0`.
 
-⚠️ Cada uma marcada para **Production** (e Preview/Development se usar).
+## Correção
 
-### 2. Redeploy SEM cache
+Arquivo: `src/components/store/CartSidebar.tsx`
 
-Vercel → Deployments → último → **⋯ → Redeploy** → desmarcar "Use existing Build Cache".
+1. Enviar para a RPC apenas o desconto de cupom em `p_discount_amount` (separado do desconto de pagamento):
+   - `p_discount_amount: appliedDiscount` (em vez de `totalDiscount`)
+   - `p_payment_discount: paymentDiscount` (mantém)
+   - `p_total_amount: total` (mantém — continua batendo com o cálculo do servidor)
 
-### 3. Validar
+2. No `checkoutData` passado para `onCheckout`, manter `discount_amount: totalDiscount` para a UI de confirmação não mudar (é só exibição). Alternativamente normalizar para `appliedDiscount` + `payment_discount` separados se algum consumidor depender disso — verificar uso em `onCheckout` antes de decidir.
 
-Depois do deploy, abrir `https://minhavitrinedigital.com.br`, F12 → Console. Esperado:
-- ✅ Sem erro `Header 'Authorization' has invalid value`
-- ✅ Login funciona
-- ✅ Lojas carregam
+## Verificação
 
----
-
-## Depois que voltar a funcionar — o que eu faço aqui
-
-Quando você confirmar que o login voltou, eu faço a **varredura completa** que você pediu:
-
-1. **Limpar warnings de CSP** restantes no `vercel.json` (`upgrade-insecure-requests` em Report-Only é ignorado pelo browser; mover para enforcing depois de validar; permitir os domínios da Vercel Live + gpteng).
-2. **Linter de segurança do banco** (`supabase--linter`) + scan de RLS para garantir que não há tabela exposta.
-3. **Revisar Edge Functions** (`lookup-customer`, `admin-user-operations`, `create-user`) — verificar JWT, CORS, rate limit persistente.
-4. **Auditar `ProtectedRoute` / `SuperAdminRoute` / `useUnifiedAuth`** — race conditions de auth ready.
-5. **Garantir `.env` fora do Git** — confirmar `.gitignore` e dar o passo manual de `git rm --cached` + rotação se já tiver vazado.
+1. Reproduzir um checkout com PIX no preview → pedido deve criar sem 400.
+2. Conferir no banco que `orders.discount_amount` reflete só o cupom e `orders.payment_discount` o PIX (já é o comportamento da RPC).
+3. Testar também: sem desconto, só cupom, só PIX, cupom + PIX, cartão de crédito.
 
 ## Detalhes técnicos
 
-- Vite só expõe ao bundle do client variáveis com prefixo `VITE_`. Sem o prefixo, `import.meta.env.VITE_SUPABASE_URL` é `undefined` e o app nem carrega.
-- Chaves `anon`/publishable são **públicas por design** — protegidas por RLS no banco, não por sigilo. Não tem ganho de segurança em escondê-las do bundle.
-- A real chave secreta (`SUPABASE_SERVICE_ROLE_KEY`) **nunca** vai ao frontend — fica nos secrets das Edge Functions.
-
-## Pergunta única antes de prosseguir
-
-Você consegue **agora** abrir a Vercel, apagar e recriar as 3 env vars (uma por uma, valor limpo) e fazer o redeploy sem cache? Quando confirmar que o login voltou, eu inicio a varredura completa.
+- A função `create_order` (migration `20260509185710`) faz `v_calculated_total = v_calculated_subtotal + v_safe_shipping - COALESCE(p_discount_amount,0) - v_safe_payment_discount` e compara com `p_total_amount` com tolerância de 0,01. Não vamos mexer na função — a lógica server-side está correta e segura.
+- Nenhum outro arquivo chama `create_order` com `p_payment_discount` (PDV e CreateOrderDialog do admin não passam esse campo), então o fix é localizado.
