@@ -51,9 +51,16 @@ function cspPlugin(): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const BUILD_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const SUPABASE_URL = process.env.VITE_SUPABASE_URL?.trim();
+  const SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const SUPABASE_PROJECT_ID = process.env.VITE_SUPABASE_PROJECT_ID?.trim();
+
   return ({
   define: {
     'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
+    ...(SUPABASE_URL ? { 'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(SUPABASE_URL) } : {}),
+    ...(SUPABASE_PUBLISHABLE_KEY ? { 'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(SUPABASE_PUBLISHABLE_KEY) } : {}),
+    ...(SUPABASE_PROJECT_ID ? { 'import.meta.env.VITE_SUPABASE_PROJECT_ID': JSON.stringify(SUPABASE_PROJECT_ID) } : {}),
   },
   server: {
     host: "::",
