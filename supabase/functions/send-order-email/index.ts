@@ -61,20 +61,30 @@ function isValidEmail(email: string): boolean {
   return emailPattern.test(email);
 }
 
+// Security: escape any user-controlled string before injecting into HTML email templates
+function esc(s: unknown): string {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Email templates
 function getEmailTemplate(event: EmailEvent, order: any): { subject: string; html: string } {
-  const storeName = order.stores?.name || 'Loja';
-  const orderNumber = order.order_number || 'N/A';
-  const customerName = order.customer_name || 'Cliente';
-  
+  const storeName = esc(order.stores?.name || 'Loja');
+  const orderNumber = esc(order.order_number || 'N/A');
+  const customerName = esc(order.customer_name || 'Cliente');
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
   };
 
   const itemsHtml = order.order_items?.map((item: any) => `
     <tr>
-      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${item.product_name}${item.variant_name ? ` - ${item.variant_name}` : ''}</td>
-      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${item.quantity}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${esc(item.product_name)}${item.variant_name ? ` - ${esc(item.variant_name)}` : ''}</td>
+      <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${esc(item.quantity)}</td>
       <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">${formatCurrency(item.total_price)}</td>
     </tr>
   `).join('') || '';
