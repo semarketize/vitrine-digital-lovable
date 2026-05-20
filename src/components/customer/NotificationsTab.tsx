@@ -12,6 +12,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { getSafeNavigationPath } from "@/lib/safeNavigate";
 
 const typeConfig: Record<UserNotification['type'], { icon: typeof Bell; className: string; label: string }> = {
   coupon_expiring: { icon: Tag, className: "text-orange-500 bg-orange-100", label: "Cupom" },
