@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <meta name="google-site-verification" content="D6kSQ3PCzPTWxO9GzhDD4bYBI8GnwLFleJ54x_G9m1Y" />
     <meta name="google-site-verification" content="lX83Kb50dmH2TMAfhagjVhbaFqh3uZPGw-eqccVGthA" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
@@ -30,8 +29,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Vitrine Digital" />
     
-    <!-- Security -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com https://cdn.gpteng.co https://*.gpteng.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https://minhavitrinedigital.com.br https://www.minhavitrinedigital.com.br https://trcnjujwlvdizhtryyks.supabase.co wss://trcnjujwlvdizhtryyks.supabase.co https://api.whatsapp.com https://web.whatsapp.com https://wa.me https://viacep.com.br https://api.bigdatacloud.net https://api-bdc.io https://vercel.live https://*.vercel.live https://static.cloudflareinsights.com https://cdn.gpteng.co https://*.gpteng.co; frame-src 'self' https://vercel.live; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <!-- Security: CSP is managed via Vercel response headers (vercel.json). -->
     
     <title>Vitrine Digital — Seu Shopping Virtual Local</title>
     <meta name="description" content="Marketplace local com lojas da sua cidade. Compre produtos, encontre cupons e fale direto com o lojista pelo WhatsApp em poucos cliques.">
@@ -48,70 +46,7 @@
     
     <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/XetVxmT7daclVhoyjZk1HJiAxAw2/social-images/social-1775926303091-banner-vitrine-digital.webp">
     
-  <!-- Cache Buster Script - Runs BEFORE React to force SW update -->
-  <script>
-    (function() {
-      var REQUIRED_VERSION = '2.0.8';
-      var savedVersion = localStorage.getItem('html_cache_version');
-      
-      // PRIMEIRO ACESSO: apenas salva a versão, NÃO faz reload
-      // Isso evita timeout/loop para novos usuários
-      if (!savedVersion) {
-        console.log('[HTML] Primeiro acesso detectado. Salvando versão inicial.');
-        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
-        return; // Sai imediatamente, deixa o app carregar normalmente
-      }
-      
-      // Versão já existia e é a mesma - nada a fazer
-      if (savedVersion === REQUIRED_VERSION) {
-        return;
-      }
-      
-      // Versão mudou - precisa limpar cache
-      console.log('[HTML] Nova versão detectada! Limpando cache obsoleto...');
-      
-      var cleanupPromises = [];
-      
-      // Remove all Service Workers
-      if ('serviceWorker' in navigator) {
-        cleanupPromises.push(
-          navigator.serviceWorker.getRegistrations().then(function(registrations) {
-            return Promise.all(registrations.map(function(registration) {
-              console.log('[HTML] Removendo SW:', registration.scope);
-              return registration.unregister();
-            }));
-          }).catch(function(e) {
-            console.warn('[HTML] Erro ao remover SW:', e);
-          })
-        );
-      }
-      
-      // Delete all caches
-      if ('caches' in window) {
-        cleanupPromises.push(
-          caches.keys().then(function(names) {
-            return Promise.all(names.map(function(name) {
-              console.log('[HTML] Deletando cache:', name);
-              return caches.delete(name);
-            }));
-          }).catch(function(e) {
-            console.warn('[HTML] Erro ao limpar caches:', e);
-          })
-        );
-      }
-      
-      // Wait for all cleanup to complete before reloading
-      Promise.all(cleanupPromises).then(function() {
-        console.log('[HTML] Limpeza concluída. Salvando versão e recarregando...');
-        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
-        location.reload(true);
-      }).catch(function() {
-        // Even if cleanup fails, save version and reload
-        localStorage.setItem('html_cache_version', REQUIRED_VERSION);
-        location.reload(true);
-      });
-    })();
-  </script>
+  <!-- Cache invalidation handled by src/lib/killSwitch.ts via /version.json -->
   
   <!-- Preload critical module -->
   <link rel="modulepreload" href="/src/main.tsx">
