@@ -55,7 +55,7 @@ export function NotificationsTab() {
 
   const handleGoToLink = () => {
     if (selectedNotification?.link_url) {
-      navigate(selectedNotification.link_url);
+      navigate(getSafeNavigationPath(selectedNotification.link_url));
       setSelectedNotification(null);
     }
   };
