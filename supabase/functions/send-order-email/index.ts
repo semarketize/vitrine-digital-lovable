@@ -193,7 +193,7 @@ function getEmailTemplate(event: EmailEvent, order: any): { subject: string; htm
               </tr>
               ${order.discount_amount > 0 ? `
               <tr style="color: #16a34a;">
-                <td>Desconto${order.coupon_code ? ` (${order.coupon_code})` : ''}:</td>
+                <td>Desconto${order.coupon_code ? ` (${esc(order.coupon_code)})` : ''}:</td>
                 <td style="text-align: right;">-${formatCurrency(order.discount_amount)}</td>
               </tr>
               ` : ''}
@@ -212,7 +212,7 @@ function getEmailTemplate(event: EmailEvent, order: any): { subject: string; htm
           
           ${order.delivery_address ? `
           <h3 style="margin-top: 30px; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">Endereço de Entrega</h3>
-          <p style="background: #f9fafb; padding: 15px; border-radius: 8px;">${order.delivery_address}</p>
+          <p style="background: #f9fafb; padding: 15px; border-radius: 8px;">${esc(order.delivery_address)}</p>
           ` : ''}
         </div>
         
