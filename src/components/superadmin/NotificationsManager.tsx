@@ -60,7 +60,24 @@ export default function NotificationsManager() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Notification[];
+
+      // Fetch per-notification read counts from the receipts table
+      const ids = (data || []).map((n: any) => n.id);
+      const counts: Record<string, number> = {};
+      if (ids.length > 0) {
+        const { data: receipts } = await supabase
+          .from("notification_read_receipts")
+          .select("notification_id")
+          .in("notification_id", ids);
+        (receipts || []).forEach((r: any) => {
+          counts[r.notification_id] = (counts[r.notification_id] || 0) + 1;
+        });
+      }
+
+      return (data || []).map((n: any) => ({
+        ...n,
+        read_count: counts[n.id] || 0,
+      })) as Notification[];
     },
   });
 
