@@ -25,7 +25,7 @@ interface Notification {
   target_store_id: string | null;
   link_url: string | null;
   is_active: boolean | null;
-  read_by: any;
+  read_count?: number;
   start_date: string | null;
   end_date: string | null;
   created_at: string | null;
