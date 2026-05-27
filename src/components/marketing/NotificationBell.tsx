@@ -50,49 +50,61 @@ export function NotificationBell() {
     enabled: !!userId,
   });
 
-  const unreadNotifications = notifications?.filter((n) => {
-    const readBy = Array.isArray(n.read_by) ? n.read_by : [];
-    return !readBy.includes(userId);
-  }) || [];
+  // Per-user read receipts (only the current user's rows are visible via RLS)
+  const { data: readIds } = useQuery({
+    queryKey: ["notification-read-receipts", userId],
+    queryFn: async () => {
+      if (!userId) return new Set<string>();
+      const { data, error } = await supabase
+        .from("notification_read_receipts")
+        .select("notification_id")
+        .eq("user_id", userId);
+      if (error) throw error;
+      return new Set((data || []).map((r: any) => r.notification_id as string));
+    },
+    enabled: !!userId,
+  });
+
+  const unreadNotifications = (notifications || []).filter(
+    (n) => !readIds?.has(n.id)
+  );
 
   const unreadCount = unreadNotifications.length;
 
   const markAsReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      const notification = notifications?.find(n => n.id === notificationId);
-      if (!notification || !userId) return;
-      
-      const readBy = Array.isArray(notification.read_by) ? notification.read_by : [];
-      if (readBy.includes(userId)) return;
-      
+      if (!userId) return;
+      if (readIds?.has(notificationId)) return;
+
       const { error } = await supabase
-        .from("marketing_notifications")
-        .update({ read_by: [...readBy, userId] })
-        .eq("id", notificationId);
-      
-      if (error) throw error;
+        .from("notification_read_receipts")
+        .insert({ notification_id: notificationId, user_id: userId });
+
+      // Ignore duplicate-key errors (already marked as read in another tab)
+      if (error && (error as any).code !== "23505") throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
+      queryClient.invalidateQueries({ queryKey: ["notification-read-receipts", userId] });
     },
   });
 
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
       if (!userId || !unreadNotifications.length) return;
-      
-      const updates = unreadNotifications.map(n => {
-        const readBy = Array.isArray(n.read_by) ? n.read_by : [];
-        return supabase
-          .from("marketing_notifications")
-          .update({ read_by: [...readBy, userId] })
-          .eq("id", n.id);
-      });
-      
-      await Promise.all(updates);
+
+      const rows = unreadNotifications.map((n) => ({
+        notification_id: n.id,
+        user_id: userId,
+      }));
+
+      const { error } = await supabase
+        .from("notification_read_receipts")
+        .insert(rows);
+
+      if (error && (error as any).code !== "23505") throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-notifications", userId] });
+      queryClient.invalidateQueries({ queryKey: ["notification-read-receipts", userId] });
       toast.success("Todas notificações marcadas como lidas");
     },
   });
@@ -109,10 +121,7 @@ export function NotificationBell() {
     }
   };
 
-  const isRead = (notification: any) => {
-    const readBy = Array.isArray(notification.read_by) ? notification.read_by : [];
-    return readBy.includes(userId);
-  };
+  const isRead = (notification: any) => !!readIds?.has(notification.id);
 
   if (!userId) return null;
 

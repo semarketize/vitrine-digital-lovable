@@ -999,7 +999,6 @@ export type Database = {
           is_active: boolean | null
           link_url: string | null
           message: string
-          read_by: Json | null
           start_date: string | null
           target_audience: string | null
           target_store_id: string | null
@@ -1014,7 +1013,6 @@ export type Database = {
           is_active?: boolean | null
           link_url?: string | null
           message: string
-          read_by?: Json | null
           start_date?: string | null
           target_audience?: string | null
           target_store_id?: string | null
@@ -1029,7 +1027,6 @@ export type Database = {
           is_active?: boolean | null
           link_url?: string | null
           message?: string
-          read_by?: Json | null
           start_date?: string | null
           target_audience?: string | null
           target_store_id?: string | null
@@ -1923,6 +1920,35 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      notification_read_receipts: {
+        Row: {
+          id: string
+          notification_id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          notification_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          notification_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_read_receipts_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_notifications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_items: {
         Row: {

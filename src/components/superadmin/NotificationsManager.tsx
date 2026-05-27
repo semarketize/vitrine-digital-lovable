@@ -25,7 +25,7 @@ interface Notification {
   target_store_id: string | null;
   link_url: string | null;
   is_active: boolean | null;
-  read_by: any;
+  read_count?: number;
   start_date: string | null;
   end_date: string | null;
   created_at: string | null;
@@ -60,7 +60,24 @@ export default function NotificationsManager() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Notification[];
+
+      // Fetch per-notification read counts from the receipts table
+      const ids = (data || []).map((n: any) => n.id);
+      const counts: Record<string, number> = {};
+      if (ids.length > 0) {
+        const { data: receipts } = await supabase
+          .from("notification_read_receipts")
+          .select("notification_id")
+          .in("notification_id", ids);
+        (receipts || []).forEach((r: any) => {
+          counts[r.notification_id] = (counts[r.notification_id] || 0) + 1;
+        });
+      }
+
+      return (data || []).map((n: any) => ({
+        ...n,
+        read_count: counts[n.id] || 0,
+      })) as Notification[];
     },
   });
 
@@ -192,10 +209,7 @@ export default function NotificationsManager() {
   // Stats
   const totalNotifications = notifications?.length || 0;
   const activeNotifications = notifications?.filter(n => n.is_active)?.length || 0;
-  const totalReads = notifications?.reduce((acc, n) => {
-    const readBy = Array.isArray(n.read_by) ? n.read_by : [];
-    return acc + readBy.length;
-  }, 0) || 0;
+  const totalReads = notifications?.reduce((acc, n) => acc + (n.read_count || 0), 0) || 0;
   const scheduledNotifications = notifications?.filter(n => {
     if (!n.start_date) return false;
     return new Date(n.start_date) > new Date();
@@ -209,10 +223,7 @@ export default function NotificationsManager() {
     return true;
   });
 
-  const getReadCount = (notification: Notification) => {
-    const readBy = Array.isArray(notification.read_by) ? notification.read_by : [];
-    return readBy.length;
-  };
+  const getReadCount = (notification: Notification) => notification.read_count || 0;
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return null;
