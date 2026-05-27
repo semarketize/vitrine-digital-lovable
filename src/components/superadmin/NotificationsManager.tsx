@@ -223,10 +223,7 @@ export default function NotificationsManager() {
     return true;
   });
 
-  const getReadCount = (notification: Notification) => {
-    const readBy = Array.isArray(notification.read_by) ? notification.read_by : [];
-    return readBy.length;
-  };
+  const getReadCount = (notification: Notification) => notification.read_count || 0;
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return null;
