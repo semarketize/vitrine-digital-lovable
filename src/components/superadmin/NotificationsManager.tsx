@@ -209,10 +209,7 @@ export default function NotificationsManager() {
   // Stats
   const totalNotifications = notifications?.length || 0;
   const activeNotifications = notifications?.filter(n => n.is_active)?.length || 0;
-  const totalReads = notifications?.reduce((acc, n) => {
-    const readBy = Array.isArray(n.read_by) ? n.read_by : [];
-    return acc + readBy.length;
-  }, 0) || 0;
+  const totalReads = notifications?.reduce((acc, n) => acc + (n.read_count || 0), 0) || 0;
   const scheduledNotifications = notifications?.filter(n => {
     if (!n.start_date) return false;
     return new Date(n.start_date) > new Date();
