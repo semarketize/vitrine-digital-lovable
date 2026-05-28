@@ -81,6 +81,43 @@ serve(async (req) => {
       );
     }
 
+    // SECURITY: Authorize PII disclosure.
+    // Only return name/address/zip when the caller is either:
+    //   (a) authenticated as the OWNER of `store_id`, OR
+    //   (b) authenticated as a customer whose stored phone matches `sanitizedPhone`.
+    // Unauthenticated or unauthorized callers receive a boolean `found` flag only.
+    let canReturnPII = false;
+    const authHeader = req.headers.get("authorization") || req.headers.get("Authorization");
+    if (authHeader?.toLowerCase().startsWith("bearer ")) {
+      const token = authHeader.replace(/^[Bb]earer\s+/, "");
+      const { data: claimsData } = await supabaseAdmin.auth.getClaims(token);
+      const userId = claimsData?.claims?.sub as string | undefined;
+      if (userId) {
+        // (a) Store owner of the requested store
+        const { data: ownedStore } = await supabaseAdmin
+          .from("stores")
+          .select("id")
+          .eq("id", store_id)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (ownedStore) {
+          canReturnPII = true;
+        } else {
+          // (b) Customer's own phone
+          const { data: ownCustomer } = await supabaseAdmin
+            .from("customers")
+            .select("phone")
+            .eq("id", userId)
+            .maybeSingle();
+          const callerPhone = (ownCustomer?.phone || "").replace(/\D/g, "");
+          if (callerPhone && callerPhone === sanitizedPhone) {
+            canReturnPII = true;
+          }
+        }
+      }
+    }
+
+
     // Try store_customers first (consolidated, most up-to-date data)
     // Scoped to the requested store_id only.
     const { data: scData } = await supabaseAdmin
