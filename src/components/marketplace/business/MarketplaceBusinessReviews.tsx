@@ -16,9 +16,7 @@ interface Review {
   store_response: string | null;
   response_at: string | null;
   created_at: string;
-  customer: {
-    name: string;
-  };
+  customer_name: string | null;
 }
 
 interface MarketplaceBusinessReviewsProps {
@@ -40,7 +38,7 @@ export function MarketplaceBusinessReviews({
     queryKey: ["store-reviews", storeId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("store_reviews")
+        .from("store_reviews_public" as any)
         .select(`
           id,
           rating,
@@ -48,10 +46,9 @@ export function MarketplaceBusinessReviews({
           store_response,
           response_at,
           created_at,
-          customer:customers(name)
+          customer_name
         `)
         .eq("store_id", storeId)
-        .eq("is_approved", true)
         .order("created_at", { ascending: false })
         .limit(10);
 
@@ -145,11 +142,11 @@ export function MarketplaceBusinessReviews({
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
                     <span className="text-primary font-semibold">
-                      {review.customer?.name?.charAt(0).toUpperCase() || "?"}
+                      {review.customer_name?.charAt(0).toUpperCase() || "?"}
                     </span>
                   </div>
                   <div>
-                    <p className="font-medium text-sm">{review.customer?.name || "Anônimo"}</p>
+                    <p className="font-medium text-sm">{review.customer_name || "Anônimo"}</p>
                     <p className="text-xs text-muted-foreground">
                       {format(new Date(review.created_at), "d 'de' MMMM, yyyy", { locale: ptBR })}
                     </p>

@@ -25,9 +25,7 @@ interface Review {
   created_at: string;
   store_response: string | null;
   response_at: string | null;
-  customer: {
-    name: string;
-  } | null;
+  customer_name: string | null;
 }
 
 export const ProductReviews = ({
@@ -60,7 +58,7 @@ export const ProductReviews = ({
     queryKey: ["product-reviews", productId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("product_reviews")
+        .from("product_reviews_public" as any)
         .select(`
           id,
           rating,
@@ -69,20 +67,19 @@ export const ProductReviews = ({
           created_at,
           store_response,
           response_at,
-          customer:customers(name)
+          customer_name
         `)
         .eq("product_id", productId)
-        .eq("is_approved", true)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data as Review[];
+      return data as unknown as Review[];
     },
   });
 
   // Check if current customer already reviewed
   const existingReview = reviews?.find(
-    (review) => currentCustomer && review.customer?.name === currentCustomer.name
+    (review) => currentCustomer && review.customer_name === currentCustomer.name
   );
 
   // Calculate rating distribution
@@ -176,7 +173,7 @@ export const ProductReviews = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span className="font-medium text-foreground">
-                          {review.customer?.name || "Cliente"}
+                          {review.customer_name || "Cliente"}
                         </span>
                         {review.is_verified_purchase && (
                           <Badge variant="secondary" className="text-xs gap-1">
