@@ -175,7 +175,9 @@ serve(async (req) => {
     }
 
     // SECURITY: Per-bucket authorization. Service role bypasses storage RLS,
-    // so we must enforce role/ownership checks here before uploading.
+    // so we must enforce role/ownership checks here before uploading AND
+    // scope the upload path to a prefix the caller actually owns.
+    let uploadPath = file_name;
     if (bucket === 'marketing-assets') {
       const { data: isAdmin } = await supabase.rpc('has_role', {
         _user_id: user.id,
@@ -189,7 +191,9 @@ serve(async (req) => {
         );
       }
     } else {
-      // For store-logos, store-banners, product-images: require an owned store.
+      // For store-logos, store-banners, product-images: require an owned store
+      // and scope the destination path to `{store.id}/{file_name}` so a store
+      // owner cannot overwrite another store's files via a chosen file_name.
       const { data: ownedStore } = await supabase
         .from('stores')
         .select('id')
@@ -202,33 +206,34 @@ serve(async (req) => {
           { status: 403, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
         );
       }
+      uploadPath = `${ownedStore.id}/${file_name}`;
     }
 
-    console.log(`Compress-image: Processing upload for user ${user.id}, bucket: ${bucket}, file: ${file_name}`);
-    
+    console.log(`Compress-image: Processing upload for user ${user.id}, bucket: ${bucket}, path: ${uploadPath}`);
+
     // Convert base64 to Uint8Array
     const imageBuffer = Uint8Array.from(atob(image_data), c => c.charCodeAt(0));
-    
+
     // Detect content type from image data
     const contentType = detectContentType(image_data);
-    
+
     const { data, error } = await supabase.storage
       .from(bucket)
-      .upload(file_name, imageBuffer, {
+      .upload(uploadPath, imageBuffer, {
         contentType,
         upsert: true,
       });
-    
+
     if (error) {
       console.error('Compress-image: Storage upload error:', error);
       throw error;
     }
-    
+
     const { data: urlData } = supabase.storage
       .from(bucket)
-      .getPublicUrl(file_name);
+      .getPublicUrl(uploadPath);
 
-    console.log(`Compress-image: Successfully uploaded ${file_name} to ${bucket}`);
+    console.log(`Compress-image: Successfully uploaded ${uploadPath} to ${bucket}`);
 
     return new Response(
       JSON.stringify({ 

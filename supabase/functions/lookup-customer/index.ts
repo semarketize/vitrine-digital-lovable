@@ -81,6 +81,43 @@ serve(async (req) => {
       );
     }
 
+    // SECURITY: Authorize PII disclosure.
+    // Only return name/address/zip when the caller is either:
+    //   (a) authenticated as the OWNER of `store_id`, OR
+    //   (b) authenticated as a customer whose stored phone matches `sanitizedPhone`.
+    // Unauthenticated or unauthorized callers receive a boolean `found` flag only.
+    let canReturnPII = false;
+    const authHeader = req.headers.get("authorization") || req.headers.get("Authorization");
+    if (authHeader?.toLowerCase().startsWith("bearer ")) {
+      const token = authHeader.replace(/^[Bb]earer\s+/, "");
+      const { data: claimsData } = await supabaseAdmin.auth.getClaims(token);
+      const userId = claimsData?.claims?.sub as string | undefined;
+      if (userId) {
+        // (a) Store owner of the requested store
+        const { data: ownedStore } = await supabaseAdmin
+          .from("stores")
+          .select("id")
+          .eq("id", store_id)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (ownedStore) {
+          canReturnPII = true;
+        } else {
+          // (b) Customer's own phone
+          const { data: ownCustomer } = await supabaseAdmin
+            .from("customers")
+            .select("phone")
+            .eq("id", userId)
+            .maybeSingle();
+          const callerPhone = (ownCustomer?.phone || "").replace(/\D/g, "");
+          if (callerPhone && callerPhone === sanitizedPhone) {
+            canReturnPII = true;
+          }
+        }
+      }
+    }
+
+
     // Try store_customers first (consolidated, most up-to-date data)
     // Scoped to the requested store_id only.
     const { data: scData } = await supabaseAdmin
@@ -96,13 +133,14 @@ serve(async (req) => {
     // to anonymous callers. Only return the minimum needed for checkout autofill:
     // name, address and zip_code.
     if (scData) {
+      const payload: Record<string, unknown> = { found: true };
+      if (canReturnPII) {
+        payload.name = scData.customer_name || "";
+        payload.address = scData.delivery_address || "";
+        payload.zip_code = scData.delivery_zip_code || "";
+      }
       return new Response(
-        JSON.stringify({
-          found: true,
-          name: scData.customer_name || "",
-          address: scData.delivery_address || "",
-          zip_code: scData.delivery_zip_code || "",
-        }),
+        JSON.stringify(payload),
         { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
@@ -124,13 +162,14 @@ serve(async (req) => {
       );
     }
 
+    const payload: Record<string, unknown> = { found: true };
+    if (canReturnPII) {
+      payload.name = data.customer_name || "";
+      payload.address = data.delivery_address || "";
+      payload.zip_code = data.delivery_zip_code || "";
+    }
     return new Response(
-      JSON.stringify({
-        found: true,
-        name: data.customer_name || "",
-        address: data.delivery_address || "",
-        zip_code: data.delivery_zip_code || "",
-      }),
+      JSON.stringify(payload),
       { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
     );
   } catch (e) {
