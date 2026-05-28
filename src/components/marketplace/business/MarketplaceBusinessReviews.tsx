@@ -142,11 +142,11 @@ export function MarketplaceBusinessReviews({
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
                     <span className="text-primary font-semibold">
-                      {review.customer?.name?.charAt(0).toUpperCase() || "?"}
+                      {review.customer_name?.charAt(0).toUpperCase() || "?"}
                     </span>
                   </div>
                   <div>
-                    <p className="font-medium text-sm">{review.customer?.name || "Anônimo"}</p>
+                    <p className="font-medium text-sm">{review.customer_name || "Anônimo"}</p>
                     <p className="text-xs text-muted-foreground">
                       {format(new Date(review.created_at), "d 'de' MMMM, yyyy", { locale: ptBR })}
                     </p>
