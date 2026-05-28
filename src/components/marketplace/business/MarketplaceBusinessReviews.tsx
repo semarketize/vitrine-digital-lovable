@@ -38,7 +38,7 @@ export function MarketplaceBusinessReviews({
     queryKey: ["store-reviews", storeId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("store_reviews")
+        .from("store_reviews_public" as any)
         .select(`
           id,
           rating,
@@ -46,10 +46,9 @@ export function MarketplaceBusinessReviews({
           store_response,
           response_at,
           created_at,
-          customer:customers(name)
+          customer_name
         `)
         .eq("store_id", storeId)
-        .eq("is_approved", true)
         .order("created_at", { ascending: false })
         .limit(10);
 
