@@ -133,13 +133,14 @@ serve(async (req) => {
     // to anonymous callers. Only return the minimum needed for checkout autofill:
     // name, address and zip_code.
     if (scData) {
+      const payload: Record<string, unknown> = { found: true };
+      if (canReturnPII) {
+        payload.name = scData.customer_name || "";
+        payload.address = scData.delivery_address || "";
+        payload.zip_code = scData.delivery_zip_code || "";
+      }
       return new Response(
-        JSON.stringify({
-          found: true,
-          name: scData.customer_name || "",
-          address: scData.delivery_address || "",
-          zip_code: scData.delivery_zip_code || "",
-        }),
+        JSON.stringify(payload),
         { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
@@ -161,13 +162,14 @@ serve(async (req) => {
       );
     }
 
+    const payload: Record<string, unknown> = { found: true };
+    if (canReturnPII) {
+      payload.name = data.customer_name || "";
+      payload.address = data.delivery_address || "";
+      payload.zip_code = data.delivery_zip_code || "";
+    }
     return new Response(
-      JSON.stringify({
-        found: true,
-        name: data.customer_name || "",
-        address: data.delivery_address || "",
-        zip_code: data.delivery_zip_code || "",
-      }),
+      JSON.stringify(payload),
       { headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
     );
   } catch (e) {
