@@ -16,9 +16,7 @@ interface Review {
   store_response: string | null;
   response_at: string | null;
   created_at: string;
-  customer: {
-    name: string;
-  };
+  customer_name: string | null;
 }
 
 interface MarketplaceBusinessReviewsProps {
