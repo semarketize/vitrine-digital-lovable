@@ -25,9 +25,7 @@ interface Review {
   created_at: string;
   store_response: string | null;
   response_at: string | null;
-  customer: {
-    name: string;
-  } | null;
+  customer_name: string | null;
 }
 
 export const ProductReviews = ({
