@@ -3940,6 +3940,104 @@ export type Database = {
           },
         ]
       }
+      product_reviews_public: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          customer_name: string | null
+          id: string | null
+          is_approved: boolean | null
+          is_verified_purchase: boolean | null
+          product_id: string | null
+          rating: number | null
+          response_at: string | null
+          store_response: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          customer_name?: never
+          id?: string | null
+          is_approved?: boolean | null
+          is_verified_purchase?: boolean | null
+          product_id?: string | null
+          rating?: number | null
+          response_at?: string | null
+          store_response?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          customer_name?: never
+          id?: string | null
+          is_approved?: boolean | null
+          is_verified_purchase?: boolean | null
+          product_id?: string | null
+          rating?: number | null
+          response_at?: string | null
+          store_response?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_reviews_public: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          customer_name: string | null
+          id: string | null
+          is_approved: boolean | null
+          rating: number | null
+          response_at: string | null
+          store_id: string | null
+          store_response: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          customer_name?: never
+          id?: string | null
+          is_approved?: boolean | null
+          rating?: number | null
+          response_at?: string | null
+          store_id?: string | null
+          store_response?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          customer_name?: never
+          id?: string | null
+          is_approved?: boolean | null
+          rating?: number | null
+          response_at?: string | null
+          store_id?: string | null
+          store_response?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_reviews_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_reviews_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores_public: {
         Row: {
           address: string | null
@@ -4113,6 +4211,7 @@ export type Database = {
         Returns: string
       }
       generate_order_number: { Args: never; Returns: string }
+      get_customer_display_name: { Args: { _id: string }; Returns: string }
       get_marketplace_subcategory_ids: {
         Args: { category_id: string }
         Returns: {
