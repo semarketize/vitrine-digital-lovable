@@ -173,7 +173,7 @@ export const ProductReviews = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span className="font-medium text-foreground">
-                          {review.customer?.name || "Cliente"}
+                          {review.customer_name || "Cliente"}
                         </span>
                         {review.is_verified_purchase && (
                           <Badge variant="secondary" className="text-xs gap-1">
