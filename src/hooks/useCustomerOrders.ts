@@ -10,7 +10,25 @@ export const useCustomerOrders = (customerId: string | null) => {
       const { data, error } = await supabase
         .from("orders")
         .select(`
-          *,
+          id,
+          order_number,
+          status,
+          customer_type,
+          delivery_option,
+          customer_name,
+          customer_phone,
+          customer_document,
+          delivery_address,
+          delivery_zip_code,
+          subtotal,
+          shipping_fee,
+          discount_amount,
+          payment_discount,
+          total_amount,
+          coupon_code,
+          payment_method,
+          created_at,
+          store_id,
           order_items (
             id,
             product_name,
