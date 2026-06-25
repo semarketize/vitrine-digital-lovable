@@ -331,6 +331,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("app-context error:", e);
-    return json({ error: (e as Error).message || "Internal error" }, 500);
+    return json({ error: "Internal server error" }, 500);
   }
 });
