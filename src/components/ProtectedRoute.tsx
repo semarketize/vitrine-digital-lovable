@@ -37,34 +37,16 @@ export const ProtectedRoute = ({
     return () => subscription.unsubscribe();
   }, []);
 
-  // Check if user has the required role
-  const { data: hasRole, isLoading: isLoadingRole } = useQuery({
-    queryKey: ["user-role", userId, requiredRole],
+  // Check account status (role + blocked/suspended enforcement)
+  const { data: status, isLoading: isLoadingRole } = useQuery({
+    queryKey: ["account-status", userId, requiredRole],
     queryFn: async () => {
-      if (!userId) return false;
-
-      if (requiredRole === "customer") {
-        const { data, error } = await supabase
-          .from("customers")
-          .select("id")
-          .eq("id", userId)
-          .maybeSingle();
-        
-        return !error && !!data;
-      } else {
-        // Admin: check if has store
-        const { data, error } = await supabase
-          .from("stores")
-          .select("id")
-          .eq("user_id", userId)
-          .maybeSingle();
-        
-        if (error) throw error;
-        return !!data;
-      }
+      if (!userId) return null;
+      return fetchAccountStatus(userId, requiredRole);
     },
     enabled: !!userId,
     retry: 2,
+    staleTime: 30_000,
   });
 
   if (isLoading || isLoadingRole) {
@@ -83,8 +65,46 @@ export const ProtectedRoute = ({
     return <Navigate to={authUrl} replace />;
   }
 
+  // Blocked store / suspended account: hard stop and end the session
+  if (status && !status.allowed && (status.reason === "store-blocked" || status.reason === "user-suspended")) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-md w-full space-y-4">
+          <Alert variant="destructive">
+            <Ban className="h-4 w-4" />
+            <AlertTitle>Conta suspensa</AlertTitle>
+            <AlertDescription>
+              {status.reason === "store-blocked"
+                ? "O acesso da sua loja foi bloqueado pela administração da plataforma. Entre em contato com o suporte para regularizar a situação."
+                : "Sua conta foi suspensa pela administração da plataforma. Entre em contato com o suporte para mais informações."}
+            </AlertDescription>
+          </Alert>
+
+          <div className="flex flex-col gap-2">
+            <a
+              href="https://wa.me/5575992794737?text=Olá! Minha conta na Vitrine Digital está bloqueada e gostaria de regularizar."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button className="w-full gap-2">Falar com o suporte</Button>
+            </a>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                window.location.href = "/";
+              }}
+            >
+              Sair
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Show feedback instead of silent redirect when user lacks required role
-  if (hasRole === false) {
+  if (status && !status.allowed) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="max-w-md w-full space-y-4">
@@ -97,6 +117,7 @@ export const ProtectedRoute = ({
                 : "Você não tem uma loja cadastrada para acessar esta área."}
             </AlertDescription>
           </Alert>
+
 
           <div className="flex flex-col gap-2">
             {requiredRole === "customer" ? (
