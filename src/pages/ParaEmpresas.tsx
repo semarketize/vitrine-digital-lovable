@@ -522,10 +522,11 @@ export default function ParaEmpresas() {
                 </Alert>
 
                 <div className="text-center mb-8">
-                  <h2 className="text-2xl font-bold mb-2">Complete seu cadastro</h2>
+                  <h2 className="text-2xl font-bold mb-2">Ative sua loja</h2>
                   <p className="text-sm text-muted-foreground">
                     Conta: <span className="font-medium text-foreground">{currentUserEmail}</span>
                   </p>
+
                   <Button 
                     type="button"
                     variant="link" 
