@@ -3,8 +3,10 @@ import { Navigate, Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Store, User } from "lucide-react";
+import { AlertCircle, Ban, Store, User } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { fetchAccountStatus } from "@/lib/accountStatus";
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRole?: "admin" | "customer";
