@@ -5,7 +5,10 @@ const ALLOWED_ORIGINS = [
   "https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app",
   "https://minhavitrinedigital.com.br",
   "https://www.minhavitrinedigital.com.br",
+  "http://localhost:8080",
+  "http://localhost:5173",
 ];
+
 
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("Origin") || "";
