@@ -138,97 +138,62 @@ const SuperAdminUsers = () => {
     },
   });
 
-  // Fetch all users with their roles and subscriptions
+  // Fetch all users from the auth base (source of truth for emails)
   const { data: users, isLoading } = useQuery({
     queryKey: ["superadmin-users"],
     queryFn: async () => {
-      // Get all customers
-      const { data: customers, error: customersError } = await supabase
-        .from("customers")
-        .select("id, name, email, phone, created_at, is_suspended, suspended_at, suspended_reason");
-      
-      if (customersError) throw customersError;
+      const { data: listData, error: listError } = await supabase.functions.invoke(
+        "admin-user-operations",
+        { body: { action: "list_users" } }
+      );
 
-      // Get all stores with city
-      const { data: stores, error: storesError } = await supabase
-        .from("stores")
-        .select("id, name, user_id, created_at, city");
-      
-      if (storesError) throw storesError;
+      if (listError) throw listError;
+      if (!listData?.users) throw new Error("Falha ao carregar usuários");
 
-      // Get all admins
-      const { data: admins, error: adminsError } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-      
-      if (adminsError) throw adminsError;
-
-      // Get all user subscriptions
-      const { data: subscriptions, error: subscriptionsError } = await supabase
+      const { data: subscriptions } = await supabase
         .from("user_subscriptions")
         .select("user_id, status, custom_limits, plan_id, plan:subscription_plans(name, slug)");
-      
-      if (subscriptionsError) throw subscriptionsError;
 
-      const adminIds = new Set(admins?.map(a => a.user_id) || []);
-      const customerMap = new Map(customers?.map(c => [c.id, c]) || []);
-      
-      // Group stores by user_id
-      const storesByUser = new Map<string, { stores: UserStore[]; city?: string }>();
-      stores?.forEach(store => {
-        const existing = storesByUser.get(store.user_id) || { stores: [], city: undefined };
-        existing.stores.push({ id: store.id, name: store.name });
-        if (store.city) existing.city = store.city;
-        storesByUser.set(store.user_id, existing);
-      });
-
-      // Map subscriptions by user_id
       const subscriptionMap = new Map(subscriptions?.map(s => [s.user_id, s]) || []);
 
-      // Combine all unique user IDs
-      const allUserIds = new Set([
-        ...(customers?.map(c => c.id) || []),
-        ...(stores?.map(s => s.user_id) || []),
-        ...adminIds
-      ]);
-
-      const usersWithDetails: UserWithDetails[] = Array.from(allUserIds).map(userId => {
-        const customer = customerMap.get(userId);
-        const userStoreData = storesByUser.get(userId) || { stores: [], city: undefined };
-        const isAdmin = adminIds.has(userId);
-        const subscription = subscriptionMap.get(userId);
+      const usersWithDetails: UserWithDetails[] = (listData.users as AdminListedUser[]).map(u => {
+        const subscription = subscriptionMap.get(u.id);
+        const userStores: UserStore[] = u.store ? [{ id: u.store.id, name: u.store.name }] : [];
 
         return {
-          id: userId,
-          email: customer?.email || "Verificar no perfil",
-          created_at: customer?.created_at || userStoreData.stores[0]?.id ? stores?.find(s => s.user_id === userId)?.created_at : new Date().toISOString(),
-          last_sign_in_at: null,
-          is_customer: !!customer,
-          customer_name: customer?.name,
-          customer_phone: customer?.phone,
-          is_store_owner: userStoreData.stores.length > 0,
-          store_name: userStoreData.stores[0]?.name,
-          store_id: userStoreData.stores[0]?.id,
-          stores: userStoreData.stores,
-          is_admin: isAdmin,
-          is_suspended: customer?.is_suspended || false,
-          suspended_at: customer?.suspended_at,
-          suspended_reason: customer?.suspended_reason,
+          id: u.id,
+          email: u.email || "E-mail indisponível",
+          created_at: u.created_at || new Date().toISOString(),
+          last_sign_in_at: u.last_sign_in_at || null,
+          is_customer: !u.is_orphan,
+          customer_name: u.name || undefined,
+          customer_phone: u.phone || undefined,
+          is_store_owner: !!u.store,
+          store_name: u.store?.name,
+          store_id: u.store?.id,
+          stores: userStores,
+          is_admin: u.roles?.includes("admin") || false,
+          is_suspended: u.is_banned || u.is_suspended || false,
+          is_banned: u.is_banned,
+          is_orphan: u.is_orphan,
+          store_blocked: u.store?.is_blocked || false,
+          suspended_at: undefined,
+          suspended_reason: undefined,
           plan_name: (subscription?.plan as any)?.name,
           plan_slug: (subscription?.plan as any)?.slug,
           plan_id: subscription?.plan_id,
           subscription_status: subscription?.status,
           has_custom_limits: !!subscription?.custom_limits,
-          store_city: userStoreData.city,
+          store_city: u.store?.city || undefined,
         };
       });
 
-      return usersWithDetails.sort((a, b) => 
+      return usersWithDetails.sort((a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
     },
   });
+
 
   // Promote user to admin
   const promoteToAdminMutation = useMutation({
