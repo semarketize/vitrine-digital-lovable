@@ -3,7 +3,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = [
   "https://vitrine-digital-lovable.lovable.app",
   "https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app",
+  "https://minhavitrinedigital.com.br",
+  "https://www.minhavitrinedigital.com.br",
+  "http://localhost:8080",
+  "http://localhost:5173",
 ];
+
 
 function getCorsHeaders(req: Request) {
   const origin = req.headers.get("Origin") || "";
@@ -17,8 +22,16 @@ function getCorsHeaders(req: Request) {
 }
 
 interface AdminUserRequest {
-  action: "update_profile" | "reset_password" | "update_store" | "delete_user";
-  user_id: string;
+  action:
+    | "update_profile"
+    | "reset_password"
+    | "update_store"
+    | "delete_user"
+    | "list_users"
+    | "ban_user"
+    | "unban_user"
+    | "set_store_blocked";
+  user_id?: string;
   data?: {
     name?: string;
     phone?: string;
@@ -27,8 +40,12 @@ interface AdminUserRequest {
     city?: string;
     business_segment?: string;
     description?: string;
+    reason?: string;
+    blocked?: boolean;
+    store_id?: string;
   };
 }
+
 
 async function verifyAdmin(req: Request) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -82,6 +99,169 @@ Deno.serve(async (req) => {
     const { action, user_id, data } = body;
 
     console.log(`Admin ${requestingUser.email} performing ${action} on user ${user_id}`);
+
+    const json = (payload: unknown, status = 200) =>
+      new Response(JSON.stringify(payload), {
+        status,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+
+    // ── LIST USERS (auth is the source of truth for emails) ──
+    if (action === "list_users") {
+      const authUsers: Array<Record<string, unknown>> = [];
+      let page = 1;
+      // paginate through all auth users
+      while (page <= 50) {
+        const { data: pageData, error: pageError } = await supabaseAdmin.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (pageError) {
+          console.error("listUsers error:", pageError);
+          return json({ error: "Failed to list users" }, 500);
+        }
+        authUsers.push(...(pageData?.users ?? []));
+        if (!pageData?.users?.length || pageData.users.length < 1000) break;
+        page++;
+      }
+
+      const [{ data: customers }, { data: stores }, { data: roles }] = await Promise.all([
+        supabaseAdmin.from("customers").select("id, name, email, phone, is_suspended, created_at"),
+        supabaseAdmin.from("stores").select("id, user_id, name, slug, city, whatsapp, business_segment, is_blocked, created_at"),
+        supabaseAdmin.from("user_roles").select("user_id, role"),
+      ]);
+
+      const customerById = new Map((customers ?? []).map((c) => [c.id, c]));
+      const storeByUser = new Map((stores ?? []).map((s) => [s.user_id, s]));
+      const rolesByUser = new Map<string, string[]>();
+      for (const r of roles ?? []) {
+        rolesByUser.set(r.user_id, [...(rolesByUser.get(r.user_id) ?? []), r.role]);
+      }
+
+      const users = authUsers.map((u) => {
+        const id = u.id as string;
+        const customer = customerById.get(id);
+        const store = storeByUser.get(id);
+        return {
+          id,
+          email: (u.email as string) ?? customer?.email ?? null,
+          name: customer?.name ?? store?.name ?? null,
+          phone: customer?.phone ?? store?.whatsapp ?? null,
+          created_at: u.created_at,
+          last_sign_in_at: u.last_sign_in_at ?? null,
+          email_confirmed_at: u.email_confirmed_at ?? null,
+          banned_until: (u as { banned_until?: string }).banned_until ?? null,
+          is_banned: Boolean((u as { banned_until?: string }).banned_until),
+          is_suspended: customer?.is_suspended ?? false,
+          is_orphan: !customer,
+          roles: rolesByUser.get(id) ?? [],
+          store: store
+            ? {
+                id: store.id,
+                name: store.name,
+                slug: store.slug,
+                city: store.city,
+                business_segment: store.business_segment,
+                is_blocked: Boolean(store.is_blocked),
+              }
+            : null,
+        };
+      });
+
+      return json({ success: true, users });
+    }
+
+    // ── BAN / UNBAN USER (works even without a customer profile) ──
+    if (action === "ban_user" || action === "unban_user") {
+      if (!user_id) return json({ error: "user_id is required" }, 400);
+      if (user_id === requestingUser.id) {
+        return json({ error: "Cannot suspend your own account" }, 400);
+      }
+
+      const banning = action === "ban_user";
+      const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(user_id, {
+        ban_duration: banning ? "876000h" : "none",
+      });
+
+      if (banError) {
+        console.error("Ban error:", banError);
+        return json({ error: "Failed to update user access" }, 500);
+      }
+
+      // keep the flag in sync for display when the profile exists
+      await supabaseAdmin
+        .from("customers")
+        .update({
+          is_suspended: banning,
+          suspended_at: banning ? new Date().toISOString() : null,
+          suspended_by: banning ? requestingUser.id : null,
+          suspended_reason: banning ? data?.reason ?? null : null,
+        })
+        .eq("id", user_id);
+
+      await supabaseAdmin.from("admin_audit_logs").insert({
+        admin_user_id: requestingUser.id,
+        action_type: banning ? "ban_user" : "unban_user",
+        target_type: "user",
+        target_id: user_id,
+        details: { reason: data?.reason ?? null },
+      });
+
+      return json({ success: true, message: banning ? "Usuário suspenso" : "Usuário reativado" });
+    }
+
+    // ── BLOCK / UNBLOCK STORE (also revokes the owner's access) ──
+    if (action === "set_store_blocked") {
+      const storeId = data?.store_id;
+      const blocked = Boolean(data?.blocked);
+      if (!storeId) return json({ error: "store_id is required" }, 400);
+
+      const { data: store, error: storeError } = await supabaseAdmin
+        .from("stores")
+        .select("id, user_id, name")
+        .eq("id", storeId)
+        .single();
+
+      if (storeError || !store) return json({ error: "Store not found" }, 404);
+      if (store.user_id === requestingUser.id) {
+        return json({ error: "Cannot block your own store" }, 400);
+      }
+
+      const { error: updateError } = await supabaseAdmin
+        .from("stores")
+        .update({
+          is_blocked: blocked,
+          blocked_at: blocked ? new Date().toISOString() : null,
+          blocked_reason: blocked ? data?.reason ?? null : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", storeId);
+
+      if (updateError) {
+        console.error("Store block error:", updateError);
+        return json({ error: "Failed to update store" }, 500);
+      }
+
+      // Revoke active sessions of the owner so the block takes effect immediately
+      if (store.user_id) {
+        const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(store.user_id, {
+          ban_duration: blocked ? "876000h" : "none",
+        });
+        if (banError) console.error("Owner ban error:", banError);
+      }
+
+      await supabaseAdmin.from("admin_audit_logs").insert({
+        admin_user_id: requestingUser.id,
+        action_type: blocked ? "block_store" : "unblock_store",
+        target_type: "store",
+        target_id: storeId,
+        details: { store_name: store.name, reason: data?.reason ?? null },
+      });
+
+      return json({ success: true, message: blocked ? "Loja bloqueada" : "Loja desbloqueada" });
+    }
+
+
 
     // ── UPDATE PROFILE ──
     if (action === "update_profile") {

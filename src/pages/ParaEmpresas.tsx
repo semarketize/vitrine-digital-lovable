@@ -522,10 +522,11 @@ export default function ParaEmpresas() {
                 </Alert>
 
                 <div className="text-center mb-8">
-                  <h2 className="text-2xl font-bold mb-2">Complete seu cadastro</h2>
+                  <h2 className="text-2xl font-bold mb-2">Ative sua loja</h2>
                   <p className="text-sm text-muted-foreground">
                     Conta: <span className="font-medium text-foreground">{currentUserEmail}</span>
                   </p>
+
                   <Button 
                     type="button"
                     variant="link" 
@@ -555,194 +556,32 @@ export default function ParaEmpresas() {
                   </Button>
                 </div>
 
-                <form onSubmit={handleSignup} className="space-y-4">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="storeName">Nome da Loja *</Label>
-                      <Input
-                        id="storeName"
-                        value={storeName}
-                        onChange={(e) => {
-                          setStoreName(e.target.value);
-                          clearSignupError("storeName");
-                        }}
-                        placeholder="Minha Loja"
-                        required
-                        className={cn(
-                          signupErrors.storeName && "border-destructive focus-visible:ring-destructive"
-                        )}
-                      />
-                      <FieldError message={signupErrors.storeName} />
-                    </div>
+                <div className="space-y-4">
+                  <Alert className="border-primary/30 bg-primary/5">
+                    <Info className="h-4 w-4 text-primary" />
+                    <AlertDescription className="text-sm text-foreground">
+                      O cadastro de novas lojas é feito de forma assistida pela nossa equipe.
+                      Fale com um consultor pelo WhatsApp e ativamos sua loja vinculada a esta conta.
+                    </AlertDescription>
+                  </Alert>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="whatsapp">WhatsApp *</Label>
-                      <Input
-                        id="whatsapp"
-                        value={whatsapp}
-                        onChange={(e) => {
-                          setWhatsapp(e.target.value.replace(/\D/g, ""));
-                          clearSignupError("whatsapp");
-                        }}
-                        placeholder="11999999999"
-                        required
-                        className={cn(
-                          signupErrors.whatsapp && "border-destructive focus-visible:ring-destructive"
-                        )}
-                      />
-                      <FieldError message={signupErrors.whatsapp} />
-                    </div>
-                  </div>
+                  <a
+                    href="https://wa.me/5575992794737?text=Olá! Tenho interesse em cadastrar minha empresa na Vitrine Digital. Gostaria de saber mais! 😊"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block"
+                  >
+                    <Button type="button" className="w-full h-11">
+                      <Store className="h-4 w-4 mr-2" />
+                      Cadastrar minha loja via WhatsApp
+                    </Button>
+                  </a>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="zipCode" className="flex items-center gap-2">
-                      CEP *
-                      {isLoadingCep && <Loader2 className="h-3 w-3 animate-spin" />}
-                      {isCepVerified && <CheckCircle2 className="h-3 w-3 text-green-500" />}
-                    </Label>
-                    <Input
-                      id="zipCode"
-                      value={zipCode}
-                      onChange={(e) => handleZipCodeChange(e.target.value)}
-                      placeholder="00000-000"
-                      maxLength={9}
-                      required
-                      className={cn(
-                        signupErrors.zipCode && "border-destructive focus-visible:ring-destructive"
-                      )}
-                    />
-                    <FieldError message={signupErrors.zipCode} />
-                    {!signupErrors.zipCode && (
-                      <p className="text-xs text-muted-foreground">
-                        Digite o CEP para preencher automaticamente cidade e estado
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="city" className="flex items-center gap-2">
-                        Cidade *
-                        {isCepVerified && <span className="text-xs text-green-600">✓ Verificada</span>}
-                      </Label>
-                      <Input
-                        id="city"
-                        value={city}
-                        readOnly
-                        className={cn("bg-muted/50", !city && "text-muted-foreground")}
-                        placeholder="Preenchido pelo CEP"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="state" className="flex items-center gap-2">
-                        Estado *
-                        {isCepVerified && <span className="text-xs text-green-600">✓ Verificado</span>}
-                      </Label>
-                      <Input
-                        id="state"
-                        value={stateValue ? BRAZILIAN_STATES.find(s => s.uf === stateValue)?.name || stateValue : ""}
-                        readOnly
-                        className={cn("bg-muted/50", !stateValue && "text-muted-foreground")}
-                        placeholder="Preenchido pelo CEP"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      Rua
-                      {isCepVerified && streetValue && <span className="text-xs text-green-600">✓</span>}
-                    </Label>
-                    <Input
-                      value={streetValue}
-                      onChange={(e) => setStreetValue(e.target.value)}
-                      className={cn(isCepVerified && streetValue && "bg-muted/50")}
-                      placeholder="Preenchido pelo CEP ou digite manualmente"
-                    />
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        Bairro
-                        {isCepVerified && neighborhoodValue && <span className="text-xs text-green-600">✓</span>}
-                      </Label>
-                      <Input
-                        value={neighborhoodValue}
-                        onChange={(e) => setNeighborhoodValue(e.target.value)}
-                        className={cn(isCepVerified && neighborhoodValue && "bg-muted/50")}
-                        placeholder="Preenchido pelo CEP"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="streetNumber">Número</Label>
-                      <Input
-                        id="streetNumber"
-                        value={streetNumberValue}
-                        onChange={(e) => setStreetNumberValue(e.target.value)}
-                        placeholder="Ex: 123"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="complement">Complemento</Label>
-                    <Input
-                      id="complement"
-                      value={complementValue}
-                      onChange={(e) => setComplementValue(e.target.value)}
-                      placeholder="Ex: Sala 101, Bloco A (opcional)"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Segmento do Negócio *</Label>
-                    <SegmentSelector
-                      value={businessSegment}
-                      onChange={(val) => {
-                        setBusinessSegment(val);
-                        clearSignupError("businessSegment");
-                      }}
-                      required
-                      showLabels={false}
-                    />
-                    <FieldError message={signupErrors.businessSegment} />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Descrição</Label>
-                    <Input
-                      id="description"
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Breve descrição da sua loja"
-                      maxLength={200}
-                    />
-                  </div>
-
-                  <div className="flex items-start space-x-3 pt-2">
-                    <Checkbox 
-                      id="merchant-terms-simple" 
-                      checked={acceptedTerms}
-                      onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
-                    />
-                    <Label htmlFor="merchant-terms-simple" className="text-sm text-muted-foreground leading-tight cursor-pointer">
-                      Li e aceito os{" "}
-                      <Link to="/termos" target="_blank" className="text-primary hover:underline">
-                        Termos de Uso
-                      </Link>{" "}
-                      e a{" "}
-                      <Link to="/privacidade" target="_blank" className="text-primary hover:underline">
-                        Política de Privacidade
-                      </Link>
-                    </Label>
-                  </div>
-
-                  <Button type="submit" className="w-full h-11" disabled={isLoading || !acceptedTerms}>
-                    <Store className="h-4 w-4 mr-2" />
-                    {isLoading ? "Criando loja..." : "Criar Minha Loja"}
+                  <Button variant="outline" className="w-full h-11" asChild>
+                    <Link to="/">Voltar ao Marketplace</Link>
                   </Button>
-                </form>
+                </div>
+
               </Card>
             </div>
           </>

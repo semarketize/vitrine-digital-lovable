@@ -4231,6 +4231,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_store_blocked: { Args: { _store_id: string }; Returns: boolean }
+      owns_active_store: { Args: { _store_id: string }; Returns: boolean }
       release_stock_reservation: {
         Args: { p_session_id: string; p_store_id?: string }
         Returns: boolean

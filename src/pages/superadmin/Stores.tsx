@@ -132,26 +132,19 @@ const SuperAdminStores = () => {
     },
   });
 
-  // Block store mutation
+  // Block store mutation (also revokes the owner's access immediately)
   const blockStoreMutation = useMutation({
     mutationFn: async ({ storeId, reason }: { storeId: string; reason: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      const { error } = await supabase
-        .from("stores")
-        .update({
-          is_blocked: true,
-          blocked_at: new Date().toISOString(),
-          blocked_reason: reason,
-          blocked_by: user?.id
-        })
-        .eq("id", storeId);
-
+      const { data, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "set_store_blocked", data: { store_id: storeId, blocked: true, reason } },
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["superadmin-stores"] });
-      toast.success("Loja bloqueada com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      toast.success("Loja bloqueada e acesso do lojista revogado");
       setBlockDialogOpen(false);
       setStoreToBlock(null);
       setBlockReason("");
@@ -164,21 +157,16 @@ const SuperAdminStores = () => {
   // Unblock store mutation
   const unblockStoreMutation = useMutation({
     mutationFn: async (storeId: string) => {
-      const { error } = await supabase
-        .from("stores")
-        .update({
-          is_blocked: false,
-          blocked_at: null,
-          blocked_reason: null,
-          blocked_by: null
-        })
-        .eq("id", storeId);
-
+      const { data, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "set_store_blocked", data: { store_id: storeId, blocked: false } },
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["superadmin-stores"] });
-      toast.success("Loja desbloqueada com sucesso");
+      queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      toast.success("Loja desbloqueada e acesso restaurado");
       setUnblockDialogOpen(false);
       setStoreToUnblock(null);
     },
@@ -186,6 +174,8 @@ const SuperAdminStores = () => {
       toast.error("Erro ao desbloquear loja");
     }
   });
+
+
 
   // Toggle marketplace visibility mutation
   const toggleVisibilityMutation = useMutation({
