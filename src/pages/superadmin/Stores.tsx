@@ -175,16 +175,7 @@ const SuperAdminStores = () => {
     }
   });
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["superadmin-stores"] });
-      toast.success("Loja desbloqueada com sucesso");
-      setUnblockDialogOpen(false);
-      setStoreToUnblock(null);
-    },
-    onError: () => {
-      toast.error("Erro ao desbloquear loja");
-    }
-  });
+
 
   // Toggle marketplace visibility mutation
   const toggleVisibilityMutation = useMutation({
