@@ -72,6 +72,9 @@ interface UserWithDetails {
   stores: UserStore[];
   is_admin: boolean;
   is_suspended?: boolean;
+  is_banned?: boolean;
+  is_orphan?: boolean;
+  store_blocked?: boolean;
   suspended_at?: string | null;
   suspended_reason?: string | null;
   plan_name?: string;
@@ -81,6 +84,29 @@ interface UserWithDetails {
   has_custom_limits?: boolean;
   store_city?: string;
 }
+
+interface AdminListedUser {
+  id: string;
+  email: string | null;
+  name: string | null;
+  phone: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  email_confirmed_at: string | null;
+  is_banned: boolean;
+  is_suspended: boolean;
+  is_orphan: boolean;
+  roles: string[];
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    city: string | null;
+    business_segment: string | null;
+    is_blocked: boolean;
+  } | null;
+}
+
 
 const SuperAdminUsers = () => {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
