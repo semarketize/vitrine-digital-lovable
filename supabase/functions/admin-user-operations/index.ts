@@ -3,6 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = [
   "https://vitrine-digital-lovable.lovable.app",
   "https://id-preview--46eb318c-b534-4257-8085-cbb88ea7eb4f.lovable.app",
+  "https://minhavitrinedigital.com.br",
+  "https://www.minhavitrinedigital.com.br",
 ];
 
 function getCorsHeaders(req: Request) {
@@ -17,8 +19,16 @@ function getCorsHeaders(req: Request) {
 }
 
 interface AdminUserRequest {
-  action: "update_profile" | "reset_password" | "update_store" | "delete_user";
-  user_id: string;
+  action:
+    | "update_profile"
+    | "reset_password"
+    | "update_store"
+    | "delete_user"
+    | "list_users"
+    | "ban_user"
+    | "unban_user"
+    | "set_store_blocked";
+  user_id?: string;
   data?: {
     name?: string;
     phone?: string;
@@ -27,8 +37,12 @@ interface AdminUserRequest {
     city?: string;
     business_segment?: string;
     description?: string;
+    reason?: string;
+    blocked?: boolean;
+    store_id?: string;
   };
 }
+
 
 async function verifyAdmin(req: Request) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
