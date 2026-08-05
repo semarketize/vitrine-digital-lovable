@@ -279,30 +279,14 @@ const SuperAdminUsers = () => {
     },
   });
 
-  // Suspend user mutation
+  // Suspend user mutation (bans the auth account — works even without a profile)
   const suspendUserMutation = useMutation({
     mutationFn: async ({ userId, reason }: { userId: string; reason: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      const { error } = await supabase
-        .from("customers")
-        .update({
-          is_suspended: true,
-          suspended_at: new Date().toISOString(),
-          suspended_reason: reason,
-          suspended_by: user?.id
-        })
-        .eq("id", userId);
-
-      if (error) throw error;
-
-      await supabase.from("admin_audit_logs").insert({
-        admin_user_id: user?.id,
-        action_type: "suspend_user",
-        target_type: "customer",
-        target_id: userId,
-        details: { reason }
+      const { data, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "ban_user", user_id: userId, data: { reason } },
       });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
     },
     onSuccess: () => {
       toast.success("Usuário suspenso com sucesso");
@@ -319,28 +303,13 @@ const SuperAdminUsers = () => {
   // Reactivate user mutation
   const reactivateUserMutation = useMutation({
     mutationFn: async (userId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      const { error } = await supabase
-        .from("customers")
-        .update({
-          is_suspended: false,
-          suspended_at: null,
-          suspended_reason: null,
-          suspended_by: null
-        })
-        .eq("id", userId);
-
-      if (error) throw error;
-
-      await supabase.from("admin_audit_logs").insert({
-        admin_user_id: user?.id,
-        action_type: "reactivate_user",
-        target_type: "customer",
-        target_id: userId,
-        details: { action: "User reactivated" }
+      const { data, error } = await supabase.functions.invoke("admin-user-operations", {
+        body: { action: "unban_user", user_id: userId },
       });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
     },
+
     onSuccess: () => {
       toast.success("Usuário reativado com sucesso");
       queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
